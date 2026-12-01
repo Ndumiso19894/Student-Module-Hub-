@@ -2,7 +2,7 @@ name: Student Module Hub - Telegram document collector
 
 on:
   schedule:
-    - cron: "37 * * * *"
+    - cron: "*/15 * * * *"
       timezone: "Africa/Johannesburg"
   workflow_dispatch:
 
@@ -51,5 +51,6 @@ jobs:
       - name: Collect documents from all active Telegram groups
         env:
           DRIVE_ROOT_REMOTE: gdrive:student-module-hub
+          IMPORTS_REMOTE: gdrive_imports:
           MAX_FILE_SIZE_MB: "500"
         run: python telegram_collector/collector.py
