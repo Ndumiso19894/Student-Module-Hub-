@@ -21,6 +21,7 @@ PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
 IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", f"{DRIVE_ROOT}/Telegram Imports")
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
+COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 
@@ -320,6 +321,17 @@ async def main():
         publish_progress(totals, "groups_refreshed", len(active_groups), 0)
         print(f"Telegram groups discovered: {len(active_groups)}")
         print(f"Groups selected by administrator: {len(selected_ids)}")
+
+        if COLLECTOR_MODE == "refresh":
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="completed",
+                last_run_summary=f"Group refresh completed. Found {len(active_groups)} active Telegram groups.",
+            )
+            publish_progress(totals, "groups_refreshed", len(active_groups), len(active_groups))
+            print("Refresh-only mode: group list updated; no document history was scanned.")
+            return
 
         if not control.get("enabled", True):
             print("Collection is paused by the administrator. Group list was refreshed; no documents were downloaded.")
