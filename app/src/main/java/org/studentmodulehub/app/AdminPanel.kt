@@ -227,7 +227,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
             }
             Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            Text("Select only the groups whose study documents you want. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
+            Text("Selected groups are processed in batches of up to three at a time. Use the controls on each group to download, pause, resume or cancel that module without stopping the others. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
