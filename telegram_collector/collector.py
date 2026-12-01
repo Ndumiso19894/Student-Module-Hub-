@@ -93,7 +93,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "current_file": current_file,
         "documents_found": totals["documents_found"],
         "downloaded": totals["downloaded"],
-        "skipped": totals["duplicate_content_skipped"] + totals["unsupported"] + totals["too_large"],
+        "skipped": totals["duplicate_content_skipped"] + totals["irrelevant_skipped"] + totals["unsupported"] + totals["too_large"],
         "failed": totals["failed"],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -236,6 +236,25 @@ def file_hashes(path):
             md5.update(chunk)
     return md5.hexdigest(), sha256.hexdigest()
 
+def classify_study_document(filename, caption="", group_title=""):
+    """Return a study-material folder, Needs Review, or None for irrelevant files."""
+    text = " ".join((filename or "", caption or "", group_title or "")).lower()
+    patterns = [
+        ("Study Guides", r"\bstudy[ _-]*guides?\b|\bsg[ _-]?0*\d+\b|\blearning[ _-]*guides?\b"),
+        ("Textbooks", r"\btextbooks?\b|\bprescribed[ _-]*(book|text)\b|\bcourse[ _-]*reader\b|\b[e-]?book\b"),
+        ("Previous Question Papers", r"\b(previous|past|old)[ _-]*(exam(ination)?[ _-]*)?(question[ _-]*)?papers?\b|\bquestion[ _-]*papers?\b|\bexam(ination)?[ _-]*papers?\b|\bqp[ _-]?20\d{2}\b"),
+        ("Memorandums", r"\bmemorandums?\b|\bmemoranda\b|\bmemos?\b|\banswer[ _-]*guides?\b|\bmarking[ _-]*guidelines?\b|\bsolutions?\b"),
+        ("Tutorial Letters", r"\btutorial[ _-]*letters?\b|\btut[ _-]*letters?\b|\btl[ _-]?0*\d+\b"),
+        ("Assignments", r"\bassignments?\b|\bassessment[ _-]*tasks?\b|\b[a][ _-]?0*\d+\b"),
+    ]
+    for category, pattern in patterns:
+        if re.search(pattern, text):
+            return category
+    review_pattern = r"\b(notes?|summaries|summary|lecture|handout|worksheet|chapter|module|study[ _-]*material|course[ _-]*material)\b"
+    if re.search(review_pattern, text):
+        return "Needs Review"
+    return None
+
 
 def load_existing_drive_index(remote_root):
     """Read Google Drive MD5 metadata once to detect duplicates already stored."""
@@ -297,6 +316,8 @@ async def main():
         "documents_found": 0,
         "downloaded": 0,
         "duplicate_content_skipped": 0,
+        "irrelevant_skipped": 0,
+        "review_queued": 0,
         "unsupported": 0,
         "too_large": 0,
         "failed": 0,
@@ -366,7 +387,9 @@ async def main():
         run_rclone("mkdir", IMPORTS_REMOTE)
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
-        if selected_groups:
+        # Persisted fingerprints cover files collected by this worker.
+        # Index existing Drive files only on the first run or after a state reset.
+        if selected_groups and not known_md5:
             known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
 
         for dialog in selected_groups:
@@ -415,6 +438,18 @@ async def main():
                     filename = re.sub(r'[\\/:*?"<>|]', "_", filename).strip()
                     if not filename:
                         filename = f"document_{message_id}{extension}"
+                    category = classify_study_document(filename, message.message or "", title)
+                    if category is None:
+                        totals["irrelevant_skipped"] += 1
+                        print(f"  Irrelevant document skipped before download: {title}/{filename}")
+                        cursor = message_id
+                        state["last_document_message_id"][group_id] = cursor
+                        save_state(state_file, state)
+                        continue
+
+                    category_folder = f"{remote_folder}/{category}"
+                    run_rclone("mkdir", category_folder)
+                    category_existing_names = list_folder_files(category_folder)
                     local_file = work / f"{group_id}_{message_id}_{filename}"
 
                     try:
@@ -430,16 +465,18 @@ async def main():
                             print(f"  Duplicate content skipped: {title}/{filename}")
                         else:
                             target_name = filename
-                            if target_name in existing_names:
+                            if target_name in category_existing_names:
                                 stem, suffix = Path(filename).stem, Path(filename).suffix
                                 target_name = f"{stem}_message_{message_id}{suffix}"
                                 counter = 2
-                                while target_name in existing_names:
+                                while target_name in category_existing_names:
                                     target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
                                     counter += 1
 
-                            drive_upload(local_file, f"{remote_folder}/{target_name}")
-                            existing_names.add(target_name)
+                            drive_upload(local_file, f"{category_folder}/{target_name}")
+                            category_existing_names.add(target_name)
+                            if category == "Needs Review":
+                                totals["review_queued"] += 1
                             known_md5.add(md5_value)
                             known_sha256.add(sha256_value)
                             totals["downloaded"] += 1
@@ -468,7 +505,7 @@ async def main():
                     finally:
                         local_file.unlink(missing_ok=True)
 
-                    await asyncio.sleep(0.2)
+                    # No artificial delay; Telegram rate limits are handled explicitly.
 
             except FloodWaitError as error:
                 print(f"Group rate limit: waiting {error.seconds} seconds.")
