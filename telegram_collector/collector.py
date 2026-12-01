@@ -83,6 +83,22 @@ def update_collection_control(**fields):
     supabase_request("PATCH", "telegram_collection_control", fields, {"id": "eq.1"})
 
 
+def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file=""):
+    progress = {
+        "phase": phase,
+        "groups_total": groups_total,
+        "groups_processed": groups_processed,
+        "current_group": current_group,
+        "current_file": current_file,
+        "documents_found": totals["documents_found"],
+        "downloaded": totals["downloaded"],
+        "skipped": totals["duplicate_content_skipped"] + totals["unsupported"] + totals["too_large"],
+        "failed": totals["failed"],
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    update_collection_control(progress=progress)
+
+
 ALLOWED_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
     ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv",
@@ -301,6 +317,7 @@ async def main():
 
         totals["groups_discovered"] = len(active_groups)
         control, selected_ids = sync_telegram_groups(active_groups)
+        publish_progress(totals, "groups_refreshed", len(active_groups), 0)
         print(f"Telegram groups discovered: {len(active_groups)}")
         print(f"Groups selected by administrator: {len(selected_ids)}")
 
@@ -323,6 +340,7 @@ async def main():
         if duplicates:
             raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
 
+        publish_progress(totals, "starting", len(selected_groups), 0)
         update_collection_control(
             enabled=True,
             run_requested=False,
@@ -359,11 +377,13 @@ async def main():
             group_error = ""
             downloaded_before_group = totals["downloaded"]
             update_telegram_group(group_id, "scanning", 0)
+            publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_scanned"] - 1, title)
 
             try:
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
                     totals["documents_found"] += 1
                     message_id = int(message.id)
+                    publish_progress(totals, "processing_file", len(selected_groups), totals["groups_scanned"] - 1, title, f"Telegram document {message_id}")
                     filename, extension = document_name(message)
 
                     if not extension or extension not in ALLOWED_EXTENSIONS:
@@ -412,6 +432,7 @@ async def main():
                             known_sha256.add(sha256_value)
                             totals["downloaded"] += 1
                             print(f"  Saved: {title}/{target_name}")
+                            publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
 
                         state["known_md5"] = sorted(known_md5)
                         state["known_sha256"] = sorted(known_sha256)
@@ -465,9 +486,11 @@ async def main():
             group_status = "paused" if scan_interrupted else "completed"
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
+            publish_progress(totals, "group_completed" if not scan_interrupted else "group_error", len(selected_groups), totals["groups_scanned"], title)
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
+        publish_progress(totals, final_status, len(selected_groups), totals["groups_scanned"])
         update_collection_control(
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
