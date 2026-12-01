@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** Navigation is convenience only. All requests remain subject to database RLS. */
 @Composable
@@ -44,6 +45,14 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         if (busy) return
         busy = true; notice = ""
         scope.launch { try { block() } catch (e: Exception) { notice = e.message?.takeIf { it.isNotBlank() } ?: "Action failed. Check permissions and connection." } finally { busy = false } }
+    }
+    LaunchedEffect(section) {
+        if (section == "telegram") {
+            while (true) {
+                try { telegramControl = backend.telegramCollectionControl() } catch (_: Exception) { }
+                delay(2500)
+            }
+        }
     }
     fun loadQualifications() { section = "qualifications"; job { colleges = backend.colleges(); qs = backend.qualifications() } }
     fun loadModules(qualification: Qualification) { q = qualification; section = "modules"; job { ms = backend.modules(qualification.id) } }
@@ -158,6 +167,25 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                    val liveProgress = remember(telegramControl?.progressJson) { try { org.json.JSONObject(telegramControl?.progressJson ?: "{}") } catch (_: Exception) { org.json.JSONObject() } }
+                    val phase = liveProgress.optString("phase", "waiting")
+                    val groupsTotal = liveProgress.optInt("groups_total", 0)
+                    val groupsDone = liveProgress.optInt("groups_processed", 0)
+                    val found = liveProgress.optInt("documents_found", 0)
+                    val saved = liveProgress.optInt("downloaded", 0)
+                    val skipped = liveProgress.optInt("skipped", 0)
+                    val failed = liveProgress.optInt("failed", 0)
+                    val currentGroup = liveProgress.optString("current_group")
+                    val currentFile = liveProgress.optString("current_file")
+                    if (phase != "waiting") {
+                        Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
+                        Text(phase.replace("_", " ").replaceFirstChar { it.uppercase() }, style=MaterialTheme.typography.titleMedium)
+                        LinearProgressIndicator(progress = { if (groupsTotal > 0) (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f) else 0f }, modifier=Modifier.fillMaxWidth())
+                        Text("Groups processed: $groupsDone / $groupsTotal")
+                        Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
+                        if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
+                        if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp), modifier=Modifier.fillMaxWidth()) {
@@ -180,7 +208,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
             Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
-            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.requestTelegramCollection(); telegramControl=backend.telegramCollectionControl(); notice="Collection request saved. It will be picked up by the next scheduled collector run. You can also run the workflow manually in GitHub Actions." } }, modifier=Modifier.fillMaxWidth()) { Text("Request collection") }
+            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.requestTelegramCollection(); telegramControl=backend.telegramCollectionControl(); notice="Collection request queued. The collector will start when its workflow runs." } }, modifier=Modifier.fillMaxWidth()) { Text("Download Files") }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
         "students" -> {
