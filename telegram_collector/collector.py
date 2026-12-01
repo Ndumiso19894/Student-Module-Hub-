@@ -166,6 +166,7 @@ async def main():
             if last_id > 0:
                 iterator_options["min_id"] = last_id
 
+            group_scan_interrupted = False
             try:
                 async for message in client.iter_messages(dialog.entity, **iterator_options):
                     highest_seen = max(highest_seen, int(message.id))
@@ -235,16 +236,22 @@ async def main():
                     await asyncio.sleep(0.2)
 
             except FloodWaitError as error:
+                group_scan_interrupted = True
                 print(f"Group rate limit: waiting {error.seconds} seconds.")
                 await asyncio.sleep(error.seconds + 2)
                 totals["failed"] += 1
             except Exception as error:
+                group_scan_interrupted = True
                 print(f"Group scan error ({title}): {error}")
                 totals["failed"] += 1
 
-            # Do not advance beyond a failed message; the next hourly run
-            # will revisit it. Successfully processed IDs are remembered.
-            if lowest_failed_id is not None:
+            # If iteration itself was interrupted, retain the old cursor so
+            # the next run retries the unfinished range. Processed IDs prevent
+            # duplicate uploads. Individual file failures roll back to before
+            # the earliest failed message.
+            if group_scan_interrupted:
+                state["last_message_id"][group_id] = last_id
+            elif lowest_failed_id is not None:
                 state["last_message_id"][group_id] = min(highest_seen, lowest_failed_id - 1)
             else:
                 state["last_message_id"][group_id] = highest_seen
