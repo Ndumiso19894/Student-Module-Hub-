@@ -1,0 +1,52 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405, headers: corsHeaders });
+  try {
+    const authorization = req.headers.get("Authorization") ?? "";
+    const apiKey = req.headers.get("apikey") ?? "";
+    if (!authorization.startsWith("Bearer ") || !apiKey) {
+      return Response.json({ error: "Sign in as an administrator first." }, { status: 401, headers: corsHeaders });
+    }
+    const baseUrl = Deno.env.get("SUPABASE_URL")!;
+    const user = await fetch(`${baseUrl}/auth/v1/user`, { headers: { apikey: apiKey, Authorization: authorization } });
+    if (!user.ok) return Response.json({ error: "Your session is invalid. Sign in again." }, { status: 401, headers: corsHeaders });
+
+    const admin = await fetch(`${baseUrl}/rest/v1/rpc/is_admin`, {
+      method: "POST",
+      headers: { apikey: apiKey, Authorization: authorization, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!admin.ok || (await admin.text()).trim() !== "true") {
+      return Response.json({ error: "Administrator access is required." }, { status: 403, headers: corsHeaders });
+    }
+
+    const mode = (await req.json())?.mode;
+    if (mode !== "refresh" && mode !== "download") {
+      return Response.json({ error: "Mode must be refresh or download." }, { status: 400, headers: corsHeaders });
+    }
+    const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
+    if (!token) {
+      return Response.json({ error: "GITHUB_ACTIONS_TOKEN is not configured in Supabase Edge Function secrets." }, { status: 503, headers: corsHeaders });
+    }
+    const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs: { mode } }),
+    });
+    if (dispatch.status !== 204) {
+      const detail = (await dispatch.text()).slice(0, 500);
+      return Response.json({ error: `GitHub could not start the collector (HTTP ${dispatch.status}). ${detail}` }, { status: 502, headers: corsHeaders });
+    }
+    return Response.json({ started: true, mode }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Unexpected trigger error." }, { status: 500, headers: corsHeaders });
+  }
+});
