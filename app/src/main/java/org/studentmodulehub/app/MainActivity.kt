@@ -378,7 +378,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         pagePdfs.chunked(2).forEach { pair ->
                             Row(horizontalArrangement=Arrangement.spacedBy(12.dp), modifier=Modifier.fillMaxWidth()) {
                                 pair.forEach { pdf ->
-                                    Card(modifier=Modifier.weight(1f)) {
+                                    Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                                             DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp))
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
@@ -395,8 +395,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     } else {
                         pagePdfs.forEach { pdf ->
-                            Card(modifier=Modifier.fillMaxWidth()) {
-                                Row(Modifier.padding(10.dp), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
+                            Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=2.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                                Row(Modifier.padding(12.dp), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
                                     DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp))
                                     Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                         Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy)
@@ -640,16 +640,25 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     if (subtitle.isNotBlank()) Text(subtitle, color = Color(0xFF536477))
 }
 @Composable fun HubCard(title: String, body: String, action: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Navy)
-            if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyMedium, color = Muted)
-            Text(action + "  →", color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(48.dp).background(Color(0xFFEAF0FF), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.School, contentDescription = null, tint = Blue, modifier = Modifier.size(25.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
+                if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(action, color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Muted)
         }
     }
 }
 @Composable fun HomeTile(title: String, subtitle: String, symbol: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(42.dp).background(Color(0xFFEAF0FF), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
                 val tileIcon = when (symbol) {
