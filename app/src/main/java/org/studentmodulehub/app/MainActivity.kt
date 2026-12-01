@@ -183,20 +183,23 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         catch (_: Exception) { message = "No app is available to open this link." }
     }
     fun sendModuleRequest() {
-        val current = profile ?: run { message = "Please sign in before requesting a module."; return }
-        if (requestModuleCode.isBlank() || requestModuleName.isBlank()) {
-            message = "Enter both the module code and module name."; return
-        }
-        run {
-            backend.submitModuleRequest(current.id, requestModuleCode, requestModuleName, requestQualification, requestNotes)
-            message = "Your module request has been saved. Your email app will open so you can send the notification."
-            val subject = "Student Module Hub - Module request: ${requestModuleCode.trim()}"
-            val body = "Module code: ${requestModuleCode.trim()}\nModule name: ${requestModuleName.trim()}\nQualification: ${requestQualification.trim()}\nAdditional details: ${requestNotes.trim()}\nStudent email: ${current.email}"
-            val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
-            try { context.startActivity(Intent(Intent.ACTION_SENDTO, mailUri)) } catch (_: Exception) {
-                message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
+        val current = profile
+        if (current == null) {
+            message = "Please sign in before requesting a module."
+        } else if (requestModuleCode.isBlank() || requestModuleName.isBlank()) {
+            message = "Enter both the module code and module name."
+        } else {
+            run {
+                backend.submitModuleRequest(current.id, requestModuleCode, requestModuleName, requestQualification, requestNotes)
+                message = "Your module request has been saved. Your email app will open so you can send the notification."
+                val subject = "Student Module Hub - Module request: ${requestModuleCode.trim()}"
+                val body = "Module code: ${requestModuleCode.trim()}\nModule name: ${requestModuleName.trim()}\nQualification: ${requestQualification.trim()}\nAdditional details: ${requestNotes.trim()}\nStudent email: ${current.email}"
+                val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
+                try { context.startActivity(Intent(Intent.ACTION_SENDTO, mailUri)) } catch (_: Exception) {
+                    message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
+                }
+                screen = "home"
             }
-            screen = "home"
         }
     }
     LaunchedEffect(Unit) {
