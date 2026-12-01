@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Refresh Telegram groups or download selected-group files"
+        required: true
+        type: choice
+        options:
+          - refresh
+          - download
+        default: download
 
 concurrency:
   group: student-module-hub-telegram-collector
@@ -52,6 +61,7 @@ jobs:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
           IMPORTS_REMOTE: "gdrive_imports:"
           MAX_FILE_SIZE_MB: "500"
+          COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python telegram_collector/collector.py
