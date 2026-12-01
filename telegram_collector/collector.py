@@ -1,0 +1,261 @@
+import asyncio, json, os, re, shutil, subprocess, tempfile
+from pathlib import Path
+from telethon import TelegramClient
+from telethon.errors import FloodWaitError
+
+DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
+PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
+IMPORTS_REMOTE = f"{DRIVE_ROOT}/Telegram Imports"
+STATE_NAME = "download_state_github_actions.json"
+MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {
+    ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
+    ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv",
+}
+MIME_EXTENSIONS = {
+    "application/pdf": ".pdf",
+    "application/msword": ".doc",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/vnd.ms-powerpoint": ".ppt",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+    "application/vnd.ms-excel": ".xls",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "application/vnd.oasis.opendocument.text": ".odt",
+    "application/vnd.oasis.opendocument.spreadsheet": ".ods",
+    "application/vnd.oasis.opendocument.presentation": ".odp",
+    "application/rtf": ".rtf",
+    "text/rtf": ".rtf",
+    "text/plain": ".txt",
+    "text/csv": ".csv",
+}
+
+def run_rclone(*args, check=True):
+    result = subprocess.run(["rclone", *map(str, args)], text=True, capture_output=True)
+    if check and result.returncode:
+        raise RuntimeError(f"rclone failed: {result.stderr[-2000:]}")
+    return result
+
+def drive_download(remote, local, required=True):
+    result = run_rclone("copyto", remote, str(local), check=False)
+    if result.returncode:
+        if required:
+            raise RuntimeError(f"Could not download {remote}: {result.stderr[-1500:]}")
+        return False
+    return True
+
+def drive_upload(local, remote):
+    run_rclone("copyto", str(local), remote)
+
+def load_state(path):
+    if not path.exists():
+        return {"last_message_id": {}, "processed": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.setdefault("last_message_id", {})
+        data.setdefault("processed", {})
+        return data
+    except Exception as exc:
+        raise RuntimeError(f"Collector state file is unreadable: {exc}")
+
+def save_state(path, state):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(path)
+    drive_upload(path, f"{PRIVATE_REMOTE}/{STATE_NAME}")
+
+def group_folder_name(name):
+    # Preserve the Telegram title; replace only path separators.
+    cleaned = re.sub(r"[\\/]", "_", name).strip()
+    if not cleaned or cleaned in {".", ".."}:
+        raise ValueError(f"Unsafe Telegram group title: {name!r}")
+    return cleaned
+
+def document_name(message):
+    doc = message.document
+    if not doc:
+        return None, None
+    original = None
+    for attr in doc.attributes or []:
+        candidate = getattr(attr, "file_name", None)
+        if candidate:
+            original = candidate
+            break
+    mime_ext = MIME_EXTENSIONS.get((doc.mime_type or "").lower())
+    if original:
+        ext = Path(original).suffix.lower()
+        if ext in ALLOWED_EXTENSIONS:
+            return original, ext
+        if mime_ext:
+            return f"{Path(original).stem or 'document_' + str(message.id)}{mime_ext}", mime_ext
+        return None, None
+    if mime_ext:
+        return f"document_{message.id}{mime_ext}", mime_ext
+    return None, None
+
+async def main():
+    work = Path(tempfile.mkdtemp(prefix="student-module-hub-telegram-"))
+    credentials_file = work / "telegram_credentials.json"
+    session_file = work / "telegram_account.session"
+    state_file = work / STATE_NAME
+    session_base = str(work / "telegram_account")
+
+    drive_download(f"{PRIVATE_REMOTE}/telegram_credentials.json", credentials_file)
+    drive_download(f"{PRIVATE_REMOTE}/telegram_account.session", session_file)
+    drive_download(f"{PRIVATE_REMOTE}/{STATE_NAME}", state_file, required=False)
+
+    credentials = json.loads(credentials_file.read_text(encoding="utf-8"))
+    state = load_state(state_file)
+    client = TelegramClient(
+        session_base, int(credentials["api_id"]), credentials["api_hash"],
+        auto_reconnect=True, connection_retries=5, retry_delay=5, request_retries=5
+    )
+
+    totals = {"groups_scanned": 0, "downloaded": 0, "already_processed": 0,
+              "unsupported": 0, "too_large": 0, "failed": 0}
+    authorised = False
+
+    try:
+        await client.connect()
+        if not await client.is_user_authorized():
+            raise RuntimeError("Saved Telegram session is not authorised; no login code will be requested.")
+        me = await client.get_me()
+        authorised = True
+        print(f"Connected to Telegram as {me.first_name}.")
+
+        # folder=0 is the main chat list; archived folder=1 is not enumerated.
+        active_groups = []
+        async for dialog in client.iter_dialogs(folder=0):
+            if dialog.is_group:
+                active_groups.append(dialog)
+
+        # Avoid silently merging two groups that share the same exact title.
+        counts = {}
+        for dialog in active_groups:
+            counts[dialog.name] = counts.get(dialog.name, 0) + 1
+        duplicates = [name for name, count in counts.items() if count > 1]
+        if duplicates:
+            raise RuntimeError(
+                "Duplicate active group titles would share the same required folder: "
+                + ", ".join(repr(x) for x in duplicates)
+                + ". Rename one group in Telegram before collection."
+            )
+
+        print(f"Active groups discovered: {len(active_groups)}")
+        print("All active groups included; no fixed group list.")
+        print("Archived chats, private chats and broadcast channels excluded.")
+
+        for dialog in active_groups:
+            title = dialog.name
+            folder = group_folder_name(title)
+            remote_folder = f"{IMPORTS_REMOTE}/{folder}"
+            group_id = str(dialog.id)
+            last_id = int(state["last_message_id"].get(group_id, 0))
+            processed = set(state["processed"].get(group_id, []))
+            highest_seen = last_id
+            totals["groups_scanned"] += 1
+
+            print(f"\nScanning: {title}")
+            if last_id == 0:
+                print("First scan: reading available message history.")
+            else:
+                print(f"Incremental scan: messages newer than {last_id}.")
+
+            iterator_options = {"reverse": True}
+            if last_id > 0:
+                iterator_options["min_id"] = last_id
+
+            try:
+                async for message in client.iter_messages(dialog.entity, **iterator_options):
+                    highest_seen = max(highest_seen, int(message.id))
+
+                    # Only Telegram document attachments; photos and all other
+                    # media types are rejected before any download is attempted.
+                    if not message.document:
+                        continue
+
+                    filename, extension = document_name(message)
+                    if not extension or extension not in ALLOWED_EXTENSIONS:
+                        totals["unsupported"] += 1
+                        continue
+                    if message.document.size and message.document.size > MAX_FILE_SIZE:
+                        totals["too_large"] += 1
+                        continue
+
+                    key = str(message.id)
+                    if key in processed:
+                        totals["already_processed"] += 1
+                        continue
+
+                    filename = re.sub(r'[\\/:*?"<>|]', "_", filename).strip()
+                    if not filename:
+                        filename = f"document_{message.id}{extension}"
+
+                    local_file = work / f"{group_id}_{message.id}_{filename}"
+                    try:
+                        downloaded = await message.download_media(file=str(local_file))
+                        if not downloaded or not local_file.is_file():
+                            raise RuntimeError("Telegram returned no downloaded file.")
+                        if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
+                            local_file.unlink(missing_ok=True)
+                            totals["unsupported"] += 1
+                            continue
+
+                        # Preserve the original filename where possible.
+                        # If another message used it, suffix this message ID.
+                        listing = run_rclone("lsf", remote_folder, "--files-only", check=False)
+                        existing = set(
+                            line.strip() for line in listing.stdout.splitlines() if line.strip()
+                        ) if listing.returncode == 0 else set()
+                        target_name = filename
+                        if target_name in existing:
+                            stem, suffix = Path(filename).stem, Path(filename).suffix
+                            target_name = f"{stem}_message_{message.id}{suffix}"
+
+                        drive_upload(local_file, f"{remote_folder}/{target_name}")
+                        local_file.unlink(missing_ok=True)
+                        processed.add(key)
+                        state["processed"][group_id] = sorted(processed)
+                        totals["downloaded"] += 1
+                        print(f"  Saved: {title}/{target_name}")
+                        save_state(state_file, state)
+
+                    except FloodWaitError as error:
+                        print(f"Telegram rate limit: waiting {error.seconds} seconds.")
+                        await asyncio.sleep(error.seconds + 2)
+                        totals["failed"] += 1
+                    except Exception as error:
+                        local_file.unlink(missing_ok=True)
+                        print(f"  Failed message {message.id}: {error}")
+                        totals["failed"] += 1
+
+                    await asyncio.sleep(0.2)
+
+            except FloodWaitError as error:
+                print(f"Group rate limit: waiting {error.seconds} seconds.")
+                await asyncio.sleep(error.seconds + 2)
+                totals["failed"] += 1
+            except Exception as error:
+                print(f"Group scan error ({title}): {error}")
+                totals["failed"] += 1
+
+            state["last_message_id"][group_id] = highest_seen
+            state["processed"][group_id] = sorted(processed)
+            save_state(state_file, state)
+            print(f"Finished: {title}")
+
+        print("\nCOLLECTION SUMMARY")
+        for name, value in totals.items():
+            print(f"{name}: {value}")
+
+    finally:
+        if client.is_connected():
+            await client.disconnect()
+        local_session = Path(session_base + ".session")
+        if authorised and local_session.exists():
+            drive_upload(local_session, f"{PRIVATE_REMOTE}/telegram_account.session")
+            print("Telegram session safely updated in Google Drive.")
+        shutil.rmtree(work, ignore_errors=True)
+
+if __name__ == "__main__":
+    asyncio.run(main())
