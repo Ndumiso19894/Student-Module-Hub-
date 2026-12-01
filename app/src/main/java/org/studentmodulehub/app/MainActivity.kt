@@ -95,6 +95,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var requestModuleName by remember { mutableStateOf("") }
     var requestQualification by remember { mutableStateOf("") }
     var requestNotes by remember { mutableStateOf("") }
+    var featuredYoutubeUrl by remember { mutableStateOf("") }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
     var modules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var documents by remember { mutableStateOf<List<Document>>(emptyList()) }
@@ -171,6 +172,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         go("moduleRequest")
     }
     fun openContactPage() = go("contact")
+    fun openYoutubeHub() {
+        go("youtube")
+        featuredYoutubeUrl = ""
+        if (!demo && backend.configured) run { featuredYoutubeUrl = backend.youtubeFeaturedVideo() }
+    }
     fun openExternalLink(url: String) {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
         catch (_: Exception) { message = "No app is available to open this link." }
@@ -226,7 +232,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "driveModuleDetail" -> go("driveModules")
-            "moduleRequest", "contact", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
+            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
@@ -306,6 +312,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 NavigationBarItem(selected = screen in listOf("driveModules", "driveModuleDetail"), onClick = ::openDriveModules, icon = { Icon(Icons.Filled.School, contentDescription = "Browse modules") }, label = { Text("Modules") })
                 NavigationBarItem(selected = false, onClick = ::openDriveModules, icon = { Icon(Icons.Filled.Search, contentDescription = "Find modules") }, label = { Text("Find") })
                 NavigationBarItem(selected = screen == "downloads", onClick = ::openDownloads, icon = { Icon(Icons.Filled.Download, contentDescription = "Downloads") }, label = { Text("Files") })
+                NavigationBarItem(selected = screen == "youtube", onClick = ::openYoutubeHub, icon = { Icon(Icons.Filled.PlayArrow, contentDescription = "PerfectZA videos") }, label = { Text("Videos") })
                 NavigationBarItem(selected = screen == "profile" || screen == "admin", onClick = { go("profile") }, icon = { Icon(Icons.Filled.Person, contentDescription = "Profile") }, label = { Text("Profile") })
             }
         }
@@ -385,6 +392,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
                     }
+                    HomeTile("UNISA Student Videos", "Latest lessons from PerfectZA", "▶", ::openYoutubeHub, Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    }
                     if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records and study resources.", "Open admin dashboard", { go("admin") })
                     Text("Browse published modules and learning resources in one place.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
@@ -411,18 +421,19 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                             Text("Email support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
-                            Text("msanindumiso@gmail.com", color=Muted)
                             Button(onClick={ openExternalLink("mailto:msanindumiso@gmail.com") }, modifier=Modifier.fillMaxWidth()) { Text("Send email") }
                         }
                     }
                     Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                         Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                             Text("Telegram support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
-                            Text("@ndumisomsani", color=Muted)
                             Button(onClick={ openExternalLink("https://t.me/ndumisomsani") }, modifier=Modifier.fillMaxWidth()) { Text("Open Telegram") }
                         }
                     }
                     OutlinedButton(onClick={ go("home") }, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
+                }
+                "youtube" -> {
+                    YoutubeHubScreen(featuredVideoUrl = featuredYoutubeUrl, onOpenChannel = { openExternalLink("https://youtube.com/@perfectza") })
                 }
                 "driveModules" -> {
                     PageHeader("Study modules", "Explore learning materials organised by module.")
