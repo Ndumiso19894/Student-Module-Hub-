@@ -495,6 +495,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                     Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                                             DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                            Text("Tap thumbnail to preview first 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
                                             FileDownloadStatus(pdf.sizeBytes, downloadProgress[pdf.id], pdf.id in activeDownloadIds)
@@ -512,6 +513,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=2.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
                                     DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                    Text("Preview 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                     Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                         Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy)
                                         Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
