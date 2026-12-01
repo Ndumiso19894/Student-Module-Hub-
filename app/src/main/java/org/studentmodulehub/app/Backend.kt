@@ -131,7 +131,7 @@ class Backend(context: Context) {
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
         val subfolders = (0 until folders.length()).map { i ->
             val row = folders.getJSONObject(i)
-            DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedTime"))
+            DriveModuleFolder(row.getString("id"), row.getString("name").let { if (it.equals("Need Review", true)) "Others" else it }, row.optString("modifiedTime"))
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
         return DriveFolderContents(subfolders, pdfs)
     }
