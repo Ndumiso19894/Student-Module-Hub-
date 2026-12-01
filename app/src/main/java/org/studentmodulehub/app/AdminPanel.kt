@@ -242,8 +242,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    enabled=!busy && selectedTelegramIds.contains(group.chatId) && group.scanStatus !in listOf("scanning", "paused"),
-                                    onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.triggerTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
+                                    enabled=!busy && group.scanStatus !in listOf("scanning", "paused"),
+                                    onClick={ job { backend.triggerTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Download") }
                                 OutlinedButton(
@@ -255,7 +255,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     enabled=!busy && group.scanStatus == "paused",
-                                    onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.setTelegramGroupPaused(group.chatId, false); backend.triggerTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
+                                    onClick={ job { backend.setTelegramGroupPaused(group.chatId, false); backend.triggerTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Resume") }
                                 OutlinedButton(
