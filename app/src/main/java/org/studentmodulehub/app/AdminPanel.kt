@@ -204,7 +204,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text("Select only the groups whose study documents you want. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
-            val activeTelegramGroup = try { org.json.JSONObject(telegramControl?.progressJson ?: "{}").optString("current_group") } catch (_: Exception) { "" }
+            val activeTelegramGroups = try {
+                val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
+                if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
+            } catch (_: Exception) { emptySet<String>() }
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
                     Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
@@ -213,7 +216,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             Text(group.title, style=MaterialTheme.typography.titleMedium)
                             Text("Status: ${group.scanStatus} · Documents saved in last run: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
                             if(group.lastError.isNotBlank()) Text(group.lastError, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.error)
-                            if (telegramControl?.lastRunStatus == "running" && activeTelegramGroup == group.title) {
+                            if (telegramControl?.lastRunStatus == "running" && activeTelegramGroups.contains(group.title)) {
                                 Text("Currently collecting this module", color=MaterialTheme.colorScheme.primary, style=MaterialTheme.typography.labelMedium)
                                 OutlinedButton(enabled=!busy, onClick={ job { backend.cancelTelegramGroup(group.chatId); notice="Cancellation requested for " + group.title + ". Other selected modules will continue." } }) { Text("Cancel this module") }
                             }
