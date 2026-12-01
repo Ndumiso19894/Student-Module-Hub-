@@ -57,3 +57,7 @@ create policy telegram_control_admin_update
   on public.telegram_collection_control for update to authenticated
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
+
+
+alter table public.telegram_collection_control
+  add column if not exists progress jsonb not null default '{}'::jsonb;
