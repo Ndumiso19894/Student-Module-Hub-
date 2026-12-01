@@ -464,7 +464,6 @@ async def main():
                         break
                     if group_pause_requested(group_id):
                         module_paused = True
-                        group_error = "Paused by administrator. Resume this group to continue from the saved position."
                         print(f"Pause requested for {title}; saving progress and continuing other modules.")
                         break
                     totals["documents_found"] += 1
