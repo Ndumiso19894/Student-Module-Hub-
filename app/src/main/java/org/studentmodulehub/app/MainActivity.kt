@@ -455,9 +455,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("My files", "Recently opened PDFs", "↓", ::openDownloads, Modifier.weight(1f))
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        HomeTile("Student reviews", "Rate the app and read student feedback", "★", { go("reviews") }, Modifier.weight(1f))
-                    HomeTile("Student reviews", "Rate the app and read approved student feedback", "★", { go("reviews") }, Modifier.fillMaxWidth())
+                    HomeTile("Student reviews", "Rate the app and read student feedback", "★", { go("reviews") }, Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
