@@ -299,17 +299,6 @@ async def main():
             if dialog.is_group:
                 active_groups.append(dialog)
 
-        counts = {}
-        for dialog in active_groups:
-            counts[dialog.name] = counts.get(dialog.name, 0) + 1
-        duplicates = [name for name, count in counts.items() if count > 1]
-        if duplicates:
-            raise RuntimeError(
-                "Duplicate active group titles would share the same required folder: "
-                + ", ".join(repr(x) for x in duplicates)
-                + ". Rename one group in Telegram before collection."
-            )
-
         totals["groups_discovered"] = len(active_groups)
         control, selected_ids = sync_telegram_groups(active_groups)
         print(f"Telegram groups discovered: {len(active_groups)}")
@@ -435,11 +424,13 @@ async def main():
                         await asyncio.sleep(error.seconds + 2)
                         totals["failed"] += 1
                         scan_interrupted = True
+                        group_error = f"Telegram rate limit: {error.seconds} seconds."
                         break
                     except Exception as error:
                         print(f"  Failed document message {message_id}: {error}")
                         totals["failed"] += 1
                         scan_interrupted = True
+                        group_error = str(error)
                         break
                     finally:
                         local_file.unlink(missing_ok=True)
@@ -451,10 +442,12 @@ async def main():
                 await asyncio.sleep(error.seconds + 2)
                 totals["failed"] += 1
                 scan_interrupted = True
+                group_error = f"Telegram rate limit: {error.seconds} seconds."
             except Exception as error:
                 print(f"Group document-search error ({title}): {error}")
                 totals["failed"] += 1
                 scan_interrupted = True
+                group_error = str(error)
 
             # The cursor is saved after each completed document, so an interrupted
             # group resumes at the first document that was not completed.
@@ -464,7 +457,8 @@ async def main():
             save_state(state_file, state)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
-                group_error = "Collection paused after a document or Telegram error."
+                if not group_error:
+                    group_error = "Collection paused after a document or Telegram error."
             else:
                 print(f"Document scan completed for {title}.")
 
