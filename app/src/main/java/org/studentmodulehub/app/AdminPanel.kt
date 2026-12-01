@@ -240,9 +240,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             if (telegramControl?.lastRunStatus == "running" && activeTelegramGroups.contains(group.title)) {
                                 Text("Currently collecting this module", color=MaterialTheme.colorScheme.primary, style=MaterialTheme.typography.labelMedium)
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    enabled=!busy && selectedTelegramIds.contains(group.chatId) && group.scanStatus != "scanning",
+                                    enabled=!busy && selectedTelegramIds.contains(group.chatId) && group.scanStatus !in listOf("scanning", "paused"),
                                     onClick={ job { backend.triggerTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Download") }
@@ -251,6 +251,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     onClick={ job { backend.setTelegramGroupPaused(group.chatId, true); notice="Pause requested for ${group.title}. It will stop safely after the current file." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Pause") }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     enabled=!busy && group.scanStatus == "paused",
                                     onClick={ job { backend.setTelegramGroupPaused(group.chatId, false); backend.triggerTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
