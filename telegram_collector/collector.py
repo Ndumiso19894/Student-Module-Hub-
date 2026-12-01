@@ -1,7 +1,7 @@
 import asyncio, json, os, re, shutil, subprocess, tempfile
 from pathlib import Path
 from telethon import TelegramClient
-from telethon.errors import FloodWaitError
+from telethon.errors import FloodWaitError, RpcCallFailError, ServerError, TimedOutError
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
@@ -64,6 +64,35 @@ def save_state(path, state):
     temp.replace(path)
     drive_upload(path, f"{PRIVATE_REMOTE}/{STATE_NAME}")
 
+async def iter_messages_with_retry(client, entity, options, group_title):
+    """Resume history iteration after temporary Telegram server/network errors."""
+    cursor = int(options.get("min_id", 0))
+    max_attempts = 6
+
+    for attempt in range(max_attempts):
+        attempt_options = dict(options)
+        if cursor > 0:
+            attempt_options["min_id"] = cursor
+
+        try:
+            async for message in client.iter_messages(entity, **attempt_options):
+                cursor = max(cursor, int(message.id))
+                yield message
+            return
+        except (RpcCallFailError, ServerError, TimedOutError) as error:
+            if attempt == max_attempts - 1:
+                print(f"Telegram history retries exhausted for {group_title}: {error}")
+                raise
+
+            delay = min(60, 5 * (2 ** attempt))
+            print(
+                f"Temporary Telegram history error for {group_title} "
+                f"(attempt {attempt + 1}/{max_attempts}): {error}. "
+                f"Retrying in {delay} seconds from message ID {cursor}."
+            )
+            await asyncio.sleep(delay)
+
+
 def group_folder_name(name):
     # Preserve the Telegram title; replace only path separators.
     cleaned = re.sub(r"[\\/]", "_", name).strip()
@@ -108,7 +137,7 @@ async def main():
     state = load_state(state_file)
     client = TelegramClient(
         session_base, int(credentials["api_id"]), credentials["api_hash"],
-        auto_reconnect=True, connection_retries=5, retry_delay=5, request_retries=5
+        auto_reconnect=True, connection_retries=5, retry_delay=5, request_retries=10
     )
 
     totals = {"groups_scanned": 0, "downloaded": 0, "already_processed": 0,
@@ -168,7 +197,7 @@ async def main():
 
             group_scan_interrupted = False
             try:
-                async for message in client.iter_messages(dialog.entity, **iterator_options):
+                async for message in iter_messages_with_retry(client, dialog.entity, iterator_options, title):
                     highest_seen = max(highest_seen, int(message.id))
 
                     # Only Telegram document attachments; photos and all other
