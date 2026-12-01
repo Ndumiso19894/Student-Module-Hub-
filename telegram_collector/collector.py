@@ -93,6 +93,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "current_file": current_file,
         "documents_found": totals["documents_found"],
         "downloaded": totals["downloaded"],
+        "review_queued": totals["review_queued"],
         "skipped": totals["duplicate_content_skipped"] + totals["irrelevant_skipped"] + totals["unsupported"] + totals["too_large"],
         "failed": totals["failed"],
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -154,6 +155,7 @@ def load_state(path):
     data.setdefault("last_document_message_id", {})
     data.setdefault("known_md5", [])
     data.setdefault("known_sha256", [])
+    data.setdefault("drive_index_initialized", bool(data.get("known_md5")))
     # Older message-cursor and processed-ID fields are deliberately retained
     # for safe migration, but the new document-only cursor starts independently.
     return data
@@ -389,8 +391,9 @@ async def main():
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
         # Persisted fingerprints cover files collected by this worker.
         # Index existing Drive files only on the first run or after a state reset.
-        if selected_groups and not known_md5:
+        if selected_groups and not state.get("drive_index_initialized", False):
             known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
+            state["drive_index_initialized"] = True
 
         for dialog in selected_groups:
             title = dialog.name
