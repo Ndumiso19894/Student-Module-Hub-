@@ -378,7 +378,7 @@ class Backend(context: Context) {
         return TelegramCollectionControl(row.optBoolean("enabled", true), row.optBoolean("run_requested"),
             row.optString("last_group_sync_at"), row.optString("last_run_started_at"),
             row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
-            row.optString("last_run_summary"))
+            row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
     }
 
     suspend fun saveTelegramGroupSelection(selectedIds: Set<String>) {
@@ -451,7 +451,7 @@ data class TelegramGroup(
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
     val lastRunStartedAt: String, val lastRunFinishedAt: String,
-    val lastRunStatus: String, val lastRunSummary: String
+    val lastRunStatus: String, val lastRunSummary: String, val progressJson: String = "{}"
 )
 data class Profile(val id: String, val name: String, val email: String, val role: String)
 data class Qualification(val id: String, val title: String, val description: String, val published: Boolean, val collegeId: String = "", val qualificationCode: String = "", val level: String = "", val academicYear: Int? = null, val officialUrl: String = "")
