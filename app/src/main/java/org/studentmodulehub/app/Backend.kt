@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 
 val MaterialCategories = listOf(
     "Study Guides", "Tutorial Letters", "Assignment Questions", "Examination Question Papers",
-    "Examination Memorandums", "Prescribed Books", "Lecture Notes", "Others"
+    "Examination Memorandums", "Prescribed Books", "Lecture Notes", "Other Study Materials"
 )
 
 class Backend(context: Context) {
@@ -116,7 +116,7 @@ class Backend(context: Context) {
         val rows = response.optJSONArray("folders") ?: JSONArray()
         return (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
-            DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedTime"))
+            DriveModuleFolder(row.getString("id"), row.getString("name").let { if (it.equals("Need Review", true)) "Others" else it }, row.optString("modifiedTime"))
         }.sortedWith(compareByDescending<DriveModuleFolder> { it.modifiedAt }.thenBy { it.name.lowercase(java.util.Locale.ROOT) })
     }
 
