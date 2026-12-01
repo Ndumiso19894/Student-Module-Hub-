@@ -577,10 +577,6 @@ async def main():
             batch = selected_groups[batch_start:batch_start + 3]
             await asyncio.gather(*(process_dialog(dialog) for dialog in batch))
 
-        for batch_start in range(0, len(selected_groups), 3):
-            batch = selected_groups[batch_start:batch_start + 3]
-            await asyncio.gather(*(process_dialog(dialog) for dialog in batch))
-
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
         publish_progress(totals, final_status, len(selected_groups), totals["groups_scanned"])
