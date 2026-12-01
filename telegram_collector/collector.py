@@ -79,6 +79,26 @@ def update_telegram_group(chat_id, status, downloaded, error_text=""):
     }, {"telegram_chat_id": f"eq.{chat_id}"})
 
 
+def reset_group_cancel_request(chat_id):
+    now = datetime.now(timezone.utc).isoformat()
+    supabase_request("POST", "telegram_group_cancel_requests",
+        {"telegram_chat_id": str(chat_id), "cancel_requested": False, "requested_at": None, "updated_at": now},
+        {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+
+
+def group_cancel_requested(chat_id):
+    rows = supabase_request("GET", "telegram_group_cancel_requests",
+        params={"telegram_chat_id": f"eq.{chat_id}", "select": "cancel_requested"})
+    return bool(rows and rows[0].get("cancel_requested"))
+
+
+def clear_group_cancel_request(chat_id):
+    now = datetime.now(timezone.utc).isoformat()
+    supabase_request("PATCH", "telegram_group_cancel_requests",
+        {"cancel_requested": False, "requested_at": None, "updated_at": now},
+        {"telegram_chat_id": f"eq.{chat_id}")
+
+
 def update_collection_control(**fields):
     fields["updated_at"] = datetime.now(timezone.utc).isoformat()
     supabase_request("PATCH", "telegram_collection_control", fields, {"id": "eq.1"})
@@ -410,8 +430,10 @@ async def main():
                 print(f"Resuming document scan after Telegram message ID {cursor}.")
 
             run_rclone("mkdir", remote_folder)
+            reset_group_cancel_request(group_id)
             category_file_index = {}
             scan_interrupted = False
+            module_cancelled = False
             group_error = ""
             downloaded_before_group = totals["downloaded"]
             update_telegram_group(group_id, "scanning", 0)
@@ -419,6 +441,10 @@ async def main():
 
             try:
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
+                    if group_cancel_requested(group_id):
+                        module_cancelled = True
+                        print(f"Cancellation requested for {title}; stopping this module and continuing the remaining selected modules.")
+                        break
                     totals["documents_found"] += 1
                     message_id = int(message.id)
                     publish_progress(totals, "processing_file", len(selected_groups), totals["groups_scanned"] - 1, title, f"Telegram document {message_id}")
@@ -537,10 +563,11 @@ async def main():
             else:
                 print(f"Document scan completed for {title}.")
 
-            group_status = "paused" if scan_interrupted else "completed"
+            group_status = "cancelled" if module_cancelled else ("paused" if scan_interrupted else "completed")
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
-            publish_progress(totals, "group_completed" if not scan_interrupted else "group_error", len(selected_groups), totals["groups_scanned"], title)
+            publish_progress(totals, "group_cancelled" if module_cancelled else ("group_completed" if not scan_interrupted else "group_error"), len(selected_groups), totals["groups_scanned"], title)
+            clear_group_cancel_request(group_id)
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
