@@ -115,7 +115,7 @@ class Backend(context: Context) {
         return (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
             DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedTime"))
-        }.sortedByDescending { it.modifiedAt }.thenBy { it.name.lowercase(java.util.Locale.ROOT) }
+        }.sortedWith(compareByDescending<DriveModuleFolder> { it.modifiedAt }.thenBy { it.name.lowercase(java.util.Locale.ROOT) })
     }
 
     suspend fun driveFolderPdfs(folderId: String): List<DriveFolderPdf> {
