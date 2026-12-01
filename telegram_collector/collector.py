@@ -1,7 +1,16 @@
-import asyncio, json, os, re, shutil, subprocess, tempfile
+import asyncio
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
+
 from telethon import TelegramClient
 from telethon.errors import FloodWaitError, RpcCallFailError, ServerError, TimedOutError
+from telethon.tl.types import InputMessagesFilterDocument
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
@@ -18,6 +27,7 @@ MIME_EXTENSIONS = {
     "application/msword": ".doc",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
     "application/vnd.ms-powerpoint": ".ppt",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".ppt",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
     "application/vnd.ms-excel": ".xls",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
@@ -30,11 +40,13 @@ MIME_EXTENSIONS = {
     "text/csv": ".csv",
 }
 
+
 def run_rclone(*args, check=True):
     result = subprocess.run(["rclone", *map(str, args)], text=True, capture_output=True)
     if check and result.returncode:
         raise RuntimeError(f"rclone failed: {result.stderr[-2000:]}")
     return result
+
 
 def drive_download(remote, local, required=True):
     result = run_rclone("copyto", remote, str(local), check=False)
@@ -44,19 +56,26 @@ def drive_download(remote, local, required=True):
         return False
     return True
 
+
 def drive_upload(local, remote):
     run_rclone("copyto", str(local), remote)
 
+
 def load_state(path):
     if not path.exists():
-        return {"last_message_id": {}, "processed": {}}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data.setdefault("last_message_id", {})
-        data.setdefault("processed", {})
-        return data
-    except Exception as exc:
-        raise RuntimeError(f"Collector state file is unreadable: {exc}")
+        data = {}
+    else:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise RuntimeError(f"Collector state file is unreadable: {exc}")
+    data.setdefault("last_document_message_id", {})
+    data.setdefault("known_md5", [])
+    data.setdefault("known_sha256", [])
+    # Older message-cursor and processed-ID fields are deliberately retained
+    # for safe migration, but the new document-only cursor starts independently.
+    return data
+
 
 def save_state(path, state):
     temp = path.with_suffix(".tmp")
@@ -64,41 +83,41 @@ def save_state(path, state):
     temp.replace(path)
     drive_upload(path, f"{PRIVATE_REMOTE}/{STATE_NAME}")
 
-async def iter_messages_with_retry(client, entity, options, group_title):
-    """Resume history iteration after temporary Telegram server/network errors."""
-    cursor = int(options.get("min_id", 0))
+
+async def iter_documents_with_retry(client, entity, min_id, group_title):
+    """Fetch only Telegram document messages and resume after transient errors."""
+    cursor = int(min_id)
     max_attempts = 6
-
     for attempt in range(max_attempts):
-        attempt_options = dict(options)
-        if cursor > 0:
-            attempt_options["min_id"] = cursor
-
         try:
-            async for message in client.iter_messages(entity, **attempt_options):
+            async for message in client.iter_messages(
+                entity,
+                reverse=True,
+                min_id=cursor,
+                filter=InputMessagesFilterDocument(),
+            ):
                 cursor = max(cursor, int(message.id))
                 yield message
             return
         except (RpcCallFailError, ServerError, TimedOutError) as error:
             if attempt == max_attempts - 1:
-                print(f"Telegram history retries exhausted for {group_title}: {error}")
+                print(f"Telegram document search retries exhausted for {group_title}: {error}")
                 raise
-
             delay = min(60, 5 * (2 ** attempt))
             print(
-                f"Temporary Telegram history error for {group_title} "
+                f"Temporary Telegram document-search error for {group_title} "
                 f"(attempt {attempt + 1}/{max_attempts}): {error}. "
-                f"Retrying in {delay} seconds from message ID {cursor}."
+                f"Retrying after message ID {cursor} in {delay} seconds."
             )
             await asyncio.sleep(delay)
 
 
 def group_folder_name(name):
-    # Preserve the Telegram title; replace only path separators.
     cleaned = re.sub(r"[\\/]", "_", name).strip()
     if not cleaned or cleaned in {".", ".."}:
         raise ValueError(f"Unsafe Telegram group title: {name!r}")
     return cleaned
+
 
 def document_name(message):
     doc = message.document
@@ -114,13 +133,58 @@ def document_name(message):
     if original:
         ext = Path(original).suffix.lower()
         if ext in ALLOWED_EXTENSIONS:
-            return original, ext
+            return Path(original).name, ext
         if mime_ext:
             return f"{Path(original).stem or 'document_' + str(message.id)}{mime_ext}", mime_ext
         return None, None
     if mime_ext:
         return f"document_{message.id}{mime_ext}", mime_ext
     return None, None
+
+
+def file_hashes(path):
+    sha256 = hashlib.sha256()
+    md5 = hashlib.md5()
+    with path.open("rb") as stream:
+        while True:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                break
+            sha256.update(chunk)
+            md5.update(chunk)
+    return md5.hexdigest(), sha256.hexdigest()
+
+
+def load_existing_drive_index(remote_root):
+    """Read Google Drive MD5 metadata once to detect duplicates already stored."""
+    result = run_rclone("lsjson", remote_root, "--recursive", "--hash", "--files-only", check=False)
+    if result.returncode:
+        raise RuntimeError(
+            "Could not inspect existing Drive files for duplicate detection: "
+            + result.stderr[-1500:]
+        )
+    try:
+        entries = json.loads(result.stdout or "[]")
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Could not parse Google Drive file index: {exc}")
+
+    md5_index = set()
+    for entry in entries:
+        hashes = entry.get("Hashes") or {}
+        value = hashes.get("MD5") or hashes.get("md5")
+        if value:
+            md5_index.add(value.lower())
+    print(f"Existing Drive files indexed for content-duplicate checks: {len(entries)}")
+    print(f"Existing files with usable MD5 fingerprints: {len(md5_index)}")
+    return md5_index
+
+
+def list_folder_files(remote_folder):
+    result = run_rclone("lsf", remote_folder, "--files-only", check=False)
+    if result.returncode:
+        raise RuntimeError(f"Could not inspect group folder {remote_folder}: {result.stderr[-1000:]}")
+    return set(line.strip() for line in result.stdout.splitlines() if line.strip())
+
 
 async def main():
     work = Path(tempfile.mkdtemp(prefix="student-module-hub-telegram-"))
@@ -136,12 +200,25 @@ async def main():
     credentials = json.loads(credentials_file.read_text(encoding="utf-8"))
     state = load_state(state_file)
     client = TelegramClient(
-        session_base, int(credentials["api_id"]), credentials["api_hash"],
-        auto_reconnect=True, connection_retries=5, retry_delay=5, request_retries=10
+        session_base,
+        int(credentials["api_id"]),
+        credentials["api_hash"],
+        auto_reconnect=True,
+        connection_retries=5,
+        retry_delay=5,
+        request_retries=10,
     )
 
-    totals = {"groups_scanned": 0, "downloaded": 0, "already_processed": 0,
-              "unsupported": 0, "too_large": 0, "failed": 0}
+    totals = {
+        "groups_discovered": 0,
+        "groups_scanned": 0,
+        "documents_found": 0,
+        "downloaded": 0,
+        "duplicate_content_skipped": 0,
+        "unsupported": 0,
+        "too_large": 0,
+        "failed": 0,
+    }
     authorised = False
 
     try:
@@ -152,13 +229,11 @@ async def main():
         authorised = True
         print(f"Connected to Telegram as {me.first_name}.")
 
-        # folder=0 is the main chat list; archived folder=1 is not enumerated.
         active_groups = []
         async for dialog in client.iter_dialogs(folder=0):
             if dialog.is_group:
                 active_groups.append(dialog)
 
-        # Avoid silently merging two groups that share the same exact title.
         counts = {}
         for dialog in active_groups:
             counts[dialog.name] = counts.get(dialog.name, 0) + 1
@@ -170,123 +245,130 @@ async def main():
                 + ". Rename one group in Telegram before collection."
             )
 
+        totals["groups_discovered"] = len(active_groups)
         print(f"Active groups discovered: {len(active_groups)}")
-        print("All active groups included; no fixed group list.")
-        print("Archived chats, private chats and broadcast channels excluded.")
+        print("Searching document attachments only; ordinary messages are not iterated.")
+        print("Full available document history is included, regardless of document age.")
+        print("Archived chats, private chats and broadcast channels are excluded.")
+
+        run_rclone("mkdir", IMPORTS_REMOTE)
+        known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
+        known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
+        known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
 
         for dialog in active_groups:
             title = dialog.name
             folder = group_folder_name(title)
             remote_folder = f"{IMPORTS_REMOTE}/{folder}"
             group_id = str(dialog.id)
-            last_id = int(state["last_message_id"].get(group_id, 0))
-            processed = set(state["processed"].get(group_id, []))
-            highest_seen = last_id
-            lowest_failed_id = None
+            cursor = int(state["last_document_message_id"].get(group_id, 0))
             totals["groups_scanned"] += 1
 
-            print(f"\nScanning: {title}")
-            if last_id == 0:
-                print("First scan: reading available message history.")
+            print(f"\nScanning group: {title}")
+            if cursor == 0:
+                print("Initial document scan: searching all available document history.")
             else:
-                print(f"Incremental scan: messages newer than {last_id}.")
+                print(f"Resuming document scan after Telegram message ID {cursor}.")
 
-            iterator_options = {"reverse": True}
-            if last_id > 0:
-                iterator_options["min_id"] = last_id
+            run_rclone("mkdir", remote_folder)
+            existing_names = list_folder_files(remote_folder)
+            scan_interrupted = False
 
-            group_scan_interrupted = False
             try:
-                async for message in iter_messages_with_retry(client, dialog.entity, iterator_options, title):
-                    highest_seen = max(highest_seen, int(message.id))
-
-                    # Only Telegram document attachments; photos and all other
-                    # media types are rejected before any download is attempted.
-                    if not message.document:
-                        continue
-
+                async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
+                    totals["documents_found"] += 1
+                    message_id = int(message.id)
                     filename, extension = document_name(message)
+
                     if not extension or extension not in ALLOWED_EXTENSIONS:
                         totals["unsupported"] += 1
-                        continue
-                    if message.document.size and message.document.size > MAX_FILE_SIZE:
-                        totals["too_large"] += 1
+                        cursor = message_id
+                        state["last_document_message_id"][group_id] = cursor
+                        save_state(state_file, state)
                         continue
 
-                    key = str(message.id)
-                    if key in processed:
-                        totals["already_processed"] += 1
+                    if message.document.size and message.document.size > MAX_FILE_SIZE:
+                        totals["too_large"] += 1
+                        cursor = message_id
+                        state["last_document_message_id"][group_id] = cursor
+                        save_state(state_file, state)
                         continue
 
                     filename = re.sub(r'[\\/:*?"<>|]', "_", filename).strip()
                     if not filename:
-                        filename = f"document_{message.id}{extension}"
+                        filename = f"document_{message_id}{extension}"
+                    local_file = work / f"{group_id}_{message_id}_{filename}"
 
-                    local_file = work / f"{group_id}_{message.id}_{filename}"
                     try:
                         downloaded = await message.download_media(file=str(local_file))
                         if not downloaded or not local_file.is_file():
                             raise RuntimeError("Telegram returned no downloaded file.")
                         if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
-                            local_file.unlink(missing_ok=True)
-                            totals["unsupported"] += 1
-                            continue
+                            raise RuntimeError("Downloaded file extension is not supported.")
 
-                        # Preserve the original filename where possible.
-                        # If another message used it, suffix this message ID.
-                        listing = run_rclone("lsf", remote_folder, "--files-only", check=False)
-                        existing = set(
-                            line.strip() for line in listing.stdout.splitlines() if line.strip()
-                        ) if listing.returncode == 0 else set()
-                        target_name = filename
-                        if target_name in existing:
-                            stem, suffix = Path(filename).stem, Path(filename).suffix
-                            target_name = f"{stem}_message_{message.id}{suffix}"
+                        md5_value, sha256_value = file_hashes(local_file)
+                        if md5_value in known_md5 or sha256_value in known_sha256:
+                            totals["duplicate_content_skipped"] += 1
+                            print(f"  Duplicate content skipped: {title}/{filename}")
+                        else:
+                            target_name = filename
+                            if target_name in existing_names:
+                                stem, suffix = Path(filename).stem, Path(filename).suffix
+                                target_name = f"{stem}_message_{message_id}{suffix}"
+                                counter = 2
+                                while target_name in existing_names:
+                                    target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
+                                    counter += 1
 
-                        drive_upload(local_file, f"{remote_folder}/{target_name}")
-                        local_file.unlink(missing_ok=True)
-                        processed.add(key)
-                        state["processed"][group_id] = sorted(processed)
-                        totals["downloaded"] += 1
-                        print(f"  Saved: {title}/{target_name}")
+                            drive_upload(local_file, f"{remote_folder}/{target_name}")
+                            existing_names.add(target_name)
+                            known_md5.add(md5_value)
+                            known_sha256.add(sha256_value)
+                            totals["downloaded"] += 1
+                            print(f"  Saved: {title}/{target_name}")
+
+                        state["known_md5"] = sorted(known_md5)
+                        state["known_sha256"] = sorted(known_sha256)
+                        cursor = message_id
+                        state["last_document_message_id"][group_id] = cursor
                         save_state(state_file, state)
 
                     except FloodWaitError as error:
-                        lowest_failed_id = message.id if lowest_failed_id is None else min(lowest_failed_id, message.id)
-                        print(f"Telegram rate limit: waiting {error.seconds} seconds.")
+                        print(f"Telegram rate limit while downloading message {message_id}: waiting {error.seconds} seconds.")
                         await asyncio.sleep(error.seconds + 2)
                         totals["failed"] += 1
+                        scan_interrupted = True
+                        break
                     except Exception as error:
-                        lowest_failed_id = message.id if lowest_failed_id is None else min(lowest_failed_id, message.id)
-                        local_file.unlink(missing_ok=True)
-                        print(f"  Failed message {message.id}: {error}")
+                        print(f"  Failed document message {message_id}: {error}")
                         totals["failed"] += 1
+                        scan_interrupted = True
+                        break
+                    finally:
+                        local_file.unlink(missing_ok=True)
 
                     await asyncio.sleep(0.2)
 
             except FloodWaitError as error:
-                group_scan_interrupted = True
                 print(f"Group rate limit: waiting {error.seconds} seconds.")
                 await asyncio.sleep(error.seconds + 2)
                 totals["failed"] += 1
+                scan_interrupted = True
             except Exception as error:
-                group_scan_interrupted = True
-                print(f"Group scan error ({title}): {error}")
+                print(f"Group document-search error ({title}): {error}")
                 totals["failed"] += 1
+                scan_interrupted = True
 
-            # If iteration itself was interrupted, retain the old cursor so
-            # the next run retries the unfinished range. Processed IDs prevent
-            # duplicate uploads. Individual file failures roll back to before
-            # the earliest failed message.
-            if group_scan_interrupted:
-                state["last_message_id"][group_id] = last_id
-            elif lowest_failed_id is not None:
-                state["last_message_id"][group_id] = min(highest_seen, lowest_failed_id - 1)
-            else:
-                state["last_message_id"][group_id] = highest_seen
-            state["processed"][group_id] = sorted(processed)
+            # The cursor is saved after each completed document, so an interrupted
+            # group resumes at the first document that was not completed.
+            state["last_document_message_id"][group_id] = cursor
+            state["known_md5"] = sorted(known_md5)
+            state["known_sha256"] = sorted(known_sha256)
             save_state(state_file, state)
-            print(f"Finished: {title}")
+            if scan_interrupted:
+                print(f"Scan paused safely for {title}; the next run will resume.")
+            else:
+                print(f"Document scan completed for {title}.")
 
         print("\nCOLLECTION SUMMARY")
         for name, value in totals.items():
@@ -300,6 +382,7 @@ async def main():
             drive_upload(local_session, f"{PRIVATE_REMOTE}/telegram_account.session")
             print("Telegram session safely updated in Google Drive.")
         shutil.rmtree(work, ignore_errors=True)
+
 
 if __name__ == "__main__":
     asyncio.run(main())
