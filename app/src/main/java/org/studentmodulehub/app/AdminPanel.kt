@@ -26,6 +26,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramGroups by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
+    var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
     var q by remember { mutableStateOf<Qualification?>(null) }
@@ -52,9 +53,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 try {
                     telegramControl = backend.telegramCollectionControl()
                     val phase = try { org.json.JSONObject(telegramControl?.progressJson ?: "{}").optString("phase") } catch (_: Exception) { "" }
-                    if (phase == "groups_refreshed" || telegramControl?.lastRunStatus in listOf("completed", "completed_with_errors")) {
+                    if (phase == "groups_refreshed" && !telegramControl?.lastGroupSyncAt.isNullOrBlank() && telegramControl?.lastGroupSyncAt != lastAppliedTelegramSync) {
                         telegramGroups = backend.telegramGroups()
                         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
+                        lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
                 } catch (_: Exception) { }
                 delay(2500)
@@ -64,7 +66,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     fun loadQualifications() { section = "qualifications"; job { colleges = backend.colleges(); qs = backend.qualifications() } }
     fun loadModules(qualification: Qualification) { q = qualification; section = "modules"; job { ms = backend.modules(qualification.id) } }
     fun loadDocuments(module: Module) { m = module; section = "documents"; job { ds = backend.documents(module.id) } }
-    fun loadTelegramManager() { section = "telegram"; job { telegramGroups = backend.telegramGroups(); selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl = backend.telegramCollectionControl() } }
+    fun loadTelegramManager() { section = "telegram"; job { telegramGroups = backend.telegramGroups(); selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl = backend.telegramCollectionControl(); lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty() } }
     fun edit(t: String, id: String?, name: String, desc: String, c: String, live: Boolean, parent: String, cat: String = "Other Study Materials", qualificationLevel: String = "", year: String = "", creditValue: String = "", nqf: String = "", sem: String = "", url: String = "") {
         table=t; itemId=id; title=name; description=desc; code=c; published=live; parentId=parent
         category=cat; level=qualificationLevel; academicYear=year; credits=creditValue; nqfLevel=nqf; semester=sem; officialUrl=url; notice=""; section="edit"
