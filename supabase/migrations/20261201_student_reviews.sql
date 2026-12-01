@@ -15,9 +15,13 @@ revoke all on public.student_reviews from anon, authenticated;
 grant select on public.student_reviews to anon, authenticated;
 grant insert on public.student_reviews to authenticated;
 grant update(approved) on public.student_reviews to authenticated;
+drop policy if exists student_reviews_read_public on public.student_reviews;
 create policy student_reviews_read_public on public.student_reviews for select to anon using (approved);
+drop policy if exists student_reviews_read_authenticated on public.student_reviews;
 create policy student_reviews_read_authenticated on public.student_reviews for select to authenticated using (approved or public.is_admin());
+drop policy if exists student_reviews_submit on public.student_reviews;
 create policy student_reviews_submit on public.student_reviews for insert to authenticated with check ((select auth.uid()) = user_id and approved = false);
+drop policy if exists student_reviews_moderate on public.student_reviews;
 create policy student_reviews_moderate on public.student_reviews for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Derive the public display name from the signed-in user's own profile.
@@ -35,6 +39,7 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists student_reviews_set_display_name on public.student_reviews;
 create trigger student_reviews_set_display_name
 before insert on public.student_reviews
 for each row execute function public.set_student_review_display_name();
