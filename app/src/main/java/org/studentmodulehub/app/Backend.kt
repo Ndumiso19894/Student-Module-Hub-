@@ -128,7 +128,12 @@ class Backend(context: Context) {
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
     }
 
-    suspend fun downloadDrivePdf(fileId: String, folderId: String, destination: java.io.File) {
+    suspend fun downloadDrivePdf(
+        fileId: String,
+        folderId: String,
+        destination: java.io.File,
+        onProgress: (Long, Long) -> Unit = { _, _ -> }
+    ) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
@@ -157,8 +162,24 @@ class Backend(context: Context) {
                 check(connection.contentType?.contains("application/pdf", true) == true) {
                     "The materials service did not return a PDF."
                 }
+                val totalBytes = connection.contentLengthLong
+                var downloadedBytes = 0L
                 connection.inputStream.use { input ->
-                    destination.outputStream().buffered().use { output -> input.copyTo(output) }
+                    destination.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            downloadedBytes += count
+                            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                onProgress(downloadedBytes, totalBytes)
+                            }
+                        }
+                    }
+                }
+                withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
                 }
                 check(destination.exists() && destination.length() > 0L) { "The PDF is empty." }
             } catch (e: Exception) {
@@ -284,7 +305,11 @@ class Backend(context: Context) {
         check(response.optBoolean("linked")) { "The PDF could not be linked." }
     }
 
-    suspend fun downloadMaterial(documentId: String, destination: java.io.File) {
+    suspend fun downloadMaterial(
+        documentId: String,
+        destination: java.io.File,
+        onProgress: (Long, Long) -> Unit = { _, _ -> }
+    ) {
         require(documentId.matches(Regex("[0-9a-fA-F-]{36}")))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -311,8 +336,24 @@ class Backend(context: Context) {
                 check(connection.contentType?.contains("application/pdf", ignoreCase = true) == true) {
                     "The materials service did not return a PDF."
                 }
+                val totalBytes = connection.contentLengthLong
+                var downloadedBytes = 0L
                 connection.inputStream.use { input ->
-                    destination.outputStream().buffered().use { output -> input.copyTo(output) }
+                    destination.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            downloadedBytes += count
+                            withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                onProgress(downloadedBytes, totalBytes)
+                            }
+                        }
+                    }
+                }
+                withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
                 }
                 check(destination.exists() && destination.length() > 0L) { "The PDF is empty." }
             } catch (e: Exception) {
