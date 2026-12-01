@@ -5,7 +5,7 @@ from telethon.errors import FloodWaitError
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
-IMPORTS_REMOTE = f"{DRIVE_ROOT}/Telegram Imports"
+IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", f"{DRIVE_ROOT}/Telegram Imports")
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 
