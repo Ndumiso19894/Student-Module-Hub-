@@ -15,6 +15,7 @@ revoke all on public.student_reviews from anon, authenticated;
 grant select on public.student_reviews to anon, authenticated;
 grant insert on public.student_reviews to authenticated;
 grant update(approved) on public.student_reviews to authenticated;
-create policy student_reviews_read on public.student_reviews for select to anon, authenticated using (approved or public.is_admin());
+create policy student_reviews_read_public on public.student_reviews for select to anon using (approved);
+create policy student_reviews_read_authenticated on public.student_reviews for select to authenticated using (approved or public.is_admin());
 create policy student_reviews_submit on public.student_reviews for insert to authenticated with check ((select auth.uid()) = user_id and approved = false);
 create policy student_reviews_moderate on public.student_reviews for update to authenticated using (public.is_admin()) with check (public.is_admin());
