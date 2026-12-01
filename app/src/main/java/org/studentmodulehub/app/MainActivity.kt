@@ -330,7 +330,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 20.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp)
+        Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
             if (message.isNotBlank()) Notice(message, true)
