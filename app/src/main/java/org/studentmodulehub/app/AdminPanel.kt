@@ -226,7 +226,11 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 OutlinedButton(enabled=!busy, onClick={ job { backend.triggerTelegramWorkflow("refresh"); notice="Telegram group refresh started. This screen will update as the groups are fetched." } }, modifier=Modifier.weight(1f)) { Text("Refresh Groups") }
                 OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {\n                OutlinedButton(enabled=!busy && telegramGroups.any { it.active }, onClick={ selectedTelegramIds=telegramGroups.filter { it.active }.map { it.chatId }.toSet() }, modifier=Modifier.weight(1f)) { Text("Select all active") }\n                OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ selectedTelegramIds=emptySet() }, modifier=Modifier.weight(1f)) { Text("Clear selection") }\n            }\n            Text("SELECTED MODULE GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled=!busy && telegramGroups.any { it.active }, onClick={ selectedTelegramIds=telegramGroups.filter { it.active }.map { it.chatId }.toSet() }, modifier=Modifier.weight(1f)) { Text("Select all active") }
+                OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ selectedTelegramIds=emptySet() }, modifier=Modifier.weight(1f)) { Text("Clear selection") }
+            }
+            Text("SELECTED MODULE GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text("Choose several module groups or select all active groups. Press the bulk download button below to collect their available document history in one run. Files are saved in Google Drive under Telegram Imports, organised by Telegram group and material category. Processing runs in batches of up to three groups; duplicates are skipped.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
             telegramGroups.forEach { group ->
@@ -307,7 +311,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("Qualification: ${q?.title.orEmpty()}")
             Text("Enter at least three modules. Use one line per module in this format:")
             Surface(color=MaterialTheme.colorScheme.surfaceVariant, shape=MaterialTheme.shapes.medium) {
-                Text("CODE | Module title\nECS1501 | Economics IA\nMNB1501 | Business Management IA\nFAC1502 | Financial Accounting", modifier=Modifier.padding(12.dp), style=MaterialTheme.typography.bodySmall)
+                Text("CODE | Module title
+ECS1501 | Economics IA
+MNB1501 | Business Management IA
+FAC1502 | Financial Accounting", modifier=Modifier.padding(12.dp), style=MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(
                 value=bulkModuleLines,
