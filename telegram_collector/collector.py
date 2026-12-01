@@ -61,8 +61,10 @@ def sync_telegram_groups(dialogs):
         "last_seen_at": now,
     } for dialog in dialogs]
     if rows:
+        # Upsert existing rows so groups rediscovered after refresh become active again.
+        # Columns omitted from the payload (including is_selected) remain unchanged.
         supabase_request("POST", "telegram_groups", rows,
-            {"on_conflict": "telegram_chat_id"}, "resolution=ignore-duplicates,return=minimal")
+            {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
     supabase_request("PATCH", "telegram_collection_control",
         {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
     controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
@@ -404,7 +406,7 @@ async def main():
             selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
         totals["groups_scanned"] = 0
         selected_counts = {}
-        async def process_dialog(dialog):
+        for dialog in selected_groups:
             selected_counts[dialog.name] = selected_counts.get(dialog.name, 0) + 1
         duplicates = [name for name, count in selected_counts.items() if count > 1]
         if duplicates:
