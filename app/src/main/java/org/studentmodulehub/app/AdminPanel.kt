@@ -29,6 +29,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
+    var featuredYoutubeUrl by remember { mutableStateOf("") }
     var q by remember { mutableStateOf<Qualification?>(null) }
     var m by remember { mutableStateOf<Module?>(null) }
     var table by remember { mutableStateOf("") }
@@ -78,9 +79,25 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         "menu" -> {
             HubCard("Students", "View registered profiles and roles.", "View students") { section="students"; job { students = backend.students() } }
             HubCard("Telegram group manager", "Choose which study groups can supply learning materials and control collection.", "Manage groups") { loadTelegramManager() }
+            HubCard("PerfectZA YouTube", "Choose the featured video shown above the automatically refreshed channel uploads.", "Manage videos") { section="youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() } }
             HubCard("Google Drive module folders", "Student materials are published directly from folders named with module codes. No PDF classification or copying is required.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
             HubCard("Archived UNISA catalogue", "The previous colleges, qualifications and curriculum records are preserved but hidden from student browsing.", "Open archived catalogue") { loadQualifications() }
             OutlinedButton(onClick=onExit) { Text("Back to dashboard") }
+        }
+        "youtube" -> {
+            PageHeader("PerfectZA YouTube", "Set the video highlighted for students. The latest uploads are shown automatically in the student video section.")
+            OutlinedTextField(
+                value=featuredYoutubeUrl,
+                onValueChange={ featuredYoutubeUrl=it },
+                label={ Text("Featured YouTube video URL") },
+                placeholder={ Text("https://www.youtube.com/watch?v=...") },
+                modifier=Modifier.fillMaxWidth(),
+                singleLine=true,
+                enabled=!busy
+            )
+            Text("Leave this field blank to remove the featured video. Students can still browse the latest uploads from @perfectza.", style=MaterialTheme.typography.bodySmall)
+            Button(enabled=!busy, onClick={ job { backend.saveYoutubeFeaturedVideo(featuredYoutubeUrl); notice="Featured video saved." } }) { Text("Save featured video") }
+            OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "driveFolders" -> {
             Text("Google Drive · Module folders", style=MaterialTheme.typography.titleLarge)
