@@ -25,7 +25,7 @@ create or replace function public.set_student_review_display_name()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   new.display_name := coalesce(
     (select p.display_name from public.profiles p where p.id = new.user_id),
@@ -34,7 +34,7 @@ begin
   if trim(new.display_name) = '' then new.display_name := 'Student'; end if;
   return new;
 end;
-$;
+$$;
 create trigger student_reviews_set_display_name
 before insert on public.student_reviews
 for each row execute function public.set_student_review_display_name();
