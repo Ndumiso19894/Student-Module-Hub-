@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.*
@@ -91,6 +93,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var selectedCollege by remember { mutableStateOf<College?>(null) }
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var catalogueSearch by remember { mutableStateOf("") }
+    var requestModuleCode by remember { mutableStateOf("") }
+    var requestModuleName by remember { mutableStateOf("") }
+    var requestQualification by remember { mutableStateOf("") }
+    var requestNotes by remember { mutableStateOf("") }
+    var featuredYoutubeUrl by remember { mutableStateOf("") }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
     var modules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var documents by remember { mutableStateOf<List<Document>>(emptyList()) }
@@ -100,6 +107,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var searchModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     var driveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
+    var recentDriveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var selectedDriveModule by remember { mutableStateOf<DriveModuleFolder?>(null) }
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
     var driveDisplayMode by remember { mutableStateOf("grid") }
@@ -107,6 +115,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var downloadProgress by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
     var activeDownloadIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     fun clearMessage() { message = "" }
     fun go(value: String) { clearMessage(); screen = value }
     fun errorMessage(e: Exception): String {
@@ -161,6 +170,40 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (!demo) run { drivePdfs = backend.driveFolderPdfs(folder.id) }
     }
     fun openSearch() = openDriveModules()
+    fun openModuleRequest() {
+        requestModuleCode = ""; requestModuleName = ""; requestQualification = ""; requestNotes = ""
+        go("moduleRequest")
+    }
+    fun openContactPage() = go("contact")
+    fun openYoutubeHub() {
+        go("youtube")
+        featuredYoutubeUrl = ""
+        if (!demo && backend.configured) run { featuredYoutubeUrl = backend.youtubeFeaturedVideo() }
+    }
+    fun openExternalLink(url: String) {
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+        catch (_: Exception) { message = "No app is available to open this link." }
+    }
+    fun sendModuleRequest() {
+        val current = profile
+        if (current == null) {
+            message = "Please sign in before requesting a module."
+        } else if (requestModuleCode.isBlank() || requestModuleName.isBlank()) {
+            message = "Enter both the module code and module name."
+        } else {
+            run {
+                backend.submitModuleRequest(current.id, requestModuleCode, requestModuleName, requestQualification, requestNotes)
+                message = "Your module request has been saved. Your email app will open so you can send the notification."
+                val subject = "Student Module Hub - Module request: ${requestModuleCode.trim()}"
+                val body = "Module code: ${requestModuleCode.trim()}\nModule name: ${requestModuleName.trim()}\nQualification: ${requestQualification.trim()}\nAdditional details: ${requestNotes.trim()}\nStudent email: ${current.email}"
+                val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
+                try { context.startActivity(Intent(Intent.ACTION_SENDTO, mailUri)) } catch (_: Exception) {
+                    message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
+                }
+                screen = "home"
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         if (backend.configured && callback == null) {
             busy = true
@@ -190,18 +233,24 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         } catch (e: Exception) { screen = "login"; message = "The authentication link could not be verified.\\n${errorMessage(e)}" }
         finally { busy = false; clearCallback() }
     }
+    LaunchedEffect(screen, demo) {
+        if (screen == "home" && !demo && backend.configured) {
+            try { recentDriveModules = backend.driveModuleFolders().take(6) } catch (_: Exception) { recentDriveModules = emptyList() }
+        }
+    }
     BackHandler(enabled = screen != "welcome" && !busy) {
         when (screen) {
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
+            "pdfPreview" -> go("driveModuleDetail")
             "driveModuleDetail" -> go("driveModules")
-            "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
+            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
     }
     var selectedModule by remember { mutableStateOf<Module?>(null) }
-    val context = LocalContext.current
+    var selectedPreviewPdf by remember { mutableStateOf<DriveFolderPdf?>(null) }
     fun openDownloads() {
         go("downloads")
         val folder = File(context.cacheDir, "study-materials")
@@ -270,17 +319,19 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             )
         }
     }, bottomBar = {
-        if (screen in listOf("home", "driveModules", "driveModuleDetail", "downloads", "profile", "admin")) {
+        if (screen in listOf("home", "driveModules", "driveModuleDetail", "pdfPreview", "downloads", "profile", "admin")) {
             NavigationBar(containerColor = Color.White, tonalElevation = 6.dp) {
                 NavigationBarItem(selected = screen == "home", onClick = { go("home") }, icon = { Icon(Icons.Filled.Home, contentDescription = "Home") }, label = { Text("Home") })
                 NavigationBarItem(selected = screen in listOf("driveModules", "driveModuleDetail"), onClick = ::openDriveModules, icon = { Icon(Icons.Filled.School, contentDescription = "Browse modules") }, label = { Text("Modules") })
                 NavigationBarItem(selected = false, onClick = ::openDriveModules, icon = { Icon(Icons.Filled.Search, contentDescription = "Find modules") }, label = { Text("Find") })
                 NavigationBarItem(selected = screen == "downloads", onClick = ::openDownloads, icon = { Icon(Icons.Filled.Download, contentDescription = "Downloads") }, label = { Text("Files") })
+                NavigationBarItem(selected = screen == "youtube", onClick = ::openYoutubeHub, icon = { Icon(Icons.Filled.PlayArrow, contentDescription = "PerfectZA videos") }, label = { Text("Videos") })
                 NavigationBarItem(selected = screen == "profile" || screen == "admin", onClick = { go("profile") }, icon = { Icon(Icons.Filled.Person, contentDescription = "Profile") }, label = { Text("Profile") })
             }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 20.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp)
+        Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
             if (message.isNotBlank()) Notice(message, true)
@@ -334,6 +385,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text("YOUR LEARNING SPACE", style = MaterialTheme.typography.labelMedium, color = Blue, fontWeight = FontWeight.Bold)
                     Text(if (demo) "Welcome, student" else "Welcome back", style = MaterialTheme.typography.headlineMedium, color = Navy, fontWeight = FontWeight.Bold)
                     Text("Everything you need to keep your studies moving.", color = Muted)
+                    Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                            Box(Modifier.size(54.dp).background(Color(0xFFE7F4F3), RoundedCornerShape(17.dp)), contentAlignment=Alignment.Center) { Icon(Icons.Filled.School, contentDescription=null, tint=Teal, modifier=Modifier.size(30.dp)) }
+                            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                Text("YOUR STUDY LIBRARY", style=MaterialTheme.typography.labelMedium, color=Teal, fontWeight=FontWeight.Bold)
+                                Text(if (recentDriveModules.isEmpty()) "Resources in one place" else "${recentDriveModules.size} recently updated module folders", style=MaterialTheme.typography.titleMedium, color=Navy, fontWeight=FontWeight.Bold)
+                                Text("Browse notes, guides, tutorial letters and other learning materials.", style=MaterialTheme.typography.bodySmall, color=Muted)
+                            }
+                        }
+                    }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.Transparent, tonalElevation = 5.dp, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.background(Brush.linearGradient(listOf(Navy, Color(0xFF1D4ED8), Color(0xFF0F766E)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("FIND YOUR NEXT RESOURCE", color = Color(0xFFB8D1FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -351,8 +412,61 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("My files", "Recently opened PDFs", "↓", ::openDownloads, Modifier.weight(1f))
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
-                    if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records and study resources.", "Open admin dashboard", { go("admin") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
+                        HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
+                    }
+                    HomeTile("UNISA Student Videos", "Latest lessons from PerfectZA", "▶", ::openYoutubeHub, Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+                        Text("LATEST MODULE UPLOADS", color=Blue, style=MaterialTheme.typography.labelLarge, fontWeight=FontWeight.Bold)
+                        TextButton(onClick=::openDriveModules) { Text("View all") }
+                    }
+                    if (recentDriveModules.isEmpty()) {
+                        Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White), shape=RoundedCornerShape(18.dp)) {
+                            Text("New module folders will appear here when study resources are added to the library.", modifier=Modifier.padding(16.dp), color=Muted, style=MaterialTheme.typography.bodySmall)
+                        }
+                    } else recentDriveModules.take(5).forEach { folder ->
+                        HubCard(folder.name, if (folder.modifiedAt.isNotBlank()) "Recently updated · ${folder.modifiedAt.take(10)}" else "Recently added to the study library", "Browse materials") { openDriveModule(folder) }
+                    }
+                    if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records, Telegram collection and study resources.", "Open admin dashboard", { go("admin") })
                     Text("Browse published modules and learning resources in one place.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                "moduleRequest" -> {
+                    PageHeader("Request a module", "Tell us which module or study materials are missing.")
+                    if (demo) Notice("Sample mode cannot submit requests. Sign in to send a real request.", true)
+                    OutlinedTextField(value=requestModuleCode, onValueChange={ requestModuleCode=it }, label={ Text("Module code (required)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
+                    OutlinedTextField(value=requestModuleName, onValueChange={ requestModuleName=it }, label={ Text("Module name (required)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
+                    OutlinedTextField(value=requestQualification, onValueChange={ requestQualification=it }, label={ Text("Qualification / university (optional)") }, modifier=Modifier.fillMaxWidth(), enabled=!busy)
+                    OutlinedTextField(value=requestNotes, onValueChange={ requestNotes=it }, label={ Text("Additional details (optional)") }, modifier=Modifier.fillMaxWidth(), enabled=!busy, minLines=3)
+                    Text("Your request is recorded in the app. Your email app will also open with the request details ready to send to the administrator.", color=Muted, style=MaterialTheme.typography.bodySmall)
+                    Button(enabled=!busy && !demo && profile!=null, onClick=::sendModuleRequest, modifier=Modifier.fillMaxWidth()) { Text("Submit module request") }
+                    OutlinedButton(onClick={ go("home") }, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
+                }
+                "contact" -> {
+                    PageHeader("Contact & support", "Need help, found a problem or missing study materials? Contact the administrator.")
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("WhatsApp support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Text("Chat directly for support or questions.", color=Muted)
+                            Button(onClick={ openExternalLink("https://wa.me/27738222664") }, modifier=Modifier.fillMaxWidth()) { Text("Open WhatsApp") }
+                        }
+                    }
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Email support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Button(onClick={ openExternalLink("mailto:msanindumiso@gmail.com") }, modifier=Modifier.fillMaxWidth()) { Text("Send email") }
+                        }
+                    }
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Telegram support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Button(onClick={ openExternalLink("https://t.me/ndumisomsani") }, modifier=Modifier.fillMaxWidth()) { Text("Open Telegram") }
+                        }
+                    }
+                    OutlinedButton(onClick={ go("home") }, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
+                }
+                "youtube" -> {
+                    YoutubeHubScreen(featuredVideoUrl = featuredYoutubeUrl, onOpenChannel = { openExternalLink("https://youtube.com/@perfectza") })
                 }
                 "driveModules" -> {
                     PageHeader("Study modules", "Explore learning materials organised by module.")
@@ -381,7 +495,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 pair.forEach { pdf ->
                                     Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp))
+                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                            Text("Tap thumbnail to preview first 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
                                             FileDownloadStatus(pdf.sizeBytes, downloadProgress[pdf.id], pdf.id in activeDownloadIds)
@@ -398,7 +513,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         pagePdfs.forEach { pdf ->
                             Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=2.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
-                                    DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp))
+                                    DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                    Text("Preview 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                     Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                         Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy)
                                         Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
@@ -420,6 +536,21 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     }
                     OutlinedButton(onClick={ openDriveModules() }) { Text("Back to modules") }
+                }
+                "pdfPreview" -> {
+                    val previewPdf = selectedPreviewPdf
+                    if (previewPdf != null && selectedDriveModule != null) {
+                        DrivePdfPreviewScreen(
+                            pdf = previewPdf,
+                            folderId = selectedDriveModule!!.id,
+                            backend = backend,
+                            onBack = { go("driveModuleDetail") },
+                            onDownload = { go("driveModuleDetail"); downloadAndOpenDrivePdf(previewPdf) }
+                        )
+                    } else {
+                        PageHeader("Preview unavailable", "Return to the module and select a document again.")
+                        OutlinedButton(onClick={ go("driveModuleDetail") }) { Text("Back to materials") }
+                    }
                 }
                 "colleges" -> {
                     PageHeader("UNISA colleges", "Choose a college to browse its qualifications.")
@@ -602,7 +733,7 @@ private fun drivePdfCategory(fileName: String): String {
     }
 }
 @Composable
-private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, backend: Backend, modifier: Modifier = Modifier) {
+private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, backend: Backend, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val context = LocalContext.current
     val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId) {
         value = withContext(Dispatchers.IO) {
@@ -616,9 +747,9 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
         }
     }
     if (preview != null) {
-        Image(bitmap=preview!!.asImageBitmap(), contentDescription="First page preview of ${cleanDrivePdfTitle(pdf.name, "")}", modifier=modifier, contentScale=ContentScale.Fit)
+        Image(bitmap=preview!!.asImageBitmap(), contentDescription="Open three-page preview of ${cleanDrivePdfTitle(pdf.name, "")}", modifier=modifier.clickable(onClick=onClick), contentScale=ContentScale.Fit)
     } else {
-        Box(modifier.background(Color(0xFFE8EEF8), RoundedCornerShape(10.dp)), contentAlignment=Alignment.Center) {
+        Box(modifier.background(Color(0xFFE8EEF8), RoundedCornerShape(10.dp)).clickable(onClick=onClick), contentAlignment=Alignment.Center) {
             Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Text("PDF", color=Blue, fontWeight=FontWeight.Bold)
                 Text("Preview", color=Muted, style=MaterialTheme.typography.labelSmall)
