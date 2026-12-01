@@ -116,18 +116,57 @@ class Backend(context: Context) {
         val rows = response.optJSONArray("folders") ?: JSONArray()
         return (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
-            DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedTime"))
+            DriveModuleFolder(row.getString("id"), row.getString("name").let { if (it.equals("Need Review", true)) "Others" else it }, row.optString("modifiedTime"))
         }.sortedWith(compareByDescending<DriveModuleFolder> { it.modifiedAt }.thenBy { it.name.lowercase(java.util.Locale.ROOT) })
     }
 
-    suspend fun driveFolderPdfs(folderId: String): List<DriveFolderPdf> {
+    suspend fun driveFolderContents(folderId: String): DriveFolderContents {
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         val response = driveRequest(org.json.JSONObject().put("action", "folder_documents").put("folder_id", folderId))
-        val rows = response.optJSONArray("files") ?: JSONArray()
-        return (0 until rows.length()).map { i ->
-            val row = rows.getJSONObject(i)
+        val files = response.optJSONArray("files") ?: JSONArray()
+        val folders = response.optJSONArray("folders") ?: JSONArray()
+        val pdfs = (0 until files.length()).map { i ->
+            val row = files.getJSONObject(i)
             DriveFolderPdf(row.getString("id"), row.getString("name"), row.optString("size"), row.optString("modifiedTime"))
         }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
+        val subfolders = (0 until folders.length()).map { i ->
+            val row = folders.getJSONObject(i)
+            DriveModuleFolder(row.getString("id"), row.getString("name").let { if (it.equals("Need Review", true)) "Others" else it }, row.optString("modifiedTime"))
+        }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
+        return DriveFolderContents(subfolders, pdfs)
+    }
+
+    suspend fun driveFolderPdfs(folderId: String): List<DriveFolderPdf> = driveFolderContents(folderId).pdfs
+
+    suspend fun studentReviews(): List<StudentReview> {
+        val rows = JSONArray(client.from("student_reviews").select().data)
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            StudentReview(row.getString("id"), row.optString("display_name", "Student"),
+                row.optInt("rating"), row.optString("comment"), row.optBoolean("approved"),
+                row.optString("created_at"))
+        }.sortedByDescending { it.createdAt }
+    }
+
+    suspend fun submitStudentReview(userId: String, displayName: String, rating: Int, comment: String) {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")))
+        require(rating in 1..5 && comment.trim().length in 5..1000)
+        val payload = buildJsonObject {
+            put("user_id", userId)
+            put("display_name", displayName.trim().take(120).ifBlank { "Student" })
+            put("rating", rating)
+            put("comment", comment.trim())
+            put("approved", false)
+        }
+        client.from("student_reviews").insert(payload)
+    }
+
+    suspend fun moderateStudentReview(id: String, approved: Boolean) {
+        require(id.matches(Regex("[0-9a-fA-F-]{36}")))
+        val rows = client.from("student_reviews").update({
+            set("approved", approved)
+        }) { filter { eq("id", id) }; select() }
+        check(JSONArray(rows.data).length() == 1) { "The review could not be updated." }
     }
 
     suspend fun downloadDrivePdf(
@@ -585,6 +624,8 @@ data class Document(val id: String, val title: String, val description: String, 
 data class DrivePdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class DriveModuleFolder(val id: String, val name: String, val modifiedAt: String = "")
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
+data class DriveFolderContents(val folders: List<DriveModuleFolder>, val pdfs: List<DriveFolderPdf>)
+data class StudentReview(val id: String, val displayName: String, val rating: Int, val comment: String, val approved: Boolean, val createdAt: String)
 data class StudentAccount(val id: String, val name: String, val role: String, val createdAt: String)
 data class TelegramGroup(
     val chatId: String, val title: String, val selected: Boolean, val active: Boolean,

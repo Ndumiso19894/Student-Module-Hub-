@@ -110,6 +110,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var recentDriveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var selectedDriveModule by remember { mutableStateOf<DriveModuleFolder?>(null) }
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
+    var driveSubfolders by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
+    var driveCurrentFolder by remember { mutableStateOf<DriveModuleFolder?>(null) }
+    var driveFolderTrail by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var driveDisplayMode by remember { mutableStateOf("grid") }
     var drivePdfPage by remember { mutableStateOf(0) }
     var downloadProgress by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
@@ -165,9 +168,32 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         go("driveModules"); catalogueSearch = ""; driveModules = emptyList()
         if (!demo) run { driveModules = backend.driveModuleFolders() }
     }
+    fun loadDriveFolderContents(folder: DriveModuleFolder) {
+        driveCurrentFolder = folder
+        go("driveModuleDetail")
+        drivePdfs = emptyList()
+        driveSubfolders = emptyList()
+        catalogueSearch = ""
+        if (!demo) run {
+            val contents = backend.driveFolderContents(folder.id)
+            drivePdfs = contents.pdfs
+            driveSubfolders = contents.folders
+        }
+    }
     fun openDriveModule(folder: DriveModuleFolder) {
-        selectedDriveModule = folder; go("driveModuleDetail"); drivePdfs = emptyList()
-        if (!demo) run { drivePdfs = backend.driveFolderPdfs(folder.id) }
+        selectedDriveModule = folder
+        driveFolderTrail = listOf(folder)
+        loadDriveFolderContents(folder)
+    }
+    fun openDriveSubfolder(folder: DriveModuleFolder) {
+        driveFolderTrail = driveFolderTrail + folder
+        loadDriveFolderContents(folder)
+    }
+    fun backDriveFolder() {
+        if (driveFolderTrail.size > 1) {
+            driveFolderTrail = driveFolderTrail.dropLast(1)
+            loadDriveFolderContents(driveFolderTrail.last())
+        } else go("driveModules")
     }
     fun openSearch() = openDriveModules()
     fun openModuleRequest() {
@@ -204,6 +230,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }
+    val backgroundBitmap = remember { android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.student_library_background) }
     LaunchedEffect(Unit) {
         if (backend.configured && callback == null) {
             busy = true
@@ -243,8 +270,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "pdfPreview" -> go("driveModuleDetail")
-            "driveModuleDetail" -> go("driveModules")
-            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
+            "driveModuleDetail" -> backDriveFolder()
+            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads", "reviews" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
@@ -261,7 +288,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
     fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf) {
-        val folderId = selectedDriveModule?.id ?: return
+        val folderId = driveCurrentFolder?.id ?: selectedDriveModule?.id ?: return
         run {
             val id = pdf.id
             val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
@@ -331,7 +358,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }) { padding ->
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 20.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp)
-        Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxSize()) {
+            if (backgroundBitmap != null) Image(bitmap = backgroundBitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Color(0xDDF4F7FC)))
+            Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
             if (message.isNotBlank()) Notice(message, true)
@@ -412,6 +442,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("My files", "Recently opened PDFs", "↓", ::openDownloads, Modifier.weight(1f))
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
+                    HomeTile("Student reviews", "Rate the app and read student feedback", "★", { go("reviews") }, Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
@@ -478,7 +509,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     OutlinedButton(onClick={ openDriveModules() }, enabled=!busy) { Text("Refresh module folders") }
                 }
                 "driveModuleDetail" -> {
-                    PageHeader(selectedDriveModule?.name ?: "Module materials", "Browse and search the learning resources available for this module.")
+                    PageHeader(driveCurrentFolder?.name ?: selectedDriveModule?.name ?: "Module materials", "Browse folders and study documents in this module.")
+                    if (driveFolderTrail.size > 1) {
+                        Text("Folder path: " + driveFolderTrail.joinToString("  ›  ") { it.name }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = ::backDriveFolder, enabled = !busy) { Text("← Parent folder") }
+                    }
+                    if (driveSubfolders.isNotEmpty()) {
+                        Text("FOLDERS", color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        driveSubfolders.forEach { folder ->
+                            HubCard(folder.name, "Subfolder · Open to browse its files", "Open folder") { openDriveSubfolder(folder) }
+                        }
+                    }
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search documents") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
                         Text("Display", color=Muted, style=MaterialTheme.typography.labelLarge)
@@ -495,7 +536,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 pair.forEach { pdf ->
                                     Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                            DrivePdfPreviewThumbnail(pdf, driveCurrentFolder?.id ?: selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
                                             Text("Tap thumbnail to preview first 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
@@ -542,7 +583,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     if (previewPdf != null && selectedDriveModule != null) {
                         DrivePdfPreviewScreen(
                             pdf = previewPdf,
-                            folderId = selectedDriveModule!!.id,
+                            folderId = (driveCurrentFolder ?: selectedDriveModule)!!.id,
                             backend = backend,
                             onBack = { go("driveModuleDetail") },
                             onDownload = { go("driveModuleDetail"); downloadAndOpenDrivePdf(previewPdf) }
@@ -665,9 +706,21 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text(if (demo) "Not signed in" else profile?.email.orEmpty(), color = Navy)
                     TextButton(enabled = !busy, onClick = { if (demo) { demo = false; profile = null; go("welcome") } else run { backend.logout(); profile = null; screen = "welcome" } }) { Text("Sign out") }
                 }
+                "reviews" -> {
+                    val currentProfile = profile
+                    if (currentProfile != null && !demo) StudentReviewsScreen(backend, currentProfile) { go("home") }
+                    else {
+                        PageHeader("Student reviews", "Sign in to submit feedback and read approved reviews.")
+                        OutlinedButton(onClick = { go("login") }) { Text("Sign in") }
+                    }
+                }
                 "admin" -> if (!demo && profile?.role == "admin") { AdminPanel(backend) { go("home") } } else { Text("Administrator access required.") }
             }
             Spacer(Modifier.height(12.dp))
+            Text("© 2026 Student Module Hub · Version 0.5.0", color = Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Independent student-support resource. Not affiliated with UNISA.", color = Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Background photo: Yaroslav Shuraev / Pexels", color = Blue, style = MaterialTheme.typography.labelSmall, modifier = Modifier.clickable { openExternalLink("https://www.pexels.com/photo/students-studying-at-the-library-6281030/") })
+        }
         }
     }
 }
@@ -895,4 +948,82 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("New password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     OutlinedTextField(value = confirm, onValueChange = { confirm = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { warning = when { pass.length < 8 -> "Use at least 8 characters."; pass != confirm -> "Passwords do not match."; else -> "" }; if (warning.isEmpty()) onSubmit(pass) }) { Text("Update password") }
+}
+
+
+@Composable
+fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit) {
+    var reviews by remember { mutableStateOf<List<StudentReview>>(emptyList()) }
+    var rating by remember { mutableIntStateOf(5) }
+    var comment by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    fun refresh() {
+        scope.launch {
+            busy = true
+            try { reviews = backend.studentReviews() }
+            catch (e: Exception) { notice = e.message ?: "Could not load reviews." }
+            finally { busy = false }
+        }
+    }
+    LaunchedEffect(profile.id) { refresh() }
+    PageHeader("Student reviews", "Share your experience and help improve the Student Module Hub.")
+    if (notice.isNotBlank()) Notice(notice, true)
+    if (profile.role != "admin") {
+        Text("Your rating", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..5).forEach { value ->
+                TextButton(onClick = { rating = value }, enabled = !busy) {
+                    Text(if (value <= rating) "★" else "☆", color = if (value <= rating) Color(0xFFE5A000) else Muted, style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+        }
+        OutlinedTextField(value = comment, onValueChange = { comment = it.take(1000) },
+            label = { Text("Your review") }, placeholder = { Text("Tell other students what you find useful…") },
+            modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = !busy)
+        Button(enabled = !busy && comment.trim().length >= 5, modifier = Modifier.fillMaxWidth(), onClick = {
+            scope.launch {
+                busy = true; notice = ""
+                try {
+                    backend.submitStudentReview(profile.id, profile.name, rating, comment)
+                    comment = ""
+                    notice = "Thank you. Your review has been submitted for approval before it appears publicly."
+                    reviews = backend.studentReviews()
+                } catch (e: Exception) { notice = e.message ?: "Your review could not be submitted." }
+                finally { busy = false }
+            }
+        }) { Text("Submit review") }
+    } else {
+        Text("Administrator moderation", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text("Approve genuine student submissions before they appear to everyone.", color = Muted, style = MaterialTheme.typography.bodySmall)
+    }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    val visibleReviews = if (profile.role == "admin") reviews else reviews.filter { it.approved }
+    if (visibleReviews.isEmpty() && !busy) Text("No approved student reviews yet. Be the first to share useful feedback.", color = Muted)
+    visibleReviews.forEach { review ->
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(review.displayName, color = Navy, fontWeight = FontWeight.Bold)
+                    Text("★".repeat(review.rating.coerceIn(1,5)), color = Color(0xFFE5A000))
+                }
+                Text(review.comment, color = Navy)
+                Text(review.createdAt.take(10), color = Muted, style = MaterialTheme.typography.labelSmall)
+                if (profile.role == "admin" && !review.approved) {
+                    Text("Awaiting approval", color = Color(0xFF9A6500), style = MaterialTheme.typography.labelSmall)
+                    Button(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            try { backend.moderateStudentReview(review.id, true); reviews = backend.studentReviews(); notice = "Review approved." }
+                            catch (e: Exception) { notice = e.message ?: "Could not approve review." }
+                            finally { busy = false }
+                        }
+                    }) { Text("Approve review") }
+                }
+            }
+        }
+    }
+    OutlinedButton(enabled = !busy, onClick = ::refresh, modifier = Modifier.fillMaxWidth()) { Text("Refresh reviews") }
+    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
 }
