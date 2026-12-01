@@ -588,6 +588,9 @@ async def main():
             group_status = "cancelled" if module_cancelled else ("paused" if module_paused or scan_interrupted else "completed")
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
+            if not module_paused:
+                supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
+                    {"telegram_chat_id": f"eq.{group_id}"})
             totals["groups_completed"] += 1
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
             publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
