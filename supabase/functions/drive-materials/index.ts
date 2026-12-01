@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID")!;
+      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,name,mimeType,parents", {
         headers: { Authorization: "Bearer " + token },
       });
@@ -235,6 +235,7 @@ Deno.serve(async (req) => {
       }
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
+      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
         headers: { Authorization: "Bearer " + token },
       });
@@ -270,6 +271,7 @@ Deno.serve(async (req) => {
       }
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
+      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
         headers: { Authorization: "Bearer " + token },
       });
