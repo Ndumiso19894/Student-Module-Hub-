@@ -22,6 +22,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var driveFolders by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var importCandidates by remember { mutableStateOf<List<DriveImportCandidate>>(emptyList()) }
     var importModules by remember { mutableStateOf<List<Module>>(emptyList()) }
+    var telegramGroups by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
+    var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
     var q by remember { mutableStateOf<Qualification?>(null) }
@@ -45,6 +48,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     fun loadQualifications() { section = "qualifications"; job { colleges = backend.colleges(); qs = backend.qualifications() } }
     fun loadModules(qualification: Qualification) { q = qualification; section = "modules"; job { ms = backend.modules(qualification.id) } }
     fun loadDocuments(module: Module) { m = module; section = "documents"; job { ds = backend.documents(module.id) } }
+    fun loadTelegramManager() { section = "telegram"; job { telegramGroups = backend.telegramGroups(); selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl = backend.telegramCollectionControl() } }
     fun edit(t: String, id: String?, name: String, desc: String, c: String, live: Boolean, parent: String, cat: String = "Other Study Materials", qualificationLevel: String = "", year: String = "", creditValue: String = "", nqf: String = "", sem: String = "", url: String = "") {
         table=t; itemId=id; title=name; description=desc; code=c; published=live; parentId=parent
         category=cat; level=qualificationLevel; academicYear=year; credits=creditValue; nqfLevel=nqf; semester=sem; officialUrl=url; notice=""; section="edit"
@@ -55,6 +59,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     when(section) {
         "menu" -> {
             HubCard("Students", "View registered profiles and roles.", "View students") { section="students"; job { students = backend.students() } }
+            HubCard("Telegram group manager", "Choose which study groups can supply learning materials and control collection.", "Manage groups") { loadTelegramManager() }
             HubCard("Google Drive module folders", "Student materials are published directly from folders named with module codes. No PDF classification or copying is required.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
             HubCard("Archived UNISA catalogue", "The previous colleges, qualifications and curriculum records are preserved but hidden from student browsing.", "Open archived catalogue") { loadQualifications() }
             OutlinedButton(onClick=onExit) { Text("Back to dashboard") }
@@ -136,6 +141,47 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator menu") }
+        }
+        "telegram" -> {
+            PageHeader("Telegram group manager", "Choose the groups used to collect study documents. These controls are visible only to administrators.")
+            Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
+                Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    Text("COLLECTOR STATUS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
+                    Text(when (telegramControl?.lastRunStatus) {
+                        "running" -> "Collection is running"
+                        "queued" -> "Collection is queued"
+                        "completed" -> "Last collection completed"
+                        "completed_with_errors" -> "Last collection finished with errors"
+                        "paused" -> "Collection is paused"
+                        else -> "Waiting for first collection"
+                    }, style=MaterialTheme.typography.titleLarge)
+                    Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
+                    if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
+                    if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp), modifier=Modifier.fillMaxWidth()) {
+                OutlinedButton(enabled=!busy, onClick={ job { telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl=backend.telegramCollectionControl() } }, modifier=Modifier.weight(1f)) { Text("Refresh list") }
+                OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
+            }
+            Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            Text("Select only the groups whose study documents you want. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
+            if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
+            telegramGroups.forEach { group ->
+                Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked=selectedTelegramIds.contains(group.chatId), onCheckedChange={ checked -> selectedTelegramIds=if(checked) selectedTelegramIds+group.chatId else selectedTelegramIds-group.chatId }, enabled=!busy)
+                        Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text(group.title, style=MaterialTheme.typography.titleMedium)
+                            Text("Status: ${group.scanStatus} · Documents collected: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
+                            if(group.lastError.isNotBlank()) Text(group.lastError, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+            Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
+            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.requestTelegramCollection(); telegramControl=backend.telegramCollectionControl(); notice="Collection request saved. It will be picked up by the next scheduled collector run. You can also run the workflow manually in GitHub Actions." } }, modifier=Modifier.fillMaxWidth()) { Text("Request collection") }
+            OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
         "students" -> {
             Text("Student accounts", style=MaterialTheme.typography.titleLarge)
