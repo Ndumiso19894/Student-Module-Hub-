@@ -492,6 +492,23 @@ class Backend(context: Context) {
         client.from("module_requests").insert(payload)
     }
 
+    suspend fun youtubeFeaturedVideo(): String {
+        val rows = JSONArray(client.from("youtube_featured_video").select { filter { eq("id", 1) } }.data)
+        return if (rows.length() == 1) rows.getJSONObject(0).optString("video_url") else ""
+    }
+
+    suspend fun saveYoutubeFeaturedVideo(url: String) {
+        val clean = url.trim()
+        require(clean.isEmpty() || clean.matches(Regex("https?://(www\\.)?(youtube\\.com/watch\\?v=|youtu\\.be/)[A-Za-z0-9_-]{11}.*"))) {
+            "Enter a valid YouTube video link."
+        }
+        val rows = client.from("youtube_featured_video").update({
+            set("video_url", clean)
+            set("updated_at", java.time.Instant.now().toString())
+        }) { filter { eq("id", 1) }; select() }
+        check(JSONArray(rows.data).length() == 1) { "The featured video could not be saved." }
+    }
+
     suspend fun cancelTelegramGroup(chatId: String) {
         require(chatId.matches(Regex("-?\\d{1,30}")))
         val rows = client.from("telegram_group_cancel_requests").update({
