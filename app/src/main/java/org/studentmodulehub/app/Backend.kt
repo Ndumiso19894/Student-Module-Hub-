@@ -535,15 +535,22 @@ class Backend(context: Context) {
         require(rows.size >= 3) { "Add at least three modules before uploading the batch." }
         require(rows.all { it.first.isNotBlank() && it.second.isNotBlank() }) { "Every row must include a module code and module title." }
         require(rows.map { it.first.trim().uppercase(java.util.Locale.ROOT) }.distinct().size == rows.size) { "Each module code must be unique within the batch." }
-        rows.forEach { (moduleCode, moduleTitle) ->
-            client.from("modules").insert(buildJsonObject {
-                put("qualification_id", qualificationId)
-                put("code", moduleCode.trim().uppercase(java.util.Locale.ROOT))
-                put("title", moduleTitle.trim())
-                put("description", "")
-                put("published", false)
-            })
+        val existingCodes = modules(qualificationId).map { it.code.trim().uppercase(java.util.Locale.ROOT) }.toSet()
+        require(rows.none { it.first.trim().uppercase(java.util.Locale.ROOT) in existingCodes }) {
+            "One or more module codes already exist in this qualification. Remove duplicates and try again."
         }
+        val payload = kotlinx.serialization.json.buildJsonArray {
+            rows.forEach { (moduleCode, moduleTitle) ->
+                add(buildJsonObject {
+                    put("qualification_id", qualificationId)
+                    put("code", moduleCode.trim().uppercase(java.util.Locale.ROOT))
+                    put("title", moduleTitle.trim())
+                    put("description", "")
+                    put("published", false)
+                })
+            }
+        }
+        client.from("modules").insert(payload)
     }
 
     suspend fun saveItem(table: String, id: String?, title: String, description: String, code: String, parentId: String?, published: Boolean, category: String = "Other Study Materials", level: String = "", academicYear: Int? = null, credits: Int? = null, nqfLevel: Int? = null, semester: String = "", officialUrl: String = "") {
