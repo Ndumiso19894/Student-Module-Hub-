@@ -337,6 +337,7 @@ async def main():
     totals = {
         "groups_discovered": 0,
         "groups_scanned": 0,
+        "groups_completed": 0,
         "documents_found": 0,
         "downloaded": 0,
         "duplicate_content_skipped": 0,
@@ -440,7 +441,7 @@ async def main():
             group_error = ""
             downloaded_before_group = totals["downloaded"]
             update_telegram_group(group_id, "scanning", 0)
-            publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_scanned"] - 1, title)
+            publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_completed"], title)
 
             try:
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
@@ -569,6 +570,7 @@ async def main():
             group_status = "cancelled" if module_cancelled else ("paused" if scan_interrupted else "completed")
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
+            totals["groups_completed"] += 1
             publish_progress(totals, "group_cancelled" if module_cancelled else ("group_completed" if not scan_interrupted else "group_error"), len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
@@ -579,7 +581,7 @@ async def main():
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
-        publish_progress(totals, final_status, len(selected_groups), totals["groups_scanned"])
+        publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
