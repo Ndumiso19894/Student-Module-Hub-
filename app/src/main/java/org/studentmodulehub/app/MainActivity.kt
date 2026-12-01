@@ -45,7 +45,19 @@ private val Blue = Color(0xFF2563EB)
 private val Teal = Color(0xFF14B8A6)
 private val Pale = Color(0xFFF4F7FC)
 private val Muted = Color(0xFF64748B)
-private val scheme = lightColorScheme(primary = Blue, secondary = Navy, tertiary = Teal, background = Pale, surface = Color.White, onPrimary = Color.White)
+private val scheme = lightColorScheme(
+    primary = Blue, onPrimary = Color.White, secondary = Navy, tertiary = Teal,
+    background = Pale, surface = Color.White, onSurface = Navy,
+    surfaceVariant = Color(0xFFEAF0FA), onSurfaceVariant = Muted,
+    outline = Color(0xFFDCE4F0)
+)
+private val hubShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(30.dp)
+)
 
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
@@ -60,7 +72,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         receive(intent)
         val backend = Backend(applicationContext)
-        setContent { MaterialTheme(colorScheme = scheme) { HubApp(backend, callback) { callback = null } } }
+        setContent { MaterialTheme(colorScheme = scheme, shapes = hubShapes) { HubApp(backend, callback) { callback = null } } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); receive(intent) }
 }
@@ -271,13 +283,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("FIND YOUR NEXT RESOURCE", color = Color(0xFFB8D1FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text("Browse study modules", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Each module folder and its PDFs appear here just as they are organised in Google Drive.", color = Color(0xFFE2E8F0))
+                            Text("Study resources are organised by module so you can find the materials you need.", color = Color(0xFFE2E8F0))
                             Button(onClick = ::openDriveModules, colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Filled.School, contentDescription = null); Text("Browse modules") } }
                         }
                     }
                     Text("QUICK ACCESS", color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        HomeTile("Browse modules", "Open Drive module folders", "▦", ::openDriveModules, Modifier.weight(1f))
+                        HomeTile("Browse modules", "Explore your module library", "▦", ::openDriveModules, Modifier.weight(1f))
                         HomeTile("My profile", "Account details", "●", { go("profile") }, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -285,19 +297,19 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
                     if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records and study resources.", "Open admin dashboard", { go("admin") })
-                    Text("Browse modules directly from the study folders in Google Drive.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text("Browse published modules and learning resources in one place.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 "driveModules" -> {
-                    PageHeader("Study modules", "Modules are taken directly from your Google Drive folders.")
+                    PageHeader("Study modules", "Explore learning materials organised by module.")
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search module code or folder name") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
-                    if (!busy && driveModules.isEmpty()) Text("No module folders found. Add folders such as FOR3704 to the main study folder in Google Drive.")
+                    if (!busy && driveModules.isEmpty()) Text("No modules are available yet. Please check back later.")
                     driveModules.filter { it.name.contains(catalogueSearch, true) }.forEach { folder ->
-                        HubCard(folder.name, "Google Drive module folder", "Open study materials") { openDriveModule(folder) }
+                        HubCard(folder.name, "Study module", "Open study materials") { openDriveModule(folder) }
                     }
                     OutlinedButton(onClick={ openDriveModules() }, enabled=!busy) { Text("Refresh module folders") }
                 }
                 "driveModuleDetail" -> {
-                    PageHeader(selectedDriveModule?.name ?: "Module materials", "Search readable document titles. Original Google Drive filenames are preserved.")
+                    PageHeader(selectedDriveModule?.name ?: "Module materials", "Browse and search the learning resources available for this module.")
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search documents") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
                         Text("Display", color=Muted, style=MaterialTheme.typography.labelLarge)
