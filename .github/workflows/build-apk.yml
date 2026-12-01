@@ -19,6 +19,12 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Download royalty-free library background
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -fL --retry 3 --retry-delay 2 "https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg" -o app/src/main/res/drawable-nodpi/student_library_background.jpg
+          test "$(stat -c%s app/src/main/res/drawable-nodpi/student_library_background.jpg)" -gt 10000
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
