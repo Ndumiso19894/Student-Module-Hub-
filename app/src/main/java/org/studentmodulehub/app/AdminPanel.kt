@@ -161,6 +161,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "telegram" -> {
+            val activeTelegramGroups = try {
+                val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
+                if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
+            } catch (_: Exception) { emptySet<String>() }
             PageHeader("Telegram group manager", "Choose the groups used to collect study documents. These controls are visible only to administrators.")
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -194,6 +198,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
+                        if (activeTelegramGroups.isNotEmpty()) Text("Active modules: " + activeTelegramGroups.joinToString(" · "), style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -204,10 +209,6 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text("Select only the groups whose study documents you want. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
-            val activeTelegramGroups = try {
-                val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
-                if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
-            } catch (_: Exception) { emptySet<String>() }
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
                     Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
