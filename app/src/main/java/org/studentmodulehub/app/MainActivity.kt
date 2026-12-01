@@ -91,6 +91,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var selectedCollege by remember { mutableStateOf<College?>(null) }
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var catalogueSearch by remember { mutableStateOf("") }
+    var requestModuleCode by remember { mutableStateOf("") }
+    var requestModuleName by remember { mutableStateOf("") }
+    var requestQualification by remember { mutableStateOf("") }
+    var requestNotes by remember { mutableStateOf("") }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
     var modules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var documents by remember { mutableStateOf<List<Document>>(emptyList()) }
@@ -161,6 +165,33 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (!demo) run { drivePdfs = backend.driveFolderPdfs(folder.id) }
     }
     fun openSearch() = openDriveModules()
+    fun openModuleRequest() {
+        requestModuleCode = ""; requestModuleName = ""; requestQualification = ""; requestNotes = ""
+        go("moduleRequest")
+    }
+    fun openContactPage() = go("contact")
+    fun openExternalLink(url: String) {
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+        catch (_: Exception) { message = "No app is available to open this link." }
+    }
+    fun sendModuleRequest() {
+        val current = profile ?: run { message = "Please sign in before requesting a module."; return }
+        if (requestModuleCode.isBlank() || requestModuleName.isBlank()) {
+            message = "Enter both the module code and module name."; return
+        }
+        run {
+            backend.submitModuleRequest(current.id, requestModuleCode, requestModuleName, requestQualification, requestNotes)
+            message = "Your module request has been saved. Your email app will open so you can send the notification."
+            val subject = "Student Module Hub - Module request: ${requestModuleCode.trim()}"
+            val body = "Module code: ${requestModuleCode.trim()}\\nModule name: ${requestModuleName.trim()}\\nQualification: ${requestQualification.trim()}\\nAdditional details: ${requestNotes.trim()}\\nStudent email: ${current.email}"
+            val mailUri = android.net.Uri.Builder().scheme("mailto").path("msanindumiso@gmail.com")
+                .appendQueryParameter("subject", subject).appendQueryParameter("body", body).build()
+            try { context.startActivity(Intent(Intent.ACTION_SENDTO, mailUri)) } catch (_: Exception) {
+                message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
+            }
+            screen = "home"
+        }
+    }
     LaunchedEffect(Unit) {
         if (backend.configured && callback == null) {
             busy = true
@@ -195,7 +226,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "driveModuleDetail" -> go("driveModules")
-            "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
+            "moduleRequest", "contact", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
@@ -351,8 +382,48 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("My files", "Recently opened PDFs", "↓", ::openDownloads, Modifier.weight(1f))
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
+                        HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
+                    }
                     if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records and study resources.", "Open admin dashboard", { go("admin") })
                     Text("Browse published modules and learning resources in one place.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                "moduleRequest" -> {
+                    PageHeader("Request a module", "Tell us which module or study materials are missing.")
+                    if (demo) Notice("Sample mode cannot submit requests. Sign in to send a real request.", true)
+                    OutlinedTextField(value=requestModuleCode, onValueChange={ requestModuleCode=it }, label={ Text("Module code (required)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
+                    OutlinedTextField(value=requestModuleName, onValueChange={ requestModuleName=it }, label={ Text("Module name (required)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
+                    OutlinedTextField(value=requestQualification, onValueChange={ requestQualification=it }, label={ Text("Qualification / university (optional)") }, modifier=Modifier.fillMaxWidth(), enabled=!busy)
+                    OutlinedTextField(value=requestNotes, onValueChange={ requestNotes=it }, label={ Text("Additional details (optional)") }, modifier=Modifier.fillMaxWidth(), enabled=!busy, minLines=3)
+                    Text("Your request is recorded in the app. Your email app will also open with the request details ready to send to the administrator.", color=Muted, style=MaterialTheme.typography.bodySmall)
+                    Button(enabled=!busy && !demo && profile!=null, onClick=::sendModuleRequest, modifier=Modifier.fillMaxWidth()) { Text("Submit module request") }
+                    OutlinedButton(onClick={ go("home") }, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
+                }
+                "contact" -> {
+                    PageHeader("Contact & support", "Need help, found a problem or missing study materials? Contact the administrator.")
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("WhatsApp support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Text("Chat directly for support or questions.", color=Muted)
+                            Button(onClick={ openExternalLink("https://wa.me/27738222664") }, modifier=Modifier.fillMaxWidth()) { Text("Open WhatsApp") }
+                        }
+                    }
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Email support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Text("msanindumiso@gmail.com", color=Muted)
+                            Button(onClick={ openExternalLink("mailto:msanindumiso@gmail.com") }, modifier=Modifier.fillMaxWidth()) { Text("Send email") }
+                        }
+                    }
+                    Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Telegram support", color=Navy, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+                            Text("@ndumisomsani", color=Muted)
+                            Button(onClick={ openExternalLink("https://t.me/ndumisomsani") }, modifier=Modifier.fillMaxWidth()) { Text("Open Telegram") }
+                        }
+                    }
+                    OutlinedButton(onClick={ go("home") }, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
                 }
                 "driveModules" -> {
                     PageHeader("Study modules", "Explore learning materials organised by module.")
