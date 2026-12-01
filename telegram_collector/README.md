@@ -14,9 +14,9 @@ The Admin panel can save the selected groups, pause/resume collection and reques
 
 ## Document discovery and historical collection
 
-The collector searches the full available document history of every active group, regardless of when a document was posted. It uses Telegram's document filter, so ordinary text messages are not iterated as part of the collection scan.
+The collector searches the full available document history only for selected, active groups, regardless of when a document was posted. It uses Telegram's document filter, so ordinary text messages are not iterated as part of the collection scan.
 
-The first scan of a group starts from its oldest available document. A saved per-group document-message cursor allows later runs to resume interrupted scans and continue checking for newer documents. A scan that cannot finish within the GitHub Actions run continues from its saved position on the next run.
+The first scan of each selected group starts from its oldest available document. A saved per-group document-message cursor allows later runs to resume interrupted scans and continue checking for newer documents. A scan that cannot finish within the GitHub Actions run continues from its saved position on the next run.
 
 Only document attachments with these extensions are accepted: PDF, DOC/DOCX, PPT/PPTX, XLS/XLSX, ODT/ODS/ODP, RTF, TXT and CSV. Photos, videos, audio, voice notes, ZIP files and other unsupported media are ignored. Files larger than 500 MB are skipped by default.
 
