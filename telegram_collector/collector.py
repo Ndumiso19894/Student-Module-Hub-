@@ -153,6 +153,7 @@ async def main():
             last_id = int(state["last_message_id"].get(group_id, 0))
             processed = set(state["processed"].get(group_id, []))
             highest_seen = last_id
+            lowest_failed_id = None
             totals["groups_scanned"] += 1
 
             print(f"\nScanning: {title}")
@@ -221,10 +222,12 @@ async def main():
                         save_state(state_file, state)
 
                     except FloodWaitError as error:
+                        lowest_failed_id = message.id if lowest_failed_id is None else min(lowest_failed_id, message.id)
                         print(f"Telegram rate limit: waiting {error.seconds} seconds.")
                         await asyncio.sleep(error.seconds + 2)
                         totals["failed"] += 1
                     except Exception as error:
+                        lowest_failed_id = message.id if lowest_failed_id is None else min(lowest_failed_id, message.id)
                         local_file.unlink(missing_ok=True)
                         print(f"  Failed message {message.id}: {error}")
                         totals["failed"] += 1
@@ -239,7 +242,12 @@ async def main():
                 print(f"Group scan error ({title}): {error}")
                 totals["failed"] += 1
 
-            state["last_message_id"][group_id] = highest_seen
+            # Do not advance beyond a failed message; the next hourly run
+            # will revisit it. Successfully processed IDs are remembered.
+            if lowest_failed_id is not None:
+                state["last_message_id"][group_id] = min(highest_seen, lowest_failed_id - 1)
+            else:
+                state["last_message_id"][group_id] = highest_seen
             state["processed"][group_id] = sorted(processed)
             save_state(state_file, state)
             print(f"Finished: {title}")
