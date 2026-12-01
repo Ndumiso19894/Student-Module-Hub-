@@ -2,11 +2,15 @@
 
 The collector runs every 15 minutes through GitHub Actions and uses the existing Telethon user-account session and Google Drive folders.
 
-## Group discovery
+## Group discovery and administrator selection
 
-There is no hard-coded group list. On every run, it enumerates every Telegram group visible in the main chat list (folder=0). Newly joined groups are included automatically.
+On every run, the collector refreshes the list of Telegram groups visible in the main chat list (folder=0) and synchronises their IDs and titles with the private administrator controls in Supabase.
+
+The administrator selects the groups in Student Module Hub → Administrator → Telegram group manager. Newly joined groups appear after a collector run, but are never selected automatically. Only selected, active groups have their document history scanned. Unselected groups are not history-scanned.
 
 Archived chats are excluded by requesting only folder 0. Private one-to-one chats and broadcast channels are excluded. If a group is archived, it is not scanned while it remains in Archive.
+
+The Admin panel can save the selected groups, pause/resume collection and request a run. A request is picked up by the next scheduled collector run; the schedule is approximately every 15 minutes. For an immediate run, use GitHub Actions → Telegram collector → Run workflow.
 
 ## Document discovery and historical collection
 
@@ -33,11 +37,11 @@ The workflow's `IMPORTS_REMOTE` value is `gdrive_imports:`. That rclone remote m
 
 Credentials, the Telethon session and collector state remain in `MyDrive/student-module-hub/.telegram_collector_private/`. The state file is `download_state_github_actions.json`.
 
-Duplicate active group titles cause the run to stop rather than silently merge two groups.
+Only duplicate titles among selected groups prevent collection, because those groups would otherwise share the same destination folder.
 
 ## One-time Google Drive OAuth setup
 
-GitHub Actions uses the rclone configuration stored in the repository Actions secret `RCLONE_CONFIG_B64`. Never commit the rclone config, OAuth refresh token, Telegram API hash, credentials JSON, or Telethon session.
+GitHub Actions uses the rclone configuration stored in the repository Actions secret `RCLONE_CONFIG_B64`. The collector also requires the Supabase service-role key in the repository Actions secret `SUPABASE_SERVICE_ROLE_KEY` so it can synchronise group metadata and read the administrator's selected group IDs. The Supabase URL is configured in the workflow. Never commit the rclone config, OAuth refresh token, Supabase service-role key, Telegram API hash, credentials JSON, or Telethon session.
 
 ## Schedule and manual test
 
