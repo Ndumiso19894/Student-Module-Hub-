@@ -62,7 +62,7 @@ def sync_telegram_groups(dialogs):
     } for dialog in dialogs]
     if rows:
         supabase_request("POST", "telegram_groups", rows,
-            {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+            {"on_conflict": "telegram_chat_id"}, "resolution=ignore-duplicates,return=minimal")
     supabase_request("PATCH", "telegram_collection_control",
         {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
     controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
