@@ -104,7 +104,7 @@ def clear_group_cancel_request(chat_id):
     now = datetime.now(timezone.utc).isoformat()
     supabase_request("PATCH", "telegram_group_cancel_requests",
         {"cancel_requested": False, "requested_at": None, "updated_at": now},
-        {"telegram_chat_id": f"eq.{chat_id}")
+        {"telegram_chat_id": f"eq.{chat_id}"})
 
 
 def update_collection_control(**fields):
