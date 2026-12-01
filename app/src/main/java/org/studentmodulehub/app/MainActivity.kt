@@ -431,6 +431,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         HomeTile("Student reviews", "Rate the app and read student feedback", "★", { go("reviews") }, Modifier.weight(1f))
+                    HomeTile("Student reviews", "Rate the app and read approved student feedback", "★", { go("reviews") }, Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
@@ -926,4 +927,82 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("New password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     OutlinedTextField(value = confirm, onValueChange = { confirm = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { warning = when { pass.length < 8 -> "Use at least 8 characters."; pass != confirm -> "Passwords do not match."; else -> "" }; if (warning.isEmpty()) onSubmit(pass) }) { Text("Update password") }
+}
+
+
+@Composable
+fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit) {
+    var reviews by remember { mutableStateOf<List<StudentReview>>(emptyList()) }
+    var rating by remember { mutableIntStateOf(5) }
+    var comment by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    fun refresh() {
+        scope.launch {
+            busy = true
+            try { reviews = backend.studentReviews() }
+            catch (e: Exception) { notice = e.message ?: "Could not load reviews." }
+            finally { busy = false }
+        }
+    }
+    LaunchedEffect(profile.id) { refresh() }
+    PageHeader("Student reviews", "Share your experience and help improve the Student Module Hub.")
+    if (notice.isNotBlank()) Notice(notice, true)
+    if (profile.role != "admin") {
+        Text("Your rating", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..5).forEach { value ->
+                TextButton(onClick = { rating = value }, enabled = !busy) {
+                    Text(if (value <= rating) "★" else "☆", color = if (value <= rating) Color(0xFFE5A000) else Muted, style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+        }
+        OutlinedTextField(value = comment, onValueChange = { comment = it.take(1000) },
+            label = { Text("Your review") }, placeholder = { Text("Tell other students what you find useful…") },
+            modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = !busy)
+        Button(enabled = !busy && comment.trim().length >= 5, modifier = Modifier.fillMaxWidth(), onClick = {
+            scope.launch {
+                busy = true; notice = ""
+                try {
+                    backend.submitStudentReview(profile.id, profile.name, rating, comment)
+                    comment = ""
+                    notice = "Thank you. Your review has been submitted for approval before it appears publicly."
+                    reviews = backend.studentReviews()
+                } catch (e: Exception) { notice = e.message ?: "Your review could not be submitted." }
+                finally { busy = false }
+            }
+        }) { Text("Submit review") }
+    } else {
+        Text("Administrator moderation", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text("Approve genuine student submissions before they appear to everyone.", color = Muted, style = MaterialTheme.typography.bodySmall)
+    }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    val visibleReviews = if (profile.role == "admin") reviews else reviews.filter { it.approved }
+    if (visibleReviews.isEmpty() && !busy) Text("No approved student reviews yet. Be the first to share useful feedback.", color = Muted)
+    visibleReviews.forEach { review ->
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(review.displayName, color = Navy, fontWeight = FontWeight.Bold)
+                    Text("★".repeat(review.rating.coerceIn(1,5)), color = Color(0xFFE5A000))
+                }
+                Text(review.comment, color = Navy)
+                Text(review.createdAt.take(10), color = Muted, style = MaterialTheme.typography.labelSmall)
+                if (profile.role == "admin" && !review.approved) {
+                    Text("Awaiting approval", color = Color(0xFF9A6500), style = MaterialTheme.typography.labelSmall)
+                    Button(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            try { backend.moderateStudentReview(review.id, true); reviews = backend.studentReviews(); notice = "Review approved." }
+                            catch (e: Exception) { notice = e.message ?: "Could not approve review." }
+                            finally { busy = false }
+                        }
+                    }) { Text("Approve review") }
+                }
+            }
+        }
+    }
+    OutlinedButton(enabled = !busy, onClick = ::refresh, modifier = Modifier.fillMaxWidth()) { Text("Refresh reviews") }
+    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
 }
