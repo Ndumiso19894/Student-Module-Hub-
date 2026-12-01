@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
     if (mode !== "refresh" && mode !== "download") {
       return Response.json({ error: "Mode must be refresh or download." }, { status: 400, headers: corsHeaders });
     }
-    if (groupId && (mode !== "download" || !/^-?\\d{1,30}$/.test(groupId))) {
+    if (groupId && (mode !== "download" || !/^-?\d{1,30}$/.test(groupId))) {
       return Response.json({ error: "A valid group ID can only be used with download mode." }, { status: 400, headers: corsHeaders });
     }
     const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
