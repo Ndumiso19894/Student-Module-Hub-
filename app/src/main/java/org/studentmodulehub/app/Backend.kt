@@ -359,6 +359,57 @@ class Backend(context: Context) {
         val rows = JSONArray(client.from("profiles").select().data)
         return (0 until rows.length()).map { rows.getJSONObject(it).let { o -> StudentAccount(o.getString("id"), o.optString("display_name"), o.optString("role"), o.optString("created_at")) } }.sortedBy { it.name }
     }
+    suspend fun telegramGroups(): List<TelegramGroup> {
+        val rows = JSONArray(client.from("telegram_groups").select().data)
+        return (0 until rows.length()).map { index ->
+            val row = rows.getJSONObject(index)
+            TelegramGroup(row.getString("telegram_chat_id"), row.optString("title"),
+                row.optBoolean("is_selected"), row.optBoolean("is_active"),
+                row.optString("last_seen_at"), row.optString("last_scan_at"),
+                row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
+                row.optString("last_error"))
+        }.filter { it.active }.sortedBy { it.title.lowercase(java.util.Locale.ROOT) }
+    }
+
+    suspend fun telegramCollectionControl(): TelegramCollectionControl {
+        val rows = JSONArray(client.from("telegram_collection_control").select { filter { eq("id", 1) } }.data)
+        check(rows.length() == 1) { "Telegram collector settings are not available yet." }
+        val row = rows.getJSONObject(0)
+        return TelegramCollectionControl(row.optBoolean("enabled", true), row.optBoolean("run_requested"),
+            row.optString("last_group_sync_at"), row.optString("last_run_started_at"),
+            row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
+            row.optString("last_run_summary"))
+    }
+
+    suspend fun saveTelegramGroupSelection(selectedIds: Set<String>) {
+        val rows = JSONArray(client.from("telegram_groups").select().data)
+        for (index in 0 until rows.length()) {
+            val chatId = rows.getJSONObject(index).getString("telegram_chat_id")
+            client.from("telegram_groups").update({ set("is_selected", selectedIds.contains(chatId)) }) {
+                filter { eq("telegram_chat_id", chatId) }
+                select()
+            }
+        }
+    }
+
+    suspend fun requestTelegramCollection() {
+        val result = client.from("telegram_collection_control").update({
+            set("run_requested", true)
+            set("last_run_status", "queued")
+            set("last_run_summary", "Collection requested from the administrator app. It will start on the next collector run.")
+        }) { filter { eq("id", 1) }; select() }
+        check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
+    }
+
+    suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
+        val result = client.from("telegram_collection_control").update({
+            set("enabled", enabled)
+            if (!enabled) set("run_requested", false)
+            set("last_run_summary", if (enabled) "Collection enabled by administrator." else "Collection paused by administrator.")
+        }) { filter { eq("id", 1) }; select() }
+        check(JSONArray(result.data).length() == 1) { "The collection setting could not be updated." }
+    }
+
     suspend fun saveItem(table: String, id: String?, title: String, description: String, code: String, parentId: String?, published: Boolean, category: String = "Other Study Materials", level: String = "", academicYear: Int? = null, credits: Int? = null, nqfLevel: Int? = null, semester: String = "", officialUrl: String = "") {
         require(table in listOf("qualifications", "modules", "documents")); require(title.isNotBlank())
         if (id == null) {
@@ -392,6 +443,16 @@ data class DrivePdf(val id: String, val name: String, val sizeBytes: String, val
 data class DriveModuleFolder(val id: String, val name: String)
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class StudentAccount(val id: String, val name: String, val role: String, val createdAt: String)
+data class TelegramGroup(
+    val chatId: String, val title: String, val selected: Boolean, val active: Boolean,
+    val lastSeenAt: String, val lastScanAt: String, val scanStatus: String,
+    val documentsDownloaded: Long, val lastError: String
+)
+data class TelegramCollectionControl(
+    val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
+    val lastRunStartedAt: String, val lastRunFinishedAt: String,
+    val lastRunStatus: String, val lastRunSummary: String
+)
 data class Profile(val id: String, val name: String, val email: String, val role: String)
 data class Qualification(val id: String, val title: String, val description: String, val published: Boolean, val collegeId: String = "", val qualificationCode: String = "", val level: String = "", val academicYear: Int? = null, val officialUrl: String = "")
 data class Module(val id: String, val title: String, val code: String, val description: String, val published: Boolean, val credits: Int? = null, val nqfLevel: Int? = null, val semester: String = "", val academicYear: Int? = null, val officialUrl: String = "", val qualificationId: String = "")
