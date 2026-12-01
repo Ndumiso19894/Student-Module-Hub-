@@ -110,6 +110,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var recentDriveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var selectedDriveModule by remember { mutableStateOf<DriveModuleFolder?>(null) }
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
+    var driveSubfolders by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
+    var driveCurrentFolder by remember { mutableStateOf<DriveModuleFolder?>(null) }
+    var driveFolderTrail by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var driveDisplayMode by remember { mutableStateOf("grid") }
     var drivePdfPage by remember { mutableStateOf(0) }
     var downloadProgress by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
@@ -165,9 +168,32 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         go("driveModules"); catalogueSearch = ""; driveModules = emptyList()
         if (!demo) run { driveModules = backend.driveModuleFolders() }
     }
+    fun loadDriveFolderContents(folder: DriveModuleFolder) {
+        driveCurrentFolder = folder
+        go("driveModuleDetail")
+        drivePdfs = emptyList()
+        driveSubfolders = emptyList()
+        catalogueSearch = ""
+        if (!demo) run {
+            val contents = backend.driveFolderContents(folder.id)
+            drivePdfs = contents.pdfs
+            driveSubfolders = contents.folders
+        }
+    }
     fun openDriveModule(folder: DriveModuleFolder) {
-        selectedDriveModule = folder; go("driveModuleDetail"); drivePdfs = emptyList()
-        if (!demo) run { drivePdfs = backend.driveFolderPdfs(folder.id) }
+        selectedDriveModule = folder
+        driveFolderTrail = listOf(folder)
+        loadDriveFolderContents(folder)
+    }
+    fun openDriveSubfolder(folder: DriveModuleFolder) {
+        driveFolderTrail = driveFolderTrail + folder
+        loadDriveFolderContents(folder)
+    }
+    fun backDriveFolder() {
+        if (driveFolderTrail.size > 1) {
+            driveFolderTrail = driveFolderTrail.dropLast(1)
+            loadDriveFolderContents(driveFolderTrail.last())
+        } else go("driveModules")
     }
     fun openSearch() = openDriveModules()
     fun openModuleRequest() {
@@ -257,7 +283,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "pdfPreview" -> go("driveModuleDetail")
-            "driveModuleDetail" -> go("driveModules")
+            "driveModuleDetail" -> backDriveFolder()
             "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads", "reviews" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
@@ -275,7 +301,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
     fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf) {
-        val folderId = selectedDriveModule?.id ?: return
+        val folderId = driveCurrentFolder?.id ?: selectedDriveModule?.id ?: return
         run {
             val id = pdf.id
             val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
@@ -498,7 +524,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     OutlinedButton(onClick={ openDriveModules() }, enabled=!busy) { Text("Refresh module folders") }
                 }
                 "driveModuleDetail" -> {
-                    PageHeader(selectedDriveModule?.name ?: "Module materials", "Browse and search the learning resources available for this module.")
+                    PageHeader(driveCurrentFolder?.name ?: selectedDriveModule?.name ?: "Module materials", "Browse folders and study documents in this module.")
+                    if (driveFolderTrail.size > 1) {
+                        Text("Folder path: " + driveFolderTrail.joinToString("  ›  ") { it.name }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = ::backDriveFolder, enabled = !busy) { Text("← Parent folder") }
+                    }
+                    if (driveSubfolders.isNotEmpty()) {
+                        Text("FOLDERS", color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        driveSubfolders.forEach { folder ->
+                            HubCard(folder.name, "Subfolder · Open to browse its files", "Open folder") { openDriveSubfolder(folder) }
+                        }
+                    }
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search documents") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalAlignment=Alignment.CenterVertically) {
                         Text("Display", color=Muted, style=MaterialTheme.typography.labelLarge)
@@ -515,7 +551,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 pair.forEach { pdf ->
                                     Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
+                                            DrivePdfPreviewThumbnail(pdf, driveCurrentFolder?.id ?: selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
                                             Text("Tap thumbnail to preview first 3 pages", style=MaterialTheme.typography.labelSmall, color=Teal)
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
@@ -562,7 +598,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     if (previewPdf != null && selectedDriveModule != null) {
                         DrivePdfPreviewScreen(
                             pdf = previewPdf,
-                            folderId = selectedDriveModule!!.id,
+                            folderId = (driveCurrentFolder ?: selectedDriveModule)!!.id,
                             backend = backend,
                             onBack = { go("driveModuleDetail") },
                             onDownload = { go("driveModuleDetail"); downloadAndOpenDrivePdf(previewPdf) }
