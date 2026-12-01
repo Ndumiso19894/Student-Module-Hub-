@@ -29,6 +29,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
+    var featuredYoutubeUrl by remember { mutableStateOf("") }
+    var bulkModuleLines by remember { mutableStateOf("") }
     var q by remember { mutableStateOf<Qualification?>(null) }
     var m by remember { mutableStateOf<Module?>(null) }
     var table by remember { mutableStateOf("") }
@@ -58,6 +60,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
                         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
+                    telegramGroups = backend.telegramGroups()
                 } catch (_: Exception) { }
                 delay(2500)
             }
@@ -78,9 +81,26 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         "menu" -> {
             HubCard("Students", "View registered profiles and roles.", "View students") { section="students"; job { students = backend.students() } }
             HubCard("Telegram group manager", "Choose which study groups can supply learning materials and control collection.", "Manage groups") { loadTelegramManager() }
+            HubCard("PerfectZA YouTube", "Choose the featured video shown above the automatically refreshed channel uploads.", "Manage videos") { section="youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() } }
             HubCard("Google Drive module folders", "Student materials are published directly from folders named with module codes. No PDF classification or copying is required.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
+            HubCard("Bulk module uploader", "Add three or more module records to a qualification in one operation.", "Choose qualification") { loadQualifications() }
             HubCard("Archived UNISA catalogue", "The previous colleges, qualifications and curriculum records are preserved but hidden from student browsing.", "Open archived catalogue") { loadQualifications() }
             OutlinedButton(onClick=onExit) { Text("Back to dashboard") }
+        }
+        "youtube" -> {
+            PageHeader("PerfectZA YouTube", "Set the video highlighted for students. The latest uploads are shown automatically in the student video section.")
+            OutlinedTextField(
+                value=featuredYoutubeUrl,
+                onValueChange={ featuredYoutubeUrl=it },
+                label={ Text("Featured YouTube video URL") },
+                placeholder={ Text("https://www.youtube.com/watch?v=...") },
+                modifier=Modifier.fillMaxWidth(),
+                singleLine=true,
+                enabled=!busy
+            )
+            Text("Leave this field blank to remove the featured video. Students can still browse the latest uploads from @perfectza.", style=MaterialTheme.typography.bodySmall)
+            Button(enabled=!busy, onClick={ job { backend.saveYoutubeFeaturedVideo(featuredYoutubeUrl); notice="Featured video saved." } }) { Text("Save featured video") }
+            OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "driveFolders" -> {
             Text("Google Drive · Module folders", style=MaterialTheme.typography.titleLarge)
@@ -161,6 +181,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "telegram" -> {
+            val activeTelegramGroups = try {
+                val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
+                if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
+            } catch (_: Exception) { emptySet<String>() }
             PageHeader("Telegram group manager", "Choose the groups used to collect study documents. These controls are visible only to administrators.")
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -194,6 +218,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
+                        if (activeTelegramGroups.isNotEmpty()) Text("Active modules: " + activeTelegramGroups.joinToString(" · "), style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -202,7 +227,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
             }
             Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            Text("Select only the groups whose study documents you want. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
+            Text("Selected groups are processed in batches of up to three at a time. Use the controls on each group to download, pause, resume or cancel that module without stopping the others. New groups appear after the next collector refresh and are never selected automatically.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
@@ -212,6 +237,33 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             Text(group.title, style=MaterialTheme.typography.titleMedium)
                             Text("Status: ${group.scanStatus} · Documents saved in last run: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
                             if(group.lastError.isNotBlank()) Text(group.lastError, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.error)
+                            if (telegramControl?.lastRunStatus == "running" && activeTelegramGroups.contains(group.title)) {
+                                Text("Currently collecting this module", color=MaterialTheme.colorScheme.primary, style=MaterialTheme.typography.labelMedium)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    enabled=!busy && telegramControl?.enabled != false && group.scanStatus !in listOf("scanning", "paused"),
+                                    onClick={ job { backend.triggerTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
+                                    modifier=Modifier.weight(1f)
+                                ) { Text("Download") }
+                                OutlinedButton(
+                                    enabled=!busy && group.scanStatus == "scanning",
+                                    onClick={ job { backend.setTelegramGroupPaused(group.chatId, true); notice="Pause requested for ${group.title}. It will stop safely after the current file." } },
+                                    modifier=Modifier.weight(1f)
+                                ) { Text("Pause") }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    enabled=!busy && telegramControl?.enabled != false && group.scanStatus == "paused",
+                                    onClick={ job { backend.setTelegramGroupPaused(group.chatId, false); backend.triggerTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
+                                    modifier=Modifier.weight(1f)
+                                ) { Text("Resume") }
+                                OutlinedButton(
+                                    enabled=!busy && group.scanStatus == "scanning",
+                                    onClick={ job { backend.cancelTelegramGroup(group.chatId); notice="Cancellation requested for ${group.title}. Other selected modules will continue." } },
+                                    modifier=Modifier.weight(1f)
+                                ) { Text("Cancel") }
+                            }
                         }
                     }
                 }
@@ -239,13 +291,52 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         }
         "modules" -> {
             Text("Modules · ${q?.title}", style=MaterialTheme.typography.titleLarge)
-            Button(enabled=!busy, onClick={ edit("modules", null, "", "", "", false, q!!.id) }) { Text("Add module") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(enabled=!busy, onClick={ edit("modules", null, "", "", "", false, q!!.id) }, modifier=Modifier.weight(1f)) { Text("Add module") }
+                OutlinedButton(enabled=!busy, onClick={ bulkModuleLines=""; section="bulkModules" }, modifier=Modifier.weight(1f)) { Text("Bulk add 3+") }
+            }
             if (!busy && ms.isEmpty()) Text("No modules yet.")
             ms.forEach { item -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
                 Text(item.title, style=MaterialTheme.typography.titleMedium); Text("${item.code} · ${if(item.published) "Published" else "Draft"}")
                 Row { TextButton(enabled=!busy, onClick={ edit("modules", item.id, item.title, item.description, item.code, item.published, q!!.id, year=item.academicYear?.toString().orEmpty(), creditValue=item.credits?.toString().orEmpty(), nqf=item.nqfLevel?.toString().orEmpty(), sem=item.semester, url=item.officialUrl) }) { Text("Edit") }; TextButton(enabled=!busy, onClick={ loadDocuments(item) }) { Text("Documents") }; TextButton(enabled=!busy, onClick={ pendingDelete="modules" to item.id }) { Text("Delete") } }
             } } }
             OutlinedButton(onClick={ loadQualifications() }) { Text("Back") }
+        }
+        "bulkModules" -> {
+            Text("Bulk module upload", style=MaterialTheme.typography.titleLarge)
+            Text("Qualification: ${q?.title.orEmpty()}")
+            Text("Enter at least three modules. Use one line per module in this format:")
+            Surface(color=MaterialTheme.colorScheme.surfaceVariant, shape=MaterialTheme.shapes.medium) {
+                Text("CODE | Module title\nECS1501 | Economics IA\nMNB1501 | Business Management IA\nFAC1502 | Financial Accounting", modifier=Modifier.padding(12.dp), style=MaterialTheme.typography.bodySmall)
+            }
+            OutlinedTextField(
+                value=bulkModuleLines,
+                onValueChange={ bulkModuleLines=it },
+                label={ Text("Module code | Module title") },
+                placeholder={ Text("CODE | Module title") },
+                modifier=Modifier.fillMaxWidth(),
+                minLines=6,
+                maxLines=12,
+                enabled=!busy
+            )
+            val parsedRows = bulkModuleLines.lines().mapNotNull { line ->
+                val parts = line.split("|", limit=2)
+                if (parts.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) parts[0].trim() to parts[1].trim() else null
+            }
+            Text("${parsedRows.size} valid module rows detected · At least 3 required", style=MaterialTheme.typography.bodySmall)
+            Button(
+                enabled=!busy && parsedRows.size >= 3 && q != null,
+                onClick={
+                    job {
+                        backend.bulkCreateModules(q!!.id, parsedRows)
+                        ms = backend.modules(q!!.id)
+                        section = "modules"
+                        notice = "Successfully added ${parsedRows.size} module records as drafts. You can review and publish them individually."
+                    }
+                },
+                modifier=Modifier.fillMaxWidth()
+            ) { Text("Upload ${parsedRows.size} modules") }
+            OutlinedButton(enabled=!busy, onClick={ section="modules" }) { Text("Cancel") }
         }
         "documents" -> {
             Text("Documents · ${m?.title}", style=MaterialTheme.typography.titleLarge)
