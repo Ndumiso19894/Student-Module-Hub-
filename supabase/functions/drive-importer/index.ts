@@ -320,9 +320,14 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = String(body?.action ?? "");
-    // The admin app calls this action to recursively inventory Drive folders,
-    // analyse PDFs and stage confident matches for administrator review.
-    if (action === "scan" || action === "legacy_scan_disabled") {
+    if (action === "scan") {
+      return json({
+        deprecated: true,
+        scanned: 0,
+        message: "Content-analysis importing is retired. Student Module Hub now reads module folders and PDFs directly from Google Drive."
+      });
+    }
+    if (action === "legacy_scan_disabled") {
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const token = await googleAccessToken();
