@@ -36,7 +36,7 @@ fun DrivePdfPreviewScreen(
         }
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Document preview", style = MaterialTheme.typography.headlineMedium)
         Text(pdf.name, style = MaterialTheme.typography.titleMedium)
         Text("Review the first three pages before downloading. The preview uses secure, temporary page requests and does not add the PDF to My Files.", style = MaterialTheme.typography.bodySmall)
@@ -53,7 +53,7 @@ fun DrivePdfPreviewScreen(
                 buildThreePagePreviewHtml(url, BuildConfig.SUPABASE_ANON_KEY, accessToken!!)
             }
             AndroidView(
-                modifier = Modifier.fillMaxWidth().height(560.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = {
                     WebView(context).apply {
                         settings.javaScriptEnabled = true
