@@ -230,20 +230,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }
-    val backgroundBitmap by produceState<Bitmap?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                val cached = File(context.filesDir, "student-library-background.jpg")
-                if (!cached.exists() || cached.length() < 10000L) {
-                    val connection = java.net.URL("https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg").openConnection()
-                    connection.connectTimeout = 12000
-                    connection.readTimeout = 20000
-                    connection.getInputStream().use { input -> cached.outputStream().use { output -> input.copyTo(output) } }
-                }
-                android.graphics.BitmapFactory.decodeFile(cached.absolutePath)
-            } catch (_: Exception) { null }
-        }
-    }
+    val backgroundBitmap = remember { android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.student_library_background) }
     LaunchedEffect(Unit) {
         if (backend.configured && callback == null) {
             busy = true
@@ -372,7 +359,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }) { padding ->
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 20.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp)
         Box(Modifier.fillMaxSize()) {
-            if (backgroundBitmap != null) Image(bitmap = backgroundBitmap!!.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (backgroundBitmap != null) Image(bitmap = backgroundBitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Color(0xDDF4F7FC)))
             Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
