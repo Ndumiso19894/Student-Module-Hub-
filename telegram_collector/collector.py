@@ -397,8 +397,6 @@ async def main():
             return
 
         if COLLECTOR_GROUP_ID:
-            if COLLECTOR_GROUP_ID not in selected_ids:
-                raise RuntimeError("The requested Telegram group is not selected by the administrator.")
             selected_groups = [dialog for dialog in active_groups if str(dialog.id) == COLLECTOR_GROUP_ID]
             if not selected_groups:
                 raise RuntimeError("The requested Telegram group is no longer active.")
