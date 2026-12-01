@@ -401,6 +401,34 @@ class Backend(context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
+    suspend fun triggerTelegramWorkflow(mode: String) {
+        require(mode in listOf("refresh", "download"))
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/telegram-workflow-trigger")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                val payload = org.json.JSONObject().put("mode", mode)
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val response = try { org.json.JSONObject(body) } catch (_: Exception) {
+                    throw java.io.IOException("Workflow trigger returned an unreadable response.")
+                }
+                if (status !in 200..299) throw java.io.IOException(response.optString("error").ifBlank { "Could not start collector (HTTP $status)." })
+            } finally { connection.disconnect() }
+        }
+    }
+
     suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
         val result = client.from("telegram_collection_control").update({
             set("enabled", enabled)
