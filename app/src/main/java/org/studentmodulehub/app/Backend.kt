@@ -32,6 +32,8 @@ val MaterialCategories = listOf(
 
 class Backend(context: Context) {
     val configured get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
+    suspend fun currentAccessToken(): String = client.auth.currentSessionOrNull()?.accessToken
+        ?: throw java.io.IOException("Your session has expired. Sign in again.")
     private val vault = SessionVault(context)
     private val sessionManager = object : SessionManager {
         override suspend fun saveSession(session: UserSession) { vault.save(Json.encodeToString(UserSession.serializer(), session)) }
