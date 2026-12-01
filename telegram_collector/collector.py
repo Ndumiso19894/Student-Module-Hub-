@@ -24,6 +24,7 @@ MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+ACTIVE_GROUPS = set()
 
 
 def supabase_request(method, table, payload=None, params=None, prefer=None):
@@ -110,6 +111,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "groups_total": groups_total,
         "groups_processed": groups_processed,
         "current_group": current_group,
+        "active_groups": sorted(ACTIVE_GROUPS),
         "current_file": current_file,
         "documents_found": totals["documents_found"],
         "downloaded": totals["downloaded"],
@@ -389,7 +391,7 @@ async def main():
         selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
         totals["groups_scanned"] = 0
         selected_counts = {}
-        for dialog in selected_groups:
+        async def process_dialog(dialog):
             selected_counts[dialog.name] = selected_counts.get(dialog.name, 0) + 1
         duplicates = [name for name, count in selected_counts.items() if count > 1]
         if duplicates:
@@ -568,6 +570,11 @@ async def main():
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
             publish_progress(totals, "group_cancelled" if module_cancelled else ("group_completed" if not scan_interrupted else "group_error"), len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
+            ACTIVE_GROUPS.discard(title)
+
+        for batch_start in range(0, len(selected_groups), 3):
+            batch = selected_groups[batch_start:batch_start + 3]
+            await asyncio.gather(*(process_dialog(dialog) for dialog in batch))
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
