@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(folder.parents ?? []).includes(rootId)) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents,size", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
       headers.set("Content-Type", "application/pdf");
       headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
       headers.set("Cache-Control", "private, no-store");
-      const length = pdfResponse.headers.get("Content-Length");
+      const length = pdfResponse.headers.get("Content-Length") || (file.size ? String(file.size) : null);
       if (length) headers.set("Content-Length", length);
       return new Response(pdfResponse.body, { status: 200, headers });
     }
@@ -294,7 +294,7 @@ Deno.serve(async (req) => {
         .from("qualifications").select("published").eq("id", module.qualification_id).maybeSingle();
       if (!qualification || (!isAdmin && !qualification.published)) return json({ error: "Material not available." }, 404);
       const { data: source, error: sourceError } = await admin
-        .from("document_sources").select("external_file_id,mime_type,storage_path").eq("document_id", documentId).maybeSingle();
+         .from("document_sources").select("external_file_id,mime_type,storage_path,size_bytes").eq("document_id", documentId).maybeSingle();
       if (sourceError || !source || source.mime_type !== "application/pdf") {
         return json({ error: "PDF has not been linked to this material yet." }, 404);
       }
@@ -315,7 +315,7 @@ Deno.serve(async (req) => {
         { headers: { Authorization: "Bearer " + token } },
       );
       if (!driveResponse.ok || !driveResponse.body) return json({ error: "Drive could not provide this PDF." }, 502);
-      const length = driveResponse.headers.get("Content-Length");
+      const length = driveResponse.headers.get("Content-Length") || (source.size_bytes ? String(source.size_bytes) : null);
       if (length) headers.set("Content-Length", length);
       return new Response(driveResponse.body, { status: 200, headers });
     }
