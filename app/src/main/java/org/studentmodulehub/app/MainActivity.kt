@@ -111,6 +111,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var downloadProgress by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
     var activeDownloadIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     fun clearMessage() { message = "" }
     fun go(value: String) { clearMessage(); screen = value }
     fun errorMessage(e: Exception): String {
@@ -184,8 +185,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             message = "Your module request has been saved. Your email app will open so you can send the notification."
             val subject = "Student Module Hub - Module request: ${requestModuleCode.trim()}"
             val body = "Module code: ${requestModuleCode.trim()}\\nModule name: ${requestModuleName.trim()}\\nQualification: ${requestQualification.trim()}\\nAdditional details: ${requestNotes.trim()}\\nStudent email: ${current.email}"
-            val mailUri = android.net.Uri.Builder().scheme("mailto").path("msanindumiso@gmail.com")
-                .appendQueryParameter("subject", subject).appendQueryParameter("body", body).build()
+            val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
             try { context.startActivity(Intent(Intent.ACTION_SENDTO, mailUri)) } catch (_: Exception) {
                 message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
             }
@@ -232,7 +232,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
     var selectedModule by remember { mutableStateOf<Module?>(null) }
-    val context = LocalContext.current
     fun openDownloads() {
         go("downloads")
         val folder = File(context.cacheDir, "study-materials")
