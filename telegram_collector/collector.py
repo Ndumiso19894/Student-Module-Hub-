@@ -238,7 +238,7 @@ def file_hashes(path):
 
 def classify_study_document(filename, caption="", group_title=""):
     """Return a study-material folder, Needs Review, or None for irrelevant files."""
-    text = " ".join((filename or "", caption or "", group_title or "")).lower()
+    text = " ".join((filename or "", caption or "")).lower()
     patterns = [
         ("Study Guides", r"\bstudy[ _-]*guides?\b|\bsg[ _-]?0*\d+\b|\blearning[ _-]*guides?\b"),
         ("Textbooks", r"\btextbooks?\b|\bprescribed[ _-]*(book|text)\b|\bcourse[ _-]*reader\b|\b[e-]?book\b"),
@@ -407,7 +407,7 @@ async def main():
                 print(f"Resuming document scan after Telegram message ID {cursor}.")
 
             run_rclone("mkdir", remote_folder)
-            existing_names = list_folder_files(remote_folder)
+            category_file_index = {}
             scan_interrupted = False
             group_error = ""
             downloaded_before_group = totals["downloaded"]
@@ -448,8 +448,10 @@ async def main():
                         continue
 
                     category_folder = f"{remote_folder}/{category}"
-                    run_rclone("mkdir", category_folder)
-                    category_existing_names = list_folder_files(category_folder)
+                    if category not in category_file_index:
+                        run_rclone("mkdir", category_folder)
+                        category_file_index[category] = list_folder_files(category_folder)
+                    category_existing_names = category_file_index[category]
                     local_file = work / f"{group_id}_{message_id}_{filename}"
 
                     try:
