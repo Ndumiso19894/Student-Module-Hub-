@@ -190,6 +190,7 @@ Deno.serve(async (req) => {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
+      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const token = await googleAccessToken();
       const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
         headers: { Authorization: "Bearer " + token },
