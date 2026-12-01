@@ -21,38 +21,62 @@ private const val PERFECTZA_VIDEOS = "https://www.youtube.com/@perfectza/videos"
 @Composable
 fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
     val context = LocalContext.current
+    val featuredId = Regex("(?:v=|youtu\\.be/|embed/)([A-Za-z0-9_-]{11})")
+        .find(featuredVideoUrl)?.groupValues?.get(1)
+
     PageHeader("PerfectZA · UNISA Student Videos", "Watch study guidance, assignment support and exam preparation from the PerfectZA channel.")
-    if (featuredVideoUrl.isNotBlank()) {
+
+    if (featuredId != null) {
         Text("FEATURED VIDEO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(220.dp),
+            modifier = Modifier.fillMaxWidth().height(230.dp),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = true
+                    settings.allowContentAccess = false
+                    settings.allowFileAccess = false
                     webChromeClient = WebChromeClient()
                     webViewClient = WebViewClient()
-                    val id = Regex("(?:v=|youtu\\.be/)([A-Za-z0-9_-]{11})").find(featuredVideoUrl)?.groupValues?.get(1)
-                    loadUrl(if (id != null) "https://www.youtube.com/embed/$id" else PERFECTZA_CHANNEL)
+                    val html = """
+                        <!doctype html><html><head>
+                        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+                        <style>html,body{margin:0;padding:0;background:#071b35;height:100%;overflow:hidden}
+                        .frame{position:relative;width:100%;height:100%}
+                        iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
+                        </head><body><div class="frame">
+                        <iframe src="https://www.youtube-nocookie.com/embed/$featuredId?playsinline=1&rel=0"
+                        title="PerfectZA featured video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        </div></body></html>
+                    """.trimIndent()
+                    loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "UTF-8", null)
                 }
-            },
-            update = { }
+            }
         )
+        OutlinedButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$featuredId")))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Open featured video on YouTube") }
     }
+
     Text("LATEST UPLOADS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    Text("The channel's Videos page lists your newest uploads automatically. Refresh the page to see new videos after publishing.", style = MaterialTheme.typography.bodySmall)
+    Text("Browse the newest videos from the PerfectZA channel.", style = MaterialTheme.typography.bodySmall)
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(560.dp),
         factory = { ctx ->
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = true
                 webChromeClient = WebChromeClient()
                 webViewClient = WebViewClient()
-                loadUrl(PERFECTZA_VIDEOS)
+                loadUrl(PERFECTZA_VIDEOS, mapOf("Referer" to "https://www.youtube.com/"))
             }
         },
-        update = { view -> if (view.url != PERFECTZA_VIDEOS) view.loadUrl(PERFECTZA_VIDEOS) }
+        update = { view ->
+            if (view.url != PERFECTZA_VIDEOS) view.loadUrl(PERFECTZA_VIDEOS, mapOf("Referer" to "https://www.youtube.com/"))
+        }
     )
-    OutlinedButton(onClick=onOpenChannel, modifier=Modifier.fillMaxWidth()) { Text("Open PerfectZA on YouTube") }
+    OutlinedButton(onClick = onOpenChannel, modifier = Modifier.fillMaxWidth()) { Text("Open PerfectZA on YouTube") }
 }
