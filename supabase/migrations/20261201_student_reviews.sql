@@ -19,3 +19,22 @@ create policy student_reviews_read_public on public.student_reviews for select t
 create policy student_reviews_read_authenticated on public.student_reviews for select to authenticated using (approved or public.is_admin());
 create policy student_reviews_submit on public.student_reviews for insert to authenticated with check ((select auth.uid()) = user_id and approved = false);
 create policy student_reviews_moderate on public.student_reviews for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Derive the public display name from the signed-in user's own profile.
+create or replace function public.set_student_review_display_name()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  new.display_name := coalesce(
+    (select p.display_name from public.profiles p where p.id = new.user_id),
+    'Student'
+  );
+  if trim(new.display_name) = '' then new.display_name := 'Student'; end if;
+  return new;
+end;
+$;
+create trigger student_reviews_set_display_name
+before insert on public.student_reviews
+for each row execute function public.set_student_review_display_name();
