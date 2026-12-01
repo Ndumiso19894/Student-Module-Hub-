@@ -326,7 +326,7 @@ async def main():
             return
 
         selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
-        totals["groups_scanned"] = len(selected_groups)
+        totals["groups_scanned"] = 0
         selected_counts = {}
         for dialog in selected_groups:
             selected_counts[dialog.name] = selected_counts.get(dialog.name, 0) + 1
