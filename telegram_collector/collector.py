@@ -417,11 +417,12 @@ async def main():
             known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
             state["drive_index_initialized"] = True
 
-        for dialog in selected_groups:
+        async def process_dialog(dialog):
             title = dialog.name
             folder = group_folder_name(title)
             remote_folder = f"{IMPORTS_REMOTE}/{folder}"
             group_id = str(dialog.id)
+            ACTIVE_GROUPS.add(title)
             cursor = int(state["last_document_message_id"].get(group_id, 0))
             totals["groups_scanned"] += 1
 
@@ -571,6 +572,10 @@ async def main():
             publish_progress(totals, "group_cancelled" if module_cancelled else ("group_completed" if not scan_interrupted else "group_error"), len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
+
+        for batch_start in range(0, len(selected_groups), 3):
+            batch = selected_groups[batch_start:batch_start + 3]
+            await asyncio.gather(*(process_dialog(dialog) for dialog in batch))
 
         for batch_start in range(0, len(selected_groups), 3):
             batch = selected_groups[batch_start:batch_start + 3]
