@@ -26,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -102,6 +103,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
     var driveDisplayMode by remember { mutableStateOf("grid") }
     var drivePdfPage by remember { mutableStateOf(0) }
+    var downloadProgress by remember { mutableStateOf<Map<String, Pair<Long, Long>>>(emptyMap()) }
+    var activeDownloadIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val scope = rememberCoroutineScope()
     fun clearMessage() { message = "" }
     fun go(value: String) { clearMessage(); screen = value }
@@ -203,6 +206,51 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         val folder = File(context.cacheDir, "study-materials")
         localDownloads = folder.listFiles()?.filter { it.isFile && it.extension.equals("pdf", true) }?.sortedByDescending { it.lastModified() } ?: emptyList()
     }
+    fun openDownloadedPdf(file: File) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf) {
+        val folderId = selectedDriveModule?.id ?: return
+        run {
+            val id = pdf.id
+            val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
+            val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(150).ifBlank { "study-material.pdf" }
+            val file = File(folder, safeName)
+            activeDownloadIds = activeDownloadIds + id
+            downloadProgress = downloadProgress + (id to (0L to (pdf.sizeBytes.toLongOrNull() ?: -1L)))
+            try {
+                backend.downloadDrivePdf(id, folderId, file) { received, total ->
+                    downloadProgress = downloadProgress + (id to (received to total))
+                }
+                downloadProgress = downloadProgress + (id to (file.length() to file.length()))
+                localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
+                openDownloadedPdf(file)
+            } finally {
+                activeDownloadIds = activeDownloadIds - id
+            }
+        }
+    }
+    fun downloadAndOpenDocument(doc: Document) {
+        run {
+            val id = doc.id
+            val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
+            val safeName = doc.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "study-material" } + ".pdf"
+            val file = File(folder, safeName)
+            activeDownloadIds = activeDownloadIds + id
+            downloadProgress = downloadProgress + (id to (0L to -1L))
+            try {
+                backend.downloadMaterial(id, file) { received, total ->
+                    downloadProgress = downloadProgress + (id to (received to total))
+                }
+                downloadProgress = downloadProgress + (id to (file.length() to file.length()))
+                localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
+                openDownloadedPdf(file)
+            } finally {
+                activeDownloadIds = activeDownloadIds - id
+            }
+        }
+    }
     Scaffold(containerColor = Pale, topBar = {
         if (screen !in listOf("welcome", "login", "register", "forgot", "resetPassword")) {
             CenterAlignedTopAppBar(
@@ -279,8 +327,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text("YOUR LEARNING SPACE", style = MaterialTheme.typography.labelMedium, color = Blue, fontWeight = FontWeight.Bold)
                     Text(if (demo) "Welcome, student" else "Welcome back", style = MaterialTheme.typography.headlineMedium, color = Navy, fontWeight = FontWeight.Bold)
                     Text("Everything you need to keep your studies moving.", color = Muted)
-                    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = RoundedCornerShape(24.dp), color = Color.Transparent, tonalElevation = 5.dp, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.background(Brush.linearGradient(listOf(Navy, Color(0xFF1D4ED8), Color(0xFF0F766E)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("FIND YOUR NEXT RESOURCE", color = Color(0xFFB8D1FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             Text("Browse study modules", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("Study resources are organised by module so you can find the materials you need.", color = Color(0xFFE2E8F0))
@@ -329,17 +377,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                             DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp))
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
-                                            Button(enabled=!busy && !demo && selectedDriveModule != null, onClick={
-                                                run {
-                                                    val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                                                    val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(150).ifBlank { "study-material.pdf" }
-                                                    val file = File(folder, safeName)
-                                                    backend.downloadDrivePdf(pdf.id, selectedDriveModule!!.id, file)
-                                                    localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
-                                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                                                }
-                                            }, modifier=Modifier.fillMaxWidth()) { Text("Open") }
+                                            FileDownloadStatus(pdf.sizeBytes, downloadProgress[pdf.id], pdf.id in activeDownloadIds)
+                                            Button(enabled=!busy && !demo && selectedDriveModule != null && pdf.id !in activeDownloadIds, onClick={ downloadAndOpenDrivePdf(pdf) }, modifier=Modifier.fillMaxWidth()) {
+                                                Text(if (pdf.id in activeDownloadIds) "Downloading…" else "Download & Open")
+                                            }
                                         }
                                     }
                                 }
@@ -355,17 +396,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                         Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy)
                                         Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
                                         Text("Original: ${pdf.name}", style=MaterialTheme.typography.bodySmall, color=Muted, maxLines=2)
-                                        Button(enabled=!busy && !demo && selectedDriveModule != null, onClick={
-                                            run {
-                                                val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                                                val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(150).ifBlank { "study-material.pdf" }
-                                                val file = File(folder, safeName)
-                                                backend.downloadDrivePdf(pdf.id, selectedDriveModule!!.id, file)
-                                                localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
-                                                val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-                                                context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                                            }
-                                        }) { Text("Open PDF") }
+                                        FileDownloadStatus(pdf.sizeBytes, downloadProgress[pdf.id], pdf.id in activeDownloadIds)
+                                        Button(enabled=!busy && !demo && selectedDriveModule != null && pdf.id !in activeDownloadIds, onClick={ downloadAndOpenDrivePdf(pdf) }) {
+                                            Text(if (pdf.id in activeDownloadIds) "Downloading…" else "Download & Open")
+                                        }
                                     }
                                 }
                             }
@@ -415,17 +449,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         val items = documents.filter { it.category == category }
                         if (items.isNotEmpty()) {
                             Text(category, style=MaterialTheme.typography.titleMedium, color=Teal)
-                            items.forEach { doc -> Card(modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(doc.title, style=MaterialTheme.typography.titleMedium); val academicDetails = listOf(doc.academicYear?.let { "Academic year $it" }.orEmpty(), doc.semester.takeIf { it.isNotBlank() }?.let { "Semester $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "); if (academicDetails.isNotBlank()) Text(academicDetails, style=MaterialTheme.typography.bodySmall, color=Color.Gray); if (doc.description.isNotBlank()) Text(doc.description); Button(enabled=!busy && !demo, onClick={
-                                run {
-                                    val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                                    val safeName = doc.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "study-material" } + ".pdf"
-                                    val file = File(folder, safeName)
-                                    backend.downloadMaterial(doc.id, file)
-                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-                                    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    context.startActivity(intent)
-                                }
-                            }) { Text("Open PDF") } } } }
+                            items.forEach { doc -> Card(modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(doc.title, style=MaterialTheme.typography.titleMedium); val academicDetails = listOf(doc.academicYear?.let { "Academic year $it" }.orEmpty(), doc.semester.takeIf { it.isNotBlank() }?.let { "Semester $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "); if (academicDetails.isNotBlank()) Text(academicDetails, style=MaterialTheme.typography.bodySmall, color=Color.Gray); if (doc.description.isNotBlank()) Text(doc.description); FileDownloadStatus("", downloadProgress[doc.id], doc.id in activeDownloadIds); Button(enabled=!busy && !demo && doc.id !in activeDownloadIds, onClick={ downloadAndOpenDocument(doc) }) { Text(if (doc.id in activeDownloadIds) "Downloading…" else "Download & Open PDF") } } } }
                         }
                     }
                     OutlinedButton(onClick = { go("modules") }) { Text("Back to modules") }
@@ -508,6 +532,39 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             Spacer(Modifier.height(12.dp))
         }
     }
+}
+
+@Composable
+private fun FileDownloadStatus(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean) {
+    val size = sizeBytes.toLongOrNull()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(color = Color(0xFFEAF0FF), shape = RoundedCornerShape(7.dp)) {
+            Text("PDF", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        }
+        Text(if (size != null && size > 0L) formatFileSize(size) else "PDF document", color = Muted, style = MaterialTheme.typography.labelSmall)
+    }
+    if (progress != null) {
+        val received = progress.first.coerceAtLeast(0L)
+        val total = progress.second
+        val percent = if (total > 0L) ((received * 100L) / total).toInt().coerceIn(0, 100) else 0
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (active) "Downloading" else "Downloaded", color = if (active) Blue else Color(0xFF16845B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                Text(if (total > 0L) "$percent%" else formatFileSize(received), color = Navy, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            }
+            if (total > 0L) {
+                LinearProgressIndicator(progress = percent / 100f, modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Color(0xFFE3EAF5))
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Color(0xFFE3EAF5))
+            }
+        }
+    }
+}
+private fun formatFileSize(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.0f KB", bytes / 1024.0)
+    bytes < 1024L * 1024L * 1024L -> String.format(java.util.Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0))
+    else -> String.format(java.util.Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 }
 
 private fun cleanDrivePdfTitle(fileName: String, moduleName: String): String {
