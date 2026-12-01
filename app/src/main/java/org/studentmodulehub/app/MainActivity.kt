@@ -204,6 +204,20 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }
+    val backgroundBitmap by produceState<Bitmap?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                val cached = File(context.filesDir, "student-library-background.jpg")
+                if (!cached.exists() || cached.length() < 10000L) {
+                    val connection = java.net.URL("https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg").openConnection()
+                    connection.connectTimeout = 12000
+                    connection.readTimeout = 20000
+                    connection.getInputStream().use { input -> cached.outputStream().use { output -> input.copyTo(output) } }
+                }
+                android.graphics.BitmapFactory.decodeFile(cached.absolutePath)
+            } catch (_: Exception) { null }
+        }
+    }
     LaunchedEffect(Unit) {
         if (backend.configured && callback == null) {
             busy = true
@@ -244,7 +258,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "pdfPreview" -> go("driveModuleDetail")
             "driveModuleDetail" -> go("driveModules")
-            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
+            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads", "reviews" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
@@ -331,7 +345,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }) { padding ->
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 20.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp)
-        Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxSize()) {
+            if (backgroundBitmap != null) Image(bitmap = backgroundBitmap!!.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Color(0xDDF4F7FC)))
+            Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
             if (message.isNotBlank()) Notice(message, true)
@@ -412,6 +429,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("My files", "Recently opened PDFs", "↓", ::openDownloads, Modifier.weight(1f))
                         HomeTile("Find a module", "Search module folders", "⌕", ::openDriveModules, Modifier.weight(1f))
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Student reviews", "Rate the app and read student feedback", "★", { go("reviews") }, Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         HomeTile("Request a module", "Ask us to add missing study material", "▦", ::openModuleRequest, Modifier.weight(1f))
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
@@ -665,9 +684,21 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text(if (demo) "Not signed in" else profile?.email.orEmpty(), color = Navy)
                     TextButton(enabled = !busy, onClick = { if (demo) { demo = false; profile = null; go("welcome") } else run { backend.logout(); profile = null; screen = "welcome" } }) { Text("Sign out") }
                 }
+                "reviews" -> {
+                    val currentProfile = profile
+                    if (currentProfile != null && !demo) StudentReviewsScreen(backend, currentProfile) { go("home") }
+                    else {
+                        PageHeader("Student reviews", "Sign in to submit feedback and read approved reviews.")
+                        OutlinedButton(onClick = { go("login") }) { Text("Sign in") }
+                    }
+                }
                 "admin" -> if (!demo && profile?.role == "admin") { AdminPanel(backend) { go("home") } } else { Text("Administrator access required.") }
             }
             Spacer(Modifier.height(12.dp))
+            Text("© 2026 Student Module Hub · Version 0.5.0", color = Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Independent student-support resource. Not affiliated with UNISA.", color = Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Background photo: Yaroslav Shuraev / Pexels", color = Blue, style = MaterialTheme.typography.labelSmall, modifier = Modifier.clickable { openExternalLink("https://www.pexels.com/photo/students-studying-at-the-library-6281030/") })
+        }
         }
     }
 }
