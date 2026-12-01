@@ -106,6 +106,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var searchModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     var driveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
+    var recentDriveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var selectedDriveModule by remember { mutableStateOf<DriveModuleFolder?>(null) }
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
     var driveDisplayMode by remember { mutableStateOf("grid") }
@@ -230,6 +231,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         } catch (e: Exception) { screen = "login"; message = "The authentication link could not be verified.\\n${errorMessage(e)}" }
         finally { busy = false; clearCallback() }
+    }
+    LaunchedEffect(screen, demo) {
+        if (screen == "home" && !demo && backend.configured) {
+            try { recentDriveModules = backend.driveModuleFolders().take(6) } catch (_: Exception) { recentDriveModules = emptyList() }
+        }
     }
     BackHandler(enabled = screen != "welcome" && !busy) {
         when (screen) {
@@ -375,6 +381,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text("YOUR LEARNING SPACE", style = MaterialTheme.typography.labelMedium, color = Blue, fontWeight = FontWeight.Bold)
                     Text(if (demo) "Welcome, student" else "Welcome back", style = MaterialTheme.typography.headlineMedium, color = Navy, fontWeight = FontWeight.Bold)
                     Text("Everything you need to keep your studies moving.", color = Muted)
+                    Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(defaultElevation=2.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                            Box(Modifier.size(54.dp).background(Color(0xFFE7F4F3), RoundedCornerShape(17.dp)), contentAlignment=Alignment.Center) { Icon(Icons.Filled.School, contentDescription=null, tint=Teal, modifier=Modifier.size(30.dp)) }
+                            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                Text("YOUR STUDY LIBRARY", style=MaterialTheme.typography.labelMedium, color=Teal, fontWeight=FontWeight.Bold)
+                                Text(if (recentDriveModules.isEmpty()) "Resources in one place" else "${recentDriveModules.size} recently updated module folders", style=MaterialTheme.typography.titleMedium, color=Navy, fontWeight=FontWeight.Bold)
+                                Text("Browse notes, guides, tutorial letters and other learning materials.", style=MaterialTheme.typography.bodySmall, color=Muted)
+                            }
+                        }
+                    }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.Transparent, tonalElevation = 5.dp, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.background(Brush.linearGradient(listOf(Navy, Color(0xFF1D4ED8), Color(0xFF0F766E)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("FIND YOUR NEXT RESOURCE", color = Color(0xFFB8D1FF), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -397,7 +413,18 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         HomeTile("Contact & support", "WhatsApp, email or Telegram", "●", ::openContactPage, Modifier.weight(1f))
                     }
                     HomeTile("UNISA Student Videos", "Latest lessons from PerfectZA", "▶", ::openYoutubeHub, Modifier.fillMaxWidth())
-                    if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records and study resources.", "Open admin dashboard", { go("admin") })
+                    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+                        Text("LATEST MODULE UPLOADS", color=Blue, style=MaterialTheme.typography.labelLarge, fontWeight=FontWeight.Bold)
+                        TextButton(onClick=::openDriveModules) { Text("View all") }
+                    }
+                    if (recentDriveModules.isEmpty()) {
+                        Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White), shape=RoundedCornerShape(18.dp)) {
+                            Text("New module folders will appear here when study resources are added to the library.", modifier=Modifier.padding(16.dp), color=Muted, style=MaterialTheme.typography.bodySmall)
+                        }
+                    } else recentDriveModules.take(5).forEach { folder ->
+                        HubCard(folder.name, if (folder.modifiedAt.isNotBlank()) "Recently updated · ${folder.modifiedAt.take(10)}" else "Recently added to the study library", "Browse materials") { openDriveModule(folder) }
+                    }
+                    if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records, Telegram collection and study resources.", "Open admin dashboard", { go("admin") })
                     Text("Browse published modules and learning resources in one place.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 "moduleRequest" -> {
