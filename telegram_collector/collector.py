@@ -6,6 +6,10 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 from telethon import TelegramClient
@@ -17,6 +21,67 @@ PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
 IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", f"{DRIVE_ROOT}/Telegram Imports")
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+
+
+def supabase_request(method, table, payload=None, params=None, prefer=None):
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise RuntimeError("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY GitHub Actions secret.")
+    query = urllib.parse.urlencode(params or {})
+    url = f"{SUPABASE_URL}/rest/v1/{table}" + (f"?{query}" if query else "")
+    headers = {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw.strip() else []
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[-1200:]
+        raise RuntimeError(f"Supabase {method} {table} failed (HTTP {error.code}): {detail}") from error
+
+
+def sync_telegram_groups(dialogs):
+    now = datetime.now(timezone.utc).isoformat()
+    supabase_request("PATCH", "telegram_groups", {"is_active": False}, {"is_active": "eq.true"})
+    rows = [{
+        "telegram_chat_id": str(dialog.id),
+        "title": dialog.name,
+        "is_active": True,
+        "last_seen_at": now,
+    } for dialog in dialogs]
+    if rows:
+        supabase_request("POST", "telegram_groups", rows,
+            {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+    supabase_request("PATCH", "telegram_collection_control",
+        {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
+    controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
+    if not controls:
+        raise RuntimeError("Telegram collection control row is missing.")
+    selected = supabase_request("GET", "telegram_groups",
+        params={"is_active": "eq.true", "is_selected": "eq.true", "select": "telegram_chat_id"})
+    return controls[0], {str(row["telegram_chat_id"]) for row in selected}
+
+
+def update_telegram_group(chat_id, status, downloaded, error_text=""):
+    now = datetime.now(timezone.utc).isoformat()
+    supabase_request("PATCH", "telegram_groups", {
+        "last_scan_at": now, "last_scan_status": status,
+        "documents_downloaded": downloaded, "last_error": error_text[:1000],
+    }, {"telegram_chat_id": f"eq.{chat_id}"})
+
+
+def update_collection_control(**fields):
+    fields["updated_at"] = datetime.now(timezone.utc).isoformat()
+    supabase_request("PATCH", "telegram_collection_control", fields, {"id": "eq.1"})
+
 
 ALLOWED_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
@@ -246,17 +311,46 @@ async def main():
             )
 
         totals["groups_discovered"] = len(active_groups)
-        print(f"Active groups discovered: {len(active_groups)}")
+        control, selected_ids = sync_telegram_groups(active_groups)
+        print(f"Telegram groups discovered: {len(active_groups)}")
+        print(f"Groups selected by administrator: {len(selected_ids)}")
+
+        if not control.get("enabled", True):
+            print("Collection is paused by the administrator. Group list was refreshed; no documents were downloaded.")
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="paused",
+                last_run_summary="Paused by administrator. Telegram group list refreshed.",
+            )
+            return
+
+        selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
+        totals["groups_scanned"] = len(selected_groups)
+        selected_counts = {}
+        for dialog in selected_groups:
+            selected_counts[dialog.name] = selected_counts.get(dialog.name, 0) + 1
+        duplicates = [name for name, count in selected_counts.items() if count > 1]
+        if duplicates:
+            raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
+
+        update_collection_control(
+            enabled=True,
+            run_requested=False,
+            last_run_started_at=datetime.now(timezone.utc).isoformat(),
+            last_run_status="running",
+            last_run_summary=f"Processing {len(selected_groups)} selected groups.",
+        )
+        print("Only selected groups will be scanned. Unselected groups will not have their history searched.")
         print("Searching document attachments only; ordinary messages are not iterated.")
-        print("Full available document history is included, regardless of document age.")
-        print("Archived chats, private chats and broadcast channels are excluded.")
 
         run_rclone("mkdir", IMPORTS_REMOTE)
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
-        known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
+        if selected_groups:
+            known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
 
-        for dialog in active_groups:
+        for dialog in selected_groups:
             title = dialog.name
             folder = group_folder_name(title)
             remote_folder = f"{IMPORTS_REMOTE}/{folder}"
@@ -273,6 +367,9 @@ async def main():
             run_rclone("mkdir", remote_folder)
             existing_names = list_folder_files(remote_folder)
             scan_interrupted = False
+            group_error = ""
+            downloaded_before_group = totals["downloaded"]
+            update_telegram_group(group_id, "scanning", 0)
 
             try:
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
@@ -367,9 +464,21 @@ async def main():
             save_state(state_file, state)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
+                group_error = "Collection paused after a document or Telegram error."
             else:
                 print(f"Document scan completed for {title}.")
 
+            group_status = "paused" if scan_interrupted else "completed"
+            group_downloaded = totals["downloaded"] - downloaded_before_group
+            update_telegram_group(group_id, group_status, group_downloaded, group_error)
+
+        summary = ", ".join(f"{name}={value}" for name, value in totals.items())
+        final_status = "completed_with_errors" if totals["failed"] else "completed"
+        update_collection_control(
+            last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+            last_run_status=final_status,
+            last_run_summary=summary,
+        )
         print("\nCOLLECTION SUMMARY")
         for name, value in totals.items():
             print(f"{name}: {value}")
