@@ -173,7 +173,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Checkbox(checked=selectedTelegramIds.contains(group.chatId), onCheckedChange={ checked -> selectedTelegramIds=if(checked) selectedTelegramIds+group.chatId else selectedTelegramIds-group.chatId }, enabled=!busy)
                         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text(group.title, style=MaterialTheme.typography.titleMedium)
-                            Text("Status: ${group.scanStatus} · Documents collected: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
+                            Text("Status: ${group.scanStatus} · Documents saved in last run: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
                             if(group.lastError.isNotBlank()) Text(group.lastError, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.error)
                         }
                     }
