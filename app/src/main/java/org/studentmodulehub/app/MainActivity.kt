@@ -242,7 +242,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         when (screen) {
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
-            "driveModuleDetail", "pdfPreview" -> go("driveModuleDetail")
+            "pdfPreview" -> go("driveModuleDetail")
+            "driveModuleDetail" -> go("driveModules")
             "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
