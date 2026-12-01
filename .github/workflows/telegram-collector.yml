@@ -13,6 +13,11 @@ on:
           - refresh
           - download
         default: download
+      group_id:
+        description: "Optional Telegram group ID for an individual module run"
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: student-module-hub-telegram-collector
@@ -62,6 +67,7 @@ jobs:
           IMPORTS_REMOTE: "gdrive_imports:"
           MAX_FILE_SIZE_MB: "500"
           COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
+          COLLECTOR_GROUP_ID: ${{ inputs.group_id || '' }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python telegram_collector/collector.py
