@@ -1,0 +1,26 @@
+name: Telegram collector syntax check
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "telegram_collector/**"
+      - ".github/workflows/telegram-collector-syntax.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate collector syntax
+        run: python -m py_compile telegram_collector/collector.py
