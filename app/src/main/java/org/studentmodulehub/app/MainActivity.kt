@@ -226,6 +226,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 downloadProgress = downloadProgress + (id to (file.length() to file.length()))
                 localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
                 openDownloadedPdf(file)
+            } catch (error: Exception) {
+                downloadProgress = downloadProgress - id
+                throw error
             } finally {
                 activeDownloadIds = activeDownloadIds - id
             }
@@ -246,6 +249,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 downloadProgress = downloadProgress + (id to (file.length() to file.length()))
                 localDownloads = (listOf(file) + localDownloads.filterNot { it.absolutePath == file.absolutePath }).take(30)
                 openDownloadedPdf(file)
+            } catch (error: Exception) {
+                downloadProgress = downloadProgress - id
+                throw error
             } finally {
                 activeDownloadIds = activeDownloadIds - id
             }
@@ -585,6 +591,9 @@ private fun drivePdfCategory(fileName: String): String {
     return when {
         Regex("\\b(tl|tutorial|tut)[ _-]*letter\\b|\\btl[ _-]*0*\\d+").containsMatchIn(name) -> "Tutorial letter"
         ("study" in name && "guide" in name) || Regex("\\bsg\\b").containsMatchIn(name) -> "Study guide"
+        "textbook" in name || "prescribed book" in name || "course reader" in name -> "Textbook"
+        "memorandum" in name || "memoranda" in name || Regex("\\bmemo\\b").containsMatchIn(name) -> "Memorandum"
+        "question paper" in name || "past paper" in name || "previous paper" in name -> "Previous question paper"
         "assign" in name || Regex("\\ba[ _-]*0*\\d+\\b").containsMatchIn(name) -> "Assignment"
         "exam" in name || "examination" in name -> "Examination"
         "poe" in name || "portfolio" in name -> "Portfolio"
