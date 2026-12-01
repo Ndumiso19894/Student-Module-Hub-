@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -241,13 +242,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         when (screen) {
             "login", "register", "forgot" -> go("welcome")
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
-            "driveModuleDetail" -> go("driveModules")
+            "driveModuleDetail", "pdfPreview" -> go("driveModuleDetail")
             "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
     }
     var selectedModule by remember { mutableStateOf<Module?>(null) }
+    var selectedPreviewPdf by remember { mutableStateOf<DriveFolderPdf?>(null) }
     fun openDownloads() {
         go("downloads")
         val folder = File(context.cacheDir, "study-materials")
@@ -316,7 +318,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             )
         }
     }, bottomBar = {
-        if (screen in listOf("home", "driveModules", "driveModuleDetail", "downloads", "profile", "admin")) {
+        if (screen in listOf("home", "driveModules", "driveModuleDetail", "pdfPreview", "downloads", "profile", "admin")) {
             NavigationBar(containerColor = Color.White, tonalElevation = 6.dp) {
                 NavigationBarItem(selected = screen == "home", onClick = { go("home") }, icon = { Icon(Icons.Filled.Home, contentDescription = "Home") }, label = { Text("Home") })
                 NavigationBarItem(selected = screen in listOf("driveModules", "driveModuleDetail"), onClick = ::openDriveModules, icon = { Icon(Icons.Filled.School, contentDescription = "Browse modules") }, label = { Text("Modules") })
@@ -491,7 +493,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 pair.forEach { pdf ->
                                     Card(modifier=Modifier.weight(1f), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=3.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                         Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp))
+                                            DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.fillMaxWidth().height(150.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
                                             Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy, maxLines=2)
                                             Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
                                             FileDownloadStatus(pdf.sizeBytes, downloadProgress[pdf.id], pdf.id in activeDownloadIds)
@@ -508,7 +510,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         pagePdfs.forEach { pdf ->
                             Card(modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(defaultElevation=2.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
-                                    DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp))
+                                    DrivePdfPreviewThumbnail(pdf, selectedDriveModule?.id.orEmpty(), backend, Modifier.width(88.dp).height(112.dp), onClick={ selectedPreviewPdf=pdf; go("pdfPreview") })
                                     Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                         Text(cleanDrivePdfTitle(pdf.name, selectedDriveModule?.name.orEmpty()), style=MaterialTheme.typography.titleSmall, color=Navy)
                                         Text(drivePdfCategory(pdf.name), style=MaterialTheme.typography.labelSmall, color=Blue)
@@ -530,6 +532,21 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     }
                     OutlinedButton(onClick={ openDriveModules() }) { Text("Back to modules") }
+                }
+                "pdfPreview" -> {
+                    val previewPdf = selectedPreviewPdf
+                    if (previewPdf != null && selectedDriveModule != null) {
+                        DrivePdfPreviewScreen(
+                            pdf = previewPdf,
+                            folderId = selectedDriveModule!!.id,
+                            backend = backend,
+                            onBack = { go("driveModuleDetail") },
+                            onDownload = { go("driveModuleDetail"); downloadAndOpenDrivePdf(previewPdf) }
+                        )
+                    } else {
+                        PageHeader("Preview unavailable", "Return to the module and select a document again.")
+                        OutlinedButton(onClick={ go("driveModuleDetail") }) { Text("Back to materials") }
+                    }
                 }
                 "colleges" -> {
                     PageHeader("UNISA colleges", "Choose a college to browse its qualifications.")
@@ -712,7 +729,7 @@ private fun drivePdfCategory(fileName: String): String {
     }
 }
 @Composable
-private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, backend: Backend, modifier: Modifier = Modifier) {
+private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, backend: Backend, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val context = LocalContext.current
     val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId) {
         value = withContext(Dispatchers.IO) {
@@ -726,9 +743,9 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
         }
     }
     if (preview != null) {
-        Image(bitmap=preview!!.asImageBitmap(), contentDescription="First page preview of ${cleanDrivePdfTitle(pdf.name, "")}", modifier=modifier, contentScale=ContentScale.Fit)
+        Image(bitmap=preview!!.asImageBitmap(), contentDescription="Open three-page preview of ${cleanDrivePdfTitle(pdf.name, "")}", modifier=modifier.clickable(onClick=onClick), contentScale=ContentScale.Fit)
     } else {
-        Box(modifier.background(Color(0xFFE8EEF8), RoundedCornerShape(10.dp)), contentAlignment=Alignment.Center) {
+        Box(modifier.background(Color(0xFFE8EEF8), RoundedCornerShape(10.dp)).clickable(onClick=onClick), contentAlignment=Alignment.Center) {
             Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Text("PDF", color=Blue, fontWeight=FontWeight.Bold)
                 Text("Preview", color=Muted, style=MaterialTheme.typography.labelSmall)
