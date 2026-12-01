@@ -114,8 +114,8 @@ class Backend(context: Context) {
         val rows = response.optJSONArray("folders") ?: JSONArray()
         return (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
-            DriveModuleFolder(row.getString("id"), row.getString("name"))
-        }.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
+            DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedTime"))
+        }.sortedByDescending { it.modifiedAt }.thenBy { it.name.lowercase(java.util.Locale.ROOT) }
     }
 
     suspend fun driveFolderPdfs(folderId: String): List<DriveFolderPdf> {
@@ -442,8 +442,9 @@ class Backend(context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
-    suspend fun triggerTelegramWorkflow(mode: String) {
+    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null) {
         require(mode in listOf("refresh", "download"))
+        require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
         withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -457,7 +458,7 @@ class Backend(context: Context) {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("mode", mode)
+                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty())
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -509,6 +510,14 @@ class Backend(context: Context) {
         check(JSONArray(rows.data).length() == 1) { "The featured video could not be saved." }
     }
 
+    suspend fun setTelegramGroupPaused(chatId: String, paused: Boolean) {
+        require(chatId.matches(Regex("-?\\d{1,30}")))
+        val rows = client.from("telegram_groups").update({
+            set("pause_requested", paused)
+        }) { filter { eq("telegram_chat_id", chatId) }; select() }
+        check(JSONArray(rows.data).length() == 1) { "The module pause setting could not be updated." }
+    }
+
     suspend fun cancelTelegramGroup(chatId: String) {
         require(chatId.matches(Regex("-?\\d{1,30}")))
         val rows = client.from("telegram_group_cancel_requests").update({
@@ -517,6 +526,22 @@ class Backend(context: Context) {
             set("updated_at", java.time.Instant.now().toString())
         }) { filter { eq("telegram_chat_id", chatId) }; select() }
         check(JSONArray(rows.data).length() == 1) { "Cancellation could not be sent for this module. The collector may not have registered it yet." }
+    }
+
+    suspend fun bulkCreateModules(qualificationId: String, rows: List<Pair<String, String>>) {
+        require(qualificationId.matches(Regex("[0-9a-fA-F-]{36}")))
+        require(rows.size >= 3) { "Add at least three modules before uploading the batch." }
+        require(rows.all { it.first.isNotBlank() && it.second.isNotBlank() }) { "Every row must include a module code and module title." }
+        require(rows.map { it.first.trim().uppercase(java.util.Locale.ROOT) }.distinct().size == rows.size) { "Each module code must be unique within the batch." }
+        rows.forEach { (moduleCode, moduleTitle) ->
+            client.from("modules").insert(buildJsonObject {
+                put("qualification_id", qualificationId)
+                put("code", moduleCode.trim().uppercase(java.util.Locale.ROOT))
+                put("title", moduleTitle.trim())
+                put("description", "")
+                put("published", false)
+            })
+        }
     }
 
     suspend fun saveItem(table: String, id: String?, title: String, description: String, code: String, parentId: String?, published: Boolean, category: String = "Other Study Materials", level: String = "", academicYear: Int? = null, credits: Int? = null, nqfLevel: Int? = null, semester: String = "", officialUrl: String = "") {
@@ -549,7 +574,7 @@ class BackendException(val code: Int): Exception("Service request failed (HTTP $
 data class College(val id: String, val name: String)
 data class Document(val id: String, val title: String, val description: String, val published: Boolean, val category: String = "Other Study Materials", val academicYear: Int? = null, val semester: String = "")
 data class DrivePdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
-data class DriveModuleFolder(val id: String, val name: String)
+data class DriveModuleFolder(val id: String, val name: String, val modifiedAt: String = "")
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class StudentAccount(val id: String, val name: String, val role: String, val createdAt: String)
 data class TelegramGroup(
