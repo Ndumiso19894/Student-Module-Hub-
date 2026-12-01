@@ -3,7 +3,6 @@ name: Student Module Hub - Telegram document collector
 on:
   schedule:
     - cron: "*/15 * * * *"
-      timezone: "Africa/Johannesburg"
   workflow_dispatch:
 
 concurrency:
@@ -34,7 +33,7 @@ jobs:
 
       - name: Configure Google Drive
         env:
-          RCLONE_CONFIG_B64: \${{ secrets.RCLONE_CONFIG_B64 }}
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
         run: |
           if [ -z "$RCLONE_CONFIG_B64" ]; then
             echo "Missing Actions secret RCLONE_CONFIG_B64"
