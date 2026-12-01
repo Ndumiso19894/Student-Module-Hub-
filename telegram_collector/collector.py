@@ -22,6 +22,7 @@ IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", f"{DRIVE_ROOT}/Telegram Imports")
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
+COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 ACTIVE_GROUPS = set()
@@ -91,6 +92,12 @@ def group_cancel_requested(chat_id):
     rows = supabase_request("GET", "telegram_group_cancel_requests",
         params={"telegram_chat_id": f"eq.{chat_id}", "select": "cancel_requested"})
     return bool(rows and rows[0].get("cancel_requested"))
+
+
+def group_pause_requested(chat_id):
+    rows = supabase_request("GET", "telegram_groups",
+        params={"telegram_chat_id": f"eq.{chat_id}", "select": "pause_requested"})
+    return bool(rows and rows[0].get("pause_requested"))
 
 
 def clear_group_cancel_request(chat_id):
@@ -389,7 +396,14 @@ async def main():
             )
             return
 
-        selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
+        if COLLECTOR_GROUP_ID:
+            if COLLECTOR_GROUP_ID not in selected_ids:
+                raise RuntimeError("The requested Telegram group is not selected by the administrator.")
+            selected_groups = [dialog for dialog in active_groups if str(dialog.id) == COLLECTOR_GROUP_ID]
+            if not selected_groups:
+                raise RuntimeError("The requested Telegram group is no longer active.")
+        else:
+            selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
         totals["groups_scanned"] = 0
         selected_counts = {}
         async def process_dialog(dialog):
@@ -438,6 +452,7 @@ async def main():
             category_file_index = {}
             scan_interrupted = False
             module_cancelled = False
+            module_paused = False
             group_error = ""
             downloaded_before_group = totals["downloaded"]
             update_telegram_group(group_id, "scanning", 0)
@@ -448,6 +463,11 @@ async def main():
                     if group_cancel_requested(group_id):
                         module_cancelled = True
                         print(f"Cancellation requested for {title}; stopping this module and continuing the remaining selected modules.")
+                        break
+                    if group_pause_requested(group_id):
+                        module_paused = True
+                        group_error = "Paused by administrator. Resume this group to continue from the saved position."
+                        print(f"Pause requested for {title}; saving progress and continuing other modules.")
                         break
                     totals["documents_found"] += 1
                     message_id = int(message.id)
@@ -567,11 +587,12 @@ async def main():
             else:
                 print(f"Document scan completed for {title}.")
 
-            group_status = "cancelled" if module_cancelled else ("paused" if scan_interrupted else "completed")
+            group_status = "cancelled" if module_cancelled else ("paused" if module_paused or scan_interrupted else "completed")
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
             totals["groups_completed"] += 1
-            publish_progress(totals, "group_cancelled" if module_cancelled else ("group_completed" if not scan_interrupted else "group_error"), len(selected_groups), totals["groups_scanned"], title)
+            phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
+            publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
 
