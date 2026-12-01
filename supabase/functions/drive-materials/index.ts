@@ -5,8 +5,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, range",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
 };
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -85,7 +86,9 @@ Deno.serve(async (req) => {
         return json({ connected: true, google_authentication: "ok", drive_folder_access: "ok" });
     }
 
-    if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+    const requestUrl = new URL(req.url);
+    const previewRequested = req.method === "GET" && requestUrl.searchParams.get("action") === "preview_pdf";
+    if (req.method !== "POST" && !previewRequested) return json({ error: "Method not allowed." }, 405);
 
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
@@ -107,8 +110,8 @@ Deno.serve(async (req) => {
       .from("profiles").select("role").eq("id", userData.user.id).maybeSingle();
     if (profileError || !profile) return json({ error: "Account profile unavailable." }, 403);
 
-    const body = await req.json();
-    const action = body?.action;
+    const body = req.method === "POST" ? await req.json() : Object.fromEntries(requestUrl.searchParams.entries());
+    const action = previewRequested ? "preview_pdf" : body?.action;
     const isAdmin = profile.role === "admin";
 
     if (action === "modules") {
@@ -152,6 +155,50 @@ Deno.serve(async (req) => {
       if (!response.ok) return json({ error: "Could not list PDFs in this module folder." }, 502);
       const data = await response.json();
       return json({ folder: { id: folder.id, name: folder.name }, files: data.files ?? [], nextPageToken: data.nextPageToken ?? null });
+    }
+
+    if (action === "preview_pdf") {
+      const fileId = String(body?.file_id ?? "");
+      const folderId = String(body?.folder_id ?? "");
+      if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
+        return json({ error: "Invalid PDF or module folder." }, 400);
+      }
+      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
+      const token = await googleAccessToken();
+      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
+      const folder = await folderResponse.json();
+      if (folder.mimeType !== "application/vnd.google-apps.folder" || !(folder.parents ?? []).includes(rootId)) {
+        return json({ error: "Invalid module folder." }, 403);
+      }
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents", {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
+      const file = await fileResponse.json();
+      if (file.mimeType !== "application/pdf" || !(file.parents ?? []).includes(folderId)) {
+        return json({ error: "This PDF does not belong to the selected module folder." }, 403);
+      }
+      const range = req.headers.get("Range");
+      const upstreamHeaders = new Headers({ Authorization: "Bearer " + token });
+      if (range) upstreamHeaders.set("Range", range);
+      const pdfResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media", {
+        headers: upstreamHeaders,
+      });
+      if (![200, 206].includes(pdfResponse.status) || !pdfResponse.body) {
+        return json({ error: "Google Drive could not provide the PDF preview." }, 502);
+      }
+      const headers = new Headers(cors);
+      headers.set("Content-Type", "application/pdf");
+      headers.set("Accept-Ranges", "bytes");
+      headers.set("Cache-Control", "private, no-store");
+      const contentLength = pdfResponse.headers.get("Content-Length");
+      const contentRange = pdfResponse.headers.get("Content-Range");
+      if (contentLength) headers.set("Content-Length", contentLength);
+      if (contentRange) headers.set("Content-Range", contentRange);
+      return new Response(pdfResponse.body, { status: pdfResponse.status, headers });
     }
 
     if (action === "thumbnail") {
