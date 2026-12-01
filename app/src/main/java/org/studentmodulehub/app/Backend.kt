@@ -479,6 +479,29 @@ class Backend(context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection setting could not be updated." }
     }
 
+    suspend fun submitModuleRequest(requesterId: String, moduleCode: String, moduleName: String, qualification: String, notes: String) {
+        require(requesterId.matches(Regex("[0-9a-fA-F-]{36}")))
+        require(moduleCode.isNotBlank() && moduleName.isNotBlank())
+        val payload = buildJsonObject {
+            put("requester_id", requesterId)
+            put("module_code", moduleCode.trim())
+            put("module_name", moduleName.trim())
+            put("qualification", qualification.trim())
+            put("notes", notes.trim())
+        }
+        client.from("module_requests").insert(payload)
+    }
+
+    suspend fun cancelTelegramGroup(chatId: String) {
+        require(chatId.matches(Regex("-?\\d{1,30}")))
+        val rows = client.from("telegram_group_cancel_requests").update({
+            set("cancel_requested", true)
+            set("requested_at", java.time.Instant.now().toString())
+            set("updated_at", java.time.Instant.now().toString())
+        }) { filter { eq("telegram_chat_id", chatId) }; select() }
+        check(JSONArray(rows.data).length() == 1) { "Cancellation could not be sent for this module. The collector may not have registered it yet." }
+    }
+
     suspend fun saveItem(table: String, id: String?, title: String, description: String, code: String, parentId: String?, published: Boolean, category: String = "Other Study Materials", level: String = "", academicYear: Int? = null, credits: Int? = null, nqfLevel: Int? = null, semester: String = "", officialUrl: String = "") {
         require(table in listOf("qualifications", "modules", "documents")); require(title.isNotBlank())
         if (id == null) {
