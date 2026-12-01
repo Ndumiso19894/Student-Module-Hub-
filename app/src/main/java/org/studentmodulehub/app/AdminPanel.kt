@@ -49,7 +49,14 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     LaunchedEffect(section) {
         if (section == "telegram") {
             while (true) {
-                try { telegramControl = backend.telegramCollectionControl() } catch (_: Exception) { }
+                try {
+                    telegramControl = backend.telegramCollectionControl()
+                    val phase = try { org.json.JSONObject(telegramControl?.progressJson ?: "{}").optString("phase") } catch (_: Exception) { "" }
+                    if (phase == "groups_refreshed" || telegramControl?.lastRunStatus in listOf("completed", "completed_with_errors")) {
+                        telegramGroups = backend.telegramGroups()
+                        selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
+                    }
+                } catch (_: Exception) { }
                 delay(2500)
             }
         }
@@ -189,7 +196,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp), modifier=Modifier.fillMaxWidth()) {
-                OutlinedButton(enabled=!busy, onClick={ job { telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl=backend.telegramCollectionControl() } }, modifier=Modifier.weight(1f)) { Text("Refresh list") }
+                OutlinedButton(enabled=!busy, onClick={ job { backend.triggerTelegramWorkflow("refresh"); notice="Telegram group refresh started. This screen will update as the groups are fetched." } }, modifier=Modifier.weight(1f)) { Text("Refresh Groups") }
                 OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
             }
             Text("SELECTED GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
@@ -208,7 +215,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
             Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
-            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.requestTelegramCollection(); telegramControl=backend.telegramCollectionControl(); notice="Collection request queued. The collector will start when its workflow runs." } }, modifier=Modifier.fillMaxWidth()) { Text("Download Files") }
+            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.triggerTelegramWorkflow("download"); notice="Download started. Live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download Files") }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
         "students" -> {
