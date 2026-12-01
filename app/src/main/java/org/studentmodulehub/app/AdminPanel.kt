@@ -311,10 +311,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("Qualification: ${q?.title.orEmpty()}")
             Text("Enter at least three modules. Use one line per module in this format:")
             Surface(color=MaterialTheme.colorScheme.surfaceVariant, shape=MaterialTheme.shapes.medium) {
-                Text("CODE | Module title
-ECS1501 | Economics IA
-MNB1501 | Business Management IA
-FAC1502 | Financial Accounting", modifier=Modifier.padding(12.dp), style=MaterialTheme.typography.bodySmall)
+                Text("CODE | Module title\nECS1501 | Economics IA\nMNB1501 | Business Management IA\nFAC1502 | Financial Accounting", modifier=Modifier.padding(12.dp), style=MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(
                 value=bulkModuleLines,
