@@ -637,7 +637,15 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     showSearch = current.route in setOf(
                         Routes.HOME, Routes.MODULES, Routes.COLLEGES, Routes.QUALIFICATIONS, Routes.MODULE_LIST
                     ),
-                    onSearch = { openSearch() }
+                    onSearch = { openSearch() },
+                    onMenuSelect = { action ->
+                        when (action) {
+                            "services" -> openServices()
+                            "contact" -> openContact()
+                            "profile" -> openProfile()
+                            "settings" -> openSettings()
+                        }
+                    }
                 )
             }
         },
