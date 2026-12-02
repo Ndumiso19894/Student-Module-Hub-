@@ -370,7 +370,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (screen !in listOf("welcome", "login", "register", "forgot", "resetPassword")) {
             CenterAlignedTopAppBar(
                 title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(30.dp).background(Navy, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Text("S", color = Color.White, fontWeight = FontWeight.Bold) }
+                    Box(Modifier.size(30.dp).background(Navy, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Text("✦", color = Gold, fontWeight = FontWeight.Bold) }
                     Text("Student Module Hub", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
                 } },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White),
@@ -727,13 +727,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     PageHeader("My profile", "Manage your Student Module Hub account.")
                     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(78.dp).background(Color(0xFFE8EEFF), CircleShape), contentAlignment = Alignment.Center) {
-                                Text(if (demo) "S" else profile?.name?.firstOrNull()?.uppercase() ?: "S", color = Blue, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                            Box(Modifier.size(78.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(if (demo) "S" else profile?.name?.firstOrNull()?.uppercase() ?: "S", color = Gold, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                             }
                             Text(if (demo) "Sample student" else profile?.name.orEmpty().ifBlank { "Student" }, style = MaterialTheme.typography.titleLarge, color = Navy, fontWeight = FontWeight.Bold)
                             Text(if (demo) "Sample profile · not signed in" else profile?.email.orEmpty(), color = Muted)
-                            Surface(color = Color(0xFFE8F5F2), shape = RoundedCornerShape(50)) {
-                                Text(if (demo) "SAMPLE ACCOUNT" else (profile?.role ?: "STUDENT").uppercase(), color = Color(0xFF087A68), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
+                            Surface(color = Color(0xFFFFF3CF), shape = RoundedCornerShape(50)) {
+                                Text(if (demo) "SAMPLE ACCOUNT" else (profile?.role ?: "STUDENT").uppercase(), color = Color(0xFF805600), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
                             }
                         }
                     }
@@ -874,8 +874,8 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
         colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(48.dp).background(Color(0xFFEAF0FF), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.School, contentDescription = null, tint = Blue, modifier = Modifier.size(25.dp))
+            Box(Modifier.size(48.dp).background(Color(0xFFFFF2C8), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.School, contentDescription = null, tint = Navy, modifier = Modifier.size(25.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
