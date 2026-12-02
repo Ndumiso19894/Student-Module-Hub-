@@ -189,13 +189,6 @@ fun WelcomeScreen(
         HubButton(label = "Student sign in", onClick = onLogin, enabled = !busy)
         HubButton(label = "Create an account", onClick = onRegister, variant = HubButtonVariant.Secondary, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
         HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, icon = Icons.Filled.Person, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        HubButton(label = "Explore the app in sample mode", onClick = onSample, variant = HubButtonVariant.Quiet, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        Text(
-            "Sample mode is for interface preview only. No account is created or signed in.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.72f),
-            modifier = Modifier.padding(top = Space.sm)
-        )
         Spacer(Modifier.height(Space.lg))
     }
 }
