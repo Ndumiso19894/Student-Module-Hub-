@@ -6,9 +6,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 
 /**
  * Emulator (instrumented) tests for the 2.0 navigation contract.
@@ -20,6 +22,7 @@ import org.junit.runner.RunWith
  * or Supabase session is required.
  */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class NavigationFlowTest {
 
     @get:Rule
@@ -33,17 +36,17 @@ class NavigationFlowTest {
     }
 
     private fun enterSampleMode() {
-        // A clean emulator install correctly opens the three-page introduction.
-        // Returning installs may already be on the welcome screen. Handle both
-        // states so every navigation test exercises the same sample-mode flow.
+        // The same process may already be in sample mode from a previous test.
+        if (rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()) return
+
+        // A clean emulator install opens the three-page introduction; a returning
+        // install opens Welcome. Support both without bypassing either screen.
         rule.waitUntil(10_000) {
             rule.onAllNodesWithText("Skip introduction").fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodesWithText("Explore the app in sample mode").fetchSemanticsNodes().isNotEmpty()
         }
 
-        val onboardingVisible =
-            rule.onAllNodesWithText("Skip introduction").fetchSemanticsNodes().isNotEmpty()
-        if (onboardingVisible) {
+        if (rule.onAllNodesWithText("Skip introduction").fetchSemanticsNodes().isNotEmpty()) {
             rule.onNodeWithText("Skip introduction").performClick()
             rule.waitForIdle()
         }
@@ -53,6 +56,23 @@ class NavigationFlowTest {
         }
         rule.onNodeWithText("Explore the app in sample mode").performClick()
         rule.waitForIdle()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Hello, student").assertExists()
+    }
+
+    @Test
+    fun aFreshInstallShowsOnboardingAndCanEnterSampleMode() {
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Your materials in one place").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Your materials in one place").assertExists()
+        rule.onNodeWithText("Skip introduction").performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Explore the app in sample mode").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Explore the app in sample mode").performClick()
         rule.waitUntil(10_000) {
             rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()
         }
