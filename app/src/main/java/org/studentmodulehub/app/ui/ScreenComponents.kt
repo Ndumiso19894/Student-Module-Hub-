@@ -218,6 +218,7 @@ internal fun HubTopBar(
                 onDismissRequest = { menuExpanded = false }
             ) {
                 listOf(
+                    "UNISA Student Guide" to "guide",
                     "Student services" to "services",
                     "Contact & support" to "contact",
                     "My profile" to "profile",
