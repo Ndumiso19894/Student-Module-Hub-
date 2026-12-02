@@ -86,7 +86,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.panel))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.hero_academic),
+                        painter = painterResource(R.drawable.smh_dashboard_hero),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -212,7 +212,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.card))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.student_community),
+                        painter = painterResource(R.drawable.smh_illustration_community),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -297,7 +297,7 @@ fun ServicesScreen(
         ScreenLead("Student services", "Support, requests and community — all in one place.")
         Spacer(Modifier.height(Space.lg))
         Image(
-            painter = painterResource(R.drawable.support_guidance),
+            painter = painterResource(R.drawable.smh_student_support),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()
