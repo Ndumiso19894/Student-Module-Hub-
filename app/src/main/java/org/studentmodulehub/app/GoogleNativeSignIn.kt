@@ -108,8 +108,7 @@ object GoogleNativeSignIn {
                 GoogleSignInFailed(
                     "Google sign-in could not start ($name). This is usually caused by the " +
                         "app's Android OAuth client not matching the installed app's package " +
-                        "name or signing certificate fingerprint. You can still sign in with " +
-                        "email and password, Please try again or use email and password sign-in.", e)
+                        "name or signing certificate fingerprint. Please try again, or use email and password sign-in.", e)
         }
     }
 
