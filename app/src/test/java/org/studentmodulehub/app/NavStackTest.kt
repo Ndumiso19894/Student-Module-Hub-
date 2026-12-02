@@ -106,8 +106,11 @@ class NavStackTest {
         assertTrue(showsBottomBar(Routes.FAVORITES))
         assertTrue(showsBottomBar(Routes.DOWNLOADS))
         assertTrue(showsBottomBar(Routes.PROFILE))
-        assertFalse(showsBottomBar(Routes.SERVICES))
+        assertTrue(showsBottomBar(Routes.SERVICES))
+        assertTrue(showsBottomBar(Routes.CONTACT))
+        assertTrue(showsBottomBar(Routes.STUDENT_GUIDE))
         assertFalse(showsBottomBar(Routes.VIEWER))
+        assertFalse(showsBottomBar(Routes.LOGIN))
         assertFalse(showsBottomBar(Routes.LOGIN))
         assertTrue(isImmersive(Routes.VIEWER))
         assertFalse(isImmersive(Routes.HOME))
@@ -120,6 +123,8 @@ class NavStackTest {
         assertEquals(HubTab.Favorites, HubTab.of(Routes.FAVORITES))
         assertEquals(HubTab.Downloads, HubTab.of(Routes.DOWNLOADS))
         assertEquals(HubTab.Profile, HubTab.of(Routes.PROFILE))
+        assertEquals(HubTab.Modules, HubTab.of(Routes.FOLDER))
+        assertEquals(HubTab.Home, HubTab.of(Routes.STUDENT_GUIDE))
         assertNull(HubTab.of(Routes.VIEWER))
     }
 
