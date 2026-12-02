@@ -54,9 +54,7 @@ jobs:
             echo "## Android build diagnostics (automatic)"
             echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
-            echo '```'
             grep -E "^e: |error: |Unresolved|FAILURE|Caused by|warning: " gradle-build.log | head -200 || echo "(no compile lines captured)"
-            echo '```'
           } > diagnostics.md
           gh issue create --title "Build diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
       - name: Upload debug APK
@@ -72,29 +70,26 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
           validate-wrappers: false
-
       - name: Run instrumented navigation tests on an emulator
         timeout-minutes: 45
         env:
           ANDROID_IMAGE: "system-images;android-34;default;x86_64"
           FULL_LOG: ${{ github.workspace }}/emulator-full.log
         run: |
-          set +e
+          set -euo pipefail
           touch "$FULL_LOG"
           exec > >(tee -a "$FULL_LOG") 2>&1
-          trap 'echo "=== emulator console (tail) ==="; tail -80 /tmp/emulator-console.log 2>/dev/null' EXIT
+          trap 'echo "=== emulator console (tail) ==="; tail -80 /tmp/emulator-console.log 2>/dev/null || true' EXIT
           SDK="$ANDROID_HOME"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
@@ -108,99 +103,37 @@ jobs:
             ls -la "$SDK/platform-tools" 2>&1 || true
             exit 1
           fi
-          ls -la /dev/kvm 2>&1 || echo "NO /dev/kvm"
-          if [ ! -x "$SDKM" ]; then
-            echo "installing cmdline-tools"
-            curl -sL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-            mkdir -p "$SDK/cmdline-tools"
-            rm -rf /tmp/clt && mkdir -p /tmp/clt
-            unzip -q /tmp/clt.zip -d /tmp/clt
-            rm -rf "$SDK/cmdline-tools/latest"
-            mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
-          fi
-          yes | "$SDKM" --licenses > /dev/null 2>&1
-          echo "=== installing system image and emulator packages ==="
-          "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" "emulator" "platform-tools" > /tmp/sdk-install.log 2>&1
-          SDK_RC=$?
-          tr '\r' '\n' < /tmp/sdk-install.log | grep -v '^[[:space:]]*$' | tail -25
-          echo "sdkmanager exit code: $SDK_RC"
-          if [ "$SDK_RC" -ne 0 ] || [ ! -d "$SDK/system-images/android-34/default/x86_64" ]; then
-            echo "SYSTEM IMAGE INSTALL FAILED (rc=$SDK_RC)"
-            exit 1
-          fi
-          echo "=== creating AVD ==="
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n'
-          ls -la "$ANDROID_AVD_HOME" 2>&1
-          if [ ! -f "$ANDROID_AVD_HOME/smh_test.ini" ]; then
-            echo "AVD CONFIG MISSING AFTER CREATE"
-            exit 1
-          fi
-          if [ ! -x "$SDK/emulator/emulator" ]; then
-            echo "EMULATOR BINARY MISSING"
-            exit 1
-          fi
-          echo "=== known AVDs ==="
-          "$SDK/emulator/emulator" -list-avds 2>&1
-          echo "=== booting emulator ==="
-          # Newer runner images expose /dev/kvm without granting the runner user access.
           sudo chmod 666 /dev/kvm 2>/dev/null || true
           ls -la /dev/kvm 2>&1 || true
-          nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
-            -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none >/tmp/emulator-console.log 2>&1 &
+          if [ ! -x "$SDKM" ] || [ ! -x "$AVDM" ]; then
+            echo "Android command-line tools are missing"
+            exit 1
+          fi
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          echo "=== installing system image and emulator packages ==="
+          "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" "emulator" "platform-tools" | tee /tmp/sdk-install.log
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "no" | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force
+          test -f "$ANDROID_AVD_HOME/smh_test.ini"
+          test -x "$SDK/emulator/emulator"
+          echo "=== booting emulator ==="
+          nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none >/tmp/emulator-console.log 2>&1 &
           EMU_PID=$!
           sleep 10
           if ! kill -0 "$EMU_PID" 2>/dev/null; then
             echo "EMULATOR PROCESS DIED EARLY"
             exit 1
           fi
-          "$ADB" start-server 2>&1 || true
+          "$ADB" start-server
           BOOTED=""
           for i in $(seq 1 180); do
-            DEVICES=$("$ADB" devices 2>&1)
-            echo "$DEVICES" | grep -Eq '^emulator-[0-9]+[[:space:]]+device
-          echo "=== running instrumented tests ==="
-          gradle connectedDebugAndroidTest --no-daemon 2>&1
-          GRADLE_RC=$?
-          echo "gradle exit code: $GRADLE_RC"
-          if [ "$GRADLE_RC" -ne 0 ]; then
-            echo "=== TESTS FAILED ==="
-            exit 1
-          fi
-          echo "=== ALL EMULATOR TESTS PASSED ==="
-          exit 0
-
-      - name: Publish emulator diagnostics for restricted clients
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          LOG="${{ github.workspace }}/emulator-full.log"
-          if [ ! -f "$LOG" ]; then echo "no emulator log captured" > /tmp/diag.md; LOG=/dev/null; fi
-          {
-            echo "## Emulator test diagnostics (automatic)"
-            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo
-            echo '```'
-            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
-            echo '```'
-            echo "### Last 60 log lines (verbatim)"
-            echo '```'
-            tail -60 "$LOG" || true
-            echo '```'
-          } > diagnostics.md
-          if [ "${{ job.status }}" != "success" ]; then
-            gh issue create --title "Emulator diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
-          fi
-
-            DEVICE_RC=$?
-            if [ "$DEVICE_RC" -eq 0 ]; then
-              BOOT=$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            DEVICES="$("$ADB" devices 2>&1)"
+            if echo "$DEVICES" | grep -Eq '^emulator-[0-9]+[[:space:]]+device$'; then
+              BOOT="$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
               if [ "$BOOT" = "1" ]; then
                 BOOTED="yes"
-                echo "=== emulator booted after ~$((i*5)) seconds ==="
+                echo "=== emulator booted after approximately $((i*5)) seconds ==="
                 break
               fi
             fi
@@ -218,16 +151,8 @@ jobs:
           "$ADB" shell input keyevent 82 2>/dev/null || true
           "$ADB" devices
           echo "=== running instrumented tests ==="
-          gradle connectedDebugAndroidTest --no-daemon 2>&1
-          GRADLE_RC=$?
-          echo "gradle exit code: $GRADLE_RC"
-          if [ "$GRADLE_RC" -ne 0 ]; then
-            echo "=== TESTS FAILED ==="
-            exit 1
-          fi
+          gradle connectedDebugAndroidTest --no-daemon 2>&1 | tee -a "$FULL_LOG"
           echo "=== ALL EMULATOR TESTS PASSED ==="
-          exit 0
-
       - name: Publish emulator diagnostics for restricted clients
         if: always()
         env:
@@ -235,19 +160,18 @@ jobs:
         run: |
           set -euo pipefail
           LOG="${{ github.workspace }}/emulator-full.log"
-          if [ ! -f "$LOG" ]; then echo "no emulator log captured" > /tmp/diag.md; LOG=/dev/null; fi
-          {
-            echo "## Emulator test diagnostics (automatic)"
-            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo
-            echo '```'
-            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
-            echo '```'
-            echo "### Last 60 log lines (verbatim)"
-            echo '```'
-            tail -60 "$LOG" || true
-            echo '```'
-          } > diagnostics.md
+          if [ ! -f "$LOG" ]; then
+            echo "No emulator log was captured for run ${GITHUB_RUN_ID}." > diagnostics.md
+          else
+            {
+              echo "## Emulator test diagnostics (automatic)"
+              echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              echo
+              grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
+              echo "Last 60 log lines:"
+              tail -60 "$LOG" || true
+            } > diagnostics.md
+          fi
           if [ "${{ job.status }}" != "success" ]; then
             gh issue create --title "Emulator diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
           fi
