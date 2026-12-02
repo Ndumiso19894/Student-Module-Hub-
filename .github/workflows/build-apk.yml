@@ -91,7 +91,7 @@ jobs:
             echo "### Keystore certificate"
             keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
           } | tee release-verification.txt
-          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='5'"
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='6'"
           APK_FP=$("$APKSIGNER" verify --print-certs "$APK" | grep -i 'SHA-256' | head -1 | sed 's/.*digest: //' | normalize)
           KEYSTORE_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | normalize)
           test -n "$APK_FP"
