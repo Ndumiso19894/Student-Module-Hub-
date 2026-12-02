@@ -3,6 +3,7 @@ package org.studentmodulehub.app
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.ContactMail
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.OndemandVideo
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Star
@@ -141,7 +143,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Filled.Search,
+                            Icons.Filled.Search,
                             contentDescription = null,
                             tint = Muted,
                             modifier = Modifier.size(20.dp)

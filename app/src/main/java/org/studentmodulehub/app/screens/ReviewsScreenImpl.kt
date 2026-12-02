@@ -1,6 +1,7 @@
 package org.studentmodulehub.app
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -182,8 +184,6 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
     TextButton(enabled = !busy, onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back", color = Blue) }
 }
 
-private fun Modifier.clipPanel(): Modifier = this.then(
-    androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.panel))
-)
+private fun Modifier.clipPanel(): Modifier = this.clip(RoundedCornerShape(Radius.panel))
 
-private fun Modifier.fillPanel(): Modifier = this.then(androidx.compose.foundation.layout.fillMaxSize())
+private fun Modifier.fillPanel(): Modifier = this.fillMaxSize()
