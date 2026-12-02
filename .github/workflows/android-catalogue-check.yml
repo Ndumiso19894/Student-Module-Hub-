@@ -93,7 +93,6 @@ jobs:
           ram-size: 3072M
           heap-size: 512M
           disk-size: 8G
-          force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           emulator-boot-timeout: 900
@@ -108,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           LOG="${{ github.workspace }}/emulator-test.log"
-          if [ ! -f "$LOG" ]; then echo "no emulator log captured" > diagnostics.md; exit 0; fi
+          if [ ! -f "$LOG" ]; then echo "no emulator log captured (emulator may have failed to boot)" > diagnostics.md; LOG=/dev/null; fi
           {
             echo "## Emulator test diagnostics (automatic)"
             echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
