@@ -1,11 +1,12 @@
 file_id,filename,module,issue,impact,action
-1wuWNksFQ…,Wits peer-review export.pdf,RESPONDENT,provider_unavailable,read_file_text failed 3x,Retry in a later session; no rename applied
-1JIL5KcBZ…,(name not captured),RESPONDENT,read returned 404,read 404 does not prove deletion,Re-check metadata; name unchanged
-18a-RD1pPJSQ-EoewNiL6_ff1h3b1GPrA,Communication in inclusive.....(1).pdf,INC3701,32 MB – exceeds 25 MB read cap,Content not read; renamed from filename only,Split/convert if content verification is required
-1hOhUfLQOKu3QQXMJvSE-NDo9Ay7SV09u,4_5796609251342289096.pdf,INC3701,27 MB – beyond practical read window,Placed in manual review,none
-1BgeERVQkCHyFRae34BVL0Jq8p0jGScn7 / 1_BD9ib_oGVOsyzUoZ92RjylwV_g9sdY3,A Student's A-Z of Psychology (25 MB pair),PYC1501,25 375 224 B – at read cap,Renamed from filename; content not opened,none
-1I0XYzfKkpQ1eiuDE9FB-XJs6RDRVxbyl / 1alrE5iYy3ur-p02dG1M8g74edSQS4sH-,Scanned Document (Unidentified),GGH3704,Image-only PDFs – read_file_text returned 'empty',No OCR engine available in session,Manual review / OCR externally
-181UarKj6trduCvKqniJ6x5RjrnYMFQbJ / 1ao9sXXVGQuq5JANRk5biJfC-pwmMrkT0,Summaries .doc,PYC1501,.doc not supported by extractor,Renamed from filename,none
-1DR6Ca3ntB59YBZGDUfy-hRH8riyrC1fu,FDEME3L Best Notes .doc,CIC2601,.doc not supported by extractor,Renamed from filename,none
-—,ENN1504 page 2 of listing,ENN1504,Listing pagination not completed (200+ items),~161 files carry no final status yet,Resume with page token
-—,Student Study Library APKs,Student Study Library,"APK binaries – application artefacts, out of rename scope per instruction",Left untouched by design,Protected; do not modify
+1b2ALBOBKpgPE-37mJaZveZwJ5Qitt5h4,Conclusions+Dissected.docx,ENN1504,update_file returned 404 twice on the id returned by search,File left under original name,"Re-list folder, copy fresh id, rename"
+1C7Ueb31IPnBCX6uRdzuzDazgcNIzRZPR,4_5801013873448323099.pdf,INC3701,Parsed but produced no text – image-only scan; OCR unavailable,Placed in manual review,External OCR then rename
+1hOhUfLQOKu3QQXMJvSE-NDo9Ay7SV09u,4_5796609251342289096.pdf,INC3701,27 042 030 B – over the 25 MB extraction cap,Content unread; name unchanged,download_file + local extraction
+13xH-TVBGwblIMRB_KS-ZMy9yVzp4oKDn,a108-96.pdf,INC3701/Assignments,"Numeric filename, not opened",No status beyond 'unidentified',Read text to identify
+—,"FOR3701 246-item folder, pages 2-3",FOR3701,Listing pagination not completed (~146 files),No final status yet,Resume pagination
+—,ENN1504 page 2 residual,ENN1504,1 file not reached after the 404 failure,No final status,Re-list and finish
+1wuWNksFQ…,Wits peer-review export.pdf,RESPONDENT,provider_unavailable on 3 attempts,No rename applied,Retry later
+1JIL5KcBZ…,(name not captured),RESPONDENT,read returned 404 – not proof of deletion,Name unchanged,Re-check metadata
+1R1bBiImJS4y2sBuCBqulZRN-oFCtNkNv,Academic English (ENN Book),ENN1504,72 MB – far over read cap,Renamed from filename evidence only,none
+1BgeERVQkCHyFRae34BVL0Jq8p0jScn7,A Student's A-Z of Psychology,PYC1501,25 375 224 B – at the cap,Renamed from filename evidence,none
+1hIjjsiOzA2H786vhFQt1ph3ELiSMXQ7x,ISC3701 Searchable Textbook,ISC3701,191 494 631 B – far over cap,Renamed from filename evidence,none
