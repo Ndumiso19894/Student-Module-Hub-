@@ -1,14 +1,6 @@
 name: Backup Student Module Hub to Google Drive
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '.github/workflows/backup-to-drive.yml'
-      - 'scripts/backup/**'
-      - 'docs/BACKUP_RECOVERY.md'
-  schedule:
-    - cron: '0 2 * * 0'
   workflow_dispatch:
     inputs:
       create_weekly_snapshot:
@@ -64,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p backup/supabase
-          docker run --rm -e SUPABASE_DB_URL -v "$GITHUB_WORKSPACE/backup/supabase:/backup" postgres:17             pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump
+          docker run --rm -e SUPABASE_DB_URL -v "$GITHUB_WORKSPACE/backup/supabase:/backup" postgres:17 pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump
           test -s backup/supabase/database.dump
 
       - name: Export Supabase Storage objects
@@ -107,14 +99,14 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://rclone.org/install.sh | sudo bash
-          printf '%s\n' "$RCLONE_CONFIG" > "$RUNNER_TEMP/rclone.conf"
+          printf '%s\\n' "$RCLONE_CONFIG" > "$RUNNER_TEMP/rclone.conf"
           chmod 600 "$RUNNER_TEMP/rclone.conf"
           grep -Eq 'root_folder_id[[:space:]]*=[[:space:]]*1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn' "$RUNNER_TEMP/rclone.conf"
           rclone --config "$RUNNER_TEMP/rclone.conf" lsd gdrive: >/dev/null
 
       - name: Upload, verify and rotate
         env:
-          WEEKLY: ${{ github.event_name == 'schedule' || inputs.create_weekly_snapshot }}
+          WEEKLY: ${{ inputs.create_weekly_snapshot }}
         run: |
           set -euo pipefail
           C="$RUNNER_TEMP/rclone.conf"
@@ -131,7 +123,7 @@ jobs:
           if [ "$WEEKLY" = "true" ]; then
             rclone --config "$C" mkdir gdrive:weekly
             rclone --config "$C" copyto "$RUNNER_TEMP/backup.tar.gz.gpg" "gdrive:weekly/backup-$STAMP.gpg"
-            rclone --config "$C" lsf gdrive:weekly --files-only | grep '^backup-.*\.gpg$' | sort -r | tail -n +5 | while read -r old; do
+            rclone --config "$C" lsf gdrive:weekly --files-only | grep '^backup-.*\\.gpg$' | sort -r | tail -n +5 | while read -r old; do
               [ -z "$old" ] || rclone --config "$C" deletefile "gdrive:weekly/$old"
             done
           fi
