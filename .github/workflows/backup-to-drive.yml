@@ -97,8 +97,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gpg
           tar -czf "$RUNNER_TEMP/backup.tar.gz" -C backup .
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE"             --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/backup.tar.gz.gpg" "$RUNNER_TEMP/backup.tar.gz"
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE"             --decrypt "$RUNNER_TEMP/backup.tar.gz.gpg" | tar -tzf - >/dev/null
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/backup.tar.gz.gpg" "$RUNNER_TEMP/backup.tar.gz"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt "$RUNNER_TEMP/backup.tar.gz.gpg" | tar -tzf - >/dev/null
           sha256sum "$RUNNER_TEMP/backup.tar.gz.gpg" > "$RUNNER_TEMP/backup.sha256"
 
       - name: Configure Google Drive
@@ -109,6 +109,7 @@ jobs:
           curl -fsSL https://rclone.org/install.sh | sudo bash
           printf '%s\n' "$RCLONE_CONFIG" > "$RUNNER_TEMP/rclone.conf"
           chmod 600 "$RUNNER_TEMP/rclone.conf"
+          grep -Eq 'root_folder_id[[:space:]]*=[[:space:]]*1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn' "$RUNNER_TEMP/rclone.conf"
           rclone --config "$RUNNER_TEMP/rclone.conf" lsd gdrive: >/dev/null
 
       - name: Upload, verify and rotate
