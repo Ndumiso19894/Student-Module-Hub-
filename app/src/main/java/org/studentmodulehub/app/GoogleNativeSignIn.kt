@@ -25,10 +25,9 @@ object GoogleNativeSignIn {
         )
         val hashedNonce = MessageDigest.getInstance("SHA-256")
             .digest(rawNonce.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(it) }
+            .joinToString("") { byte -> "%02x".format(byte) }
 
         // This is an explicit button action, so use Google's dedicated button flow.
-        // GetGoogleIdOption is intended for the Credential Manager bottom-sheet flow.
         val googleOption = GetSignInWithGoogleOption.Builder(clientId)
             .setNonce(hashedNonce)
             .build()
