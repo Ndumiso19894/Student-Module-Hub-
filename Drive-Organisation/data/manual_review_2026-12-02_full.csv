@@ -1,0 +1,22 @@
+file_id,filename,folder_path,module_inferred,reason,what_is_needed,action_taken
+1fx7WbC8RXzuX7AdyQg5VXC3iVc7X0qH9,TUT LETTER.PDF,ECS1501/Tutorial Letters,ECS1501,Image-only scan with no text layer,OCR (e.g. ocrmypdf) or visual check,none - left untouched
+1FjslWpne3OgrXuIbXMEVUrS185QWmqX_,FAC1502 assignment 1.pdf,ECS1501/Assignments,None (FAC1502 in filename only),CamScanner scan; only the stamp is extractable; module unverifiable from content,OCR or visual check; confirm module,none - left untouched
+1VGM-XGptsRQ-srKa4P0VrkJ4Hg7P6Zic,INF1505 Assignments.pdf,ECS1501/Assignments,None (INF1505 in filename only),Image-only scan,OCR or visual check; confirm module,none - left untouched
+11r0CMBKZ3sJhsK2-22Eu3hIXmpWb5ODK,ECS1501-2018-10-E-1.pdf,ECS1501/Others,ECS1501,Scanned exam paper,OCR to confirm session and paper code,none - left untouched
+1PWMPRjCwe9R9fQC9QleiGK1ursQS6x4o,ECS1501-2018-10-E-1 (1).pdf,ECS1501/Others,ECS1501,Scanned exam paper,OCR to confirm session and paper code,none - left untouched
+1CpRsGrAW63lx1b1XDwMiWXdILhoprunV,ECS1501-2019-10-E-1.pdf,ECS1501/Others,ECS1501,Scanned exam paper,OCR to confirm session and paper code,none - left untouched
+1yOC_vY1ubX-diHYQq5LEBVBGoFIY6eOR,Economics Assignment 3.pdf,ECS1501/Assignments,ECS1501 (folder only),"Text reads Economics Assignment 3, Unique No 705559; no module code printed anywhere",Confirm module code from myUnisa,none - left untouched
+1IR5Kq81UflFp0APF26AlKYBoi392HRB9,GLOBALISATION - CHARACTERISTICS.pdf,GGH3704,GGH3704,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed"
+19VHRSRUOZhCkIYU9GRLTZdm5swHdrhoZ,001_2016_4_b (1).pdf,ENN1504,ENN1504,"Readable text is front-matter only (department, compilers, (c) UNISA 2016); document title not printed on the readable pages",Read further pages or visual check,"left in place, not renamed"
+1AUfiC9mGD4nZWO2M785zbkx388edVi4s,mnb1501 exam solutions.pdf,MNB1501/Previous Question Papers,MNB1501,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed"
+1Slt7NISKuRt7a9XWiqsz_vRXI44Eh7N8,MNB1501-2015-6-E-1.pdf,MNB1501/Previous Question Papers,MNB1501,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed (filename already carries code and session)"
+1v7P5lK_UjdGkehtyAzhHNWmT1jrb82an,MNB1501-2015-10-E-1.pdf,MNB1501/Previous Question Papers,MNB1501,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed (filename already carries code and session)"
+1MEMT7ATlfbt-NDFVdow0OzR2F6VivPqc,Mnb solution 2011-2013.doc,MNB1501/Memorandums,MNB1501,Legacy .doc format - no text extraction supported by the Drive reader,Convert a copy or read locally (antiword/libreoffice),"left in place, not renamed"
+13xH-TVBGwblIMRB_KS-ZMy9yVzp4oKDn_,a108-96.pdf,INC3701/Assignments,unknown,"File appears in the folder listing (6,543,184 bytes) but every metadata read and text read returns 404 / not found",Re-check permissions or re-open in the Drive web UI,"left in place, not renamed - reported as INACCESSIBLE"
+1hIjjsiOzA2H786vhFQt1ph3ELiSMXQ7x,ISC3701 SEARCHABLE TEXTBOOK.pdf,INC3701/Textbooks,ISC3701 (filename only),191 MB - exceeds the 25 MB text-extraction cap; module code only in the filename,Download and extract locally,"left in place, not renamed"
+15vyj7fUvBNAYLfDoilnI_khdS4u046vI,V5.pdf,ECS1501/Others,unknown,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed"
+1pmGeayrvPyPpX5I9EjImLPyDBE_WKEua,New Doc 2019-08-21 07.44.44.pdf,ECS1501/Others,unknown,CamScanner scan with no readable text (only the scanner watermark extracts),OCR or visual check,"left in place, not renamed"
+1N9g4-7rJsUQv6FLrjarWjr12ZqA7eB7A,New Doc 2019-09-17 08.40.22.pdf,ECS1501/Others,unknown,CamScanner scan with no readable text (only the scanner watermark extracts),OCR or visual check,"left in place, not renamed"
+1oUjk_-jmBNkO0lQQ8sAtvpigT334RDWb,"Study  Unit  1,2,3.docx",ECS1501/Others,ECS1501,Text extraction failed on this 2.7 MB DOCX (reported as possibly corrupt),Download and open locally,"left in place, not renamed"
+12spta7Pz8hs6OvtdWxtgHqHRA_knrTx0,MARCH2018 - MODULE - 2018.pdf,ECS1501/Others,unknown (accounting),"Content is an accounting assessment (bank reconciliation, 20 marks); no module code printed, not an ECS1501 document",Identify owning module,"left in place, not renamed"
+1C5QR2FM9xaN5B5FHGizDrI81clReRIRL,4_5882111866838189603.pdf,ECS1501/Others,unknown,"Image-only scan, no text layer",OCR or visual check,"left in place, not renamed"
