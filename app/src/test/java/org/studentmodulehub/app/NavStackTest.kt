@@ -103,6 +103,10 @@ class NavStackTest {
     fun `bottom bar and immersive rules match the design`() {
         assertTrue(showsBottomBar(Routes.HOME))
         assertTrue(showsBottomBar(Routes.MODULES))
+        assertTrue(showsBottomBar(Routes.FAVORITES))
+        assertTrue(showsBottomBar(Routes.DOWNLOADS))
+        assertTrue(showsBottomBar(Routes.PROFILE))
+        assertFalse(showsBottomBar(Routes.SERVICES))
         assertFalse(showsBottomBar(Routes.VIEWER))
         assertFalse(showsBottomBar(Routes.LOGIN))
         assertTrue(isImmersive(Routes.VIEWER))
@@ -113,6 +117,9 @@ class NavStackTest {
     fun `tab lookup maps folder browsing onto the modules tab`() {
         assertEquals(HubTab.Modules, HubTab.of(Routes.FOLDER))
         assertEquals(HubTab.Home, HubTab.of(Routes.HOME))
+        assertEquals(HubTab.Favorites, HubTab.of(Routes.FAVORITES))
+        assertEquals(HubTab.Downloads, HubTab.of(Routes.DOWNLOADS))
+        assertEquals(HubTab.Profile, HubTab.of(Routes.PROFILE))
         assertNull(HubTab.of(Routes.VIEWER))
     }
 
