@@ -327,7 +327,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun openServices() {
-        switchTab(HubTab.Services)
+        push(Screen(Routes.SERVICES, label = "Student services"))
     }
 
     fun openDownloadsTab() {
@@ -336,7 +336,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun openFavorites() {
-        push(Screen(Routes.FAVORITES, label = "Favourites"))
+        switchTab(HubTab.Favorites)
         if (demo) driveModules = sampleDriveModules()
         else ensureDriveModules()
     }
