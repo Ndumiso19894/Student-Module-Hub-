@@ -68,6 +68,7 @@ fun HomeScreen(
     onRequest: () -> Unit,
     onContact: () -> Unit,
     onYoutube: () -> Unit,
+    onStudentGuide: () -> Unit,
     onAdmin: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -240,6 +241,10 @@ fun HomeScreen(
             }
             item {
                 ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
+            ServiceTile("UNISA Student Guide", "Official links and step-by-step student guidance", Icons.Filled.MenuBook, onClick = onGuide)
+            }
+            item {
+                ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
             }
             if (profile?.role == "admin") {
                 item {
@@ -286,7 +291,8 @@ fun ServicesScreen(
     onContact: () -> Unit,
     onRequest: () -> Unit,
     onReviews: () -> Unit,
-    onYoutube: () -> Unit
+    onYoutube: () -> Unit,
+    onGuide: () -> Unit
 ) {
     Column(
         Modifier
