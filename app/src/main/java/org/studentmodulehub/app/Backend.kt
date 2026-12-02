@@ -16,7 +16,6 @@ import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
@@ -51,12 +50,11 @@ class Backend(context: Context) {
         client.auth.signInWith(Email) { this.email = normalizeEmail(email); this.password = password }
         return profileInternal()
     }
-    suspend fun signInWithGoogle(idToken: String, nonce: String) {
-        client.auth.signInWith(IDToken) {
-            this.idToken = idToken
-            provider = Google
-            this.nonce = nonce
-        }
+    suspend fun startGoogleOAuth() {
+        client.auth.signInWith(
+            Google,
+            redirectUrl = "org.studentmodulehub.app://auth/google"
+        )
     }
     suspend fun register(name: String, email: String, password: String): Profile? {
         client.auth.signUpWith(Email, redirectUrl = "org.studentmodulehub.app://auth/confirm") {
