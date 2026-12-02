@@ -5,7 +5,6 @@ plugins {
 }
 val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse("").get().trim().trimEnd('/')
 val supabaseKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY").orElse("").get().trim()
-val googleWebClientId = providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orElse("").get().trim()
 require(supabaseUrl.isEmpty() || (supabaseUrl.startsWith("https://") && !supabaseUrl.contains('"') && !supabaseUrl.contains('\\'))) { "SUPABASE_URL must be an HTTPS URL" }
 require(!supabaseKey.contains('"') && !supabaseKey.contains('\\')) { "Invalid key" }
 android {
@@ -19,7 +18,6 @@ android {
         versionName = "0.5.0"
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     signingConfigs {
@@ -44,9 +42,6 @@ dependencies {
     implementation(platform("io.github.jan-tennert.supabase:bom:3.1.4"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
-    implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("io.ktor:ktor-client-okhttp:3.1.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
