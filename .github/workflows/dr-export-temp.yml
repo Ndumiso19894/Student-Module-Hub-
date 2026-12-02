@@ -1,7 +1,11 @@
 name: DR Export Temp (manual, remove after use)
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - arena/0e6a916d-student-module-hub
+    paths:
+      - .github/workflows/dr-export-temp.yml
 
 permissions:
   contents: read
