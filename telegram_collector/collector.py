@@ -147,7 +147,7 @@ MIME_EXTENSIONS = {
     "application/msword": ".doc",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
     "application/vnd.ms-powerpoint": ".ppt",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".ppt",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
     "application/vnd.ms-excel": ".xls",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
@@ -358,6 +358,7 @@ async def main():
         "downloaded": 0,
         "duplicate_content_skipped": 0,
         "irrelevant_skipped": 0,
+        "saved_to_others": 0,
         "review_queued": 0,
         "unsupported": 0,
         "too_large": 0,
@@ -534,6 +535,8 @@ async def main():
 
                             drive_upload(local_file, f"{category_folder}/{target_name}")
                             category_existing_names.add(target_name)
+                            if category == "Others":
+                                totals["saved_to_others"] += 1
                             if category == "Needs Review":
                                 totals["review_queued"] += 1
                             known_md5.add(md5_value)
