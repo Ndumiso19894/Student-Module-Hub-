@@ -34,7 +34,7 @@ val MaterialCategories = listOf(
     "Examination Memorandums", "Prescribed Books", "Lecture Notes", "Other Study Materials"
 )
 
-class Backend(context: Context) {
+class Backend(private val context: Context) {
     val configured get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
     suspend fun currentAccessToken(): String = client.auth.currentSessionOrNull()?.accessToken
         ?: throw java.io.IOException("Your session has expired. Sign in again.")
