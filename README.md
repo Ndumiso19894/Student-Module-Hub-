@@ -1,5 +1,12 @@
 # Student Module Hub — Google Drive folder library (folder-based release)
 
+## Visual design (version 0.6.0)
+The Android interface uses the Inspirational Navy & Gold design system: primary navy `#071B35`, secondary navy `#102B4C`, rich gold `#D6AD55`, soft gold `#E9C982`, white and light background `#F5F7FA`. Typography pairs an academic serif for headings with a clean sans-serif for body text.
+
+Original visual assets are bundled locally and require no network access: a cinematic graduation background, a separate academic splash photograph, four academic category photographs, a default student avatar, a student-community photograph, a gold academic divider and a navy/gold launcher icon. Interface symbols (graduation cap, open book, achievement badge, document and gold wave) are original vector drawables. The manual Android workflows no longer download external stock photography.
+
+The redesign changes presentation only. Native Google Credential Manager sign-in, Supabase authentication and sessions, Google Drive module/folder browsing and downloads, Telegram collection controls, student features and administrator permissions remain in place.
+
 Native Kotlin + Jetpack Compose + Material 3 app, based on the Stage 3 project. The app uses the documented, community-maintained Supabase Kotlin client with a public project URL/publishable key. No secret key or service-role credential is included. Authentication, encrypted session storage and PKCE recovery code from Stage 3 are retained but have not been re-verified on a device in this stage.
 
 ## What is implemented
