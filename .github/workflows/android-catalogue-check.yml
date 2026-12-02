@@ -107,10 +107,11 @@ jobs:
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-          log "=== installing system image ==="
-          yes | "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" 2>&1 | tail -5 | tee -a "$FULL_LOG"
+          log "=== installing system image: $ANDROID_IMAGE ==="
+          yes | "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" 2>&1 | tr '\r' '\n' | grep -v '^[[:space:]]*$' | tail -30 | tee -a "$FULL_LOG"
+          test -d "$SDK/system-images/android-34/default/x86_64" || { log "SYSTEM IMAGE DIRECTORY MISSING"; exit 1; }
           log "=== creating AVD ==="
-          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tee -a "$FULL_LOG"
+          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n' | tee -a "$FULL_LOG"
           log "=== booting emulator ==="
           nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot -camera-back none >/tmp/emulator-console.log 2>&1 &
@@ -152,7 +153,7 @@ jobs:
             echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
             echo '```'
-            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|Boot completed|kvm|android-34|android-35|BUILD" "$LOG" | tail -250 || echo "(no matching lines)"
+            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
             echo '```'
           } > diagnostics.md
           if [ "${{ job.status }}" != "success" ]; then
