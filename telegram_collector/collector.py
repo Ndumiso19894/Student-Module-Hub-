@@ -140,8 +140,9 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
 
 
 ALLOWED_EXTENSIONS = {
-    ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
+    ".pdf", ".doc", ".docx", ".docm", ".ppt", ".pptx", ".pptm", ".xls", ".xlsx", ".xlsm",
     ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv", ".epub",
+    ".zip", ".rar", ".7z", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff",
 }
 MIME_EXTENSIONS = {
     "application/pdf": ".pdf",
@@ -160,6 +161,15 @@ MIME_EXTENSIONS = {
     "text/plain": ".txt",
     "text/csv": ".csv",
     "application/epub+zip": ".epub",
+    "application/zip": ".zip",
+    "application/x-zip-compressed": ".zip",
+    "application/vnd.rar": ".rar",
+    "application/x-rar-compressed": ".rar",
+    "application/x-7z-compressed": ".7z",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/tiff": ".tiff",
 }
 
 
