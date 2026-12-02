@@ -423,6 +423,13 @@ async def main():
                 raise RuntimeError("The requested Telegram group is no longer active.")
         else:
             selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
+
+        if COLLECTOR_MODE == "backfill":
+            # Revisit the complete document history without deleting hashes or Drive files.
+            for dialog in selected_groups:
+                state["last_document_message_id"][str(dialog.id)] = 0
+            save_state(state_file, state)
+            print("Backfill mode: reset only selected-group message cursors; duplicate fingerprints and Drive files are preserved.")
         totals["groups_scanned"] = 0
         selected_counts = {}
         for dialog in selected_groups:
