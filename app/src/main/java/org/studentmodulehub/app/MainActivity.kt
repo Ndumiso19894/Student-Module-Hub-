@@ -1,7 +1,6 @@
 package org.studentmodulehub.app
 
 import android.os.Bundle
-import android.app.Activity
 import android.graphics.Bitmap
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -156,13 +155,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             return
         }
         run {
-            val activity = context as? Activity ?: throw IllegalStateException("Google sign-in requires an Android activity.")
-            val (idToken, nonce) = GoogleNativeSignIn.getIdToken(activity)
-            backend.signInWithGoogle(idToken, nonce)
-            profile = backend.restore() ?: throw IllegalStateException("Google sign-in completed, but the student profile could not be loaded.")
-            demo = false
-            screen = "home"
-            message = "Google sign-in successful."
+            backend.startGoogleOAuth()
+            message = "Continue with Google in the browser. You will return to Student Module Hub after signing in."
         }
     }
     fun openQualifications() {
