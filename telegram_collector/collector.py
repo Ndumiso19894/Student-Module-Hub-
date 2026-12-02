@@ -130,6 +130,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "current_file": current_file,
         "documents_found": totals["documents_found"],
         "downloaded": totals["downloaded"],
+        "saved_to_others": totals["saved_to_others"],
         "review_queued": totals["review_queued"],
         "skipped": totals["duplicate_content_skipped"] + totals["irrelevant_skipped"] + totals["unsupported"] + totals["too_large"],
         "failed": totals["failed"],
