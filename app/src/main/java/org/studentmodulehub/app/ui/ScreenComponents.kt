@@ -253,8 +253,8 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
 private fun tabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Home -> Icons.Filled.Home
     HubTab.Modules -> Icons.Filled.MenuBook
+    HubTab.Favorites -> Icons.Filled.Star
     HubTab.Downloads -> Icons.Filled.Download
-    HubTab.Services -> Icons.Filled.SupportAgent
     HubTab.Profile -> Icons.Filled.Person
 }
 
