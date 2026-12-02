@@ -12,11 +12,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Download royalty-free library background
+      - name: Verify bundled visual assets
         run: |
-          mkdir -p app/src/main/res/drawable-nodpi
-          curl -fL --retry 3 --retry-delay 2 "https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg" -o app/src/main/res/drawable-nodpi/student_library_background.jpg
-          test "$(stat -c%s app/src/main/res/drawable-nodpi/student_library_background.jpg)" -gt 10000
+          set -euo pipefail
+          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp; do
+            test -s "app/src/main/res/drawable-nodpi/$asset"
+          done
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            test -s "app/src/main/res/mipmap-$density/ic_hub.png"
+          done
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:

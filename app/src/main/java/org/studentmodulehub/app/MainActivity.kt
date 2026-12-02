@@ -11,6 +11,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -44,26 +49,6 @@ import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-private val Navy = Color(0xFF071A49)
-private val Blue = Color(0xFF1264E8)
-private val Gold = Color(0xFFF4B800)
-private val Teal = Color(0xFFD99A00)
-private val Pale = Color(0xFFF3F6FC)
-private val Muted = Color(0xFF5D6B86)
-private val scheme = lightColorScheme(
-    primary = Blue, onPrimary = Color.White, secondary = Navy, tertiary = Gold,
-    background = Pale, surface = Color.White, onSurface = Navy,
-    surfaceVariant = Color(0xFFE8EEFA), onSurfaceVariant = Muted,
-    outline = Color(0xFFD7DFEF)
-)
-private val hubShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(30.dp)
-)
 
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
@@ -78,7 +63,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         receive(intent)
         val backend = Backend(applicationContext)
-        setContent { MaterialTheme(colorScheme = scheme, shapes = hubShapes) { HubApp(backend, callback) { callback = null } } }
+        setContent { StudentModuleHubTheme { HubApp(backend, callback) { callback = null } } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); receive(intent) }
 }
@@ -366,31 +351,51 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }
-    Scaffold(containerColor = Pale, topBar = {
-        if (screen !in listOf("welcome", "login", "register", "forgot", "resetPassword")) {
+    val photoScreens = listOf("welcome", "login", "register", "forgot", "resetPassword")
+    Scaffold(containerColor = if (screen in photoScreens) Navy else Pale, topBar = {
+        if (screen !in photoScreens) {
             CenterAlignedTopAppBar(
-                title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(30.dp).background(Navy, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Text("✦", color = Gold, fontWeight = FontWeight.Bold) }
-                    Text("Student Module Hub", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
+                title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Image(painter = painterResource(R.mipmap.ic_hub), contentDescription = null, modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                    Text("Student Module Hub", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 } },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White),
-                actions = { IconButton(onClick = ::openSearch) { Icon(Icons.Filled.Search, contentDescription = "Search modules", tint = Blue) } }
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Navy, titleContentColor = Color.White, actionIconContentColor = Gold),
+                actions = { IconButton(onClick = ::openSearch) { Icon(Icons.Filled.Search, contentDescription = "Search modules", tint = Gold) } }
             )
         }
     }, bottomBar = {
         if (screen in listOf("home", "driveModules", "driveModuleDetail", "pdfPreview", "downloads", "profile", "admin")) {
-            NavigationBar(containerColor = Color.White, tonalElevation = 8.dp) {
-                NavigationBarItem(selected = screen == "home", onClick = { go("home") }, icon = { Icon(Icons.Filled.Home, contentDescription = "Home") }, label = { Text("Home") })
-                NavigationBarItem(selected = screen in listOf("driveModules", "driveModuleDetail", "colleges", "qualifications", "modules", "moduleDetail"), onClick = ::openDriveModules, icon = { Icon(Icons.Filled.Search, contentDescription = "Search modules") }, label = { Text("Search") })
-                NavigationBarItem(selected = screen == "downloads", onClick = ::openDownloads, icon = { Icon(Icons.Filled.Download, contentDescription = "Downloads") }, label = { Text("Downloads") })
-                NavigationBarItem(selected = screen == "profile" || screen == "admin", onClick = { go("profile") }, icon = { Icon(Icons.Filled.Person, contentDescription = "Profile") }, label = { Text("Profile") })
+            NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                val itemColors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Gold,
+                    selectedTextColor = Navy,
+                    indicatorColor = PaleGold,
+                    unselectedIconColor = Muted,
+                    unselectedTextColor = Muted
+                )
+                NavigationBarItem(selected = screen == "home", onClick = { go("home") }, icon = { Icon(Icons.Filled.Home, contentDescription = "Home") }, label = { Text("Home") }, colors = itemColors)
+                NavigationBarItem(selected = screen in listOf("driveModules", "driveModuleDetail", "colleges", "qualifications", "modules", "moduleDetail"), onClick = ::openDriveModules, icon = { Icon(Icons.Filled.Search, contentDescription = "Search modules") }, label = { Text("Search") }, colors = itemColors)
+                NavigationBarItem(selected = screen == "downloads", onClick = ::openDownloads, icon = { Icon(Icons.Filled.Download, contentDescription = "Downloads") }, label = { Text("Downloads") }, colors = itemColors)
+                NavigationBarItem(selected = screen == "profile" || screen == "admin", onClick = { go("profile") }, icon = { Icon(Icons.Filled.Person, contentDescription = "Profile") }, label = { Text("Profile") }, colors = itemColors)
             }
         }
     }) { padding ->
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 16.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)
         Box(Modifier.fillMaxSize()) {
-            Image(painter = androidx.compose.ui.res.painterResource(R.drawable.graduation_background), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Color(0x99FFFFFF)))
+            if (screen in photoScreens) {
+                val background = if (screen == "welcome") R.drawable.graduation_background else R.drawable.splash_academic
+                Image(painter = painterResource(background), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy.copy(alpha = 0.88f), Navy.copy(alpha = 0.55f), Navy.copy(alpha = 0.93f)))))
+            } else {
+                Box(Modifier.fillMaxSize().background(Pale))
+                Image(
+                    painter = painterResource(R.drawable.decor_wave),
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.7f).padding(top = 6.dp),
+                    alpha = 0.32f,
+                    contentScale = ContentScale.FillWidth
+                )
+            }
             Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
@@ -398,16 +403,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             when (screen) {
                 "welcome" -> {
-                    Spacer(Modifier.height(26.dp)); Brand()
+                    Spacer(Modifier.height(26.dp)); Brand(onDark = true)
                     Spacer(Modifier.height(12.dp))
-                    Text("Your studies,\nall in one place.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Navy)
-                    Text("A simple place to find your study modules and learning materials.", style = MaterialTheme.typography.bodyLarge, color = Color(0xFF536477))
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { go("login") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Student sign in") }
-                    OutlinedButton(onClick = { go("register") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Create an account") }
-                    OutlinedButton(onClick = ::signInWithGoogle, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Continue with Google") }
-                    TextButton(onClick = { demo = true; profile = null; go("home") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Explore sample screens") }
-                    Text("Sample mode is for interface testing only. No account is created or signed in.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Text("Your studies,\nall in one place.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("A simple place to find your study modules and learning materials.", style = MaterialTheme.typography.bodyLarge, color = SoftGold)
+                    GoldDivider()
+                    Spacer(Modifier.height(4.dp))
+                    Button(onClick = { go("login") }, modifier = Modifier.fillMaxWidth(), enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Navy)) { Text("Student sign in", fontWeight = FontWeight.Bold) }
+                    OutlinedButton(onClick = { go("register") }, modifier = Modifier.fillMaxWidth(), enabled = !busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, SoftGold)) { Text("Create an account") }
+                    OutlinedButton(onClick = ::signInWithGoogle, modifier = Modifier.fillMaxWidth(), enabled = !busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, SoftGold)) { Text("Continue with Google") }
+                    TextButton(onClick = { demo = true; profile = null; go("home") }, modifier = Modifier.fillMaxWidth(), enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = SoftGold)) { Text("Explore sample screens") }
+                    Text("Sample mode is for interface testing only. No account is created or signed in.", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f))
                 }
                 "login" -> AuthScreen("Welcome back", "Sign in to continue your studies.", "Sign in", busy, false, onBack = { go("welcome") }, onSubmit = { _, email, pass ->
                     run { profile = backend.login(email, pass); demo = false; screen = "home" }
@@ -433,57 +439,74 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     run { backend.updatePassword(password); profile = null; screen = "login"; message = "Password updated. Please sign in with your new password." }
                 })
                 "home" -> {
-                    Box(Modifier.fillMaxWidth().height(188.dp).background(Brush.verticalGradient(listOf(Color(0xFF06143B), Color(0xFF123E91), Color(0xFFF2A52C))), RoundedCornerShape(26.dp))) {
-                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.size(42.dp).background(Color(0x22FFFFFF), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("✦", color = Gold, style = MaterialTheme.typography.headlineMedium) }
-                                Column { Text("STUDENT", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold); Text("MODULE HUB", color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold) }
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(238.dp)) {
+                            Image(painter = painterResource(R.drawable.graduation_background), contentDescription = "Graduate looking toward the university campus", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy.copy(alpha = 0.9f), Navy.copy(alpha = 0.38f), Navy.copy(alpha = 0.92f)))))
+                            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Image(painter = painterResource(R.mipmap.ic_hub), contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, Gold.copy(alpha = 0.7f), RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                                    Column {
+                                        Text("STUDENT", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        Text("MODULE HUB", color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                        Text("Learn • Access • Succeed", color = SoftGold, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(if (demo) "Hello, Student!" else "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}!", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                    Text("Your learning journey starts here.", color = SoftGold, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(if (demo) "Hello, Student!" else "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}!", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                Text("Your learning journey starts here.", color = Color.White)
+                        }
+                    }
+                    Card(onClick = ::openDriveModules, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Box(Modifier.size(54.dp).background(PaleGold, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                                Image(painter = painterResource(R.drawable.ic_symbol_book), contentDescription = null, modifier = Modifier.size(34.dp))
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("YOUR STUDY LIBRARY", color = AccentText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
+                                Text(if (recentDriveModules.isEmpty()) "All your learning materials in one place" else "${recentDriveModules.size} recently updated module folders", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+                                Text("Notes, tutorial letters, study guides and more.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Gold)
+                        }
+                    }
+                    SectionTitle("Your learning space")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Modules", "Browse & study", "▦", ::openDriveModules, Modifier.weight(1f), Navy)
+                        HomeTile("Favorites", "Your saved picks", "★", ::openFavorites, Modifier.weight(1f), NavySecondary)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Downloads", "Offline access", "↓", ::openDownloads, Modifier.weight(1f), NavyElevated)
+                        HomeTile("Settings", "Account preferences", "⚙", { go("profile") }, Modifier.weight(1f), NavySecondary)
+                    }
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = PaleGold), border = androidx.compose.foundation.BorderStroke(1.dp, SoftGold.copy(alpha = 0.6f))) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Image(painter = painterResource(R.drawable.ic_symbol_badge), contentDescription = null, modifier = Modifier.size(44.dp))
+                            Column {
+                                Text("Keep going. You're doing great!", color = Navy, fontWeight = FontWeight.Bold)
+                                Text("Your study resources are ready when you are.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
-                    Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(22.dp), colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(defaultElevation=3.dp)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                            Text("YOUR STUDY LIBRARY", color=Gold, style=MaterialTheme.typography.labelMedium, fontWeight=FontWeight.ExtraBold)
-                            Text(if (recentDriveModules.isEmpty()) "All your learning materials in one place" else "${recentDriveModules.size} recently updated module folders", style=MaterialTheme.typography.titleMedium, color=Navy, fontWeight=FontWeight.Bold)
-                            Text("Notes, tutorial letters, study guides and more.", style=MaterialTheme.typography.bodySmall, color=Muted)
-                        }
-                    }
-                    Text("YOUR LEARNING SPACE", color=Gold, style=MaterialTheme.typography.labelMedium, fontWeight=FontWeight.ExtraBold)
-                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp), modifier=Modifier.fillMaxWidth()) {
-                        HomeTile("Modules", "Browse & study", "▦", ::openDriveModules, Modifier.weight(1f), Color(0xFF1264E8))
-                        HomeTile("Favorites", "Your saved picks", "★", ::openFavorites, Modifier.weight(1f), Color(0xFF16834A))
-                    }
-                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp), modifier=Modifier.fillMaxWidth()) {
-                        HomeTile("Downloads", "Offline access", "↓", ::openDownloads, Modifier.weight(1f), Color(0xFF6236C8))
-                        HomeTile("Settings", "Account preferences", "⚙", { go("profile") }, Modifier.weight(1f), Color(0xFFE59A00))
-                    }
-                    Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(20.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
-                        Row(Modifier.padding(16.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Filled.School, contentDescription=null, tint=Gold, modifier=Modifier.size(28.dp))
-                            Column { Text("Keep going. You're doing great!", color=Navy, fontWeight=FontWeight.Bold); Text("Your study resources are ready when you are.", color=Muted, style=MaterialTheme.typography.bodySmall) }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
-                        Text("RECENT MODULES", color=Gold, style=MaterialTheme.typography.labelLarge, fontWeight=FontWeight.ExtraBold)
-                        TextButton(onClick=::openDriveModules) { Text("View all", color=Blue) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        SectionTitle("Recent modules")
+                        TextButton(onClick = ::openDriveModules) { Text("View all", color = AccentText) }
                     }
                     if (recentDriveModules.isEmpty()) {
-                        Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White), shape=RoundedCornerShape(18.dp)) {
-                            Text("Your available module folders will appear here.", modifier=Modifier.padding(16.dp), color=Muted, style=MaterialTheme.typography.bodySmall)
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                            Text("Your available module folders will appear here.", modifier = Modifier.padding(16.dp), color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                     } else recentDriveModules.take(5).forEach { folder ->
                         HubCard(folder.name, if (folder.modifiedAt.isNotBlank()) "Recently updated · ${folder.modifiedAt.take(10)}" else "Recently added to the study library", "Browse materials") { openDriveModule(folder) }
                     }
-                    HomeTile("Student reviews", "Read and submit feedback", "★", { go("reviews") }, Modifier.fillMaxWidth(), Gold)
-                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp), modifier=Modifier.fillMaxWidth()) {
-                        HomeTile("Request a module", "Missing study material?", "▦", ::openModuleRequest, Modifier.weight(1f), Blue)
-                        HomeTile("Contact support", "Get assistance", "●", ::openContactPage, Modifier.weight(1f), Navy)
+                    CommunityCard(onClick = { go("reviews") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        HomeTile("Request a module", "Missing study material?", "▦", ::openModuleRequest, Modifier.weight(1f), Navy)
+                        HomeTile("Contact support", "Get assistance", "●", ::openContactPage, Modifier.weight(1f), NavySecondary)
                     }
-                    HomeTile("Student videos", "Lessons from PerfectZA", "▶", ::openYoutubeHub, Modifier.fillMaxWidth(), Color(0xFFB3261E))
+                    HomeTile("Student videos", "Lessons from PerfectZA", "▶", ::openYoutubeHub, Modifier.fillMaxWidth(), NavyElevated)
                     if (!demo && profile?.role == "admin") HubCard("Administrator tools", "Manage catalogue records, Telegram collection and study resources.", "Open admin dashboard", { go("admin") })
                 }
                 "moduleRequest" -> {
@@ -537,6 +560,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 }
                 "driveModules" -> {
                     PageHeader("Study modules", "Explore learning materials organised by module.")
+                    CategoryImageRow()
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search module code or folder name") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
                     if (!busy && driveModules.isEmpty()) Text("No modules are available yet. Please check back later.")
                     driveModules.filter { it.name.contains(catalogueSearch, true) }.forEach { folder ->
@@ -666,7 +690,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     MaterialCategories.forEach { category ->
                         val items = documents.filter { it.category == category }
                         if (items.isNotEmpty()) {
-                            Text(category, style=MaterialTheme.typography.titleMedium, color=Teal)
+                            CategoryHeader(category)
                             items.forEach { doc -> Card(modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) { Text(doc.title, style=MaterialTheme.typography.titleMedium); val academicDetails = listOf(doc.academicYear?.let { "Academic year $it" }.orEmpty(), doc.semester.takeIf { it.isNotBlank() }?.let { "Semester $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "); if (academicDetails.isNotBlank()) Text(academicDetails, style=MaterialTheme.typography.bodySmall, color=Color.Gray); if (doc.description.isNotBlank()) Text(doc.description); FileDownloadStatus("", downloadProgress[doc.id], doc.id in activeDownloadIds); Button(enabled=!busy && !demo && doc.id !in activeDownloadIds, onClick={ downloadAndOpenDocument(doc) }) { Text(if (doc.id in activeDownloadIds) "Downloading…" else "Download & Open PDF") } } } }
                         }
                     }
@@ -674,6 +698,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 }
                 "search" -> {
                     PageHeader("Search the catalogue", "Search colleges, qualifications and module codes in one place.")
+                    CategoryImageRow()
                     OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                         label = { Text("What are you looking for?") }, leadingIcon = { Text("⌕", style = MaterialTheme.typography.titleLarge, color = Blue) })
                     if (busy && searchColleges.isEmpty()) Text("Loading catalogue...")
@@ -710,7 +735,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     PageHeader("My files", "PDFs recently opened from your study materials.")
                     if (localDownloads.isEmpty()) {
                         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Image(painter = painterResource(R.drawable.ic_symbol_document), contentDescription = null, modifier = Modifier.size(52.dp))
                                 Text("No recent PDFs", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
                                 Text("When you open a study document, it will appear here while it remains in temporary app storage.", color = Muted)
                             }
@@ -727,9 +753,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     PageHeader("My profile", "Manage your Student Module Hub account.")
                     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(78.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
-                                Text(if (demo) "S" else profile?.name?.firstOrNull()?.uppercase() ?: "S", color = Gold, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                            }
+                            Image(
+                                painter = painterResource(R.drawable.avatar_student),
+                                contentDescription = "Default student profile avatar",
+                                modifier = Modifier.size(92.dp).clip(CircleShape).border(3.dp, Gold, CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
                             Text(if (demo) "Sample student" else profile?.name.orEmpty().ifBlank { "Student" }, style = MaterialTheme.typography.titleLarge, color = Navy, fontWeight = FontWeight.Bold)
                             Text(if (demo) "Sample profile · not signed in" else profile?.email.orEmpty(), color = Muted)
                             Surface(color = Color(0xFFFFF3CF), shape = RoundedCornerShape(50)) {
@@ -756,9 +785,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 "admin" -> if (!demo && profile?.role == "admin") { AdminPanel(backend) { go("home") } } else { Text("Administrator access required.") }
             }
             Spacer(Modifier.height(12.dp))
-            Text("© 2026 Student Module Hub · Version 0.5.0", color = Muted, style = MaterialTheme.typography.labelSmall)
-            Text("Independent student-support resource. Not affiliated with UNISA.", color = Muted, style = MaterialTheme.typography.labelSmall)
-            Text("Learn • Access • Succeed", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            Text("© 2026 Student Module Hub · Version ${BuildConfig.VERSION_NAME}", color = if (screen in photoScreens) Color.White.copy(alpha = 0.72f) else Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Independent student-support resource. Not affiliated with UNISA.", color = if (screen in photoScreens) Color.White.copy(alpha = 0.72f) else Muted, style = MaterialTheme.typography.labelSmall)
+            Text("Learn • Access • Succeed", color = if (screen in photoScreens) SoftGold else AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
         }
     }
@@ -850,60 +879,147 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     }
 }
 
-@Composable fun Brand() {
+@Composable fun Brand(onDark: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(52.dp).background(Navy, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("✦", color = Gold, style = MaterialTheme.typography.labelSmall)
-                Text("▱", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            }
+        Image(
+            painter = painterResource(R.mipmap.ic_hub),
+            contentDescription = "Student Module Hub app icon",
+            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(16.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Column {
+            Text("STUDENT", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
+            Text("MODULE HUB", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
+            Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
         }
-        Column { Text("STUDENT", fontWeight = FontWeight.Bold, color = Navy, style = MaterialTheme.typography.labelLarge); Text("MODULE HUB", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium); Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = Muted) }
     }
 }
+
+@Composable fun GoldDivider(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.decor_divider),
+        contentDescription = null,
+        modifier = modifier.width(132.dp).height(26.dp),
+        contentScale = ContentScale.Fit
+    )
+}
+
 @Composable fun Notice(text: String, error: Boolean) {
-    Surface(color = if (error) Color(0xFFFFEDEA) else Color(0xFFE4F2EF), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) { Text(text, modifier = Modifier.padding(14.dp), color = if (error) Color(0xFF8C3127) else Color(0xFF225F56), style = MaterialTheme.typography.bodyMedium) }
+    Surface(
+        color = if (error) Color(0xFFFFF1E8) else PaleGold,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (error) Color(0xFFF0C8AE) else SoftGold.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(text, modifier = Modifier.padding(14.dp), color = if (error) Color(0xFF7A3B1E) else Navy, style = MaterialTheme.typography.bodyMedium)
+    }
 }
-@Composable fun PageHeader(title: String, subtitle: String) {
-    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Navy)
-    if (subtitle.isNotBlank()) Text(subtitle, color = Color(0xFF536477))
+
+@Composable fun PageHeader(title: String, subtitle: String, onDark: Boolean = false) {
+    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy)
+    if (subtitle.isNotBlank()) Text(subtitle, color = if (onDark) SoftGold else Muted)
 }
+
+@Composable fun SectionTitle(title: String, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.width(4.dp).height(16.dp).background(Gold, RoundedCornerShape(2.dp)))
+        Text(title.uppercase(), color = AccentText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable fun CategoryImageRow() {
+    val categories = listOf(
+        "Study Materials" to R.drawable.category_study_materials,
+        "Assignments" to R.drawable.category_assignments,
+        "Research" to R.drawable.category_research,
+        "Past Papers" to R.drawable.category_past_papers
+    )
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        categories.forEach { (title, image) ->
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), modifier = Modifier.width(138.dp)) {
+                Column {
+                    Image(painter = painterResource(image), contentDescription = "$title academic collection", modifier = Modifier.fillMaxWidth().height(100.dp), contentScale = ContentScale.Crop)
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall, color = Navy, fontWeight = FontWeight.Bold)
+                        Text("Academic collection", style = MaterialTheme.typography.labelSmall, color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable fun CategoryHeader(category: String) {
+    val image = when (category) {
+        "Assignment Questions" -> R.drawable.category_assignments
+        "Examination Question Papers", "Examination Memorandums" -> R.drawable.category_past_papers
+        else -> R.drawable.category_study_materials
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Image(painter = painterResource(image), contentDescription = null, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+        Column(Modifier.weight(1f)) {
+            Text(category, style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+            Text("Curated study resources", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+    }
+}
+
+@Composable fun CommunityCard(onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Box(Modifier.fillMaxWidth().height(168.dp)) {
+            Image(painter = painterResource(R.drawable.student_community), contentDescription = "Diverse students studying together", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy.copy(alpha = 0.12f), Navy.copy(alpha = 0.9f)))))
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("STUDENT COMMUNITY", color = SoftGold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
+                Text("Student reviews", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Read and submit feedback from fellow students", color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+        }
+    }
+}
+
 @Composable fun HubCard(title: String, body: String, action: String, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Hairline),
         colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(48.dp).background(Color(0xFFFFF2C8), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.School, contentDescription = null, tint = Navy, modifier = Modifier.size(25.dp))
+            Box(Modifier.size(48.dp).background(PaleGold, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                Image(painter = painterResource(R.drawable.ic_symbol_book), contentDescription = null, modifier = Modifier.size(30.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
                 if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyMedium, color = Muted)
-                Text(action, color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(action, color = AccentText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Muted)
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Gold)
         }
     }
 }
-@Composable fun HomeTile(title: String, subtitle: String, symbol: String, onClick: () -> Unit, modifier: Modifier = Modifier, tileColor: Color = Blue) {
+
+@Composable fun HomeTile(title: String, subtitle: String, symbol: String, onClick: () -> Unit, modifier: Modifier = Modifier, tileColor: Color = Navy) {
+    val contentColor = if (tileColor.luminance() > 0.55f) Navy else Color.White
+    val subColor = if (contentColor == Navy) Navy.copy(alpha = 0.72f) else SoftGold
     Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), colors = CardDefaults.cardColors(containerColor = tileColor)) {
         Column(Modifier.fillMaxWidth().heightIn(min=116.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(38.dp).background(Color(0x26FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).background(if (contentColor == Navy) Navy.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 val tileIcon = when (symbol) {
                     "▦" -> Icons.Filled.School
                     "●" -> Icons.Filled.Person
                     "↓" -> Icons.Filled.Download
                     else -> Icons.Filled.Search
                 }
-                if (symbol == "★" || symbol == "⚙" || symbol == "▶") Text(symbol, color=Color.White, style=MaterialTheme.typography.titleLarge)
-                else Icon(tileIcon, contentDescription = null, tint = Color.White, modifier=Modifier.size(25.dp))
+                if (symbol == "★" || symbol == "⚙" || symbol == "▶") Text(symbol, color = if (contentColor == Navy) Navy else Gold, style = MaterialTheme.typography.titleLarge)
+                else Icon(tileIcon, contentDescription = null, tint = if (contentColor == Navy) Navy else Gold, modifier = Modifier.size(25.dp))
             }
-            Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFFEAF0FF), style = MaterialTheme.typography.bodySmall)
+            Text(title, color = contentColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = subColor, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
+
 @Composable fun AuthScreen(title: String, subtitle: String, action: String, busy: Boolean, register: Boolean, onBack: () -> Unit, onSubmit: (String, String, String) -> Unit, onGoogle: () -> Unit, onSecondary: () -> Unit, secondary: String) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -913,86 +1029,104 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     var confirmVisible by remember { mutableStateOf(false) }
     var validation by remember { mutableStateOf("") }
 
-    TextButton(onClick = onBack, enabled = !busy) { Text("← Back") }
-    Brand()
-    Spacer(Modifier.height(10.dp))
-    PageHeader(title, subtitle)
-    if (validation.isNotBlank()) Notice(validation, true)
+    TextButton(onClick = onBack, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = SoftGold)) { Text("← Back") }
+    Brand(onDark = true)
+    Spacer(Modifier.height(2.dp))
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.97f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageHeader(title, subtitle)
+            if (validation.isNotBlank()) Notice(validation, true)
 
-    if (register) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it; validation = "" },
-            label = { Text("Full name") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            enabled = !busy
-        )
-    }
-    OutlinedTextField(
-        value = email,
-        onValueChange = { email = it; validation = "" },
-        label = { Text("Email address") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        enabled = !busy,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-    )
-    OutlinedTextField(
-        value = password,
-        onValueChange = { password = it; validation = "" },
-        label = { Text(if (register) "Create password" else "Password") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        enabled = !busy,
-        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            TextButton(onClick = { passwordVisible = !passwordVisible }, enabled = !busy) {
-                Text(if (passwordVisible) "Hide" else "Show")
+            if (register) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; validation = "" },
+                    label = { Text("Full name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !busy
+                )
             }
-        }
-    )
-    if (register) {
-        OutlinedTextField(
-            value = confirmPassword,
-            onValueChange = { confirmPassword = it; validation = "" },
-            label = { Text("Confirm password") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            enabled = !busy,
-            visualTransformation = if (confirmVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            trailingIcon = {
-                TextButton(onClick = { confirmVisible = !confirmVisible }, enabled = !busy) {
-                    Text(if (confirmVisible) "Hide" else "Show")
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it; validation = "" },
+                label = { Text("Email address") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !busy,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it; validation = "" },
+                label = { Text(if (register) "Create password" else "Password") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !busy,
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    TextButton(onClick = { passwordVisible = !passwordVisible }, enabled = !busy) {
+                        Text(if (passwordVisible) "Hide" else "Show")
+                    }
                 }
+            )
+            if (register) {
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it; validation = "" },
+                    label = { Text("Confirm password") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = if (confirmVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        TextButton(onClick = { confirmVisible = !confirmVisible }, enabled = !busy) {
+                            Text(if (confirmVisible) "Hide" else "Show")
+                        }
+                    }
+                )
             }
-        )
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White), onClick = {
+                validation = Validation.auth(name, email, password, register, confirmPassword)
+                if (validation.isEmpty()) onSubmit(name.trim(), email.trim(), password)
+            }) { Text(action, fontWeight = FontWeight.Bold) }
+            Text("OR", modifier = Modifier.fillMaxWidth(), color = Muted, style = MaterialTheme.typography.labelMedium)
+            OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = onGoogle) { Text("Continue with Google") }
+            TextButton(enabled = !busy, onClick = onSecondary, modifier = Modifier.fillMaxWidth()) { Text(secondary, color = AccentText) }
+        }
     }
-    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
-        validation = Validation.auth(name, email, password, register, confirmPassword)
-        if (validation.isEmpty()) onSubmit(name.trim(), email.trim(), password)
-    }) { Text(action) }
-    Text("OR", modifier = Modifier.fillMaxWidth(), color = Color.Gray, style = MaterialTheme.typography.labelMedium)
-    OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = onGoogle) { Text("Continue with Google") }
-    TextButton(enabled = !busy, onClick = onSecondary, modifier = Modifier.fillMaxWidth()) { Text(secondary) }
 }
+
 @Composable fun ForgotScreen(busy: Boolean, onBack: () -> Unit, onSubmit: (String) -> Unit) {
     var email by remember { mutableStateOf("") }; var validation by remember { mutableStateOf("") }
-    TextButton(onClick = onBack, enabled = !busy) { Text("← Back") }; Brand(); Spacer(Modifier.height(10.dp)); PageHeader("Forgot password?", "Enter your email to request recovery instructions.")
-    if (validation.isNotEmpty()) Notice(validation, true)
-    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { if (!Validation.email(email)) validation = "Enter a valid email address." else { validation = ""; onSubmit(email.trim()) } }) { Text("Send recovery email") }
+    TextButton(onClick = onBack, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = SoftGold)) { Text("← Back") }
+    Brand(onDark = true)
+    Spacer(Modifier.height(2.dp))
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.97f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageHeader("Forgot password?", "Enter your email to request recovery instructions.")
+            if (validation.isNotEmpty()) Notice(validation, true)
+            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White), onClick = { if (!Validation.email(email)) validation = "Enter a valid email address." else { validation = ""; onSubmit(email.trim()) } }) { Text("Send recovery email", fontWeight = FontWeight.Bold) }
+        }
+    }
 }
 
 @Composable fun ResetScreen(busy: Boolean, onSubmit: (String) -> Unit) {
     var pass by remember { mutableStateOf("") }; var confirm by remember { mutableStateOf("") }; var warning by remember { mutableStateOf("") }
-    Brand(); Spacer(Modifier.height(10.dp)); PageHeader("Set a new password", "Choose a password for your account.")
-    if (warning.isNotEmpty()) Notice(warning, true)
-    OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("New password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-    OutlinedTextField(value = confirm, onValueChange = { confirm = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-    Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { warning = when { pass.length < 8 -> "Use at least 8 characters."; pass != confirm -> "Passwords do not match."; else -> "" }; if (warning.isEmpty()) onSubmit(pass) }) { Text("Update password") }
+    Brand(onDark = true)
+    Spacer(Modifier.height(2.dp))
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.97f)), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageHeader("Set a new password", "Choose a password for your account.")
+            if (warning.isNotEmpty()) Notice(warning, true)
+            OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("New password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            OutlinedTextField(value = confirm, onValueChange = { confirm = it }, label = { Text("Confirm password") }, singleLine = true, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White), onClick = { warning = when { pass.length < 8 -> "Use at least 8 characters."; pass != confirm -> "Passwords do not match."; else -> "" }; if (warning.isEmpty()) onSubmit(pass) }) { Text("Update password", fontWeight = FontWeight.Bold) }
+        }
+    }
 }
 
 
@@ -1014,13 +1148,20 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
     }
     LaunchedEffect(profile.id) { refresh() }
     PageHeader("Student reviews", "Share your experience and help improve the Student Module Hub.")
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
+            Image(painter = painterResource(R.drawable.student_community), contentDescription = "Students studying together in a university library", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Navy.copy(alpha = 0.88f)))))
+            Text("Real feedback from the student community", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
+        }
+    }
     if (notice.isNotBlank()) Notice(notice, true)
     if (profile.role != "admin") {
         Text("Your rating", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..5).forEach { value ->
                 TextButton(onClick = { rating = value }, enabled = !busy) {
-                    Text(if (value <= rating) "★" else "☆", color = if (value <= rating) Color(0xFFE5A000) else Muted, style = MaterialTheme.typography.headlineSmall)
+                    Text(if (value <= rating) "★" else "☆", color = if (value <= rating) Gold else Muted, style = MaterialTheme.typography.headlineSmall)
                 }
             }
         }
@@ -1051,7 +1192,7 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(review.displayName, color = Navy, fontWeight = FontWeight.Bold)
-                    Text("★".repeat(review.rating.coerceIn(1,5)), color = Color(0xFFE5A000))
+                    Text("★".repeat(review.rating.coerceIn(1,5)), color = Gold)
                 }
                 Text(review.comment, color = Navy)
                 Text(review.createdAt.take(10), color = Muted, style = MaterialTheme.typography.labelSmall)

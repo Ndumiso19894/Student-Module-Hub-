@@ -1,8 +1,7 @@
 <resources>
-    <color name="splash_background">#071A49</color>
     <style name="Theme.StudentModuleHub" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_hub</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_hub</item>
         <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
     </style>
 </resources>
