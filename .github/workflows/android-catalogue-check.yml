@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   android-build:
@@ -33,7 +34,15 @@ jobs:
           validate-wrappers: false
       - name: Build and test Android app
         run: |
-          gradle testDebugUnitTest assembleDebug
+          set -o pipefail
+          gradle testDebugUnitTest assembleDebug 2>&1 | tee build.log
+      - name: Post compiler diagnostics on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 60000 build.log > build-tail.log
+          gh issue comment 10 --repo "${{ github.repository }}" --body-file build-tail.log
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
