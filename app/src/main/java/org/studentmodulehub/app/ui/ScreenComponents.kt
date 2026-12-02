@@ -27,6 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
@@ -36,11 +40,16 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -679,6 +688,79 @@ internal fun HubCard(title: String, body: String, action: String, onClick: () ->
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy, maxLines = 2)
             if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 3)
             Text(action, color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+/**
+ * Compact floating contact launcher. It stays inside the Scaffold content area,
+ * above the fixed bottom navigation, and expands only when requested.
+ */
+@Composable
+internal fun HubFloatingContact(
+    modifier: Modifier = Modifier,
+    openExternalLink: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        if (expanded) {
+            ContactActionRow("WhatsApp", Icons.Filled.Chat) {
+                expanded = false
+                openExternalLink("https://wa.me/27738222664")
+            }
+            ContactActionRow("Telegram", Icons.Filled.Send) {
+                expanded = false
+                openExternalLink("https://t.me/ndumisomsani")
+            }
+            ContactActionRow("Email support", Icons.Filled.Email) {
+                expanded = false
+                openExternalLink("mailto:msanindumiso@gmail.com")
+            }
+        }
+        FloatingActionButton(
+            onClick = { expanded = !expanded },
+            containerColor = Navy,
+            contentColor = Gold
+        ) {
+            Icon(
+                if (expanded) Icons.Filled.Close else Icons.Filled.SupportAgent,
+                contentDescription = if (expanded) "Close contact options" else "Open contact options"
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactActionRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Text(
+            label,
+            color = Navy,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.small))
+                .background(Surface)
+                .border(1.dp, Hairline, RoundedCornerShape(Radius.small))
+                .padding(horizontal = Space.md, vertical = Space.sm)
+        )
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = Surface,
+            contentColor = Navy
+        ) {
+            Icon(icon, contentDescription = label)
         }
     }
 }
