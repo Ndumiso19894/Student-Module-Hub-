@@ -1,0 +1,44 @@
+{
+  "generated": "2026-12-02",
+  "batch": "7",
+  "renamed_and_confirmed_total": 960,
+  "distinct_file_ids_renamed": 959,
+  "sensitive_files_registered": 4,
+  "folders_complete": [
+    "ECS1501/Assignments",
+    "ECS1501/Others",
+    "ECS1501 Study Notes",
+    "ECS1501 Prescribed",
+    "ECS1501 Exams",
+    "ENG1504/Students",
+    "CIC2601/Assignments",
+    "CIC2601/Others",
+    "PEN2601",
+    "PEN2602",
+    "PEN2604",
+    "PEN3705",
+    "PEN3707",
+    "SEP3707",
+    "GGH2601",
+    "FOR3702"
+  ],
+  "folders_partial": {
+    "FOR2609": "140 / 153 renamed (10 owner CSV/XLSX artefacts left untouched, 3 image-only scans)",
+    "FOR3701": "all 3 FOR3701 folders done (8 + 246 + 23 pending recheck of folder 1nx2jAx)",
+    "FOR3703": "~62 / ~200 renamed in the large folder; page 2 of that folder not yet processed"
+  },
+  "next_folders": [
+    "FOR3703 (large folder, page 2)",
+    "FOR3704",
+    "GGH3704",
+    "INC3701",
+    "MNB1501",
+    "PYC1501",
+    "AFL1504",
+    "ENN1504",
+    "Telegram Imports",
+    "revisit pass",
+    "final recursive inventory + deliverables"
+  ],
+  "media_note": "Chat media (photos, stickers, GIFs, voice notes, videos) were renamed to 'Telegram <kind> <original number> – <MODULE> – Other.<ext>' and are summarised per folder in the reports rather than given a per-file CSV row."
+}
