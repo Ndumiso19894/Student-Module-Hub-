@@ -1,0 +1,78 @@
+name: DR Export Temp (manual, remove after use)
+
+on:
+  push:
+    branches:
+      - arena/0e6a916d-student-module-hub
+    paths:
+      - .github/workflows/dr-export-temp.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: Configure Google Drive
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$RCLONE_CONFIG_B64"
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone listremotes
+
+      - name: Download original signed release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/02-Release-APK
+          gh run download 46812950602 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir out/02-Release-APK
+          sha256sum out/02-Release-APK/*.apk | tee out/02-Release-APK/APK_SHA256.txt
+          ls -l out/02-Release-APK
+
+      - name: Export actual Supabase Storage objects
+        env:
+          SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          python3 -m pip install --disable-pip-version-check requests
+          python3 scripts/backup/export_supabase_storage.py out/05-Supabase-Storage
+          find out/05-Supabase-Storage -type f | wc -l
+
+      - name: Dump PostgreSQL when the database URL secret is available
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/04-Supabase-Database
+          if [ -n "${SUPABASE_DB_URL:-}" ]; then
+            docker run --rm -e SUPABASE_DB_URL -v "$PWD/out/04-Supabase-Database:/backup" postgres:17 pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump
+            docker run --rm -e SUPABASE_DB_URL -v "$PWD/out/04-Supabase-Database:/backup" postgres:17 pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl --file=/backup/database.sql
+            test -s out/04-Supabase-Database/database.dump
+            test -s out/04-Supabase-Database/database.sql
+            echo "DATABASE_DUMP_CREATED=true" | tee out/04-Supabase-Database/dump-status.txt
+          else
+            echo "SUPABASE_DB_URL secret is not configured; database dump must be produced through the Supabase connector export." | tee out/04-Supabase-Database/dump-status.txt
+          fi
+
+      - name: Upload export to the requested Drive folder
+        run: |
+          set -euo pipefail
+          rclone copy out "gdrive:Student-Module-Hub-Backup" --drive-root-folder-id 1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn --create-empty-src-dirs -v
+          rclone lsf "gdrive:Student-Module-Hub-Backup" --drive-root-folder-id 1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn --recursive | sort | tee out/uploaded-files.txt

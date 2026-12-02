@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-02",
+  "batch": "3",
+  "renamed_and_confirmed_total": 166,
+  "renamed_this_batch": 45,
+  "last_folder_processed": "INC3701/Assignments",
+  "last_file_processed": "1mh656zyUQdKlMpQyEq1sLeEWDhlragdj",
+  "next_folder": "ECS1501/Others (4th page + pending list)",
+  "folders_completed_this_batch": [
+    "ECS1501/Needs Review",
+    "ECS1501/Previous Question Papers",
+    "MNB1501/Memorandums",
+    "MNB1501/Textbooks",
+    "MNB1501/Tutorial Letters",
+    "INC3701/Assignments"
+  ],
+  "folders_partial": [
+    "MNB1501/Previous Question Papers",
+    "ENN1504",
+    "GGH3704",
+    "AFL1504",
+    "INC3701",
+    "ECS1501/Others",
+    "ECS1501/Assignments"
+  ],
+  "folders_not_started": [
+    "GGH2601",
+    "CIC2601 (two folders)",
+    "FOR3701 (two)",
+    "FOR3702",
+    "FOR3703 (two)",
+    "FOR3704",
+    "FOR2609 Telegram Files",
+    "PEN2601",
+    "PEN2602",
+    "PEN2604",
+    "PEN3705",
+    "PEN3707",
+    "SEP3707",
+    "ENG1504 Students",
+    "Telegram Imports",
+    "root strays"
+  ],
+  "files_moved": 0,
+  "files_deleted": 0,
+  "files_edited": 0,
+  "failures": 0,
+  "inaccessible": 1
+}

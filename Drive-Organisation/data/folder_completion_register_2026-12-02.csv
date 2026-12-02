@@ -1,0 +1,28 @@
+folder,folder_id,files,status,note
+GGH3704,17qSbHtTEAQsdt7LCgecqZCVaPSExKAhu,19,COMPLETE,19/19 conforming; 2 image-only scans named 'Scanned Document (Unidentified)' and sent to manual review
+PYC1501 (root),1eEutSxjHnk67SWRJlwlqkRVYnRQtSQ6A,43,COMPLETE (root),37/37 root files renamed; 6 subfolders carry 11 further renames
+CIC2601 (main),1q1l576KdRQAm4dwJSa-uhzh9eVtPLx_5,60,COMPLETE,60/60 conforming after 11 leftovers renamed this pass
+CIC2601 (second),1OTAVuedd5ulmF4sB2khprl09PWppLMwt,16,COMPLETE,16/16 already conforming on inspection - no action needed
+INC3701 (root),1113SDQKAzEYV9-Ew7yds1w8TSm5CpbSx,101,COMPLETE (root),88 renamed; 13 unidentifiable numeric/hash-named files recorded in manual review
+INC3701 (subfolders),(6 subfolders),?,COMPLETE,"Batch 11 enumerated every subfolder (Memorandums 1, Assignments 21, Needs Review 1, Tutorial Letters 2, Textbooks 2, Study Guides 3); 7 renames applied; a108-96.pdf left unidentified"
+Student Study Library,1DWX6iSRmAcDRZpGT_aL9XaQLw9V2YxUB,3,CLOSED,"1 FOR2609 catalogue CSV + debug/release APKs; APKs are application artefacts - protected, not renamed"
+Telegram Files,1CFXjJebAZ37cvE2ksx10rkEvct6afuIu,0,CLOSED - EMPTY,Folder holds no children (verified 2026-12-02)
+MNB1501 (root),1KCx_9Wt1hRdd4k1w4CxLLTA4zMS98d27,0,CLOSED at root,"Root contains only 7 subfolders, no loose files; subfolders carry 23 renames"
+AFL1504 (root),1qfavFo7beEABSs5Da7TR1Tbj6mgP-wa2,0,CLOSED at root,Root contains only 4 subfolders; subfolders carry 7 renames
+ENN1504,1VRoHrAlEYCIEQwL6W1_8mhH0Ti46jVe-,200+,COMPLETE,Both pages read (73 files on page 2); 71 renamed in batch 11; Conclusions+Dissected.docx failed 404 (error register); 1 file not reached
+FOR3701 (246),12tLpoC5gHs7lYexHLs5qOg85DvWjM4UC,246,COMPLETE,"All three pages enumerated in batch 11 (100+100+46 = 246); every file already carries a conforming name, so no renames were required. Larger Telegram videos/voice notes keep their sequence-numbered names."
+FOR3701 (8),16osrdv_V9kITDkXQW2OXbtyXDpBo5xZt,246,COMPLETE,"All three pages enumerated in batch 11 (100+100+46 = 246); every file already carries a conforming name, so no renames were required. Larger Telegram videos/voice notes keep their sequence-numbered names."
+FOR3703,1734lOKDKVaopIMQjgXD_BZGE3Thh99-o,2,PROTECTED,Sensitive credentials + Telegram session - never renamed or moved
+FOR3703 (228),1fJ5xb9jhhfysGlP1R5SE0MqbND7kawhy,228,COMPLETE,Batch 7
+FOR2609,1fT6VK2hchft4jz1iPL7R3uo1bDAG4-5e,140,COMPLETE,Batch 6
+GGH2601,(not captured),160,COMPLETE,Batch 4
+ECS1501,(not captured),181 + 10,COMPLETE,Batch 3
+ENG1504,(not captured),33,COMPLETE,Batch 2
+10 FOR2609 CSV/XLSX (previously untouched),(spreadsheet set),10,CLOSED - OUT OF SCOPE,"Classified as project working data, not study material; see for2609_data_files_register_2026-12-02.csv"
+25 proxy configuration files,(Sniff VPN set),25,CLOSED - OUT OF SCOPE,Enumerated and classified by extension only; contents not opened; see proxy_configuration_register_2026-12-02.csv
+ENN1504 (root),1JHCPEbgAAAAAgAhUE9nYmQ,73,COMPLETE,Root page 2: 71 of 73 files renamed in batch 11; Conclusions+Dissected.docx failed with 404 and is logged in the error register; 1 further file not reached
+MNB1501 (root + 7 subfolders),1KCx_9Wt2Aj4cNSqiGHKxXfB7rv0OHb0,147,COMPLETE,"51 renames in batch 11 across Assignments, Memorandums, Previous Question Papers, Study Guides, Textbooks, Needs Review; no study file left with an opaque name"
+AFL1504 (root + 4 subfolders),1qfavFo7U2g4E8XnFyVb5lo4HoZ2xW9gZ,39,COMPLETE,E-Tutor notes and assignment paper renamed in batch 11; all remaining files already conforming
+INC3701 subfolders,1OTAVuedZ_Eg0dKHZ8e9kHuDsHJPZR9Ta,30,COMPLETE,"Tutorial Letters, Textbooks, Study Guides, Memorandums, Needs Review and 21-item Assignments folder all enumerated in batch 11; a108-96.pdf still unidentified"
+Sniff Files Vpn,1Q_kczju5tJeaKw19ibSrW3HTCGpHy2qk,25,CLOSED - OUT OF SCOPE,Enumerated and classified by extension only in proxy_configuration_register_2026-12-02.csv; contents deliberately not opened
+FOR2609 project data,1fT6VK2hchft4jz1iPL7R3uo1bDAG4-5e,10,CLOSED - OUT OF SCOPE,"Rename/catalogue working files, not study material; logged in for2609_data_files_register_2026-12-02.csv"

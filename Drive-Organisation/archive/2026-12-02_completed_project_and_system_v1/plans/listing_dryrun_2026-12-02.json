@@ -1,0 +1,63 @@
+{
+  "root_id": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn",
+  "folders": [
+    {
+      "id": "1113SDQKAzEYV9-Ew7yds1w8TSm5CpbSx",
+      "name": "INC3701",
+      "parent_id": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn"
+    },
+    {
+      "id": "1Q_kczju5tJeaKw19ibSrW3HTCGpHy2qk",
+      "name": "Sniff Files Vpn",
+      "parent_id": "1SrczJ9Ua0YnboK3mhNsB3egpQIgrx5pX"
+    },
+    {
+      "id": "NEWMODULE00000000000000000000000001",
+      "name": "ABC1501",
+      "parent_id": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn"
+    },
+    {
+      "id": "NEWSUB0000000000000000000000000002",
+      "name": "Assignments",
+      "parent_id": "NEWMODULE00000000000000000000000001"
+    }
+  ],
+  "files": [
+    {
+      "id": "13xH-TVBGwblIMRB_KS-ZMy9yVzp4oKDn",
+      "name": "a108-96.pdf",
+      "parent_id": "1113SDQKAzEYV9-Ew7yds1w8TSm5CpbSx",
+      "size": "0"
+    },
+    {
+      "id": "1cQFzA9iH4m2fnFyDidG1_t8FuqcSsVp7",
+      "name": "October 2017 Examination Paper – FOR3701 – Exam Paper.pdf",
+      "parent_id": "1113SDQKAzEYV9-Ew7yds1w8TSm5CpbSx",
+      "size": "56178"
+    },
+    {
+      "id": "1fJSWxtA0Hse-jUJjNiyoNnZ-oHbcIkFf",
+      "name": "Study Notes The Brain – PYC1501 – Lecture Notes.pdf",
+      "parent_id": "NEWSUB0000000000000000000000000002",
+      "size": "100"
+    },
+    {
+      "id": "NEWFILE00000000000000000000000000003",
+      "name": "Assignment 1 2025.pdf",
+      "parent_id": "NEWSUB0000000000000000000000000002",
+      "size": "200"
+    },
+    {
+      "id": "NEWFILE00000000000000000000000000004",
+      "name": "May 2025 Examination Paper – ABC1501 – Exam Paper.pdf",
+      "parent_id": "NEWSUB0000000000000000000000000002",
+      "size": "300"
+    },
+    {
+      "id": "NEWFILE00000000000000000000000000005",
+      "name": "provider.hc",
+      "parent_id": "NEWMODULE00000000000000000000000001",
+      "size": "400"
+    }
+  ]
+}

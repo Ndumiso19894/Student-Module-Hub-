@@ -1,0 +1,5 @@
+snapshot: 2026-12-02_055050_before-build
+taken: 2026-12-02T05:50:50
+label: before-build
+directories: database, staging, research_sources, reports, documentation
+restore: copy the directories back over the live project folders

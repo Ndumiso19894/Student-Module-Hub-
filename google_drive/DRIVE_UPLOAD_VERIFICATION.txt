@@ -1,0 +1,112 @@
+Student Module Hub — Google Drive upload verification
+======================================================
+
+Verified: 2026-12-02 UTC
+Destination: https://drive.google.com/drive/folders/1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn
+Backup folder: Student-Module-Hub-Backup (Drive ID 11Vocg3WHsij9eZPzIUkZnPSDyDNHHH-N)
+
+FOLDER INVENTORY (all 11 required folders present)
+---------------------------------------------------
+01-Source-Code                    1Q0UEwAGghK2sStZ5x4fXbeV9wuJevGoi
+02-Release-APK                    1CJKdMVytidYHJmG__HdLZv0rgxj5U_8i
+03-Generated-Images               1rfnKVIwRwcCVOOhovmntp68GosPLaXCP
+04-Supabase-Database              1F2nAsA3sAUUSe_ex6BI5oXCkezHjNlrl
+05-Supabase-Storage               1uGGJ6GrZHtiPCC45jDB-vEY0J__AOrnD
+06-Supabase-Functions-and-Migrations 1E7KFK-GSkQTA4rwjbci-4dJf6wWMhQO3
+07-Google-Cloud-and-OAuth         1yfxHy0eQmQ_qoHSxqscFL3NIWJpJTIOI
+08-Android-Signing                1G1pgLq-epsi7w6iGXtxDRWlTVkAXqZCu
+09-Project-Configuration          17FqjlrsO2SMlso3811OG-AJUA-KojWqV
+10-Recovery-Guide                 1VdNPXBQeIeVIcotswc1FTKwPbz-FwF1w
+11-Backup-Manifests-and-Checksums 14I0Rxonkzn8dfLyCf5VBhbbG8-QqPIUi
+
+UPLOADED FILES VERIFIED BY DOWNLOAD AND SHA-256 COMPARISON
+----------------------------------------------------------
+01-Source-Code/student-module-hub-all-refs.bundle
+  Drive ID 125y0VNa9UPhs4_tihzuml-pyUEyEBwZj
+  SHA-256 5289a59f30b008aa79e959ae3c3c0411f012ec0f77adec447b51238c91d7041b
+  Downloaded copy passed `git bundle verify` and records a complete history.
+
+01-Source-Code/student-module-hub-main-20bd500.tar.gz
+  Drive ID 1V1-ZmmVwisxhqJ0uUQqlRUGK34k_pCwd
+  Local archive opened successfully with 122 entries.
+
+03-Generated-Images/generated-images.tar.gz
+  Drive ID 1qAnlUPCbevVUzZJOWD6AitWUWp0137_C
+  SHA-256 afe9c9710fc6710e257a59b72bd0840516ba893011a1ffa4022ceafd52ded1d6 (matches local)
+
+04-Supabase-Database/supabase-database-complete.tar.gz
+  Drive ID 1H3qV69UhBJP6s8L3L1dEeBk_2hTKd46u
+  SHA-256 9501c23686dbf5f571e761dfa9ff1552aaf48d2698911f2d471100318868adf7 (matches local)
+
+04-Supabase-Database/supabase-sensitive-exports.tar.gz.enc
+  Drive ID 1lCiXOXKhxmeZKc-aCHN0uEJzHjAoQ79v
+  SHA-256 71ea1659a5725ab119b1540bbcec318ff53cccbc33cca50be43d5d40cb37d91d (matches local)
+  Downloaded copy decrypted successfully with the separately stored passphrase and listed all
+  five expected members: auth-users.json, drive_importer_cron_auth.json/.sql,
+  full-database.sql and RESTORE_NOTES.md.
+
+06-Supabase-Functions-and-Migrations/functions-and-migrations.tar.gz
+  Drive ID 1oACk22TDMrdkbyzgLyeeboOMPZDt0QIx
+  SHA-256 cd7db679fa12380aac7e30ff20fc806d24ee8fac921221b7fd3169fe6327e1d (matches local)
+
+09-Project-Configuration/project-configuration.tar.gz
+  Drive ID 18lm6zl1uYrqeXKJRJx1ExzWwqci2TAGH
+  SHA-256 56d177ac66d07bd52615f827a1dbdf12707535d6aa6a51f86d94c8dee7ca5c88 (matches local)
+
+02-Release-APK/app-release.apk (original signed APK)
+  Drive ID 1f8EF-BIhdE8I_MGhGhLcyyksm9JLqLtq
+  Size 16,665,331 bytes; Drive MD5 d2a27d57056cbe1bd6896983a1334e7c.
+  Downloaded copy is byte-identical to the preserved
+  Student-Module-Hub-0.6.0-versionCode5-release.apk.
+  SHA-256 64613ff3811e4089c552282daf25c2c9cbc755f442aa6e8d33e7680a6fc4db59.
+
+05-Supabase-Storage/study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/
+  All 22 PDF objects were downloaded from Drive and checked against the manifest:
+  every size and MD5 matched; total 45,768,285 bytes. No objects were missing.
+  The Drive folder also contains storage-buckets.json, storage-manifest.json,
+  storage-manifest-api-export.json and storage-manifest-verified.json.
+
+SENSITIVE PLAINTEXT CLEANUP
+---------------------------
+The temporary workflow had uploaded auth-users.json and drive_importer_cron_auth.json in
+plaintext. After the encrypted archive was uploaded, downloaded and successfully decrypted,
+those two plaintext files were permanently deleted from Drive (IDs
+1cVupYKUSHhHaTcXmH6HhroTP8JITBvti and 1biZb9oJoQlrtJbSGXXv3K6Yp2zKct-c7). A subsequent listing
+of 04-Supabase-Database/json confirmed 15 non-sensitive JSON files and no Auth/cron secret file.
+
+LIMITATIONS OF THIS VERIFICATION
+--------------------------------
+- Download/decrypt/checksum verification proves file integrity, not that a restored Supabase
+  project, Google OAuth configuration or signed Android build will function end to end.
+- No physical-device test, live Auth login test, RLS role test or Google Cloud Console export was
+  performed. See RECOVERY_GUIDE.md section 12 for the full recovery conclusion.
+
+FINAL CONTROL-FILE AND DOWNLOAD VERIFICATION (2026-12-02 UTC)
+--------------------------------------------------------------
+All five control files were uploaded to 11-Backup-Manifests-and-Checksums and downloaded
+again. Every downloaded copy was byte-identical to the local file at the time of its upload.
+The two stable control files are:
+
+VERIFICATION_RESULTS.txt
+  Drive ID 1aKFz45uUrl8R_pDwZU04BIeUPTsYm3ty
+  SHA-256 dd599849217864e9c580a705fefd7b3bbf200050e11ae767ba5067ca66995d29
+verify_backup.py
+  Drive ID 1DETaeOjFqIpgAixCQo3y_Y95leQh0OQr
+  SHA-256 46d373c19db4ed7db984262047ee999e4d200ca82a9ed0a2dcc1c7c495610a41
+
+BACKUP_MANIFEST.md, SHA256SUMS.txt and this verification record were then refreshed as a
+consistent set, re-uploaded, downloaded and byte-compared. The current Drive copies are the
+non-trashed files with those names in this folder. Their authoritative final SHA-256 values
+are recorded in SHA256SUMS.txt and the manifest's full file inventory; superseded control-file
+versions were moved to Drive trash only after the replacements had passed verification.
+
+Additional direct Drive-download comparisons completed with zero differences:
+- student-module-hub-main-20bd500.tar.gz: 1,010,983 bytes,
+  SHA-256 91cd79f422438b14f821dd24272813f97dc59b93a3fd40e3a8f17f067284f423.
+- RECOVERY_GUIDE.md: 14,544 bytes,
+  SHA-256 10d4d57690682dd0beae077414ace1ecb86a7c32a416288fe06c3a52f7093105.
+- The Git bundle, original APK, generated-images archive, complete database archive,
+  encrypted sensitive archive, functions/migrations archive, project-configuration archive,
+  API Storage manifest and all 15 non-sensitive database JSON files were byte-identical
+  to their Drive-downloaded copies.
+- Local SHA256SUMS.txt verification: 133 entries, 0 failures.

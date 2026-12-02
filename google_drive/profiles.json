@@ -1,0 +1,14 @@
+[
+  {
+    "id": "c730da02-a283-4252-8c6b-08e261a3d71b",
+    "display_name": "Ndumiso Msani",
+    "role": "student",
+    "created_at": "2026-11-13T11:08:55.196699+00:00"
+  },
+  {
+    "id": "0a15ba58-8472-443e-b7de-fcbc32a14ac7",
+    "display_name": "Ndumiso Perfect",
+    "role": "admin",
+    "created_at": "2026-11-26T13:38:48.034717+00:00"
+  }
+]

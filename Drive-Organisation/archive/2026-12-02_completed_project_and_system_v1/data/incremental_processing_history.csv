@@ -1,0 +1,2 @@
+run_id,run_type,date_started,date_completed,mode,folders_discovered,folders_processed,files_discovered,files_renamed,files_skipped,exceptions_raised,result,notes
+RUN-2026-12-02-BOOTSTRAP,REGISTRY_BOOTSTRAP,2026-12-02,2026-12-02,setup (no Drive writes),69,0,1477,0,0,47,success,Permanent registries built from the completed 2026-12-02 project; no Drive metadata was changed during bootstrap.

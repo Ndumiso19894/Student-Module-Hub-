@@ -1,0 +1,54 @@
+{
+  "checkpoint": "batch9",
+  "generated": "2026-12-02",
+  "repo_head_before_commit": "7832739",
+  "branch": "arena/0e6a916d-student-module-hub",
+  "rename_log": {
+    "rows": 1206,
+    "distinct_file_ids": 1203
+  },
+  "operations_this_turn": {
+    "GGH3704_renames": 11,
+    "PYC1501_renames": 37,
+    "GGH3704_scan_renames": 2,
+    "total": 50
+  },
+  "modules_touched": {
+    "FOR3703": 208,
+    "FOR3701": 180,
+    "GGH2601": 158,
+    "ECS1501": 157,
+    "FOR2609": 143,
+    "CIC2601": 66,
+    "UNASSIGNED": 63,
+    "PYC1501": 46,
+    "ENN1504": 36,
+    "ENG1504": 31,
+    "GGH3704": 19,
+    "INC3701": 18
+  },
+  "duplicate_folders": {
+    "candidates_examined": 11,
+    "trashed": 0,
+    "reason": "no folder passed the superset test – every pair contains unique or differing-size content"
+  },
+  "duplicate_files": {
+    "groups": 45,
+    "new_groups_D34_D45": 12,
+    "md5_verified": false
+  },
+  "sensitive": {
+    "register_rows": 5,
+    "protected_untouched": true
+  },
+  "manual_review_rows": 35,
+  "honesty_note": "No MD5 checksum was computed for any file in this session; all duplicate claims are size+title+context level and are recorded as such. No file or folder was deleted or moved at any point.",
+  "next_batch": [
+    "INC3701 remaining ~82 files (content-based module assignment)",
+    "ENN1504 page 2",
+    "MNB1501 / AFL1504 root level",
+    "CIC2601 leftovers",
+    "Student Study Library inventory",
+    "Telegram Files inventory"
+  ]
+}

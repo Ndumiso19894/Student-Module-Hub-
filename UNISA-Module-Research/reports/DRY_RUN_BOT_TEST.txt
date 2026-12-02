@@ -1,0 +1,8 @@
+would look up 5 module(s):
+  /search ADC3701
+  /search ADD3701
+  /search ADD3702
+  /search ADD3703
+  /search ADD3704
+
+dry run only - no bot message sent, no file changed

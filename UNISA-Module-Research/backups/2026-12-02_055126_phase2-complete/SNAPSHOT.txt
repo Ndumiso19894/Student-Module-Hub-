@@ -1,0 +1,5 @@
+snapshot: 2026-12-02_055126_phase2-complete
+taken: 2026-12-02T05:51:26
+label: phase2-complete
+directories: database, staging, research_sources, reports, documentation
+restore: copy the directories back over the live project folders

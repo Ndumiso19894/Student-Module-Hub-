@@ -1,0 +1,91 @@
+subject_area,college,department_or_school,mapping_confidence
+Accounting Sciences,College of Accounting Sciences,School of Accounting Sciences,high
+Auditing,College of Accounting Sciences,School of Accounting Sciences,high
+Financial Accounting,College of Accounting Sciences,School of Accounting Sciences,high
+Management Accounting,College of Accounting Sciences,School of Accounting Sciences,high
+Taxation,College of Accounting Sciences,School of Accounting Sciences,high
+Finance,College of Economic and Management Sciences,School of Economic and Financial Sciences,high
+Economics,College of Economic and Management Sciences,School of Economic Sciences,high
+Business Management,College of Economic and Management Sciences,School of Management Sciences,high
+Marketing and Retail Management,College of Economic and Management Sciences,School of Management Sciences,high
+Human Resource Management,College of Economic and Management Sciences,School of Management Sciences,high
+Industrial and Organisational Psychology,College of Economic and Management Sciences,School of Management Sciences,high
+Public Administration,College of Economic and Management Sciences,School of Public and Operations Management,high
+Law,College of Law,School of Law,high
+Mercantile Law,College of Law,School of Law,high
+Private Law,College of Law,School of Law,high
+Public Law,College of Law,School of Law,high
+Criminal Law,College of Law,School of Criminal Justice,high
+Psychology,College of Human Sciences,School of Social Sciences,high
+Sociology,College of Human Sciences,School of Social Sciences,high
+Development Studies,College of Human Sciences,School of Social Sciences,high
+Politics,College of Human Sciences,School of Social Sciences,high
+African Politics,College of Human Sciences,School of Social Sciences,high
+International Politics,College of Human Sciences,School of Social Sciences,high
+Anthropology,College of Human Sciences,School of Social Sciences,high
+History,College of Human Sciences,School of Arts,high
+Ancient History,College of Human Sciences,School of Arts,high
+Archaeology,College of Human Sciences,School of Arts,high
+Classical Culture,College of Human Sciences,School of Arts,high
+Ancient Near Eastern Culture,College of Human Sciences,School of Arts,high
+Philosophy,College of Human Sciences,School of Arts,high
+Religious Studies,College of Human Sciences,School of Humanities,medium
+Islamic Studies,College of Human Sciences,School of Humanities,medium
+Theology,College of Human Sciences,School of Humanities,medium
+Ministry,College of Human Sciences,School of Humanities,medium
+Linguistics,College of Human Sciences,School of Arts,high
+English Studies,College of Human Sciences,School of Arts,high
+Afrikaans,College of Human Sciences,School of Arts,high
+African Languages,College of Human Sciences,School of Arts,high
+isiNdebele,College of Human Sciences,School of Arts,high
+Sepedi,College of Human Sciences,School of Arts,high
+Mandarin Chinese,College of Human Sciences,School of Arts,high
+French,College of Human Sciences,School of Arts,high
+Portuguese,College of Human Sciences,School of Arts,high
+Arabic,College of Human Sciences,School of Arts,high
+Communication Science,College of Human Sciences,School of Arts,high
+Public Relations,College of Human Sciences,School of Arts,high
+Information Science,College of Human Sciences,School of Arts,high
+Applied Information Science,College of Human Sciences,School of Arts,high
+Archives and Records Management,College of Human Sciences,School of Arts,high
+Music in History and Society,College of Human Sciences,School of Arts,high
+Art History,College of Human Sciences,School of Arts,high
+Mathematics,"College of Science, Engineering and Technology",School of Science,high
+Applied Mathematics,"College of Science, Engineering and Technology",School of Science,high
+Statistics,"College of Science, Engineering and Technology",School of Science,high
+Physics,"College of Science, Engineering and Technology",School of Science,high
+Chemistry,"College of Science, Engineering and Technology",School of Science,high
+Biology,"College of Science, Engineering and Technology",School of Life Sciences,high
+Zoology,"College of Science, Engineering and Technology",School of Life Sciences,high
+Computer Science,"College of Science, Engineering and Technology",School of Computing,high
+Information Systems,"College of Science, Engineering and Technology",School of Computing,high
+Mechanical and Industrial Engineering,"College of Science, Engineering and Technology",School of Engineering,high
+Geography,College of Agriculture and Environmental Sciences,School of Environmental Sciences,medium
+Horticulture,College of Agriculture and Environmental Sciences,School of Agriculture and Life Sciences,medium
+Science and Technology Education,College of Education,School of Education,high
+Education,College of Education,School of Education,high
+General,,,unknown
+Social Work,College of Human Sciences,Department of Social Work,high
+Social Sciences,College of Human Sciences,School of Social Sciences,high
+Criminology,College of Law,School of Criminal Justice,high
+Policing,College of Law,School of Criminal Justice,high
+Security Management,College of Law,School of Criminal Justice,high
+Corrections Management,College of Law,School of Criminal Justice,high
+Labour Law,College of Law,School of Law,high
+Entrepreneurship,College of Economic and Management Sciences,School of Management Sciences,high
+Operations Management,College of Economic and Management Sciences,School of Management Sciences,high
+Supply Chain Management,College of Economic and Management Sciences,School of Management Sciences,high
+Decision Sciences,College of Economic and Management Sciences,School of Economic and Financial Sciences,high
+Internal Auditing,College of Accounting Sciences,School of Accounting Sciences,high
+Tourism Management,College of Agriculture and Environmental Sciences,School of Tourism and Hospitality,medium
+isiXhosa,College of Human Sciences,School of Arts,high
+isiZulu,College of Human Sciences,School of Arts,high
+Theory of Literature,College of Human Sciences,School of Arts,high
+Visual Arts,College of Human Sciences,School of Arts,high
+Botany,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Genetics,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Biochemistry,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Microbiology,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Physiology,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Biotechnology,College of Agriculture and Environmental Sciences,School of Life Sciences,high
+Molecular Biology,College of Agriculture and Environmental Sciences,School of Life Sciences,high

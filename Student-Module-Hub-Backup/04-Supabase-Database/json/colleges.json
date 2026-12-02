@@ -1,0 +1,50 @@
+[
+  {
+    "id": "CAS",
+    "name": "College of Accounting Sciences",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Accounting-Sciences/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CAES",
+    "name": "College of Agriculture and Environmental Sciences",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Agriculture-%26-Environmental-Sciences/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CEMS",
+    "name": "College of Economic and Management Sciences",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Economic-and-Management-Sciences/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CEDU",
+    "name": "College of Education",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Education/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CHS",
+    "name": "College of Human Sciences",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Human-Sciences/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CLAW",
+    "name": "College of Law",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Law/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "CSET",
+    "name": "College of Science, Engineering and Technology",
+    "official_url": "https://www.unisa.ac.za/sites/corporate/default/Colleges/Science%2C-Engineering-%26-Technology/Qualifications",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  },
+  {
+    "id": "GSBL",
+    "name": "Graduate School of Business Leadership",
+    "official_url": "https://www.unisa.ac.za/",
+    "created_at": "2026-11-26T17:43:01.272996+00:00"
+  }
+]

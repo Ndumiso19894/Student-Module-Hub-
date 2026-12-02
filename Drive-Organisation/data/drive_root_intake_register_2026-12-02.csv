@@ -1,0 +1,101 @@
+file_id,name,type,size_bytes,category,disposition,note
+1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn,STUDENT HUB BACKUP,folder,,backup,KEEP_AS_IS,backup folder
+1gV343nbi5ByqKonOWlgVhtZQv72hevgn,student-module-hub,folder,,module_container,KEEP_AS_IS,primary module archive (117 folders mapped)
+1DWX6iSRmAcDRZpGT_aL9XaQLw9V2YxUB,Student Study Library,folder,,module_container,NEW_SCOPE_NOT_INVENTORIED,module material – requires recursive inventory
+1CFXjJebAZ37cvE2ksx10rkEvct6afuIu,Telegram Files,folder,,module_container,NEW_SCOPE_NOT_INVENTORIED,telegram import – requires recursive inventory
+1VBnZze9gwmCDQEWRr6kh44_bbZEUyAr6,RPL,folder,,admin,KEEP_AS_IS,
+1YGi1B86FjUSnZ_52oFPq-SvXVIGanoDl,GoldLens Backups,folder,,personal,OUT_OF_SCOPE,unrelated project
+1ZE3sKaCKrKjt4qeTDx_WuFUbE4TDPVOJ,The Big Animal Colouring Book - KDP Package,folder,,personal,OUT_OF_SCOPE,unrelated project
+1qWMgjb_V3AWhjKLcEP5dP2Fo1-MVOV7l,Hustler,folder,,personal,OUT_OF_SCOPE,
+1Kw8gc2xEkSY20Gfg16tAM1ak0U-Is0Fv,PlayReport → YouTube,folder,,personal,OUT_OF_SCOPE,
+16-9H6vlCAlADTQZzCKmmRAgeLGJm9bNr,PlayReport Agent Memory,folder,,personal,OUT_OF_SCOPE,
+1fnOiabybaTqdMfPuWW4Z8cQG0bkPIxXH,2-Minute Video Project,folder,,personal,OUT_OF_SCOPE,
+1y-u5_ZyFLupSXHUkteDmWc2XxoLsPpxh,MaGumede,folder,,personal,OUT_OF_SCOPE,
+1-NzT9ow4CVk_Ap_Cg2BW5OkEd3WZoLnN,MY FOLDER (trailing space),folder,,personal,OUT_OF_SCOPE,name has trailing space
+1ldjEvHw9Si5x6jicyzjsMWXdE9s-g3Or,samfw_temporary_folder_dont_delete,folder,,system,OUT_OF_SCOPE,device firmware temp folder
+1ClnFJRMjaWDsCDQsXSxdwePf_KLE7BUp,telegram_account.session,file,151552,sensitive,SENSITIVE_DO_NOT_RENAME,Telegram session credential at Drive root; same credential family as 1mGlfiNIM…; terminate session
+19wNh8eOrewqPTMH6lD9aSXMm9PerUSyg,Mr2Odds-1.6.88.apk,file,7209551,personal,OUT_OF_SCOPE,app build
+1W2Y5xYrHnNLfEIHtF1l0iQkKhsIJQFuA,Detailed Explanation of FOR1501 Study Notes.pdf,pdf,158926,FOR1501,RENAME_SUGGESTED,
+1SuP7XMa1cG7lamvLyb6JBl96DvjdZ4K1,Detailed Explanation of FOR1501 Study Notes.pdf,pdf,158926,FOR1501,DUPLICATE_CANDIDATE,
+1h2X8tW19PkI_UGKiVHlb64JECvfueUiPkvCzNF6ISpI,Detailed Explanation of FOR1501 Study Notes,gdoc,14929,FOR1501,KEEP_AS_IS,
+17EbAzX9rHznFM6BujYkYuZJ-3Ii5VmuOZk6rtwWtmt8,Detailed Explanation of FOR1501 Study Notes,gdoc,14929,FOR1501,DUPLICATE_CANDIDATE,
+1g6bV0f5Yb2ICmC3c-M7-Zx3xzyn23rtb,Study Notes for FOR1501: Forensic Methods and Techniques.pdf,pdf,109764,FOR1501,RENAME_SUGGESTED,
+13cFxZeQAaDSmWEYkT4OjXuRRU0qkMLCuj5WZhecL8yk,Study Notes for FOR1501: Forensic Methods and Techniques,gdoc,10137,FOR1501,KEEP_AS_IS,
+1tl3PcNQ7J88CVtT55BxlHxxFLBgmu-oN,Investigation Questions and Answers.docx,docx,3191559,FOR-practice,RENAME_SUGGESTED,
+1wknISTpT4Vbw3KYdsMvImXTtU2xWcr0C9mkmliJXB-Q,Investigation Questions and Answers,gdoc,5659,FOR-practice,KEEP_AS_IS,
+17cia-rhvuOfEFWX5cfyMvrFXSp1-ktZQWAR848h5EK8,Investigation Questions and Answers,gdoc,4170,FOR-practice,DUPLICATE_CANDIDATE,
+1V1IAozicXgLdjFZIVefjJUetAk7WLsT3LkrJd3-GYnE,Investigation Questions and Answers,gdoc,4297,FOR-practice,DUPLICATE_CANDIDATE,
+1NbVkHga20PkOC9_w4ESabXyLo5q-YZshwV7xS7lL-NM,Drug and Fraud Investigations Explained⏎,gdoc,33171,FOR-practice,KEEP_AS_IS,
+18yunbBznrcOwOdmuqZnjmHxNUHd2CAdY_12JF13Q4Ts,Combined Answers on Crime Investigations,gdoc,6112,FOR-practice,KEEP_AS_IS,
+1sNsJIVo0bO5XqJnkdfJFGjfdtKKD8rDh,Combine these two answers into a single document.docx,docx,6201947,FOR-practice,RENAME_SUGGESTED,
+1gehjgxhPCsuki09k3IjXu8w_5YOhi6xd946LGbEQ66U,Combine these two answers into a single document,gdoc,11717,FOR-practice,DUPLICATE_CANDIDATE,
+1WPfAf2t7ABHlFIruTKHQ37vbizT2PP9un1EkcrGpDXQ,"An Analysis of the South African Police Service: Challenges in Strategic Planning, Operations, and Accountability",gdoc,18038,FOR-practice,KEEP_AS_IS,
+1w4P586YVgo3X0ZVDikv3nx7PDidWXID_,Table of Contents for Assignment.pdf,pdf,33814,general,RENAME_SUGGESTED,
+1WewOITZGZu-KUNnqq1k-t1Mdoo2szZJhyTfUISCPFIw,Table of Contents for Assignment,gdoc,2302,general,KEEP_AS_IS,
+1zRliPeNpMsccaa8iN2kWpbeWGgCPxq-8,Detailed Table of Contents.pdf,pdf,52016,general,DUPLICATE_CANDIDATE,
+1Y6PW5dpCshunZ0epNkOmly-6nvOkrmcQ,Detailed Table of Contents.pdf,pdf,52016,general,DUPLICATE_CANDIDATE,
+1sj23D0xk-TDtVSY4afRDGcYibsXxYiIeCOv1GrXJyRQ,Detailed Table of Contents,gdoc,3935,general,KEEP_AS_IS,
+1EIN1JvdCo_gMljKsJXNHW_ENRlIj8OKLcsoq1mvlrTg,Revised Social Group Work Plan,gdoc,10362,social-work,KEEP_AS_IS,
+11aVwSHec5YOSCCnuya_SqNzTuvn-erGcfQw_peASnLM,Revised Social Group Work Plan,gdoc,9861,social-work,DUPLICATE_CANDIDATE,
+1VAL55T7bSwcQxeyf3-YzuJuQT2Tny2wj,Leadership and Life Skills Plans⏎.pdf,pdf,532955,social-work,KEEP_AS_IS,
+1SeIT9nYqi7CdD2TbJfPc948KeV5MCaI2QaRClcLheEU,Leadership and Life Skills Plans⏎,gdoc,44285,social-work,KEEP_AS_IS,
+1HI4GFbNlPn_L2fh3TEc16QnWbduIwSJq,Expanded Job Vacancy Search⏎.pdf,pdf,720386,career,OUT_OF_SCOPE,
+1DdKakrtc11XCJCbLGVlI4oc6t_-mu-li,Free Website Creation Guide⏎.pdf,pdf,778138,personal,OUT_OF_SCOPE,
+1uat-lKgvUx5pwc43FL5OVTcJCgAJuf7uICCSlTU31tE,Free Website Creation Guide⏎,gdoc,62762,personal,OUT_OF_SCOPE,
+1UVTL460FZQ8W-KkBRCB6Yq6moFwdh-zP,Football Betting Strategy Research⏎.pdf,pdf,500053,betting,OUT_OF_SCOPE,
+1XTDUvvzcFySCL3LESPt21oru4jk0ckQd4vKKCkaNzBU,Football Betting Strategy Research⏎,gdoc,42036,betting,OUT_OF_SCOPE,
+1pX589wzKx22Mc6Vvy9VnWu4z8OBo5K2gVbu-IkoMBAw,Football_Bookmaker_Model_V1_DASHBOARD,gsheet,40980,betting,OUT_OF_SCOPE,
+11VYJY_lg1OqjxNcUClRGX5SklSs9tS3W,Football_Bookmaker_Model_V1_DASHBOARD.xlsx,xlsx,64853,betting,OUT_OF_SCOPE,
+10R-dC58d3GctVPxlTHrRc3Qmc9yYakxb,Pro_Goals_Corners_Model (1).xlsx,xlsx,87747,betting,OUT_OF_SCOPE,
+1uV6Qb8PjAIShkv5k4YfxDHbiJUg3RNVo,Pro_Goals_Corners_Model.xlsx,xlsx,52338,betting,OUT_OF_SCOPE,
+1nJ8oFpJjQ9qYzvm00sTR2wvffDSHu5Pn,Football_Betting_Strategy_Tracker.xlsx,xlsx,11867,betting,OUT_OF_SCOPE,
+1hTfemYHplRySJSepIkrcswlnBfcL2d6wl77-UpuAND4,PlayReport_Betting_Dashboard_V1-1,gsheet,1615,betting,OUT_OF_SCOPE,
+1BrhGskwdA1k59iUyA7nmrdPr39qhxk4v,PlayReport_Betting_Dashboard_V1-1.xlsx,xlsx,33877,betting,OUT_OF_SCOPE,
+1TVOMs3w2weA3dIXLjEwJAY9CtbtvC6hK,My Betting Strategy.xlsx,xlsx,9813,betting,OUT_OF_SCOPE,
+1PBoR-yphQ0ywkjnUQ8AfaxzfqGf8YFupnxUZSc0LDIs,Top Teams for Over 4.5 Corners Predictions,gsheet,1584,betting,OUT_OF_SCOPE,
+13fHBYZLXJ-t6OUtADQl8GFTQVBAG6Xsv0t8hSLsHAC0,European and International Football Fixtures and Team Statistics,gsheet,2804,betting,OUT_OF_SCOPE,
+1XzMQCiLZeCFv0QpIQmDLomnNDtOvWjEnh_uuU6j4Wqg,European and International Football Fixtures and Team Statistics,gsheet,2802,betting,OUT_OF_SCOPE,
+1Jd9g-IImaLnU8d0QzkNVR1-RA7FybXdV,a_Generate_a_15_second.mp4,mp4,4428030,personal,OUT_OF_SCOPE,
+1nZKjbR6hY8-XBUFuRgGWz-WWotzOwfru,Barcelona at top la liga with 33 points _barcelona _realmadrid _LaLiga(360p).mp4,mp4,649441,betting,OUT_OF_SCOPE,
+1D7uDJas4uFLaAzVlVk4xoUPdkexHrqPf,under_the_stadium_lights.mp3,mp3,4007875,betting,OUT_OF_SCOPE,
+1C4JWS-Lm8xQTEZSCiCucGQQMCAa8DrGu,Student-Module-Hub-Stage4-source.zip,zip,70472,personal,OUT_OF_SCOPE,
+1MFrnvNJceL0IMHx2Wr3xIepEv5yMtCu_,PlayReport_V2_UI_Prototype.zip,zip,6802,betting,OUT_OF_SCOPE,
+1eVarxmjl3AQB1gQfbOgdHc8nAFfhnmA_,Mr2Odds-1.6.88-recovered-frontend.zip,zip,883024,personal,OUT_OF_SCOPE,
+19zQm4hqoJyU_01BXKjOzxY4okahXshaV,Mr2Odds-full-git-2026-11-09.bundle,bundle,70285115,personal,OUT_OF_SCOPE,
+1ueA3JRfMfLIHF5dB01UYRu9hodth4bIVTEd7VQdnTkc,Drive Rename Log,gsheet,83058,personal,OUT_OF_SCOPE,
+1hoj41CwYyR-cNPPSbEEMPKzJjNqNKDNkyE90L_89HWi6PxVBQYrjlyVZ,Untitled project,gscript,,personal,OUT_OF_SCOPE,
+1nbuvD1tHPWHGvZJJb1y8n-SG4ObaYi5Sr1I6QT_BWTOftao6DmlK9YVV,Untitled project,gscript,,personal,OUT_OF_SCOPE,
+12M6dZK00H_127f3d8SMokU8kc9_DBsp4QCxZnz2IePg,Untitled spreadsheet,gsheet,1024,personal,OUT_OF_SCOPE,
+1Pn7jUZqBO-F_4jUKnR6PXWTiLyOLilC4idgMyisojZM,Untitled spreadsheet,gsheet,1024,personal,OUT_OF_SCOPE,
+1ueA3JRfMfLIHF5dB01UYRu9hodth4bIVTEd7VQdnTkc,Drive Rename Log,gsheet,83058,working,KEEP_AS_IS,audit spreadsheet (working copy of this log)
+1C4JWS-Lm8xQTEZSCiCucGQQMCAa8DrGu,Student-Module-Hub-Stage4-source.zip,zip,70472,module_container,KEEP_AS_IS,source snapshot of this repo
+1W2Y5xYrHnNLfEIHtF1l0iQkKhsIJQFuA,Detailed Explanation of FOR1501 Study Notes.pdf,pdf,158926,FOR1501,RENAME_SUGGESTED,
+1sDiq9xNQmY8JYTq_UF7tFdeWlLQ85UBZPNDRffosPns,Football Match Deep Analysis Request,gdoc,66635,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+18zoveWBMih7OJFouu6i2BuxLla1sVp7Q3JTx3-yyPnc,Essay Expansion and Source Finding,gdoc,29222,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1B8O9jyipCme2DhSv7iSYyTzT6no2sPL6,Football Matches Over 1.5 Goals.pdf,pdf,231033,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1_qcERzZWuwIqcPPrh0-H2e7yqWYuN0rJ6dGaAPYdoCY,Football Matches Over 1.5 Goals,gdoc,15675,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1JKE0CUD5lvVMSIQVuKA-LcQGJTVBfxcJ,Football Match Over 1.5 Goals.pdf,pdf,625000,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1eWDpzGFwEkHbfA5DZ03d9Kp_hXUnHM4DS3E07Cp_LfE,Football Match Over 1.5 Goals,gdoc,44843,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1p_Mgh1b05ystFJgqo-8HxbynS6BZnB6P,Football Match Win Probability Analysis.pdf,pdf,496022,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1rShFMKEm9NkOxrBD2eNMLJVjcOPMlRDvBmvKghfUJWk,Football Match Win Probability Analysis,gdoc,35269,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1QUnkaV_BoIgR7u1q8okEnRVWbukjY7Ad,Football Match Probability Analysis.pdf,pdf,276913,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+12v3cGjgOkPTfY9KzqU4PdOnQY0wBGVojMAVl6FAA60I,Football Match Probability Analysis,gdoc,19941,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1Yyjbcfw-VMKr1TjpfZypD0LReTZXStjiEnP1ukv9d9Q,Football Match Deep Analysis,gdoc,32183,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1Urpn0oFnRGkI1ehp1VgyhSYe8W1VcyY_,Best Betting Tips Today.pdf,pdf,270123,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1eCjyoW3DO7R-NdtiEUHipYM2ByWazi5J-D71LZtElB4,Best Betting Tips Today,gdoc,21688,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+11gsNHyl7SOJIrLIO5-Grs1AC16LoF304,Football Match Probability Analysis.pdf,pdf,376251,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+16xCjMA3SYhW7SIpjdz6hl4bDiId68_Q_zc5SQ8KpWuc,Football Match Probability Analysis,gdoc,25399,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+19Z3YV1VBJT3LGlBesIEvxN0pIFxO8gKh,Football Match Probability Analysis.pdf,pdf,390372,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+125XdadtHIxw5cLl_oEUuJ83CXZ-6IYWs,Football Match Probability Analysis.pdf,pdf,390372,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1uuFXxsROPdwJyJ9r1XMeE1glfGL7JRRaTCSbmQXiqHE,Football Match Probability Analysis,gdoc,25003,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1wsJNI_JfNL1Vc3Bfhjutb5vq9p48VOI1,Game Schedule by League.pdf,pdf,137821,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1mpijeTD_QC1W_gsIlxo4afxhhK1sbuJ-yIKCkYFOeEM,Game Schedule by League,gdoc,8774,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1ptZEEy1sjcHwqwjBYNLBmYWSr3lIgDue,Game Schedule in Chronological Order (Table).pdf,pdf,370889,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1eI7EBztWRoopw2Oi7DGT1TyyyBFDcx2yp1Fh9cTchgc,Game Schedule in Chronological Order (Table),gdoc,26805,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+15pAj8IFe_ahdN1skaB3rrud0L96Sb2c-,Football Match Advantage Analysis.pdf,pdf,355619,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1KM5pH9G_89CfIW0nliHDRt8b-bbUhG85Qwyv6ej0W1o,Football Match Advantage Analysis,gdoc,22889,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1LXLA4Cm0VxSRkrJk1Hkb3bts0ZzdyNsL,Football Team Performance Tables.pdf,pdf,317204,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1P0i5xbYT0OQePslueGWYH14Obifjbp_c8Ub3uEsdIzo,Football Team Performance Tables,gdoc,21091,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1wG_-xp96YolCyZLHLRTmBPHzJ2lr9c2Ve2NdmaGhbVo,Global Top Performing Football Teams,gdoc,41274,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1RNjXiplMPm8S8BOyJFNPtptEAm2DdLWT,30-Day High Probability Bets.pdf,pdf,247740,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability
+1ivViSwQEIDCfDtSiQvmRF0lQYm6nHdFEuie_EKsAu8w,30-Day High Probability Bets,gdoc,15071,betting,OUT_OF_SCOPE,noisy name: trailing newline removed for readability

@@ -1,0 +1,58 @@
+{
+  "checkpoint": "2026-12-02_batch11_final",
+  "root_folder_id": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn",
+  "predecessor_commit": "a562873",
+  "renames_this_batch": 142,
+  "files_with_final_status": 1437,
+  "rename_log_rows": 1447,
+  "distinct_renamed_ids": 1437,
+  "folders": {
+    "completion_register_rows": 27,
+    "states": {
+      "COMPLETE": 16,
+      "COMPLETE (root)": 2,
+      "CLOSED": 1,
+      "CLOSED - EMPTY": 1,
+      "CLOSED at root": 2,
+      "PROTECTED": 1,
+      "CLOSED - OUT OF SCOPE": 4
+    }
+  },
+  "manual_review": {
+    "total": 50,
+    "open": 39
+  },
+  "errors": 11,
+  "duplicate_file_groups": 48,
+  "duplicate_folder_groups": 11,
+  "out_of_scope_of_note": {
+    "proxy_configuration_files": 25,
+    "for2609_project_data_files": 10,
+    "student_study_library_artefacts": 3
+  },
+  "modules_top": {
+    "FOR3703": 208,
+    "FOR3701": 180,
+    "GGH2601": 158,
+    "ECS1501": 157,
+    "FOR2609": 143,
+    "UNASSIGNED": 104,
+    "ENN1504": 99,
+    "CIC2601": 77,
+    "MNB1501": 65,
+    "PYC1501": 46,
+    "INC3701": 44,
+    "ENG1504": 31
+  },
+  "unenumerated_folders": 0,
+  "open_items": [
+    "Conclusions+Dissected.docx rename blocked by 404",
+    "a108-96.pdf unidentified",
+    "4_5796609251342289096.pdf over the 25 MB read cap",
+    "4_5801013873448323099.pdf image-only",
+    "ENN1504 second page: 1 file not reached"
+  ],
+  "trash_actions": 0,
+  "deleted_files": 0,
+  "content_edits": 0
+}

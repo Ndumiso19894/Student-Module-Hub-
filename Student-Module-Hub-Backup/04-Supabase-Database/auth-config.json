@@ -1,0 +1,88 @@
+{
+  "export_note": "Security-relevant Supabase Auth configuration exported through the Management API on 2026-12-02 UTC. Secret values are redacted by the API and are NOT recoverable from this file. Null/default provider settings are summarised rather than reproduced in full.",
+  "project_ref": "kcejjvrbuuynwxobafzg",
+  "site_url": "http://localhost:3000",
+  "uri_allow_list": [
+    "org.studentmodulehub.app://auth/confirm",
+    "org.studentmodulehub.app://auth/recovery",
+    "org.studentmodulehub.app://auth/google"
+  ],
+  "jwt_exp_seconds": 3600,
+  "disable_signup": false,
+  "external_email_enabled": true,
+  "external_phone_enabled": false,
+  "external_anonymous_users_enabled": false,
+  "mailer_autoconfirm": false,
+  "mailer_allow_unverified_email_sign_ins": false,
+  "mailer_secure_email_change_enabled": true,
+  "mailer_otp_exp_seconds": 3600,
+  "mailer_otp_length": 8,
+  "password_min_length": 6,
+  "password_hibp_enabled": false,
+  "refresh_token_rotation_enabled": true,
+  "security_refresh_token_reuse_interval_seconds": 10,
+  "sessions_inactivity_timeout": 0,
+  "sessions_timebox": 0,
+  "sessions_single_per_user": false,
+  "mfa": {
+    "max_enrolled_factors": 10,
+    "totp_enroll_enabled": true,
+    "totp_verify_enabled": true,
+    "phone_enroll_enabled": false,
+    "phone_verify_enabled": false,
+    "webauthn_enroll_enabled": false,
+    "webauthn_verify_enabled": false
+  },
+  "passkey_enabled": false,
+  "external_google": {
+    "enabled": true,
+    "client_id": "1011899740096-etf12q68pviniq0p5sd0pflnubs9uk34.apps.googleusercontent.com",
+    "client_secret": "REDACTED_BY_API_NOT_EXPORTABLE",
+    "skip_nonce_check": false,
+    "email_optional": false,
+    "additional_client_ids": null
+  },
+  "other_external_providers_enabled": false,
+  "smtp": {
+    "configured": false,
+    "admin_email": null,
+    "host": null,
+    "port": null,
+    "user": null,
+    "sender_name": null,
+    "note": "Supabase default email service is in use; custom SMTP must be configured manually for production volume."
+  },
+  "rate_limits": {
+    "anonymous_users": 30,
+    "email_sent": 2,
+    "sms_sent": 30,
+    "token_refresh": 150,
+    "verify": 30,
+    "otp": 30,
+    "web3": 30
+  },
+  "mailer_subjects": {
+    "confirmation": "Confirm your email address",
+    "email_change": "Confirm your new email address",
+    "invite": "You've been invited",
+    "magic_link": "Your sign-in link",
+    "reauthentication": "{{ .Token }} is your verification code",
+    "recovery": "Reset your password",
+    "password_changed_notification": "Your password was changed",
+    "email_changed_notification": "Your email address was changed",
+    "phone_changed_notification": "Your phone number was changed",
+    "mfa_factor_enrolled_notification": "A new verification method was added to your account",
+    "mfa_factor_unenrolled_notification": "A verification method was removed from your account",
+    "identity_linked_notification": "A new sign-in method was linked to your account",
+    "identity_unlinked_notification": "A sign-in method was removed from your account"
+  },
+  "mailer_templates": "Default Supabase templates; API reports no custom template content.",
+  "security": {
+    "captcha_enabled": false,
+    "manual_linking_enabled": false,
+    "update_password_require_current_password": false,
+    "update_password_require_reauthentication": false,
+    "saml_enabled": false,
+    "oauth_server_enabled": false
+  }
+}

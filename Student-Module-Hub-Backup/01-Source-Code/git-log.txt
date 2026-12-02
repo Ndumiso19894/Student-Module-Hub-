@@ -1,0 +1,378 @@
+9bd18686aab1e3df684a7cea17a79a73eafbb4a6 2026-12-02T05:12:03+00:00  (arena/0e6a916d-student-module-hub) Export table and Auth JSON in temporary DR workflow
+627114e20d3e1ee7208daba8194641e3e0c72c2d 2026-12-02T05:10:08+00:00  Install rclone in temporary DR export
+9d8a3564d4f0e7eddda62fcafcbefd78d220f0fc 2026-12-02T05:09:37+00:00  Trigger temporary DR export on branch
+41e4ac0b1e540912c003cdb6b35c922857c55051 2026-12-02T05:09:15+00:00  Add temporary manual disaster-recovery export workflow
+20bd5000640cb24ed2b7b0fdd769f00b93cfe3b8 2026-12-02T06:56:34+02:00  (HEAD -> main) Merge pull request #13 from Ndumiso19894/arena/0e6a916d-student-module-hub
+d5e6b5075982ed2e695e0e959cbf84ab97d20ec3 2026-12-02T04:56:24+00:00  Document the navy-and-gold visual design
+9f2bc1579ac7c9f4f9e115d89c9ada5569894cbe 2026-12-02T06:55:54+02:00  Merge pull request #12 from Ndumiso19894/arena/0e6a916d-student-module-hub
+287bbc011dca587b432d5d511e0126f59d18bd4e 2026-12-02T04:55:43+00:00  Finalize release workflow with verification artifact
+48c3f0c9848347429fcfa3b6ad7a03dd76d3bf8e 2026-12-02T06:52:08+02:00  Merge pull request #11 from Ndumiso19894/arena/0e6a916d-student-module-hub
+e46d5d7424e3ab7e8e79693570070dc4ffa4ad97 2026-12-02T04:51:53+00:00  Remove temporary CI diagnostics from debug check
+1d31b6c65379c8879ea14636b27b51ba20965599 2026-12-02T04:49:43+00:00  Add release identity and signature verification to manual build
+4954a54708f45b49577f0dcd5f44f2658df2569b 2026-12-02T04:46:53+00:00  Preserve HubCard call compatibility with overload
+516b2c8e13bbd88c76717fad003d733b06059306 2026-12-02T04:45:31+00:00  Fix pre-existing Kotlin compile errors in HubCard and Backend
+95eb202725e7ec21f22cec0390cad0fadafd826b 2026-12-02T04:43:35+00:00  Surface CI compiler diagnostics for redesign verification
+df1fea889607a5483074ea4b3aee967852cf0b78 2026-12-02T04:41:51+00:00  Redesign Student Module Hub with navy and gold visual system
+228f5b6aaa4d12de379fe54cecaae195e3bd4c6c 2026-12-02T06:11:34+02:00  Redesign Student Module Hub with inspirational navy and gold interface
+55eb186bab7eb064f804d4f2e89ba081d990fe2d 2026-12-02T06:11:21+02:00  (redesign/inspirational-navy-gold) Polish navy and gold styling across profile and shared cards
+743cb652fb447d87ec9ae3f5bd465ba1a82f1196 2026-12-02T06:11:03+02:00  Add functional saved module favourites and refine dashboard progress panel
+16feb126732384885fb6eb1510274d07ad6d6c2b 2026-12-02T06:10:42+02:00  Update splash screen styling to navy and gold
+2355908d8ff90c8678bfcdd1202039166f183219 2026-12-02T06:10:40+02:00  Update app icon to navy gold academic identity
+d6da66c576b7ccf198a347080222b1425481b8a0 2026-12-02T06:10:37+02:00  Add original navy and gold graduation illustration
+37d3f7886d204642f7d941a8cee6a33a121152ae 2026-12-02T06:10:24+02:00  Redesign app interface with inspirational navy and gold theme
+1c986363bbf1ee8170c14918440d41c1df278e02 2026-12-02T06:01:26+02:00  Restore native Google sign-in and credential cleanup
+8821cf1f4b91a5a86160763aa7e1116bf682a40a 2026-12-02T06:01:04+02:00  (fix/native-google-signin) Add native Google Credential Manager dependencies and client ID
+46a8264104049ce070fa4f8f231a5262f1c51d73 2026-12-02T06:01:00+02:00  Use native Google sign-in from the app account button
+abc627a4b107a763ba610d8c93845db58627ee72 2026-12-02T06:00:55+02:00  Restore native Google ID-token authentication and clear credential state on sign-out
+5d0ef3383fdb4176790f5a87ca63805546184d1f 2026-12-02T06:00:38+02:00  Make Android builds manual-only to prevent automatic APK builds
+07fd3a1857b3f603dbc736a952c166324b523b4e 2026-12-02T06:00:35+02:00  Make Android builds manual-only to prevent automatic APK builds
+2019edf42b3ee08dbec1a5fa5d182dcbc98f912a 2026-12-02T06:00:04+02:00  Add native Google Credential Manager sign-in with fallback
+2e350e3e18c76b76a30372ef694cb6f912b22641 2026-12-02T05:52:15+02:00  Remove failing native Google Credential Manager implementation
+c35273d83941cc35bf2825e6cd7a76599846c17b 2026-12-02T05:52:13+02:00  Remove native Google client ID from Android build
+4ad30c7b41953aa7c30700f02875945d7b601d23 2026-12-02T05:52:11+02:00  Remove native Google Credential Manager dependencies
+e4596b58055ef5ac02977dc5e98e2d2342a6146a 2026-12-02T05:52:09+02:00  Launch browser OAuth from Google sign-in buttons
+de858ab15641c6a357a9dccd129d7975207d3c56 2026-12-02T05:52:07+02:00  Switch Google sign-in to Supabase browser OAuth
+b6487c290e481c4a58e8499ab68fffd005fff40e 2026-12-02T05:44:15+02:00  Make Google Drive backups manual-only
+6df6f2c4b88b95d410daecf6c95f6b66a6dee9cc 2026-12-02T05:42:31+02:00  Correct nonce formatting in Google button sign-in
+f41fe0989d55f53e613615a6752674caf4886eca 2026-12-02T05:42:21+02:00  Use Google button sign-in flow for native account picker
+4e274a191d63f1e2c73c543d070326b0c067bed6 2026-12-02T05:40:05+02:00  Verify backup workflow targets the requested Drive folder
+5445b54098112c8990846aa2b86efa687cf461ca 2026-12-02T05:38:58+02:00  Add encrypted Google Drive disaster-recovery backups
+1f282cdab05ae276b714c49cc093dffb1a0bfc92 2026-12-02T05:33:12+02:00  Fix native Google ID token provider import
+5732b57b792ab0ae7b16277265d4c9220ad58a9d 2026-12-02T05:22:36+02:00  Implement native Google Credential Manager sign-in
+4bda67fcd3e00331ca3cfe627559176c242f6ca7 2026-12-02T05:12:42+02:00  Expose release signing SHA-1 for native Google sign-in setup
+87cae1491f30e853693ba8dddd410da5463f52b4 2026-12-02T03:29:31+02:00  Add safe Telegram collector backfill mode (#6)
+096bc50d8418e36ddd46f25f3491de036287d28f 2026-12-02T03:29:20+02:00  (feat/telegram-collector-backfill) Document safe full-history backfill mode
+0455c4accbf185d705f44a0f0fd5a532884503f1 2026-12-02T03:29:17+02:00  Expose backfill as a manual collector workflow mode
+a68aa4c0d2af51e4e2d927e34e14c6d362073424 2026-12-02T03:29:15+02:00  Add safe backfill mode for previously skipped Telegram documents
+2da9ce3aa63087c47a968ba0a64afe944a1f8df3 2026-12-02T03:28:50+02:00  Fix Telegram collector skipping valid study documents (#5)
+8739d4b12d42ed0e34b1c845c44e1954e00c9dcb 2026-12-02T03:28:34+02:00  (fix/telegram-collector-document-capture) Document broader collector coverage and Others fallback
+2523e7bb8b117259c0c8eb700cde319507b2c91e 2026-12-02T03:28:31+02:00  Accept academic archives and scanned document images
+34e47b90b823b26aa6d84df5468fce10b7d222f0 2026-12-02T03:27:51+02:00  Expose Others retention count in collector progress
+6331f4451f1f8da44e7cf51c8392c44f0b9452bc 2026-12-02T03:27:44+02:00  Track documents retained in Others and correct EPUB/PPTX handling
+87c4aa6d7c4e07d83a10fe45941c89957385087f 2026-12-02T03:27:32+02:00  Fix Telegram collector document retention and safe stopping
+7fdfd6c61e3ebebdef63ca31a1a141552e7f57e2 2026-12-01T21:36:25+02:00  Add student reviews, library visuals and nested Drive folders
+4801bbb423ba824f3fca85a6eafe5c164969b919 2026-12-01T21:35:09+02:00  (feat/student-hub-visuals-reviews-folders) Make student review migration safely repeatable
+a29627a831980c3ae521b4aab7d0e3663e483351 2026-12-01T21:34:45+02:00  Fix migration dollar quoting
+a63d63b9b234a0ee23b5d38b0e13a6456244a873 2026-12-01T21:34:38+02:00  Fix migration dollar quoting
+9924f71360c367ead74d7c2d3a1f8852dfab4f94 2026-12-01T21:34:29+02:00  Correct PostgreSQL trigger function dollar quoting in migration
+3511bcdd078aaf3142074937dbc3353b42072af2 2026-12-01T21:34:08+02:00  Prepare royalty-free background before pull-request build checks
+58f8781cc8f36479af31cc52da710a27c2d0b216 2026-12-01T21:32:58+02:00  Derive student review names from authenticated profiles
+a87633488854c9e16a47772aba3f0857f3e4451a 2026-12-01T21:32:52+02:00  Apply Others label to nested Need Review folders
+c8773ec859c78d707b9522ed7a3057c7cbd8a6fb 2026-12-01T21:32:35+02:00  Handle missing Drive root configuration before nested folder validation
+9e70d33a704609b8729fdda9b7d878fc0298798d 2026-12-01T21:32:28+02:00  Display Need Review Drive folder as Others
+f5b83edbcbc789997724370dd74285c9045d67f6 2026-12-01T21:32:16+02:00  Load bundled offline library background image
+2fbb22fb3eb10ce9f7ba99a3e685394581c9909a 2026-12-01T21:32:12+02:00  Bundle royalty-free Pexels background in release APK
+c2ae68994ded0bd579facd71884e33044dd04081 2026-12-01T21:31:58+02:00  Fix student reviews home tile layout
+d4b3c440376d3259f4402c9f4e6b13dda1588fba 2026-12-01T21:31:47+02:00  Guard Drive folder configuration for nested folder checks
+debc4ba9725a21861c5689dde25a95c96a5bfef3 2026-12-01T21:31:27+02:00  Separate public and authenticated review read policies
+1221af63f2a41a7949ed289bd821f86ea0774e08 2026-12-01T21:31:18+02:00  Add student review moderation migration
+8bc705d6b9fec6245bc9c7624a1915bd4de685b4 2026-12-01T21:31:11+02:00  Add nested module folder browsing and breadcrumbs
+1e76944b7b96ac0037bc5057c60d5e9b9b9c3d7e 2026-12-01T21:31:00+02:00  Expose nested Google Drive subfolders to the Android client
+aea7556f5628485cdade93070dcc24374d73a9e8 2026-12-01T21:30:52+02:00  Allow nested module folders in Drive materials gateway
+e8272e20b0afcc9c64cdc19f006f6a8def8cf069 2026-12-01T21:30:39+02:00  Add moderated student reviews screen
+1ae40f7d8ff4a65186d3876ad4b365c325ffdd9a 2026-12-01T21:30:20+02:00  Add student reviews navigation, fixed photo backdrop and app footer
+801cabb7ff96e64ceb9e999d92c9f7a7112070a0 2026-12-01T21:30:08+02:00  Rename Need Review category to Others
+0c6153cd9d52fe2aa9aea1c27fb31629b9f29b57 2026-12-01T21:30:04+02:00  Add student review data access and rename Others category
+6c9c844b426af739639164f664fa22f28965c6a7 2026-12-01T21:24:27+02:00  Merge Student Module Hub upgrades
+ff3720c64129eed3225b2f1b165aa0d244fe8a46 2026-12-01T21:21:11+02:00  (fix/drive-bulk-importer-youtube) Repair Telegram bulk downloader screen and retain valid Kotlin strings
+9a4e7cb83ef88b014769c319e8e5d45cd7b1db8c 2026-12-01T21:19:30+02:00  Fix Telegram bulk download UI formatting
+3d357c79a2ea9df0a905549002852930046434d7 2026-12-01T21:19:19+02:00  Clarify Telegram bulk download workflow
+a6dad47fd1c70cddd70042cd25766de815035eb6 2026-12-01T21:15:18+02:00  Preserve Drive importer fix and improve YouTube playback
+5ef1c59cf098dd24754f6e4b398efe6cb364342b 2026-12-01T21:15:04+02:00  Improve embedded YouTube playback and fallbacks
+5dbddbf1141fab41671f643e5cc5ca73c126d623 2026-12-01T21:14:30+02:00  Fix admin Drive bulk importer scan action
+c18e15dde2fdb51c5f5766218181d805c2cfd9da 2026-12-01T19:00:09+02:00  Merge pull request #2 from Ndumiso19894/feature/admin-controls-homepage-preview
+21f5c00f67a16380340fdf42e373f84b6f49e88e 2026-12-01T18:59:02+02:00  (feature/admin-controls-homepage-preview) Merge Student Module Hub upgrades with main and fix Telegram collector review findings
+d01fa23feb1c47bfff809e3c08f22bfda47bf4be 2026-12-01T18:57:20+02:00  Dispatch collector from main branch
+b11d971ce1ae4aa031d1de1df73ef049ec0a9af7 2026-12-01T18:57:14+02:00  Fix Telegram group refresh and duplicate validation
+8783dffbc027a2632215cc586783f68e577c60fd 2026-12-01T18:22:13+02:00  Preserve pending per-group cancellation requests
+055c64bd789a30e51d88dd82bbaf65711fc68a6e 2026-12-01T18:22:09+02:00  Preserve pending per-group cancellation requests
+b1c82c19c4830cce5fdf1ba82a8d579b1c03ebf2 2026-12-01T18:21:33+02:00  Dispatch per-group collector runs on main
+cc00620b3dbc316e0994f8b8a2dff06b85a7c6ef 2026-12-01T18:21:30+02:00  Add authenticated three-page PDF preview endpoint
+8855d39f5b9ed15227b0ceffdc39f72a508384d9 2026-12-01T18:21:23+02:00  Track per-group Telegram pause migration
+2613527fa836c97d2bbb1d7d662a0e36e76cda05 2026-12-01T18:21:18+02:00  Enable three-at-a-time collection and per-group pause and cancel controls
+2201e6245903b38ff7237bbd2918618cb4fc8e1b 2026-12-01T18:20:11+02:00  Show paused status without treating it as an error
+3865fd232132b122b329030c410aef0d9c1ae834 2026-12-01T18:19:05+02:00  Use the full-screen preview viewport for the PDF pages
+ae97de7f74c8bce2308777093fe1413388e44ded 2026-12-01T18:18:59+02:00  Give the PDF preview a full-screen scrolling viewport
+0b463dc3beb7063f35b5f934a898567f1dd44af3 2026-12-01T18:18:50+02:00  Give the PDF preview a bounded phone-friendly viewport
+5ad6562e36e67f3f9fb2961ffc6e7bbcf8487945 2026-12-01T18:18:38+02:00  Show students that module thumbnails open a three-page preview
+ee2d29601e940323e0eb42f4c098f1efcb9edb08 2026-12-01T18:17:22+02:00  Respect global collector pause when starting or resuming a module
+8fd9e546210a513c0f43414f400ed424925bbda8 2026-12-01T18:16:49+02:00  Correct Telegram group ID validation
+718027f0604c9b0195a73fe4e71b07b9bbaa74ec 2026-12-01T18:16:33+02:00  Explain three-at-a-time collection and individual controls
+71ae5751b6e60019b472a079a8a09f1df6d1a760 2026-12-01T18:16:24+02:00  Make bulk module creation a single validated database insert
+ce8097f410127e27d2fbe6cd5b04fd87c31927e6 2026-12-01T18:15:43+02:00  Fix Telegram collector cancel-request syntax
+230e8f78505fab5dd5fec152ea2d35361cf8641a 2026-12-01T18:15:23+02:00  Clear stale pause requests after group completion or cancellation
+17f1279a851e7aaf6a2c58dd26a35eb8330fe37d 2026-12-01T18:15:14+02:00  Enable direct per-group downloads independently of bulk selection
+cea949865e74380f1899a03eabda105a09d04d82 2026-12-01T18:15:08+02:00  Allow explicit individual group downloads without bulk selection
+48156f176f96c8fb8e3619ecc41bddb378d8a847 2026-12-01T18:14:59+02:00  Add optional individual Telegram group workflow input
+6c12072bca44f6e142afacc53f8e47d5b93bde93 2026-12-01T18:14:39+02:00  Run Telegram collector syntax checks on upgrade branch
+29139b9ad24216b3516205a0268daa9e27f5e6b0 2026-12-01T18:14:31+02:00  Correct back navigation from PDF preview and module details
+c3c0a6feaeaf9091a3db847dcbead8bffffa664d 2026-12-01T18:13:59+02:00  Persist selected groups before individual download or resume
+40095313cc0215269c739e3cd1f95dc07c544422 2026-12-01T18:13:13+02:00  Improve per-group control layout for phone screens
+437d89110027a17f3163bb4aa77e6e4bff26cb5c 2026-12-01T18:12:32+02:00  Wire clickable module thumbnails to three-page PDF preview
+456fcdc7ef7297cf6f29f87b94d44c1455fe6531 2026-12-01T18:12:22+02:00  Add secure first-three-page PDF preview screen
+e8d383ea86ec83065b07e8df93ab01a4e5024276 2026-12-01T18:12:10+02:00  Expose signed-in token for authenticated PDF preview
+782122f628ff40fc4d96e9c22c01b4a3a44c8601 2026-12-01T18:12:00+02:00  Add authenticated byte-range PDF preview for first three pages
+d299caab5dae2a3baf6832843332d690d4386866 2026-12-01T18:11:40+02:00  Redesign dashboard with recent study module uploads
+03b4fab90788b5da4474a18f1716ead977569dc6 2026-12-01T18:11:13+02:00  Add per-group collection controls and bulk module uploader
+013cccad4db46c530326bea167ca71f9ad5931ae 2026-12-01T18:10:48+02:00  Fix recent module ordering
+94091594774c5316d2dba819f102749a3dc3d179 2026-12-01T18:10:42+02:00  Add per-group controls and bulk module creation
+65fa75f861d3f63286d9f01133396a80d91e8856 2026-12-01T18:10:32+02:00  Allow administrators to start a single Telegram group
+3efa8e91b79a46c8ea73756a18101c75db613227 2026-12-01T18:10:25+02:00  Support individual Telegram group collection runs
+e4eaeaa7e42d2f4aa3be9d3989aa06d3417703ba 2026-12-01T18:10:19+02:00  Add targeted Telegram group runs and per-group pause
+37033816ad6afae3440b1d9d877b27bdd3f62de4 2026-12-01T18:10:03+02:00  Add per-group Telegram pause control
+298b49baa7994daa9ff1e9b93c372d130311ec50 2026-12-01T17:45:52+02:00  (feature/module-cancel-requests-contact) Fix module request coroutine and profile validation compile errors
+20db45647759064fb0d6fb3a25bddb56a4dd99b1 2026-12-01T17:31:40+02:00  Fix video navigation icon and dashboard layout
+c74198ea7869edd4d7a4480296edea896a877a8f 2026-12-01T17:31:24+02:00  Add administrator-managed featured YouTube video setting
+c19d8fa2ae162533711a0a0ff49de729f29ea776 2026-12-01T17:31:22+02:00  Add PerfectZA student video hub
+76fe8d7d181f1a324ba734dd91a9ed7d5a41022a 2026-12-01T17:31:20+02:00  Add admin controls for PerfectZA featured video
+695050b18edc24a30dd1111bf12bface1170c3a4 2026-12-01T17:31:17+02:00  Add featured YouTube video settings
+748205067ce499e3b305ffcac6a45a50b496d571 2026-12-01T17:31:14+02:00  Add PerfectZA YouTube hub and hide support contact details
+1c095356c8cb373792d6f68b394c2f9c9dc3419e 2026-12-01T17:19:57+02:00  Show simultaneous active Telegram modules in admin progress
+ef07ef5d6e0d062cac2399f2c928deafa2a997b5 2026-12-01T17:19:25+02:00  Report completed module progress accurately
+fb3e1c9b63ab53cdbb7bf799461c05cd359d3ab0 2026-12-01T17:18:47+02:00  Show cancel controls for concurrently active modules
+a6eea6c1aa33e4fb9793ebb9214d4c900d630848 2026-12-01T17:18:39+02:00  Remove duplicate concurrent module scheduler
+bbd888ae6f9f167b604b078f03e12dbcc1549fa6 2026-12-01T17:18:13+02:00  Run Telegram module scans in batches of three
+18c6662501f2b747fe545a995dae150d43007c27 2026-12-01T17:17:54+02:00  Process up to three Telegram modules concurrently
+aa902c0e1090da7d2a390f0cdf0c7935f67782ec 2026-12-01T17:17:04+02:00  Format module request email body with proper line breaks
+6b1d001de2f53b34f34e2f014c3d06a81c7640e3 2026-12-01T17:15:53+02:00  Fix module request context and mail URI
+ca1b8371087b0e70d84987d44978226f698ed4c6 2026-12-01T17:14:04+02:00  Add student module requests and support contacts
+04bbc613051d33e53f8956481bf282ac62bf4d22 2026-12-01T17:13:03+02:00  Add per-module collection cancellation control
+bd3755f2e9a6b27cd94680df0327ab56d3be3e53 2026-12-01T17:12:43+02:00  Support cancelling one Telegram module collection
+dc09fa835c2d382868468325d0b973841169d540 2026-12-01T17:12:27+02:00  Add module request and group cancellation APIs
+3a891ef6f3f6ad1bd8415e010b4d552d96605828 2026-12-01T17:12:00+02:00  Add module cancellation and request schema
+78220c87b8a4bc1bf616d9a3003c6165d342ed1c 2026-12-01T16:40:16+02:00  Fix resource card navigation icon import
+884a4e41680a4250c13365fd117f323a8404d89b 2026-12-01T16:39:18+02:00  Persist collector index initialization and review metrics
+2699865c2b5bb6872050dc9408a49c0921643d99 2026-12-01T16:38:47+02:00  Refine visual hierarchy and elevate study resource cards
+86942c485a50883e7182000e7f7f178ee7be9fa1 2026-12-01T16:37:59+02:00  Add Telegram collector syntax validation
+dc4a9ab91d39287be619b3615da1348409a4b834 2026-12-01T16:37:15+02:00  Provide PDF content length for accurate download percentages
+6bf0f962a338aef421f7ab755c7a77c84fbd05c7 2026-12-01T16:36:01+02:00  Polish study file categories and failed download states
+a44be57a4affd3bcc3d1e192cbe39caa0f9bb64a 2026-12-01T16:35:31+02:00  Cache Telegram study category folders per group
+04343c7a103c04632a5ce84af7f654a2e056aac8 2026-12-01T16:34:54+02:00  Add polished file cards and live PDF download progress
+92f23f290f1f31868bae0cea98cc6a7691983ca7 2026-12-01T16:33:30+02:00  Report real-time PDF download byte progress
+70768f1a7673c2714e0f91d8dedd245a2b3ceea9 2026-12-01T16:33:06+02:00  Filter Telegram collection to relevant study documents
+dc20524c2048d95afad03fd4e40c4478a63950aa 2026-12-01T16:11:13+02:00  Record Telegram live progress migration
+9bda275d8adbe6e942a1a953b702e39064f21082 2026-12-01T16:10:36+02:00  Add secure admin-only Telegram workflow trigger
+7c8e6ad339466fc432bdef9de16db4b6da3d0da4 2026-12-01T16:10:22+02:00  Prevent live refresh polling from overwriting group selections
+bd4394939e861c2f7604ff408e589d92c98d6fd2 2026-12-01T16:09:39+02:00  Add immediate Telegram refresh and download controls
+f8315a67367ec4e29a0af2359aab035880f6f3a3 2026-12-01T16:09:37+02:00  Trigger Telegram collector workflow securely
+58b16d674eb0cedb674b3f9ac50af244fc1a6eb0 2026-12-01T16:09:35+02:00  Support immediate refresh-only collector runs
+c8ed1f9eb4859d0cda1b4dd451fb4221906b983f 2026-12-01T16:09:32+02:00  Add manual refresh and download workflow modes
+1fcefd51a84e87bdeb631c0108895560d5c07fdf 2026-12-01T16:08:06+02:00  Add Telegram collector progress state
+b31a381d23429d573a1afbb573ca076b16ed05f5 2026-12-01T16:08:04+02:00  Show live Telegram collection progress in admin
+510dcbf35559930ef3cef76ec6b8dbc203087360 2026-12-01T16:08:02+02:00  Read Telegram collector live progress
+41076b3b54cdd637c9ff05da775c20e4c410fcbb 2026-12-01T16:07:59+02:00  Add live Telegram collection progress reporting
+51e041c777cbfd07d9f8e70fa1dbb1b49ada25f9 2026-12-01T15:44:53+02:00  Clarify that historical scans are restricted to selected groups
+88d0395e2fb39edf945254ec3012e8db08b1a179 2026-12-01T15:43:48+02:00  Clarify per-run document counts in Telegram manager
+7f84765417ae285d04bfb9b4ca5ac37c391730fc 2026-12-01T15:43:42+02:00  Document administrator-controlled Telegram group selection
+7d5538c757385f91f004b8b10370fecd77b23150 2026-12-01T15:42:06+02:00  Limit duplicate-title checks to selected Telegram groups
+fe73705359c7676cc7b36a86d67166291b8d2a82 2026-12-01T15:41:11+02:00  Refresh student interface and hide private storage provider details
+8b25bf934c1e9cdc98ff452e42b8f792ec1b6728 2026-12-01T15:40:48+02:00  Add Telegram group selection and collection controls to admin
+3f5268656029e5ec07b2f536ae967d7a3ac9d3f7 2026-12-01T15:39:48+02:00  Add secure admin data access for Telegram group selection
+e9c808614a206efb8a1b37b7cc27f28faca8db4f 2026-12-01T15:39:04+02:00  Configure selected-group collector and Supabase control access
+e88e33ad8fd2b30127317a4898369f25860e30c4 2026-12-01T15:38:48+02:00  Correct selected group scan count
+70917b737cd2c76a42f1d1cd57e23294f5388cbd 2026-12-01T15:38:37+02:00  Collect documents only from administrator-selected Telegram groups
+3a7c7549fd4e5c22c817fe678f7cf6b4003c68a1 2026-12-01T15:37:34+02:00  Add secure Telegram group selection tables
+ebbccbb1a3fa75770c8be34c8a79738b12a3a88f 2026-12-01T15:21:05+02:00  Document full-history collection and deduplication behavior
+5ebde8c33f27afee1ed26a3721b99e0cca685a1a 2026-12-01T15:20:22+02:00  Search full Telegram document history and deduplicate by content
+8333af259eddefef88426ac1953500881e8d88e9 2026-12-01T15:08:34+02:00  Retry temporary Telegram history errors and resume scans
+013848695311c165c0bd9a98f6bb74080952b966 2026-12-01T14:50:17+02:00  Fix YAML syntax in Telegram collector workflow
+e5cf1c57cd33928e33679f992873105537b44ca0 2026-12-01T14:40:15+02:00  Fix workflow detection and secret expression
+e8befca0c2100be8ee3883314f0f654cc43e0fba 2026-12-01T14:30:06+02:00  Prevent cursor advancing after interrupted group scans
+2634f68277793996a70466f04acc501f76ba944b 2026-12-01T14:28:21+02:00  Allow direct Google Drive import destination remote
+c49f7320990fce95eba355b76e599fd5cab5edab 2026-12-01T14:28:18+02:00  Run Telegram collector every 15 minutes and target configured Drive folder
+a0aaa116b369fa1c5f3f6c760975391269afa3f2 2026-12-01T07:33:03+02:00  Retry failed Telegram documents on subsequent hourly runs
+43b7300f868f3a6e23d7877e5fe4d5dfec797198 2026-12-01T07:32:52+02:00  Document automatic Telegram collector setup
+87f31348cd07a0a67e26cdb5376372f17cfc550e 2026-12-01T07:32:51+02:00  Schedule hourly Telegram document collection
+91500c62e82fefb213b70ea805b8efa34147cb65 2026-12-01T07:32:48+02:00  Add Telegram collector dependencies
+e38d7a0c295948f4e6b81d00aaf2a397cc947fdb 2026-12-01T07:32:47+02:00  Add dynamic Telegram document collector
+d07dadcb032a69a640fe8a18a0e45a31d84d24d3 2026-11-27T06:34:26+02:00  Paginate PDF thumbnails to limit preview data usage
+b541e9c2464471c396051b3629c9d6ede10d6fe6 2026-11-27T06:34:00+02:00  Use lightweight Drive image thumbnails instead of downloading PDFs
+d4c0851762be3a5063b08c469e42913f15323f97 2026-11-27T06:33:48+02:00  Fetch lightweight PDF preview thumbnails from Drive
+a8115cf2785cc54520caec6c4f5f417caaf0aea0 2026-11-27T06:33:40+02:00  Add secure Google Drive PDF thumbnail streaming
+17e4c9155027d7390506b4f062dffa8c9fe40354 2026-11-27T06:32:36+02:00  Add readable PDF titles and thumbnail/list document views
+6504dc0438da40173af71b64ba11f32d86d72022 2026-11-27T06:15:20+02:00  Update home copy for folder-based student library
+d6d150814c0049a8088c32a7315981c524b1d33d 2026-11-27T06:15:03+02:00  Retire expensive PDF content-analysis importer
+3ffb13805049d120979a4e08055852618df86c5f 2026-11-27T06:14:53+02:00  Add folder-based Drive module listing and secure PDF streaming
+cd3d8f632ca3e45f02910b6129271c3dac0395b2 2026-11-27T06:14:20+02:00  Document Google Drive folder-based publishing approach
+934df7ffa2ec3c858f019626bda031ae3af622f6 2026-11-27T06:13:58+02:00  Replace importer admin menu with Drive folder library and archive old catalogue
+1eb6d778ef377bf5427fbd6dae8777c3826c8945 2026-11-27T06:13:24+02:00  Switch student browsing to Google Drive module folders
+30b4bd7c7cde3414d383a67b606acf5ea377ebe6 2026-11-27T06:12:42+02:00  Add folder-based Google Drive library API
+f715c91d85f5ba997956ab628587159bf9bc378c 2026-11-26T22:11:25+02:00  Fix filename classification and improve PDF scan batches
+4548a7ab555a161820e23e245538f5a251bb33f1 2026-11-26T22:10:34+02:00  Add private storage bucket for imported study PDFs
+0fb37c6a356cb6d590ad9146c1a544cab875ec03 2026-11-26T22:10:32+02:00  Increase administrator scan batch to 20 PDFs
+3bea379ac0d92fceaebaf8f430432da7a7b3a1fa 2026-11-26T22:10:30+02:00  Increase Drive scan default to 20 PDFs
+600b60d81ce28fcfd22b89c91aef1d75467a7ee9 2026-11-26T22:10:28+02:00  Serve imported PDFs from private Supabase Storage
+60b4132deadacf6a379755ec7bf0b9f8eb6a15a0 2026-11-26T22:03:15+02:00  Improve Drive importer filename classification and safe review updates
+36c10e714b82c2bae0fe7b72088777f8f6d72e27 2026-11-26T21:54:57+02:00  Enable safe automatic publishing and retry uncertain Drive imports
+bc4efb8c2ecc1cb38e5cb6599956a11423797dcf 2026-11-26T21:19:35+02:00  Add automated Drive materials importer
+fd055a85444ea6419ec8838b4c54edc5b492e9a5 2026-11-26T21:18:06+02:00  (feature/drive-auto-importer) Speed up recursive Drive inventory with bounded concurrency
+e70e63498f6bbbe68133a073b3979ad00a3e2a00 2026-11-26T21:17:33+02:00  Clarify supported scanned PDF OCR scope
+01ecfc578fdae8f4fc5953c6f10858445193ee18 2026-11-26T21:17:15+02:00  Clarify OCR fallback scope for scanned PDFs
+4a3e6a821fdc2f1fa826238a39d8099e0066aa69 2026-11-26T21:17:01+02:00  Document extended timeout for scheduled Drive scans
+d32c6acf2b1cb261c19a519823bbcb41be1635eb 2026-11-26T21:16:38+02:00  Index imported document foreign key
+4cc6cd89c1f2d1acdbd0641e6b03997729a93f11 2026-11-26T21:16:03+02:00  Require a unique category before automatic material import
+1084efdd3e7c6c6b8b117f9b62be9b18fc1887eb 2026-11-26T21:15:32+02:00  Clarify automatic Drive polling and OCR in admin screen
+890226aa26bbde9b764650e770d67de457316ca3 2026-11-26T21:15:20+02:00  Allow longer Drive scan processing time
+9099a8aa0c7ab7b84e0093c938be4d56a9fbfab2 2026-11-26T21:14:11+02:00  Document scheduled Drive importer and OCR-index workflow
+c1c4939f4c2531a15775d567386bcbb17b45e595 2026-11-26T21:14:02+02:00  Schedule automatic Google Drive material scans
+ce768b118e65e78ec89222a59cad80a77ff910d4 2026-11-26T21:14:00+02:00  Add secure credentials for scheduled Drive scans
+bec7c9d5774ea5977393248d77ceec157f1be6a8 2026-11-26T21:13:43+02:00  Restrict importer Google access to read-only
+54a70a5297b8ba8026727e74fc10aa50fc065a29 2026-11-26T21:12:45+02:00  Follow Drive folder shortcuts and retry unclassified files
+44391ba0280da8004494ff9eabb959388e8493f9 2026-11-26T21:12:09+02:00  Stabilize front-page text extraction state
+7114285575941cfbd0ecb09d76a25863e8f79cee 2026-11-26T21:12:02+02:00  Improve material title and category identification from PDF front pages
+a3ef43537401972ddba44b55ed498bb83b33fd72 2026-11-26T21:11:27+02:00  Show recursive Drive inventory in admin importer
+66434e7e84786e3aa4386117a2fd5db2834bf377 2026-11-26T21:11:22+02:00  Automatically register high-confidence module matches as unpublished materials
+0b3a809e345c14939d68afcd3ac2f4f98eaa4ec2 2026-11-26T21:10:55+02:00  Remove obsolete Drive OCR conversion and use indexed OCR search
+bb06e8fd0e93c58aa071fe5d5603b2263c15084a 2026-11-26T21:10:44+02:00  Use Google Drive OCR text index for scanned PDF identification
+7cef3eb272c4f76b3d23d67dbd14121d79317b06 2026-11-26T21:09:56+02:00  Add Google Drive indexed-text search for OCR-compatible matching
+93989b98d0c1f6a4ee512281c54696fb6ed5e88e 2026-11-26T21:08:59+02:00  Expose safe Google OCR conversion diagnostics
+7d70aa5b0725c1161f47374e60e54e9cc9b82459 2026-11-26T21:08:31+02:00  Fix PDF text detection and allow secured OCR diagnostics
+89ce32577e34e8d042bec3261e852b5285a218e6 2026-11-26T21:08:23+02:00  Improve module matching and inventory Drive folder contents
+8ecc8c6ca54cec5d8cbef3542961fcfccd2aee3e 2026-11-26T21:06:57+02:00  Add OCR for scanned PDFs and scheduled scan authentication
+2f82f93252d5d1087a89f095c00cc99e396d599c 2026-11-26T20:59:59+02:00  Allow admin to review material titles before import
+eb4ffef760d67e13311d4e0c0a9cb5ecc47e4234 2026-11-26T20:59:51+02:00  Support editable material titles in importer
+25c33323a40d754b7b824c8d24fd8a72d92b8489 2026-11-26T20:59:43+02:00  Improve importer title inference and duplicate protection
+64213e2877355354d5423f3393434effd4d7f45f 2026-11-26T20:59:28+02:00  Add editable suggested titles to Drive import candidates
+a87d0f44b79831a67e3ec65a673fd3b08e9dcb72 2026-11-26T20:59:04+02:00  Add Drive auto-import review screen to admin panel
+a6afb5d75a8bfdd69e82014bbbfd7d68f0854973 2026-11-26T20:58:43+02:00  Connect Android admin backend to Drive importer
+0bd0b6866fb19873dbc30fc353e0959ab04d3b56 2026-11-26T20:57:51+02:00  Add content-based Google Drive PDF importer
+57b509cf6152c28eca51b0d98965cbd0578ebbf5 2026-11-26T20:56:26+02:00  Add secure Drive auto-import review queue
+80200a094c98c74cd4bca53bf8716e97c274e80f 2026-11-26T20:26:43+02:00  Use consistent icons across dashboard quick actions
+a1e3936a151a4ca2c2f770734cef917c3e1dc820 2026-11-26T20:26:17+02:00  Add Compose Material icons for bottom navigation
+ccab56c560ea302842c74b5f7d3388036b3651b9 2026-11-26T20:26:11+02:00  Polish app navigation with consistent Material icons
+35ae9f43b4a66d0d34946a11a6b443d3035407b3 2026-11-26T20:21:45+02:00  Polish redesigned navigation back behavior
+2da8e2974caad6cd2f0d2580a994d0db9c087105 2026-11-26T20:21:22+02:00  Add catalogue-wide module search data support
+334d74902dbccf5b8f52e94646e374905bdee7bc 2026-11-26T20:21:20+02:00  Redesign student dashboard, navigation, search and profile UI
+99079f9ae1c459f1177a3dfcf767da933dbaa121 2026-11-26T20:06:22+02:00  Clarify qualification catalogue total
+ab6e28ae69f524edcbfbdf4d1367000812ab695b 2026-11-26T20:06:19+02:00  Clarify qualification catalogue count and test row
+4c1093283d909abf28429671db9c09d0812c4b83 2026-11-26T20:05:53+02:00  Update catalogue totals after seventh batch
+9aea0a351773e0d75fc42296f409641dcd24934f 2026-11-26T20:05:50+02:00  Document seventh verified UNISA curriculum batch
+7acc910cd2c0a5c7d6523dd82f83bc6c6d10fd46 2026-11-26T20:05:48+02:00  Add verified 2026 BCom Honours Business Informatics curriculum
+231f31562be15aef0a9f98cefc564eb60e4c7f27 2026-11-26T20:05:06+02:00  Update curriculum totals after sixth batch
+b50efaea944d2ec35dd7f0b3989810cf0dcb300c 2026-11-26T20:05:04+02:00  Document sixth verified UNISA curriculum batch
+33412f0ca5b1fe69723a3f3fc3502fe80cf1d24b 2026-11-26T20:05:01+02:00  Add verified 2026 BCom Business Informatics curriculum
+a67ecc18840dcecf5ce3b5b80746b5a3ed8a35ca 2026-11-26T20:04:36+02:00  Update curriculum totals after batch five
+4ac45f431b21d4e53d615fde9441ad78b8de72a4 2026-11-26T20:04:33+02:00  Document fifth verified UNISA curriculum batch
+0e726801c7eed03f4079c9b2624a320e64219e26 2026-11-26T20:04:30+02:00  Add verified 2026 BCom Business Management curriculum
+812fa2905b9b0bc69a29a9ebc02c500d5bbc9cf9 2026-11-26T20:02:17+02:00  Avoid inferring per-module forensic science credits
+380920915cad477873a0d33ded95a9b070929c04 2026-11-26T20:01:56+02:00  Update catalogue totals for fourth curriculum batch
+a52bf5ae99a53b77c5f25ccfff2c64f3f0c6b1bb 2026-11-26T20:01:53+02:00  Document fourth verified UNISA curriculum batch
+e431d33aab4975cbe37ac778f0c547e91f61065a 2026-11-26T20:01:51+02:00  Add verified 2026 BA Police Science curriculum
+a9c628c7c462a90e9b569556301fbe9fdeb40895 2026-11-26T20:01:13+02:00  Update catalogue totals for third curriculum batch
+a5acd3b687004448d03025371630bef528231983 2026-11-26T20:01:10+02:00  Document third verified UNISA curriculum batch
+60da4bd01ea79a31610e2af64a5f79c4fbbbe2c9 2026-11-26T20:01:03+02:00  Add verified forensic science and accounting curricula
+3c27e046948abc94df2942b1182e7ea0225bf668 2026-11-26T20:00:20+02:00  Keep unspecified semester as empty text in seed
+d2e48e942e890f71e576af20b402247275d6390f 2026-11-26T20:00:16+02:00  Update catalogue curriculum totals and seed references
+39539fcdb48715a3f42bf4de762260e25fa2b5c0 2026-11-26T20:00:14+02:00  Clarify first curriculum batch totals
+24827b68e9fd7472cc28f8453fb715bf484ea371 2026-11-26T20:00:06+02:00  Document second verified UNISA curriculum batch
+a8cddce9647e8d66f9fe2afb218e0f124332fa48 2026-11-26T20:00:04+02:00  Add verified 2026 criminal justice and security curricula
+1c694224e0402fa3735f5486a12d30f1680c593d 2026-11-26T19:57:15+02:00  Correct README counts and remove duplicated verification text
+1e7dcd1843abd11244cf8312b9c2a76690183614 2026-11-26T19:56:55+02:00  Clarify catalogue source years and additional stream record
+a98249ec557d711907abae609d90697473a3f12c 2026-11-26T19:56:20+02:00  Update catalogue totals and BEd stream import
+d47a5ccb3f29eb2139d51b68fc73d112f20aa67b 2026-11-26T19:56:15+02:00  Document stream-specific BEd curriculum and updated totals
+248942723ebf58912d91387c07ee86fc7aa070e2 2026-11-26T19:55:56+02:00  Add stream-specific BEd Mathematics and English curriculum seed
+075248f2d4ea2a6d6eaf6a66a5906ae21c8fe92f 2026-11-26T19:55:22+02:00  Update README with five verified curriculum imports
+892896d3dec687957c21adfe11bfee9d441f6d49 2026-11-26T19:55:17+02:00  Document Corrections Management diploma curriculum import
+bf7cfed26f01f26a386470cfa1e9b76cae7bf48c 2026-11-26T19:54:58+02:00  Add verified Corrections Management diploma curriculum seed
+27ace2c1c8c4a9d0cca85458b7d3c7e7cb100f4f 2026-11-26T19:54:19+02:00  Update README for expanded verified module curricula
+043b091214a82a5c0583994bbc42e2ebaa5658ad 2026-11-26T19:54:15+02:00  Document verified Bachelor of Laws module curriculum import
+65ef9804ad6eed76091de03d163d3ffc702265b0 2026-11-26T19:54:10+02:00  Add verified Bachelor of Laws curriculum seed
+25b90400f6baf0ca4e3a853fdb3cef4323d589ba 2026-11-26T19:53:34+02:00  Update catalogue and curriculum import totals
+979921b578761ef2d53e301df161b456d98fb4a4 2026-11-26T19:53:26+02:00  Document verified module curriculum imports and corrected catalogue totals
+ee32455ece086cd9e210401c91ac2b8502c79991 2026-11-26T19:53:19+02:00  Add reproducible verified UNISA module curriculum seed
+621f7ce36f73c5647af0cf3d9eee6b06df6cfd6b 2026-11-26T19:50:39+02:00  Display catalogue year and module metadata to students
+89eade28c55c665e889235282330c610c019aa17 2026-11-26T19:50:20+02:00  Document metadata editor and latest successful build
+0a7b82fa67d265d68f21235d00f713f89a5c1ad3 2026-11-26T19:50:07+02:00  Add admin fields for qualification and module metadata
+70ed601bc326a46c5447ffa6d66084a1d46a8cdd 2026-11-26T19:50:05+02:00  Expose and save catalogue academic metadata
+746916aa303d79d6a7d88a224ff7d288795fac9e 2026-11-26T19:49:21+02:00  Update catalogue count after masters and doctoral import
+d6ef441c8de92709e8c97e062977642f04d21a30 2026-11-26T19:49:16+02:00  Record expanded verified masters and doctoral catalogue import
+e278ba632b264798cefe26b3e17ffc5571652b4a 2026-11-26T19:48:39+02:00  Update catalogue totals and verified build status
+ff5c933dae93c2c0f47d948b717b7acce8fd849d 2026-11-26T19:48:33+02:00  Document expanded verified UNISA qualification import
+f7c0ae64944f7e11e39b9e8c0af93f60ae235030 2026-11-26T19:46:22+02:00  Document verified UNISA catalogue import scope
+6e72bd03655d77ec8b56d84d168751ae4ace3108 2026-11-26T19:45:53+02:00  Allow manual and documentation-triggered Android build checks
+0550eff5aced56448f4faa16d07115d8a39b40fc 2026-11-26T19:45:44+02:00  Document initial verified UNISA catalogue import
+b34732904c25f9815c398dd6036fc558158317e4 2026-11-26T19:38:48+02:00  Clarify that official curriculum import remains outstanding
+758f0cf0a717d7820c5c7f83e49967e7af3523fe 2026-11-26T19:38:42+02:00  Skip unused wrapper validation in direct Gradle build job
+c47bf02defb33099b10c6e22128c905d78e42924 2026-11-26T19:38:22+02:00  Stream student PDFs to local cache before opening
+32a817085dca0a1887fc4249740d153e18d7bb87 2026-11-26T19:38:19+02:00  Stream private study PDFs directly to cache to avoid large memory use
+61340f671e05cf292c4c110d6034baa0b8e92320 2026-11-26T19:38:08+02:00  Link catalogue colleges to official UNISA qualification pages
+c27dabdc7922c6160f4800d0d3e73af7c804fb26 2026-11-26T19:37:42+02:00  Document UNISA catalogue implementation and migration steps
+a6982435def5945e4e33a5667222eabefcce5e29 2026-11-26T19:37:40+02:00  Run catalogue build validation without the missing wrapper JAR
+bfc59232e7f065da6802b50e0a0f7357dd1453d5 2026-11-26T19:37:07+02:00  Add Android build validation for UNISA catalogue changes
+2abc2d51fbd707c07293ecc91a282b5fe6f3b860 2026-11-26T19:36:59+02:00  Remove duplicate Android PDF viewer declarations
+9968eb7f166a4ea8578bb2b5b52772fa46ec2a43 2026-11-26T19:36:21+02:00  Add private cache path for opened study PDFs
+806d9ddff0c7fd9720481787a6f72260821ecd2e 2026-11-26T19:36:19+02:00  Configure secure PDF sharing for student material viewer
+66a71b2a48863cf6d72782d66d2c26a1da0aa048 2026-11-26T19:36:17+02:00  Allow students to open published study PDFs
+bdf8d7231d264fb9050b3823b2d225a40c44ada7 2026-11-26T19:36:10+02:00  Allow students to open published study PDFs
+89a956097c0df843b944249722f047d670334603 2026-11-26T19:36:07+02:00  Add authenticated student PDF retrieval from private Drive
+c448c35cae31be5f70ea1fc1d730642bdb815e4a 2026-11-26T19:35:33+02:00  Add college assignment and study material classification to admin
+cc4e19a8f7dc3e2426b66e6abded6addab2fb76e 2026-11-26T19:35:30+02:00  Define supported study material categories
+b938963d31ff157533324ba64355e04db3dce898 2026-11-26T19:35:18+02:00  Add UNISA college browsing and searchable student catalogue
+5a2f10c815308dc56f245d5451995a5bba047b57 2026-11-26T19:35:15+02:00  Support qualification codes and levels in catalogue admin
+8cb7d10acbfa7ba5957880dac4c232b789c80a6d 2026-11-26T19:35:00+02:00  Add UNISA colleges and material categories to backend
+cfee9563c41e2615c53301a9955323fc3411a371 2026-11-26T19:34:57+02:00  Add UNISA college and study-material catalogue schema
+5193c14d010903104db44899261919319369d9ef 2026-11-26T19:10:12+02:00  Fix Kotlin source formatting in Drive integration
+0af7f56f998b40c32342e076da0cb79f7abe5808 2026-11-26T19:10:09+02:00  Fix Kotlin source formatting in Drive integration
+5bfe94f107340b3a5aea3afb762f58816aa87461 2026-11-26T19:08:34+02:00  Add Google Drive PDF picker to administrator documents
+5373c0d6f9860396fb21ac9aca925e7b01b507a1 2026-11-26T19:08:22+02:00  Connect admin backend to private Google Drive materials
+4af0e13afaddb5d1f594a85622fe7cb05a345f8f 2026-11-26T18:53:12+02:00  Allow protected Drive diagnostic through Supabase gateway
+cb3c6c2c8dcf8b2cb0c5e24846a10086113ddb9c 2026-11-26T18:48:45+02:00  Fix automated Supabase deployment confirmation
+741d9dbc52d3d0b838fa7d5db01bc8c73ebeea87 2026-11-26T18:36:41+02:00  Add automatic Supabase Edge Function deployment
+71199e05ff122f899cd74784d864017c26d84ffb 2026-11-26T18:32:48+02:00  Allow simple GET diagnostic for Drive connectivity
+9f7d9b560e9b441a05b7bfd7a567e7c8c6d19d9a 2026-11-26T18:25:48+02:00  Simplify safe Drive diagnostic test
+1cdfc9756df859908a107cfa402fd72d236e43d1 2026-11-26T18:25:34+02:00  Add safe Google Drive connectivity diagnostic
+5fb61620ad1655e4fe6e8eb5ba4c54831a2ab21b 2026-11-26T16:44:19+02:00  Add admin-only PDF linking from private Drive folder
+50d1e9554e5d36a9ec46f103ee37792f05c96c7a 2026-11-26T16:44:03+02:00  Add secure private Google Drive materials gateway
+2d8f39219392be1cc9885de838984340a7b2e920 2026-11-26T16:44:01+02:00  Add secure private Google Drive materials gateway
+b264f8756635563075cf890d256e9f53d8492535 2026-11-26T16:43:59+02:00  Add secure private Google Drive materials gateway
+59de3769b697c6be0019db109ecfab6f9acd0157 2026-11-26T16:11:32+02:00  Build APKs with persistent Android release signing
+2eb974936479436981ff1b987c498574af4f1968 2026-11-26T16:11:29+02:00  Configure persistent release signing and bump app version
+f94abd98dc7bdf37305ace803e981f9ccc0b3586 2026-11-26T15:58:56+02:00  Remove unused Supabase PDF storage migration; files remain in Google Drive
+06c448064dade93e2ee413b353468e8d79f0ab9f 2026-11-26T15:58:54+02:00  Replace Supabase PDF storage with Drive-based library architecture
+cb555e9018e599bb55cc6af22c3e782f0ff72c02 2026-11-26T15:58:51+02:00  Replace Supabase PDF storage with Drive-based library architecture
+aa2405b6f0ffa2c62d93c7b571d57cb2431c1872 2026-11-26T15:58:49+02:00  Replace Supabase PDF storage with Drive-based library architecture
+0b21fcc64a3d3e8b210815899d28afdbb40ab19a 2026-11-26T15:58:46+02:00  Replace Supabase PDF storage with Drive-based library architecture
+5ed93aab53a13f1eb9256ac2265b8768138b8ca7 2026-11-26T15:58:43+02:00  Replace Supabase PDF storage with Drive-based library architecture
+1389af1f79b0be6b6c8f20ceccf019ecaef253d7 2026-11-26T15:44:05+02:00  Document Stage 5 private PDF workflow
+cfa8edb5972d697d0930d9f45441a093c0e5f423 2026-11-26T15:43:56+02:00  Add administrator PDF upload picker
+2fb48840a2b695071b1004997a4476a13e7dc4d0 2026-11-26T15:43:48+02:00  Add student PDF download flow
+ba24244369f456eb1910ea1e0cbc33021caef6a7 2026-11-26T15:43:41+02:00  Add private PDF storage bucket and access policies
+22432d82bd9dff2e82e01bb07eada8861ac6f9ee 2026-11-26T15:43:39+02:00  Add Supabase Storage dependency
+6a1d5fc2730987dcd0e6bcda4a64005b7867aa15 2026-11-26T15:43:33+02:00  Add private PDF storage operations
+312f9c9aa5a2c64ee08ff57afd9991213f788851 2026-11-26T15:20:43+02:00  Show detailed Supabase and network errors in the app
+abcc664ff1853d579e6a16290c70f88a788e2160 2026-11-26T15:09:16+02:00  Increase Gradle heap for Android dexing
+84543b536ce7889c632329312c356d47af122f45 2026-11-26T15:03:44+02:00  Fix Android SDK setup in APK build workflow
+dd910fd5756fea215a1b4a460e8432e1e19fc6ab 2026-11-26T15:02:58+02:00  Add Android debug APK build workflow
+9e43d8b3cc4ed1ce2d79fc2994d414a406d1e159 2026-11-26T14:58:08+02:00  Document Google OAuth setup requirements
+392fd2c4b49d91e881d0400dbc1c54db6b012846 2026-11-26T14:57:56+02:00  Add Google sign-in entry points and callback handling
+b1a50ccc05b4716b9e42d2f641e6a5a77d0d0f1d 2026-11-26T14:57:42+02:00  Add Supabase Google OAuth sign-in
+1318f50291d5f6e744b93c8313ea18b5d5f62781 2026-11-26T14:56:14+02:00  Document current authentication verification status
+937cbdb19b701313451ef99a031074ab26ce5fa6 2026-11-26T14:55:37+02:00  Test email validation edge cases
+1829e9a43d791c156e50e092c81e379157c7ffa8 2026-11-26T14:55:30+02:00  Use consistent email validation for password recovery
+f043d043df5e766afa60b0118a5b783ebbf0e0a0 2026-11-26T14:55:27+02:00  Share email validation across authentication screens
+ff35c04b883a76e5668372aae636fd966ff02e1a 2026-11-26T14:54:53+02:00  Handle confirmed and immediate registration flows
+145a60d8965fadfb0a9368f67d767caa1b5dfbdb 2026-11-26T14:54:50+02:00  Handle immediate Supabase registration sessions
+e4d81928c063fe4d3029d92ccfe4e54ac2df424a 2026-11-26T14:54:29+02:00  Normalize email for Supabase authentication
+dc8db864e6d2d35c1c822bc9ec27f509dfc909f7 2026-11-26T14:54:17+02:00  Expand authentication validation tests
+7f7e23b5303e753412b2a28540e8297074aa7d5c 2026-11-26T14:54:14+02:00  Strengthen authentication input validation
+21e36febc2a5778372220086ba61e4f917c081bc 2026-11-26T14:54:02+02:00  Improve login and registration forms
+4d4dfa533cb9d3f48aeb4a7295ee7275ea5154aa 2026-11-26T14:49:48+02:00  Document wrapper binary limitation in source upload
+81ea75d3741064b034e0143f364053cd52124d52 2026-11-26T14:49:00+02:00  Add Windows Gradle launcher script
+1f99314a3223a0678d8875fa7439447da7ce1480 2026-11-26T14:48:40+02:00  Add Gradle launcher script
+83dc6494347feb9c97288e46924305256690d638 2026-11-26T14:48:09+02:00  Add Student Module Hub Compose application screens
+e3a2db33af1a59e9887dc4a798a8d6fecfd20470 2026-11-26T14:47:02+02:00  Add administrator catalogue management screen
+289bdf5de91e7518f76a85797e10a6cef0b9abc3 2026-11-26T14:46:26+02:00  Add Supabase schema and row-level security policies
+5b33e2e9b467fcc86ae3c587b2455c6310341185 2026-11-26T14:46:06+02:00  Add Supabase backend and encrypted session storage
+5e3d772fc8ba951377acee8ff0c36136755a1a8e 2026-11-26T14:45:29+02:00  Add gradle/wrapper/gradle-wrapper.properties
+2c459084f1af844a3a8d15dfe32d1b65517c282f 2026-11-26T14:45:27+02:00  Add app/src/test/java/org/studentmodulehub/app/ValidationTest.kt
+1997178d0cd89023712f25a3992148b2a6b31b9c 2026-11-26T14:45:25+02:00  Add app/src/main/res/drawable/ic_hub.xml
+0ff588324ae3ce356f2daa107fd09a89232eca17 2026-11-26T14:45:23+02:00  Add app/src/main/res/values/styles.xml
+9b3ca556e8abc822703f59aa6e1863481b69058d 2026-11-26T14:45:21+02:00  Add backend/migrations/20261113_stage4_prevent_cascade.sql
+39baf6ca0588478b899d56b23a5aef0d6e3a7e60 2026-11-26T14:45:19+02:00  Add backend/sample-data.sql
+189fc12ac057cb827324e8aa5cd716741d5ec8de 2026-11-26T14:45:17+02:00  Add app/src/main/java/org/studentmodulehub/app/Validation.kt
+5db42d7510791f5bfca9ba393529030d36549457 2026-11-26T14:45:15+02:00  Add app/src/main/AndroidManifest.xml
+ed955ffbf1f6c7ffe48f062ba963af64eebd03f7 2026-11-26T14:45:13+02:00  Add app/build.gradle.kts
+0e8c6cdc22c6650d90f32824148ed62b10ad5029 2026-11-26T14:45:11+02:00  Add gradle.properties
+9cf273d79d833b01d52b5e512139cf8d81fb1a0f 2026-11-26T14:45:02+02:00  Add settings.gradle.kts
+8f8d1a37085b4c3aa9edaedfa23fb8d9b698c499 2026-11-26T14:45:00+02:00  Add build.gradle.kts
+b222e65345f32e2e4c68430ffa621299eba8e95c 2026-11-26T14:41:34+02:00  Add Student Module Hub Stage 4 source

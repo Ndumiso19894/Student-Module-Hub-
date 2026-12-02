@@ -1,0 +1,6 @@
+Dated snapshot taken before the catalogue-expansion work of 2026-12-02.
+Contents: database/, staging/, research_sources/, reports/, documentation/, colab/
+State at snapshot: 407 unique module codes (376 current_catalogue_listed,
+19 unverified_legacy_archive, 12 unverified_static_mirror); 64 subject areas;
+queue seeded for 2026-12-02 with 5 modules.
+Restore: copy the desired files back over the live directories.

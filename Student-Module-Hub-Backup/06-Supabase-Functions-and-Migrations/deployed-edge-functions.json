@@ -1,0 +1,40 @@
+{
+  "project_ref": "kcejjvrbuuynwxobafzg",
+  "exported_at": "2026-12-02 UTC",
+  "functions": [
+    {
+      "slug": "drive-materials",
+      "id": "44c9a2f7-fd5a-4f39-a4ff-7ce65fcd0f25",
+      "version": 19,
+      "verify_jwt": false,
+      "ezbr_sha256": "14e70d20078dac48b0e51ede8166825b5fd7919be1f69463b787084c932d979a",
+      "entrypoint": "supabase/functions/drive-materials/index.ts",
+      "status": "ACTIVE",
+      "created_at": "2026-11-26T16:14:41.639000+00:00",
+      "updated_at": "2026-12-01T19:36:48.773000+00:00"
+    },
+    {
+      "slug": "telegram-workflow-trigger",
+      "id": "0549192a-fece-48bb-9312-64be8c81380a",
+      "version": 5,
+      "verify_jwt": true,
+      "ezbr_sha256": "feb3524aa9abe03b2c19886b635d07d1d6da6cb01df4f04633036006c34afa6b",
+      "entrypoint": "supabase/functions/telegram-workflow-trigger/index.ts",
+      "status": "ACTIVE",
+      "created_at": "2026-12-01T14:09:58.079000+00:00",
+      "updated_at": "2026-12-01T16:21:43.861000+00:00"
+    },
+    {
+      "slug": "drive-importer",
+      "id": "6fa9494f-76a4-42b1-b440-3fabaeb17f65",
+      "version": 19,
+      "verify_jwt": false,
+      "ezbr_sha256": "02bcb1dfd16f8ea2ec146fe9c13197f93de5709b99fa19d6e31532f12f5ed163",
+      "entrypoint": "supabase/functions/drive-importer/index.ts",
+      "status": "ACTIVE",
+      "created_at": "2026-11-26T18:58:09.954000+00:00",
+      "updated_at": "2026-11-27T04:13:46.574000+00:00"
+    }
+  ],
+  "source_note": "The TypeScript source for all three functions is preserved in functions/. Supabase config.toml only sets verify_jwt=false for drive-materials; the deployed metadata above records verify_jwt for every function."
+}

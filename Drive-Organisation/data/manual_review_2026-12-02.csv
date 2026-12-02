@@ -1,0 +1,8 @@
+drive_file_id,original_filename,folder_path,reason,what_is_needed
+1fx7WbC8RXzuX7AdyQg5VXC3iVc7X0qH9,TUT LETTER.PDF,student-module-hub/ECS1501/Tutorial Letters,"Image-only PDF, no text layer",OCR or a visual check of page 1 to read the module code and tutorial letter number
+1yOC_vY1ubX-diHYQq5LEBVBGoFIY6eOR,Economics Assignment 3.pdf,student-module-hub/ECS1501/Assignments,Module code not printed on the document,Confirm ECS1501 membership before renaming (currently inferred from the folder only)
+1FjslWpne3OgrXuIbXMEVUrS185QWmqX_,FAC1502 assignment 1.pdf,student-module-hub/ECS1501/Assignments,CamScanner image-only PDF,OCR or visual check; filename claims FAC1502 but nothing on the readable page confirms it
+1VGM-XGptsRQ-srKa4P0VrkJ4Hg7P6Zic,INF1505 Assignments.pdf,student-module-hub/ECS1501/Assignments,"Image-only PDF, no text layer",OCR or visual check; filename claims INF1505 but the file sits in an ECS1501 folder
+11r0CMBKZ3sJhsK2-22Eu3hIXmpWb5ODK,ECS1501-2018-10-E-1.pdf,student-module-hub/ECS1501/Others,Image-only scanned exam paper,"OCR or visual check to confirm module, year and paper number"
+1PWMPRjCwe9R9fQC9QleiGK1ursQS6x4o,ECS1501-2018-10-E-1 (1).pdf,student-module-hub/ECS1501/Others,Image-only scanned exam paper,"OCR plus comparison with the 460,693-byte file of the same name"
+1CpRsGrAW63lx1b1XDwMiWXdILhoprunV,ECS1501-2019-10-E-1.pdf,student-module-hub/ECS1501/Others,Image-only scanned exam paper,"OCR or visual check to confirm module, year and paper number"

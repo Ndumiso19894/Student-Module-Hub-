@@ -1,0 +1,42 @@
+name: Android catalogue build check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify bundled visual assets
+        run: |
+          set -euo pipefail
+          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp; do
+            test -s "app/src/main/res/drawable-nodpi/$asset"
+          done
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            test -s "app/src/main/res/mipmap-$density/ic_hub.png"
+          done
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          validate-wrappers: false
+      - name: Build and test Android app
+        run: |
+          gradle testDebugUnitTest assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Student-Module-Hub-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

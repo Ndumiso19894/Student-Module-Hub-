@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0.0",
+  "system_name": "UNISA Module Drive Renaming System",
+  "created": "2026-12-02",
+  "drive_root_id": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn",
+  "root_folder_name": "student-module-hub",
+  "baseline_commit": "53b32f7",
+  "naming_convention": {
+    "pattern": "<Title> – <MODULE_CODE> – <DocumentType>.<ext>",
+    "separator": " – ",
+    "variant_formats": [
+      "(Copy N)",
+      "(Alternate Version)",
+      "(Alternate Scan)",
+      "(Alternate Layout)"
+    ],
+    "telegram_media_pattern": "Telegram <Kind> <number> – <MODULE> – Other.<ext>",
+    "unassigned_code": "UNASSIGNED",
+    "module_code_regex": "\\b([A-Z]{2,4}\\d{3,4}[A-Z]?)\\b",
+    "rules": [
+      "Never invent a module code, year or edition that the filename or extracted text does not evidence.",
+      "Derive dates from UNISA paper codes, e.g. -2018-10-E-1 is October 2018.",
+      "Use (Copy N) only where the same title already exists in the folder.",
+      "Telegram media keeps its ordinal identity.",
+      "Folder names are never changed."
+    ]
+  },
+  "document_types": [
+    "Exam Paper",
+    "Exam Guidelines",
+    "Exam Preparation",
+    "Memorandum",
+    "Tutorial Letter",
+    "Study Guide",
+    "Textbook",
+    "Prescribed Book",
+    "Lecture Notes",
+    "Lecture Slides",
+    "Summary",
+    "Assignment",
+    "MCQ Book",
+    "MCQ Solutions",
+    "Quiz",
+    "Index",
+    "Other"
+  ],
+  "processing_rules": {
+    "skip_processed_folders": true,
+    "skip_processed_files": true,
+    "improve_old_names": false,
+    "rerun_completed_extraction": false,
+    "auto_reopen_manual_review": false,
+    "require_authorisation_to_reopen": true,
+    "delete_files": false,
+    "move_files": false,
+    "rename_folders": false,
+    "modify_content": false,
+    "trash_files": false
+  },
+  "exclusions": {
+    "vpn_folder_ids": [
+      "1Q_kczju5tJeaKw19ibSrW3HTCGpHy2qk"
+    ],
+    "vpn_folder_name_markers": [
+      "vpn",
+      "sniff"
+    ],
+    "vpn_extensions": [
+      ".hc",
+      ".ehi",
+      ".hat",
+      ".sip",
+      ".sksplus",
+      ".v2",
+      ".ovpn",
+      ".shadowsocks"
+    ],
+    "vpn_policy": "Permanently excluded. Never open, read, rename, move, delete or back up the contents of these files.",
+    "system_folder_ids": [
+      "1Wd8YudP57Qpl5N6C8UC6HJQcBwJMZyau"
+    ],
+    "system_folder_names": [
+      ".telegram_collector_private"
+    ],
+    "protected_application_folder_ids": [
+      "1DWX6iSRmAcDRZpGT_aL9XaQLw9V2YxUB"
+    ],
+    "protected_application_note": "Application/APK artefacts are protected under the no-APK-change rule."
+  },
+  "safety": {
+    "allowed_operations": [
+      "rename_file_metadata",
+      "write_local_registry",
+      "write_local_report"
+    ],
+    "forbidden_operations": [
+      "delete_file",
+      "trash_file",
+      "move_file",
+      "rename_folder",
+      "modify_content",
+      "read_vpn_configuration",
+      "expose_credentials"
+    ],
+    "never_overwrite_snapshot": true,
+    "audit_trail_required": true
+  },
+  "commands": {
+    "SCAN NEW MODULES": "Discover and process only module folders added beneath the Drive root since the last registry update.",
+    "SCAN NEW FOLDERS": "Discover and process only folder IDs that are absent from the processed-folder registry.",
+    "REOPEN MODULE: MODULE_CODE": "Explicitly reopen exactly one previously processed module. Nothing else is reconsidered.",
+    "RENAME REMAINING FILES: MODULE_CODE": "Process outstanding, unregistered files inside one module. Requires a prior REOPEN MODULE authorisation.",
+    "SHOW PROCESSING STATUS": "Print the registry summary. Never modifies Drive.",
+    "BACKUP RENAMING SYSTEM": "Create and verify a new dated archival snapshot. Never overwrites an older snapshot."
+  },
+  "paths": {
+    "data": "Drive-Organisation/data",
+    "archive": "Drive-Organisation/archive",
+    "plans": "Drive-Organisation/plans",
+    "reports": "Drive-Organisation/reports",
+    "master_registry": "Drive-Organisation/data/drive_renaming_master_registry.csv",
+    "processed_folder_registry": "Drive-Organisation/data/processed_folder_registry.csv",
+    "processed_file_registry": "Drive-Organisation/data/processed_file_registry.csv",
+    "exceptions_registry": "Drive-Organisation/data/renaming_exceptions_registry.csv",
+    "processing_history": "Drive-Organisation/data/incremental_processing_history.csv",
+    "authorisations": "Drive-Organisation/data/reopen_authorisations.json"
+  },
+  "limits": {
+    "max_chars_read": 2000000,
+    "max_bytes_read": 25000000,
+    "max_renames_per_batch": 20
+  }
+}

@@ -1,0 +1,5 @@
+action,file_id,folder_id,folder_path,module_code,current_name,proposed_name,reason,authorised
+SKIP_VPN_EXCLUDED,NEWFILE00000000000000000000000000005,NEWMODULE00000000000000000000000001,ABC1501,ABC1501,provider.hc,,VPN configuration payload - permanently excluded,NO
+SKIP_ALREADY_REGISTERED,1fJSWxtA0Hse-jUJjNiyoNnZ-oHbcIkFf,NEWSUB0000000000000000000000000002,ABC1501/Assignments,ABC1501,Study Notes The Brain – PYC1501 – Lecture Notes.pdf,,File already registered (RENAMED) and protected from reprocessing,NO
+RENAME,NEWFILE00000000000000000000000000003,NEWSUB0000000000000000000000000002,ABC1501/Assignments,ABC1501,Assignment 1 2025.pdf,,Opaque filename; title derivable from the name itself,NO
+SKIP_ALREADY_CONFORMING,NEWFILE00000000000000000000000000004,NEWSUB0000000000000000000000000002,ABC1501/Assignments,ABC1501,May 2025 Examination Paper – ABC1501 – Exam Paper.pdf,,Name already matches the convention,NO

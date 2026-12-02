@@ -1,0 +1,58 @@
+{
+ "generated": "2026-12-02",
+ "batch": "8",
+ "renamed_and_confirmed_total": 1156,
+ "distinct_file_ids_renamed": 1155,
+ "sensitive_files_registered": 5,
+ "folders_complete": [
+  "ECS1501/Assignments",
+  "ECS1501/Others",
+  "ECS1501 Study Notes",
+  "ECS1501 Prescribed",
+  "ECS1501 Exams",
+  "ENG1504/Students",
+  "CIC2601/Assignments",
+  "CIC2601/Others",
+  "PEN2601",
+  "PEN2602",
+  "PEN2604",
+  "PEN3705",
+  "PEN3707",
+  "SEP3707",
+  "GGH2601",
+  "FOR3702",
+  "FOR3701 (root + Telegram Files + Telegram Imports subfolder)",
+  "FOR3703 (large folder, 228 files, all 3 pages)",
+  "FOR3704",
+  "Telegram Imports/b745d160-ced0-4fa4-b48a-d483605d84b5 (22 files)"
+ ],
+ "folders_partial": {
+  "FOR2609": "140 / 153 renamed (10 owner CSV/XLSX artefacts left untouched, 3 image-only scans)",
+  "Telegram Imports": "3 subfolders remain: FOR3701 (done), b745d160-… (done), Sniff Files Vpn (25 VPN configs deliberately untouched); telegram_collector_state_v2.json left as-is"
+ },
+ "not_started": [
+  "Student Study Library (Drive-root folder, discovered this batch – never inventoried)",
+  "Telegram Files (Drive-root folder, discovered this batch – never inventoried)",
+  "GGH3704",
+  "INC3701",
+  "MNB1501",
+  "PYC1501",
+  "AFL1504",
+  "ENN1504",
+  "RPL and remaining root folders"
+ ],
+ "root_situation": "Drive root holds 100+ items that are not study material (backups, betting models, app builds, personal projects). A root intake register was produced but nothing at root was renamed.",
+ "next_folders": [
+  "Student Study Library",
+  "Telegram Files",
+  "GGH3704",
+  "INC3701",
+  "MNB1501",
+  "PYC1501",
+  "AFL1504",
+  "ENN1504",
+  "final recursive inventory + 10 deliverables"
+ ],
+ "media_note": "Chat media (photos, stickers, animated stickers, GIFs, voice notes, videos, screenshots) renamed to 'Telegram <kind> <original number> – <MODULE> – Other.<ext>' and ARE included as individual rows in the rename log for FOR3703 and FOR3701.",
+ "honesty_note": "Original filenames for 36 of the 170 FOR3703 page-1 files could not be captured before renaming; their log rows carry an empty original_filename rather than a guess. No md5 verification was performed on this batch."
+}

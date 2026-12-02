@@ -1,0 +1,130 @@
+name: Backup Student Module Hub to Google Drive
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_weekly_snapshot:
+        description: Save an additional weekly snapshot
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-module-hub-drive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate required secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSPHRASE RCLONE_CONFIG; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Bundle complete Git history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/repository.git"
+          mkdir -p backup/repository
+          git --git-dir="$RUNNER_TEMP/repository.git" bundle create "$GITHUB_WORKSPACE/backup/repository/all-refs.bundle" --all
+          git bundle verify backup/repository/all-refs.bundle
+
+      - name: Dump complete PostgreSQL database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup/supabase
+          docker run --rm -e SUPABASE_DB_URL -v "$GITHUB_WORKSPACE/backup/supabase:/backup" postgres:17 pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump
+          test -s backup/supabase/database.dump
+
+      - name: Export Supabase Storage objects
+        env:
+          SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check requests
+          python3 scripts/backup/export_supabase_storage.py backup/supabase/storage
+          test -s backup/supabase/storage/storage-manifest.json
+
+      - name: Create manifest
+        run: |
+          cat > backup/MANIFEST.txt <<EOF
+          Student Module Hub encrypted backup
+          Created UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          Repository: ${GITHUB_REPOSITORY}
+          Commit: ${GITHUB_SHA}
+          Supabase project: kcejjvrbuuynwxobafzg
+          Contents: full Git history bundle, PostgreSQL database dump, Storage buckets and objects, migrations and Edge Function source in Git bundle.
+          Encryption: GPG symmetric AES-256. Passphrase is stored separately and is not included.
+          EOF
+
+      - name: Encrypt archive
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y gpg
+          tar -czf "$RUNNER_TEMP/backup.tar.gz" -C backup .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/backup.tar.gz.gpg" "$RUNNER_TEMP/backup.tar.gz"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt "$RUNNER_TEMP/backup.tar.gz.gpg" | tar -tzf - >/dev/null
+          sha256sum "$RUNNER_TEMP/backup.tar.gz.gpg" > "$RUNNER_TEMP/backup.sha256"
+
+      - name: Configure Google Drive
+        env:
+          RCLONE_CONFIG: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          printf '%s\\n' "$RCLONE_CONFIG" > "$RUNNER_TEMP/rclone.conf"
+          chmod 600 "$RUNNER_TEMP/rclone.conf"
+          grep -Eq 'root_folder_id[[:space:]]*=[[:space:]]*1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn' "$RUNNER_TEMP/rclone.conf"
+          rclone --config "$RUNNER_TEMP/rclone.conf" lsd gdrive: >/dev/null
+
+      - name: Upload, verify and rotate
+        env:
+          WEEKLY: ${{ inputs.create_weekly_snapshot }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/rclone.conf"
+          STAMP="$(date -u +'%Y-%m-%d_%H-%M-%S')"
+          rclone --config "$C" copyto "$RUNNER_TEMP/backup.tar.gz.gpg" gdrive:current-upload.tmp.gpg
+          cp "$RUNNER_TEMP/backup.tar.gz.gpg" "$RUNNER_TEMP/current-upload.tmp.gpg"
+          rclone --config "$C" check "$RUNNER_TEMP" gdrive: --one-way --include "current-upload.tmp.gpg" --download
+          if rclone --config "$C" lsf gdrive: --files-only | grep -qx 'current.gpg'; then
+            rclone --config "$C" deletefile gdrive:previous.gpg || true
+            rclone --config "$C" moveto gdrive:current.gpg gdrive:previous.gpg
+          fi
+          rclone --config "$C" moveto gdrive:current-upload.tmp.gpg gdrive:current.gpg
+          rclone --config "$C" copyto "$RUNNER_TEMP/backup.sha256" gdrive:current.sha256
+          if [ "$WEEKLY" = "true" ]; then
+            rclone --config "$C" mkdir gdrive:weekly
+            rclone --config "$C" copyto "$RUNNER_TEMP/backup.tar.gz.gpg" "gdrive:weekly/backup-$STAMP.gpg"
+            rclone --config "$C" lsf gdrive:weekly --files-only | grep '^backup-.*\\.gpg$' | sort -r | tail -n +5 | while read -r old; do
+              [ -z "$old" ] || rclone --config "$C" deletefile "gdrive:weekly/$old"
+            done
+          fi
+          echo "Encrypted backup upload and verification completed."

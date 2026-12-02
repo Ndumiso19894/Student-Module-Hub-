@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-02",
+  "current_folder": "ECS1501/Others",
+  "folder_id": "12h_E_SZo91A1YfvKr0-yBg0g3-N8idPO",
+  "renamed_and_confirmed_total": 239,
+  "renamed_this_batch": 73,
+  "unrenamed_this_batch": 11,
+  "remaining_in_folder": 82,
+  "next_folder": "ECS1501/Others (continue, ~82 files)",
+  "then": "ECS1501/Study Guides revisit, ENG1504 Students, remaining modules",
+  "files_untouched": [
+    "list of remaining ~82 ECS1501/Others filenames - see inventory"
+  ],
+  "constraints": [
+    "no move",
+    "no delete",
+    "no content edit",
+    "no OCR on image-only files",
+    "do not retry failed reads"
+  ]
+}

@@ -20,7 +20,7 @@ jobs:
       - name: Verify bundled visual assets
         run: |
           set -euo pipefail
-          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp; do
+          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp hero_academic.webp onboard_library.webp onboard_organised.webp onboard_support.webp state_empty.webp state_error.webp state_offline.webp auth_university.webp support_guidance.webp profile_frame.webp; do
             test -s "app/src/main/res/drawable-nodpi/$asset"
           done
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
@@ -60,7 +60,7 @@ jobs:
         run: |
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:'
 
-      - name: Run unit tests and build signed release APK
+      - name: Run unit tests and build signed release APK and AAB
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/student-module-hub-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -72,7 +72,7 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           test -n "$GOOGLE_WEB_CLIENT_ID"
-          gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
 
       - name: Verify release identity, signature and update compatibility
         env:
@@ -131,5 +131,13 @@ jobs:
         with:
           name: Student-Module-Hub-release-apk
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload signed release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Student-Module-Hub-release-aab
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14

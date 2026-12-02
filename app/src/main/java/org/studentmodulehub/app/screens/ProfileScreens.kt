@@ -1,0 +1,219 @@
+package org.studentmodulehub.app
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+/* ------------------------------------------------------------------------- */
+/* Profile                                                                    */
+/* ------------------------------------------------------------------------- */
+
+@Composable
+fun ProfileScreen(
+    profile: Profile?,
+    demo: Boolean,
+    isAdmin: Boolean,
+    onFavorites: () -> Unit,
+    onCatalogue: () -> Unit,
+    onSettings: () -> Unit,
+    onAdmin: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.md)
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(170.dp)
+                .clip(RoundedCornerShape(Radius.panel))
+        ) {
+            Image(
+                painter = painterResource(R.drawable.profile_frame),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Box(Modifier.fillMaxSize().background(Navy.copy(alpha = 0.35f)))
+            Column(
+                Modifier.align(Alignment.BottomStart).padding(Space.lg),
+                verticalArrangement = Arrangement.spacedBy(Space.xxs)
+            ) {
+                Text(
+                    if (demo) "Sample student" else profile?.name?.ifBlank { "Student" } ?: "Student",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (demo) "Sample profile · not signed in" else profile?.email.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SoftGold
+                )
+                HubBadge(
+                    text = if (demo) "SAMPLE MODE" else (profile?.role ?: "student").uppercase(),
+                    color = Navy,
+                    background = PaleGold
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.lg))
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            ServiceTile("Favourites", "Your saved module folders", Icons.Filled.Star, onClick = onFavorites)
+            ServiceTile("Browse the catalogue", "Colleges, qualifications and modules", Icons.Filled.MenuBook, onClick = onCatalogue)
+            ServiceTile("Settings", "App information and preferences", Icons.Filled.Settings, onClick = onSettings)
+            if (isAdmin) {
+                ServiceTile("Administrator tools", "Manage catalogue records and collection", Icons.Filled.AdminPanelSettings, onClick = onAdmin)
+            }
+            HubButton(
+                label = "Sign out",
+                onClick = onSignOut,
+                variant = HubButtonVariant.Danger,
+                icon = Icons.Filled.Logout
+            )
+        }
+        Spacer(Modifier.height(Space.xxl))
+    }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Settings                                                                   */
+/* ------------------------------------------------------------------------- */
+
+@Composable
+fun SettingsScreen(
+    profile: Profile?,
+    demo: Boolean,
+    onReplayOnboarding: () -> Unit,
+    onClearDownloads: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.md)
+    ) {
+        ScreenLead("Settings", "App information, diagnostics and preferences.")
+        Spacer(Modifier.height(Space.lg))
+
+        Text("ABOUT", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
+        HubSurface {
+            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                SettingRow("Application", "Student Module Hub")
+                SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+                SettingRow("Package", BuildConfig.APPLICATION_ID)
+                SettingRow("Account", if (demo) "Sample mode (not signed in)" else profile?.email ?: "Not signed in")
+                Text(
+                    "Independent student-support resource. Not affiliated with UNISA.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.lg))
+
+        Text("GOOGLE SIGN-IN STATUS", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
+        HubSurface {
+            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                SettingRow("Web client ID", if (GoogleNativeSignIn.configured) "Configured for this build" else "Not configured in this build")
+                Text(
+                    if (GoogleNativeSignIn.configured)
+                        "Native Google sign-in is enabled. If the account picker does not appear, check that a Google account is added in Android settings."
+                    else
+                        "This build has no Google Web client ID injected, so the Google button will explain that sign-in is not configured. Release builds from CI include it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted
+                )
+            }
+        }
+        Spacer(Modifier.height(Space.lg))
+
+        Text("PREFERENCES", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            ServiceTile("Replay the introduction", "See the onboarding screens again", Icons.Filled.Refresh, onClick = onReplayOnboarding)
+            ServiceTile("Clear saved files", "Remove cached study PDFs from this device", Icons.Filled.Folder, onClick = onClearDownloads)
+            HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
+        }
+        Spacer(Modifier.height(Space.xxl))
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.xxs)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.weight(1f))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Navy,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Reviews and admin wrappers                                                 */
+/* ------------------------------------------------------------------------- */
+
+@Composable
+fun ReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.md)
+    ) {
+        StudentReviewsScreen(backend, profile, onBack)
+    }
+}
+
+@Composable
+fun AdminScreen(backend: Backend, onExit: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.md)
+    ) {
+        AdminPanel(backend, onExit)
+    }
+}

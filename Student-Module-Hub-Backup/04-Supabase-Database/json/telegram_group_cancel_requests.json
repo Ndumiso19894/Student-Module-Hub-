@@ -1,0 +1,50 @@
+[
+  {
+    "telegram_chat_id": "-1001398902732",
+    "cancel_requested": false,
+    "requested_at": null,
+    "updated_at": "2026-12-01T18:57:55.53497+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001316902137",
+    "cancel_requested": true,
+    "requested_at": "2026-12-02T01:27:07.454119+00:00",
+    "updated_at": "2026-12-02T01:27:07.454119+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001287266902",
+    "cancel_requested": true,
+    "requested_at": "2026-12-02T01:27:07.454119+00:00",
+    "updated_at": "2026-12-02T01:27:07.454119+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001165840049",
+    "cancel_requested": true,
+    "requested_at": "2026-12-02T01:27:07.454119+00:00",
+    "updated_at": "2026-12-02T01:27:07.454119+00:00"
+  },
+  {
+    "telegram_chat_id": "-1002350157416",
+    "cancel_requested": false,
+    "requested_at": null,
+    "updated_at": "2026-12-02T01:27:19.67907+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001353491156",
+    "cancel_requested": false,
+    "requested_at": null,
+    "updated_at": "2026-12-02T01:27:44.546367+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001666311871",
+    "cancel_requested": false,
+    "requested_at": null,
+    "updated_at": "2026-12-02T01:34:55.411092+00:00"
+  },
+  {
+    "telegram_chat_id": "-1001276260257",
+    "cancel_requested": false,
+    "requested_at": null,
+    "updated_at": "2026-12-02T01:34:56.578733+00:00"
+  }
+]

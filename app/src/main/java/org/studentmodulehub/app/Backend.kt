@@ -63,6 +63,16 @@ class Backend(private val context: Context) {
         }
         return profileInternal()
     }
+
+    /**
+     * Browser-based Google OAuth fallback (Chrome Custom Tabs via supabase-kt).
+     * The result arrives on the `org.studentmodulehub.app://auth/google` deep
+     * link and is completed by the existing PKCE callback handling. Used only
+     * when the native Credential Manager flow cannot run on a device.
+     */
+    suspend fun launchGoogleBrowserSignIn() {
+        client.auth.signInWith(Google, redirectUrl = "org.studentmodulehub.app://auth/google")
+    }
     suspend fun register(name: String, email: String, password: String): Profile? {
         client.auth.signUpWith(Email, redirectUrl = "org.studentmodulehub.app://auth/confirm") {
             this.email = normalizeEmail(email); this.password = password

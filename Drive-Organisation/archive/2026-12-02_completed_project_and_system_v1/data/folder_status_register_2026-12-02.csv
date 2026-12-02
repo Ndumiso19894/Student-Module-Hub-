@@ -1,0 +1,20 @@
+folder,folder_id,files_listed,status,note
+GGH3704,17qSbHtTEAQsdt7LCgecqZCVaPSExKAhu,19,COMPLETE,"All 19 items now follow the convention (11 renamed in batch 8 tail, 8 pre-existing conforming). 2 image-only scans named 'Scanned Document (Unidentified)'. D34–D37 file-level duplicates logged."
+PYC1501,1eEutSxjHnk67SWRJlwlqkRVYnRQtSQ6A,43,COMPLETE,Root and subfolders closed in batch 9; 46 renames in the log
+INC3701,1113SDQKAzEYV9-Ew7yds1w8TSm5CpbSx,107,COMPLETE,Root plus all six subfolders enumerated in batches 10-11; 129 renames in the log
+ENN1504,1VRoHrAlEYCIEQwL6W1_8mhH0Ti46jVe-,200+ (both pages read),COMPLETE,Both listing pages read in batch 11; 110 renames in the log; Conclusions+Dissected.docx blocked by a 404
+MNB1501,(not captured),7 subfolders,COMPLETE,All seven subfolders enumerated in batch 11; 74 renames in the log
+AFL1504,(not captured),4 subfolders,COMPLETE,All four subfolders enumerated in batch 11; 7 renames in the log
+CIC2601,1q1l576KdRQAm4dwJSa-uhzh9eVtPLx_5 / 1OTAVuedd5ulmF4sB2khprl09PWppLMwt,60 + 16,COMPLETE,Both collections enumerated and renamed in batch 10
+Student Study Library,1DWX6iSRm…,3,PROTECTED,Three application artefacts; out of scope under the no-APK-change rule
+Telegram Files,1CFXjJeb…,0,CLOSED - EMPTY,No files present
+FOR3701,16osrdv_V9kITDkXQW2OXbtyXDpBo5xZt / 12tLpoC5gHs7lYexHLs5qOg85DvWjM4UC,8 + 246,COMPLETE,246-item folder fully paginated in batch 11 (100+100+46); every file already conforming; 180 renames recorded earlier
+FOR3703,1734lOKDKVaopIMQjgXD_BZGE3Thh99-o / 1fJ5xb9jhhfysGlP1R5SE0MqbND7kawhy,2 + 228,COMPLETE (batch 7) / SENSITIVE retained,"208 renamed; the 2-item folder is sensitive credentials – protected, never renamed or moved."
+FOR2609,(Telegram folder),140,COMPLETE,Batch 6.
+GGH2601,(not captured),160,COMPLETE,Batch 4.
+ECS1501,(not captured),181 + 10,COMPLETE,Batch 3.
+ENG1504,(not captured),33,COMPLETE,Batch 2.
+FOR3704,(not captured),n/a,COMPLETE,Every listed file renamed in batch 8
+SEP3707,(not captured),n/a,COMPLETE,Every listed file renamed (5)
+FOR3702,(not captured),n/a,COMPLETE,Every listed file renamed (4)
+PEN2601/PEN3705/PEN3707/PEN2602/PEN2604/PEN4804/COM1513/CUS3701/PEN4804,(not captured),1–2 each,COMPLETE,"Small folders, 1-2 files each; every listed file renamed"

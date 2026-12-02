@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-02",
+  "completed_folders": [
+    "ECS1501/Others"
+  ],
+  "current_folder": "ECS1501/Tutorial Letters",
+  "current_folder_id": "1Ix63udCXqz-nqm76WReE_vBaRt0x4_Zq",
+  "renamed_and_confirmed_total": 308,
+  "ecs1501_children_remaining": {
+    "Tutorial Letters": "1Ix63udCXqz-nqm76WReE_vBaRt0x4_Zq",
+    "Previous Question Papers": "18jypgh8BfRh91BmgdRKpmgjrE3AVn6F5",
+    "Assignments": "1XrgXsjGdMiBrip2hMciFG71otlNYF35f",
+    "Needs Review": "1P6rhsCJdedK389jSWopvUsEmnGud8HNk"
+  },
+  "then": "ENG1504 Students, then remaining 20+ module folders, then revisit pass",
+  "constraints": [
+    "no move",
+    "no delete",
+    "no content edit",
+    "no OCR on image-only files",
+    "do not retry failed reads"
+  ]
+}

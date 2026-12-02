@@ -1,0 +1,28 @@
+[
+  {
+    "id": 1,
+    "enabled": true,
+    "run_requested": false,
+    "last_group_sync_at": "2026-12-02T02:37:59.935161+00:00",
+    "last_run_started_at": "2026-12-02T01:34:48.641371+00:00",
+    "last_run_finished_at": "2026-12-02T02:38:02.583723+00:00",
+    "last_run_status": "completed",
+    "last_run_summary": "Group refresh completed. Found 13 active Telegram groups.",
+    "updated_at": "2026-12-02T02:38:03.01915+00:00",
+    "progress": {
+      "phase": "groups_refreshed",
+      "failed": 0,
+      "skipped": 0,
+      "downloaded": 0,
+      "updated_at": "2026-12-02T02:38:03.019128+00:00",
+      "current_file": "",
+      "groups_total": 13,
+      "active_groups": [],
+      "current_group": "",
+      "review_queued": 0,
+      "documents_found": 0,
+      "saved_to_others": 0,
+      "groups_processed": 13
+    }
+  }
+]

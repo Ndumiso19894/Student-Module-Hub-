@@ -1,0 +1,530 @@
+module_code,subject_area,source_keys
+ADC3701,Science and Technology Education,SCIED
+ADD3701,Science and Technology Education,SCIED
+ADD3702,Science and Technology Education,SCIED
+ADD3703,Science and Technology Education,SCIED
+ADD3704,Science and Technology Education,SCIED
+ADD3705,Science and Technology Education,SCIED
+ADL2601,Public Law,QUALLLB
+ADS3701,Science and Technology Education,SCIED
+ADS3705,Science and Technology Education,SCIED
+AFC1501,African Languages,QUALBA
+AFK1501,Afrikaans,QUALBA
+AFK1502,Afrikaans,QUALBA
+AFK1503,Afrikaans,QUALBA
+AFL1501,Law,QUALLLB
+AFL1502,African Languages,QUALBA
+AGC4801,Horticulture,HORT
+AGE1501,Archaeology,QUALBA
+AGE1502,Archaeology,QUALBA
+AGE3702,Archaeology,QUALBSC
+AHS1511,Ancient History,QUALBA
+AIN1501,Accounting Sciences,QUALFA
+AIN2601,Accounting Sciences,QUALFA
+AIS1501,Applied Information Science,QUALBA
+AIS1503,Applied Information Science,QUALBA
+AIS1601,Applied Information Science,QUALBA
+AMC1PRA,Mechanical and Industrial Engineering,MECH
+AMH4701,Horticulture,HORT
+ANH1502,Ancient History,QUALBA
+APC1501,African Politics,QUALBA
+APC1502,African Politics,QUALBA
+APC2601,African Politics,APOLITICS
+APM1514,Applied Mathematics,QUALBSC
+APM1612,Applied Mathematics,QUALBSC
+APM2611,Applied Mathematics,QUALBSC
+APM2614,Applied Mathematics,QUALBSC
+APM3706,Applied Mathematics,QUALBSC
+APP4701,Horticulture,HORT
+APY1501,Anthropology,QUALBA
+APY1502,Anthropology,QUALBA
+ARB1501,Arabic,QUALBA
+ARH1501,Art History,QUALBA
+ARH1502,Art History,QUALBA
+ARM1502,Archives and Records Management,QUALBA
+ARM1503,Archives and Records Management,QUALBA
+ATC3701,Ancient Near Eastern Culture,ANE
+ATC3702,Ancient Near Eastern Culture,ANE
+ATC3703,Ancient Near Eastern Culture,ANE
+ATC3705,Ancient Near Eastern Culture,ANE
+AUE2601,Accounting Sciences,QUALFA
+AUE2602,Accounting Sciences,QUALFA
+BLG1501,Biology,QUALBA
+BLG1502,Biology,QUALBA
+BLG1603,Biology,QUALBA
+BNU1501,Accounting Sciences,QUALFA
+BSM1602,Business Management,QUALBA
+BSW1501,Social Work,SOCW
+BSW1502,Social Work,SOCW
+BSW1503,Social Work,SOCW
+BSW2601,Social Work,SOCW
+BSW2602,Social Work,SOCW
+BSW2603,Social Work,QUALBSW
+BSW2604,Social Work,QUALBSW
+BSW2605,Social Work,QUALBSW
+BSW3701,Social Work,QUALBSW
+BSW3702,Social Work,QUALBSW
+BSW3703,Social Work,QUALBSW
+BSW3704,Social Work,QUALBSW
+BSW3705,Social Work,QUALBSW
+BSW4801,Social Work,QUALBSW
+BSW4802,Social Work,QUALBSW
+BSW4803,Social Work,QUALBSW
+BSW4804,Social Work,SOCW
+BSW4805,Social Work,SOCW
+BSW4806,Social Work,QUALBSW
+BTH1501,Theology,QUALBA
+CAD161S,Mechanical and Industrial Engineering,MECH
+CAS1501,Accounting Sciences,QUALFA
+CAS3701,Financial Accounting,FA
+CBC1501,Accounting Sciences,QUALFA
+CHE1501,Chemistry,QUALBSC
+CHE1502,Chemistry,QUALBSC
+CHE1503,Chemistry,QUALBSC
+CHE2611,Chemistry,QUALBSC
+CHE2612,Chemistry,QUALBSC
+CHE2613,Chemistry,QUALBSC
+CHE2614,Chemistry,QUALBSC
+CHE2621,Chemistry,QUALBSC
+CHE2622,Chemistry,QUALBSC
+CHE2623,Chemistry,QUALBSC
+CHE2624,Chemistry,QUALBSC
+CHE3701,Chemistry,QUALBSC
+CHE3702,Chemistry,QUALBSC
+CHE3703,Chemistry,QUALBSC
+CHE3704,Chemistry,QUALBSC
+CHE3721,Chemistry,QUALBSC
+CHE3722,Chemistry,QUALBSC
+CHE3723,Chemistry,QUALBSC
+CHE3724,Chemistry,QUALBSC
+CIV3701,Law,QUALLLB
+CLA1501,Mercantile Law,QUALBA
+CLA1502,Mercantile Law,QUALBA
+CLA1503,Accounting Sciences,QUALFA
+CLS1502,Classical Culture,CLS
+CLS2602,Classical Culture,CLS
+CLS3701,Classical Culture,CLS
+CLS3706,Classical Culture,CLS
+CML1501,Communication Science,QUALBA
+CMM1501,Ministry,MIN
+CMM2601,Ministry,MIN
+CMM3701,Ministry,MIN
+CMM3703,Ministry,MIN
+CMM3704,Ministry,MIN
+CMM3705,Ministry,MIN
+CMY1501,Law,QUALLLB
+CMY1502,Law,QUALLLB
+CMY1503,Criminology,CRIM
+CMY2601,Criminology,CRIM
+CMY2602,Criminology,QUALBACRIM
+CMY2603,Criminology,CRIM
+CMY2604,Criminology,CRIM
+CMY2606,Criminology,QUALBACRIM
+CMY3701,Criminology,CRIM
+CMY3702,Criminology,CRIM
+CMY3706,Criminology,CRIM
+CMY3708,Criminology,CRIM
+CMY3709,Criminology,CRIM
+CMY4801,Criminology,CRIM
+COM1511,Communication Science,QUALBA
+COM1512,Communication Science,QUALBA
+COM1513,Communication Science,QUALBA
+COM1514,Communication Science,QUALBA
+COS1501,Computer Science,QUALBSC
+COS1511,Computer Science,QUALBSC
+COS1512,Computer Science,QUALBSC
+COS1521,Computer Science,QUALBA
+COS2601,Computer Science,QUALBSC
+COS2611,Computer Science,QUALBSC
+COS2614,Computer Science,QUALBSC
+COS2621,Computer Science,QUALBSC
+COS2626,Computer Science,QUALBSC
+COS2661,Computer Science,QUALBSC
+CPR3701,Law,QUALLLB
+CRI2601,Policing,CRIM
+CRW1501,Criminal Law,CRW
+CRW2601,Criminal Law,CRW
+CRW2602,Criminal Law,QUALLLB
+CRW2603,Criminal Law,QUALBACRIM
+CSL2601,Public Law,QUALLLB
+DFCSM91,Criminology,MDCJ
+DFSWK91,Social Work,MDSW
+DPR1503,Public Relations,QUALBA
+DSC1630,Accounting Sciences,QUALFA
+DVA1501,Development Studies,QUALBA
+DVA1502,Development Studies,QUALBA
+DVA2601,Development Studies,QUALBSC
+DVA3703,Development Studies,QUALBSC
+ECS1501,Economics,ECON
+ECS1601,Economics,ECON
+ECS2606,Economics,ECON
+ECS2609,Economics,ECON
+ECS3701,Economics,ECON
+ECS3709,Economics,ECON
+ECS4862,Economics,ECON
+ECS4864,Economics,ECON
+ECS4867,Economics,ECON
+EED2601,Science and Technology Education,SCIED
+EMG2601,Horticulture,HORT
+EMG3701,Horticulture,HORT
+ENE2601,Science and Technology Education,SCIED
+ENG1501,English Studies,QUALBA
+ENG1502,English Studies,QUALBA
+ENG1503,English Studies,QUALBA
+ENG1504,English Studies,QUALBSW
+ENG1511,English Studies,ENG
+ENG1512,English Studies,QUALBA
+ENG1513,English Studies,ENG
+ENG2602,English Studies,ENG
+ENG3701,English Studies,ENG
+ENG3702,English Studies,ENG
+ENG3705,English Studies,ENG
+ENG4801,English Studies,ENG
+ENG4804,English Studies,ENG
+EUP1501,Information Systems,QUALBA
+EWS121Q,Mechanical and Industrial Engineering,MECH
+EWS2601,General,QUALBSC
+FAC1501,Financial Accounting,FA
+FAC1502,Financial Accounting,QUALFA
+FAC1503,Law,QUALLLB
+FAC1601,Financial Accounting,FA
+FAC2601,Financial Accounting,FA
+FAC2602,Financial Accounting,QUALFA
+FIN2601,Finance,QUALBBA
+FMA3601,Mechanical and Industrial Engineering,MECH
+FMC2601,Mechanical and Industrial Engineering,MECH
+FRC1501,French,QUALBA
+FRC1502,French,QUALBA
+FUR2601,Public Law,QUALLLB
+GGH1501,Geography,QUALBSC
+GGH1502,Geography,QUALBSC
+GGH1503,Geography,QUALBSC
+GGH2601,Geography,QUALBSC
+GGH2602,Geography,QUALBSC
+GGH2604,Geography,QUALBSC
+GGH2605,Geography,QUALBSC
+GGH2606,Geography,QUALBSC
+GGH2607,Geography,QUALBSC
+GGH2608,Geography,QUALBSC
+GGH3701,Geography,QUALBSC
+GGH3702,Geography,QUALBSC
+GGH3704,Geography,QUALBSC
+GGH3705,Geography,QUALBSC
+GGH3707,Geography,QUALBSC
+GGH3708,Geography,QUALBSC
+GGH3710,Geography,QUALBSC
+GGH3711,Geography,QUALBSC
+GRC4701,Horticulture,HORT
+HAI4801,Information Science,INFOSCI
+HAPL481,Linguistics,LING
+HAPL483,Linguistics,LING
+HBEDCIU,Science and Technology Education,SCIED
+HFL1501,Law,QUALLLB
+HIN4801,Information Science,INFOSCI
+HIN4802,Information Science,INFOSCI
+HLIN481,Linguistics,LING
+HMCMY80,Criminology,CRIM
+HOR1503,Horticulture,HORT
+HOR1604,Horticulture,HORT
+HOR2601,Horticulture,HORT
+HOR2602,Horticulture,HORT
+HOR2604,Horticulture,HORT
+HOR3601,Horticulture,HORT
+HOR3602,Horticulture,HORT
+HPM2602,Hospitality Management,HOSP
+HPM2603,Hospitality Management,HOSP
+HPM2604,Hospitality Management,HOSP
+HPP4701,Horticulture,HORT
+HPS2601,Hospitality Management,HOSP
+HPS3702,Hospitality Management,HOSP
+HPS3703,Hospitality Management,HOSP
+HRARM82,Information Science,INFOSCI
+HRCMY81,Criminology,CRIM
+HRD1501,Human Resource Management,QUALBA
+HRENG82,English Studies,ENG
+HRINS81,Information Science,INFOSCI
+HRLIN81,Linguistics,LING
+HRM1501,Human Resource Management,QUALBA
+HRM2605,Human Resource Management,QUALBSEC
+HRM3704,Human Resource Management,QUALBSEC
+HRPHY82,Physics,PHY
+HSY1511,History,QUALBA
+HSY1512,History,QUALBA
+HTR4801,Linguistics,LING
+HTR4802,Linguistics,LING
+ICS1501,Islamic Studies,QUALBA
+ICT2621,Information Systems,QUALBSC
+ICT2622,Information Systems,QUALBSC
+IDP201E,Mechanical and Industrial Engineering,MECH
+IED1501,Science and Technology Education,SCIED
+ILW1501,Law,QUALLLB
+IND2601,Public Law,QUALLLB
+INF1505,Information Systems,QUALBA
+INF1511,Information Systems,QUALBA
+INF1520,Information Systems,QUALBSC
+INF2603,Information Systems,QUALBSC
+INF2611,Information Systems,QUALBSC
+INS1501,Information Science,INFOSCI
+INS1502,Information Science,INFOSCI
+INS2602,Information Science,INFOSCI
+INS2603,Information Science,QUALBA
+INS3703,Information Science,INFOSCI
+INS3705,Information Science,INFOSCI
+INS3707,Information Science,QUALBSC
+INS4801,Information Science,INFOSCI
+IOP1501,Industrial and Organisational Psychology,IOP
+IOP1502,Industrial and Organisational Psychology,QUALBA
+IOP1503,Industrial and Organisational Psychology,QUALBA
+IOP1601,Industrial and Organisational Psychology,IOP
+IOP2601,Industrial and Organisational Psychology,IOP
+IOP2602,Industrial and Organisational Psychology,IOP
+IOP2603,Industrial and Organisational Psychology,IOP
+IOP2604,Industrial and Organisational Psychology,QUALBA
+IOP2605,Industrial and Organisational Psychology,QUALBA
+IOP2608,Industrial and Organisational Psychology,IOP
+IOP3701,Industrial and Organisational Psychology,IOP
+IOP3702,Industrial and Organisational Psychology,IOP
+IOP3703,Industrial and Organisational Psychology,IOP
+IOP3704,Industrial and Organisational Psychology,QUALBA
+IOP3705,Industrial and Organisational Psychology,QUALBA
+IOP3706,Industrial and Organisational Psychology,IOP
+IOP3707,Industrial and Organisational Psychology,IOP
+IOP4801,Industrial and Organisational Psychology,IOP
+IOP4802,Industrial and Organisational Psychology,IOP
+IOP4866,Industrial and Organisational Psychology,IOP
+IOS2601,Public Law,QUALLLB
+IPC1501,International Politics,QUALBA
+IPC1502,International Politics,QUALBA
+IRM1501,Law,QUALLLB
+LADNSCC,Science and Technology Education,SCIED
+LADTECX,Science and Technology Education,SCIED
+LCP4801,Law,QUALLLB
+LCP4804,Law,QUALLLB
+LCP4805,Law,QUALLLB
+LCP4807,Law,QUALLLB
+LCP4809,Law,QUALLLB
+LCR4802,Law,QUALLLB
+LCR4803,Law,QUALLLB
+LCR4805,Law,QUALLLB
+LDS3601,Horticulture,HORT
+LEG2601,Law,QUALBSC
+LEV3701,Law,QUALLLB
+LIN1501,Linguistics,LING
+LIN1502,Law,QUALLLB
+LIN2601,Linguistics,LING
+LIN2602,Linguistics,LING
+LIN3701,Linguistics,LING
+LIN3703,Linguistics,LING
+LIN3704,Linguistics,LING
+LJU4801,Law,QUALLLB
+LJU4802,Law,QUALLLB
+LJU4804,Law,QUALLLB
+LLW2601,Labour Law,QUALBSEC
+LLW2602,Labour Law,QUALBSEC
+LME3701,Law,QUALLLB
+LML4801,Law,QUALLLB
+LML4802,Law,QUALLLB
+LML4804,Law,QUALLLB
+LML4805,Law,QUALLLB
+LML4806,Law,QUALLLB
+LML4807,Law,QUALLLB
+LPL4802,Law,QUALLLB
+LRM1501,Human Resource Management,QUALBA
+LRM2601,Human Resource Management,QUALBSEC
+LRM3702,Human Resource Management,QUALBSEC
+MAC1501,Management Accounting,QUALBSEC
+MAC2601,Accounting Sciences,QUALFA
+MAC2602,Accounting Sciences,QUALFA
+MAN1501,Mandarin Chinese,QUALBA
+MAN1502,Mandarin Chinese,QUALBA
+MAT1503,Mathematics,QUALBSC
+MAT1511,Mathematics,QUALBSC
+MAT1512,Mathematics,QUALBSC
+MAT1613,Mathematics,QUALBSC
+MAT2611,Mathematics,QUALBSC
+MAT2612,Mathematics,QUALBSC
+MAT2615,Mathematics,QUALBSC
+MCP101E,Mechanical and Industrial Engineering,MECH
+MEA361B,Mechanical and Industrial Engineering,MECH
+MEE231V,Mechanical and Industrial Engineering,MECH
+MEG291X,Mechanical and Industrial Engineering,MECH
+MHS1511,Music in History and Society,QUALBA
+MHS1512,Music in History and Society,QUALBA
+MHS3713,Music in History and Society,QUALBA
+MNB1501,Business Management,QUALBA
+MNG1502,Business Management,QUALBSEC
+MNG1602,Business Management,QUALBSEC
+MNG2601,Business Management,QUALBSEC
+MNG2602,Business Management,QUALBSEC
+MNG3701,Business Management,QUALBSEC
+MNG3702,Business Management,QUALBSEC
+MNM1505,Marketing and Retail Management,QUALBA
+MOM3601,Mechanical and Industrial Engineering,MECH
+MRL2601,Mercantile Law,QUALLLB
+MRL3701,Law,QUALLLB
+MRL3702,Law,QUALLLB
+NDE1506,isiNdebele,QUALBA
+NDE1507,isiNdebele,QUALBA
+NSO1505,Sepedi,QUALBA
+NSO1506,Sepedi,QUALBA
+NSO1507,Sepedi,QUALBA
+NSO1508,Sepedi,QUALBA
+NSO1509,Sepedi,QUALBA
+NST1501,Science and Technology Education,SCIED
+NST1502,Science and Technology Education,SCIED
+PEN2601,Corrections Management,QUALBACRIM
+PEN2602,Corrections Management,QUALBACRIM
+PEN2603,Corrections Management,QUALBACRIM
+PEN2604,Corrections Management,QUALBACRIM
+PEN2605,Corrections Management,QUALBACRIM
+PEN2606,Corrections Management,QUALBACRIM
+PEN2608,Corrections Management,QUALBACRIM
+PFC101Q,Science and Technology Education,SCIED
+PHY1502,Physics,PHY
+PHY1503,Physics,QUALBSC
+PHY1505,Physics,QUALBSC
+PHY1506,Physics,PHY
+PHY1509,Physics,PHY
+PHY1604,Physics,PHY
+PHY2601,Physics,QUALBSC
+PHY2602,Physics,QUALBSC
+PHY2604,Physics,PHY
+PHY2606,Physics,QUALBSC
+PHY3702,Physics,PHY
+PHY3707,Physics,PHY
+PHY4804,Physics,PHY
+PLC1501,Politics,QUALBA
+PLC1502,Politics,QUALBA
+PLC2601,Politics,POLITICS
+PLC3703,Politics,QUALBSC
+PLS1501,Philosophy,QUALBA
+PLS1502,Law,QUALLLB
+PLS2601,Philosophy,QUALBSC
+PLS2607,Philosophy,QUALBSC
+PMS1501,Horticulture,HORT
+PMS2602,Horticulture,HORT
+PSO1501,Horticulture,HORT
+PTU1501,Portuguese,QUALBA
+PTU1502,Portuguese,QUALBA
+PUB1508,Public Administration,QUALBSEC
+PUB2606,Public Administration,QUALBSC
+PUB2615,Public Administration,QUALBSEC
+PUB2617,Public Administration,QUALBSEC
+PUB3701,Public Administration,QUALBSC
+PUB3711,Public Administration,QUALBSEC
+PUB3712,Public Administration,QUALBSEC
+PVL1501,Private Law,QUALLLB
+PVL2601,Private Law,QUALLLB
+PVL2602,Private Law,QUALLLB
+PVL3701,Law,QUALLLB
+PVL3702,Law,QUALLLB
+PVL3703,Law,QUALLLB
+PVL3704,Law,QUALLLB
+PYC1501,Psychology,QUALBA
+PYC1502,Psychology,QUALBA
+PYC1511,Psychology,QUALBSW
+PYC1512,Psychology,QUALBSW
+PYC2601,Psychology,QUALBA
+PYC2611,Psychology,QUALBSW
+PYC2612,Psychology,QUALBSW
+PYC2614,Psychology,QUALBSW
+PYC2615,Psychology,QUALBSW
+PYC3711,Psychology,QUALBSC
+PYC3712,Psychology,QUALBSW
+PYC3713,Psychology,QUALBSW
+PYC3714,Psychology,PSY
+PYC3715,Psychology,QUALBSW
+RRLLB81,Law,QUALLLB
+RSC2601,Social Sciences,QUALBSW
+RST1501,Religious Studies,QUALBA
+RST1502,Religious Studies,QUALBA
+SCK3701,Social Work,QUALBSW
+SCK3702,Social Work,QUALBSW
+SCK3703,Social Work,QUALBSW
+SCK3704,Social Work,QUALBSW
+SCK3705,Social Work,QUALBSW
+SCK4801,Social Work,QUALBSW
+SCK4802,Social Work,QUALBSW
+SCK4803,Social Work,QUALBSW
+SCK4804,Social Work,QUALBSW
+SCK4805,Social Work,QUALBSW
+SCK4806,Social Work,QUALBSW
+SCK4807,Social Work,QUALBSW
+SCK4808,Social Work,QUALBSW
+SCK4810,Social Work,QUALBSW
+SCK4811,Social Work,QUALBSW
+SCL1501,Law,QUALLLB
+SCN1501,Physics,PHY
+SCW2601,Social Work,SCW
+SDBIOLJ,Science and Technology Education,SCIED
+SDCAT0P,Science and Technology Education,SCIED
+SDCOS04,Science and Technology Education,SCIED
+SDENG3J,English Studies,ENG
+SDPSC08,Science and Technology Education,SCIED
+SEP1501,Security Management,SECM
+SEP1502,Security Management,QUALBSEC
+SEP1503,Security Management,QUALBSEC
+SEP1505,Security Management,SECM
+SEP2601,Security Management,QUALBSEC
+SEP2602,Security Management,SECM
+SEP2603,Security Management,QUALBSEC
+SEP2605,Security Management,SECM
+SEP2606,Security Management,SECM
+SEP3701,Security Management,QUALBSEC
+SEP3702,Security Management,SECM
+SEP3703,Security Management,QUALBSEC
+SEP3704,Security Management,SECM
+SEP3705,Security Management,QUALBSEC
+SEP3707,Security Management,SECM
+SEP3709,Security Management,SECM
+SEP3710,Security Management,SECM
+SEP3711,Security Management,SECM
+SEP3712,Security Management,SECM
+SEP3713,Security Management,SECM
+SEP3714,Security Management,SECM
+SEP4802,Security Management,SECM
+SEP4805,Security Management,SECM
+SHP4701,Horticulture,HORT
+SJD1501,Law,QUALLLB
+SLU4801,Horticulture,HORT
+SOC1501,Sociology,QUALBSW
+SOC1502,Sociology,QUALBSW
+SOC2601,Sociology,QUALBSC
+SOC2602,Sociology,QUALBSC
+SOC2604,Sociology,QUALBSW
+SOC3701,Sociology,QUALBSW
+SOC3702,Sociology,QUALBSC
+SOC3703,Sociology,QUALBSW
+SOC3704,Sociology,QUALBSW
+SOC3705,Sociology,QUALBSW
+SOM401M,Mechanical and Industrial Engineering,MECH
+SSC1501,Horticulture,HORT
+STA1501,Statistics,QUALBSC
+STA1502,Statistics,QUALBSC
+STA1503,Statistics,QUALBSC
+STA1510,Statistics,QUALBSC
+STA2601,Statistics,QUALBSC
+STA2602,Statistics,QUALBSC
+STA2603,Statistics,QUALBSC
+STA2604,Statistics,QUALBSC
+STA3701,Statistics,QUALBSC
+STA3702,Statistics,QUALBSC
+STA3703,Statistics,QUALBSC
+STA3704,Statistics,QUALBSC
+STA3710,Statistics,QUALBSC
+TAX2601,Taxation,QUALBBA
+TEC1501,Science and Technology Education,SCIED
+TFCSM01,Criminology,MDCJ
+TFPHY01,Physics,MDPHY
+TFSWK04,Social Work,MDSW
+TLI4801,Law,QUALLLB
+TMN3705,Science and Technology Education,SCIED
+TMS3706,Science and Technology Education,SCIED
+TMS3711,Science and Technology Education,SCIED
+TMS3723,Science and Technology Education,SCIED
+TMS3733,Science and Technology Education,SCIED
+ZOL1502,Zoology,ZOO
+ZOL2601,Zoology,ZOO
+ZOL2602,Zoology,ZOO
+ZOL3703,Zoology,ZOO
+ZOL3704,Zoology,ZOO
