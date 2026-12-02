@@ -176,6 +176,25 @@ fun HomeScreen(
                 }
             }
             item {
+                HubSurface {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(Space.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Space.lg),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                            Text("SAVED FOR STUDY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("$favoriteCount favourites", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        Box(Modifier.width(1.dp).height(38.dp).background(Hairline))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                            Text("OFFLINE LIBRARY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("$downloadCount saved files", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            item {
                 SectionHeader(
                     title = "Recent modules",
                     subtitle = if (recentFolders.isEmpty()) "Your module folders will appear here" else "Continue where you left off",

@@ -238,6 +238,28 @@ fun FolderScreen(
                 )
             }
             Spacer(Modifier.height(Space.xs))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.card))
+                    .background(Navy)
+                    .padding(Space.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Text("MODULE MATERIALS", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Find what you need.", color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Browse folders and open your study files.", color = SoftGold, style = MaterialTheme.typography.bodySmall)
+                }
+                Image(
+                    painter = painterResource(R.drawable.smh_illustration_materials),
+                    contentDescription = null,
+                    modifier = Modifier.size(76.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Spacer(Modifier.height(Space.sm))
             HubSearchField(
                 query = query,
                 onQueryChange = { query = it },

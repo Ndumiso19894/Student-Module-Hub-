@@ -1,5 +1,6 @@
 package org.studentmodulehub.app
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -161,29 +165,38 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
             .padding(horizontal = Space.gutter, vertical = Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        Column(
+        Row(
             Modifier
                 .fillMaxWidth()
                 .background(Navy, RoundedCornerShape(Radius.panel))
                 .padding(Space.lg),
-            verticalArrangement = Arrangement.spacedBy(Space.sm)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
-            Text(
-                "YOUR UNISA JOURNEY, MADE CLEARER",
-                color = SoftGold,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "UNISA Student Guide",
-                color = androidx.compose.ui.graphics.Color.White,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "Practical starting steps and official links for the main student processes.",
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
-                style = MaterialTheme.typography.bodyMedium
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text(
+                    "YOUR UNISA JOURNEY, MADE CLEARER",
+                    color = SoftGold,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "UNISA Student Guide",
+                    color = androidx.compose.ui.graphics.Color.White,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Practical starting steps and official links for the main student processes.",
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Image(
+                painter = painterResource(R.drawable.smh_illustration_assignments),
+                contentDescription = null,
+                modifier = Modifier.size(88.dp),
+                contentScale = ContentScale.Fit
             )
         }
         Text(
