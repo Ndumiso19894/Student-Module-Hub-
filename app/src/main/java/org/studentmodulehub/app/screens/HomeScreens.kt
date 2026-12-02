@@ -241,7 +241,6 @@ fun HomeScreen(
             }
             item {
                 ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
-            ServiceTile("UNISA Student Guide", "Official links and step-by-step student guidance", Icons.Filled.MenuBook, onClick = onGuide)
             }
             item {
                 ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
@@ -317,6 +316,7 @@ fun ServicesScreen(
             ServiceTile("Request a module", "Ask for missing modules or study materials", Icons.Filled.PostAdd, onClick = onRequest)
             ServiceTile("Student reviews", "Read and share honest student feedback", Icons.Filled.RateReview, onClick = onReviews)
             ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
+            ServiceTile("UNISA Student Guide", "Official links and step-by-step student guidance", Icons.Filled.MenuBook, onClick = onGuide)
         }
         Spacer(Modifier.height(Space.xxl))
     }
