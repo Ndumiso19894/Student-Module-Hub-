@@ -36,6 +36,7 @@ object Routes {
     const val MODULE_LIST = "moduleList"
     const val MODULE_RECORD = "moduleRecord"
     const val SEARCH = "search"
+    const val STUDENT_GUIDE = "studentGuide"
 }
 
 /** The five primary destinations shown in the bottom bar. */
