@@ -278,19 +278,22 @@ fun ModuleRecordScreen(
                 }
             }
         }
-        item { SectionHeader(title = "Study materials", subtitle = "Documents published for this module") }
+        if (documents == null || documents.isNotEmpty() || !online) {
+            item { SectionHeader(title = "Study materials", subtitle = "Documents published for this module") }
+        }
         when {
             documents == null && busy -> item {
                 HubStatePanel(kind = HubStateKind.Loading, title = "Loading documents", message = "Fetching published study materials…", compact = true)
             }
-            documents != null && documents.isEmpty() -> item {
+            documents != null && documents.isEmpty() && !online -> item {
                 HubStatePanel(
-                    kind = if (!online) HubStateKind.Offline else HubStateKind.Empty,
-                    title = if (!online) "You appear to be offline" else "No documents yet",
-                    message = if (!online) "Reconnect to load this module's documents." else "No documents are available for this module yet. You can request one from Student services.",
+                    kind = HubStateKind.Offline,
+                    title = "You appear to be offline",
+                    message = "Reconnect to load this module's documents.",
                     compact = true
                 )
             }
+            documents != null && documents.isEmpty() -> Unit
             else -> items(MaterialCategories, key = { it }) { category ->
                 val itemsForCategory = (documents ?: emptyList()).filter { it.category == category }
                 if (itemsForCategory.isNotEmpty()) {
