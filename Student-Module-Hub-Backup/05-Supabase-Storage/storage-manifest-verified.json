@@ -1,0 +1,214 @@
+{
+  "bucket": {
+    "id": "study-materials",
+    "name": "study-materials",
+    "public": false,
+    "file_size_limit": 52428800,
+    "allowed_mime_types": [
+      "application/pdf"
+    ]
+  },
+  "file_count": 22,
+  "total_bytes": 45768285,
+  "missing": [],
+  "files": [
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/12OqCvhLMlRZmMLMmq3VqkGxgvFlK-28T.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/12OqCvhLMlRZmMLMmq3VqkGxgvFlK-28T.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/13_nQvhbAxwCfX81Uzj4apoJv2eNMH5M_.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/13_nQvhbAxwCfX81Uzj4apoJv2eNMH5M_.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/145ahWOeiHNv5Ei7u8t4fpjC4cQHGeTWL.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/145ahWOeiHNv5Ei7u8t4fpjC4cQHGeTWL.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/16p_mXjGCiyxmmqTfidFLIYxmmdE3Pz8G.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/16p_mXjGCiyxmmqTfidFLIYxmmdE3Pz8G.pdf",
+      "bytes": 110624,
+      "md5": "fa31eae87c4a43a21f9dfca9784d6255",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "12711_FOR2609_QR_Code_and_Student_Instruction_document_FOR2609_2_230928.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/16w2oWS3QIPaOx-InX2ljiHMF296cTB4I.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/16w2oWS3QIPaOx-InX2ljiHMF296cTB4I.pdf",
+      "bytes": 291434,
+      "md5": "45e745cf6b9aebcf38a91f32537be2b4",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "14223_FOR2609_201_1_2024_3cd155f183a8cfb7ec7e571e53cbd4c4.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1b9ydhm6FHP8VbH3n1u82sDsamXuZPV55.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1b9ydhm6FHP8VbH3n1u82sDsamXuZPV55.pdf",
+      "bytes": 131316,
+      "md5": "6a1abf01f9085936a98fd324f9f5068d",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "FOR2609 - FOR2609 Assignment 02 (Questions).pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1cBkXNg9nHPWGC3RVB6izquzfjJ4wNW_V.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1cBkXNg9nHPWGC3RVB6izquzfjJ4wNW_V.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1d_XzeWzVmVj1FXhQ_ztU6iuclptX-JO6.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1d_XzeWzVmVj1FXhQ_ztU6iuclptX-JO6.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1D8luTk695f2WcQn4qoGJP2tjRR1ST4uR.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1D8luTk695f2WcQn4qoGJP2tjRR1ST4uR.pdf",
+      "bytes": 687354,
+      "md5": "fe822e8ff5cdfd1857eae61c5e299938",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "12801_FOR2609_Presentation_14_October_2023.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1eTY4J7sdUJapBn-jm4LG-ykVyZFVP1Bi.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1eTY4J7sdUJapBn-jm4LG-ykVyZFVP1Bi.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1fqJn8xEzLL7lZvlMLTTThvza08UxjeQA.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1fqJn8xEzLL7lZvlMLTTThvza08UxjeQA.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1GpMhY_jPU3fnXowewhRLzwcC5VBr_6RR.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1GpMhY_jPU3fnXowewhRLzwcC5VBr_6RR.pdf",
+      "bytes": 664836,
+      "md5": "0a48f5e32d2d48ad416afbf9388ba6ce",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "17807_FOR2609_Presentation_29 August 2025.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1HSul_GKRGgy7FXNy_s_U6akqOMo2SFC0.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1HSul_GKRGgy7FXNy_s_U6akqOMo2SFC0.pdf",
+      "bytes": 79127,
+      "md5": "6032aac10097fd2835bf756cf35b4332",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "16531_Assignment_2_FOR2609_1_2025 (1).pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1hv57bcboPvo6BOp-f8dUVdwXPADELiby.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1hv57bcboPvo6BOp-f8dUVdwXPADELiby.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1LmE5fWDUam0VYme8aaWdTRCihUDfBSsm.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1LmE5fWDUam0VYme8aaWdTRCihUDfBSsm.pdf",
+      "bytes": 863068,
+      "md5": "dd5a7abe2e9af2679edb02c1f61b1b6f",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "FOR2609 - \u27562nd year module in the BA Forensic Science and Technology degree - 2025.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1N-8zdK3fySrQfwJxcvfarq-Hs-tXp7xa.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1N-8zdK3fySrQfwJxcvfarq-Hs-tXp7xa.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1o7Jg09ktzAi8XzZ7UxYiX6vAPRiiiFRS.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1o7Jg09ktzAi8XzZ7UxYiX6vAPRiiiFRS.pdf",
+      "bytes": 131316,
+      "md5": "6a1abf01f9085936a98fd324f9f5068d",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "FOR2609 - FOR2609 Assignment 02 (Questions).pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1SPqNLklDUYS3QeoIiC96VKpYbU247-wQ.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1SPqNLklDUYS3QeoIiC96VKpYbU247-wQ.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1tFySV-OgQGxxmeZqQMUv7xjIEYYbex3z.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1tFySV-OgQGxxmeZqQMUv7xjIEYYbex3z.pdf",
+      "bytes": 291434,
+      "md5": "45e745cf6b9aebcf38a91f32537be2b4",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "14223_FOR2609_201_1_2024_3cd155f183a8cfb7ec7e571e53cbd4c4.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1unSXE0xOx0rrvu2g6TqjAiuq5Vnt75YD.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1unSXE0xOx0rrvu2g6TqjAiuq5Vnt75YD.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1Vcezc3tUMGJeVeSkXG5WNYtEMJL3_I0y.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1Vcezc3tUMGJeVeSkXG5WNYtEMJL3_I0y.pdf",
+      "bytes": 131316,
+      "md5": "6a1abf01f9085936a98fd324f9f5068d",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "FOR2609 - FOR2609 Assignment 02 (Questions).pdf"
+    },
+    {
+      "bucket": "study-materials",
+      "key": "b745d160-ced0-4fa4-b48a-d483605d84b5/1zf8hifMhulMvTYpX6GHJ5bGzpa78x4Ms.pdf",
+      "path": "study-materials/b745d160-ced0-4fa4-b48a-d483605d84b5/1zf8hifMhulMvTYpX6GHJ5bGzpa78x4Ms.pdf",
+      "bytes": 3532205,
+      "md5": "f54eb1f1cd1b85cd5baf0f29d7d703f6",
+      "source": "Google Drive original matched by MD5 and size",
+      "source_file": "10651_FOR2609 PRESCRIBED BOOK.pdf"
+    }
+  ]
+}

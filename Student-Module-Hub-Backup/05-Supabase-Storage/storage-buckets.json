@@ -1,0 +1,16 @@
+[
+  {
+    "id": "study-materials",
+    "name": "study-materials",
+    "owner": "",
+    "public": false,
+    "type": "STANDARD",
+    "versioning_status": "DISABLED",
+    "file_size_limit": 52428800,
+    "allowed_mime_types": [
+      "application/pdf"
+    ],
+    "created_at": "2026-11-26T20:10:08.789Z",
+    "updated_at": "2026-11-26T20:10:08.789Z"
+  }
+]

@@ -1,0 +1,15 @@
+package=org.studentmodulehub.app
+version_name=0.6.0
+version_code=5
+app_name=Student Module Hub
+min_sdk=23
+target_sdk=35
+signed_v1=True
+signed_v2=True
+certificate_sha256=16b9425f9c8072f295a6631b409b830f2ef9e46a15f75145a455edecce17a900
+certificate_sha1=7a43c65d3dd8ec6037f78a0307ddb7d0d757ac54
+certificate_subject=Common Name: Student Module Hub, Organizational Unit: Android App, Organization: Student Module Hub, Locality: Port Shepstone, State/Province: KwaZulu-Natal, Country: ZA
+certificate_issuer=Common Name: Student Module Hub, Organizational Unit: Android App, Organization: Student Module Hub, Locality: Port Shepstone, State/Province: KwaZulu-Natal, Country: ZA
+certificate_serial=3749482000137178026
+certificate_not_before=2026-11-26 14:04:30+00:00
+certificate_not_after=2054-04-13 14:04:30+00:00

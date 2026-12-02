@@ -1,0 +1,65 @@
+{
+  "exported_at": "2026-12-02 UTC",
+  "access_boundary": "No Google Cloud Console/API connector is available. This inventory combines the live Supabase Auth configuration, the APK signing certificate, and repository configuration. Items that require Google Cloud Console access are explicitly marked as not exported.",
+  "google_cloud_project": {
+    "project_id": "NOT_EXPORTED",
+    "project_number": "1011899740096 (inferred from the OAuth client ID prefix; verify in Google Cloud Console)",
+    "oauth_consent_screen": "NOT_EXPORTED: app name, support email, publishing status, authorised domains and configured scopes must be read from the console",
+    "enabled_apis": "NOT_EXPORTED: exact list unavailable. Google Drive API is required by the Edge Functions; OAuth 2.0 is required for Google sign-in.",
+    "firebase": "No google-services.json, Firebase Gradle plugin, or Firebase configuration was found in the repository. Firebase is not used by this build."
+  },
+  "oauth_clients": {
+    "web_client": {
+      "client_id": "1011899740096-etf12q68pviniq0p5sd0pflnubs9uk34.apps.googleusercontent.com",
+      "client_secret": "NOT_EXPORTED: stored in Supabase Auth provider settings; API returns only a redacted value",
+      "used_by": [
+        "Supabase Auth Google provider",
+        "Android BuildConfig.GOOGLE_WEB_CLIENT_ID for Credential Manager"
+      ],
+      "required_authorised_redirect_uri": "https://kcejjvrbuuynwxobafzg.supabase.co/auth/v1/callback",
+      "authorised_javascript_origins": "NOT_EXPORTED: none are required by the native/Supabase flow; verify any existing origins in the console",
+      "restrictions": "NOT_EXPORTED"
+    },
+    "android_client": {
+      "client_id": "NOT_EXPORTED",
+      "package_name": "org.studentmodulehub.app",
+      "signing_certificate_sha1": "7a43c65d3dd8ec6037f78a0307ddb7d0d757ac54",
+      "signing_certificate_sha256": "16b9425f9c8072f295a6631b409b830f2ef9e46a15f75145a455edecce17a900",
+      "note": "Native Credential Manager requires an Android OAuth client matching this package and SHA-1. Its client ID is not stored in the repository."
+    }
+  },
+  "supabase_auth_google_provider": {
+    "enabled": true,
+    "client_id": "1011899740096-etf12q68pviniq0p5sd0pflnubs9uk34.apps.googleusercontent.com",
+    "client_secret": "NOT_EXPORTED",
+    "skip_nonce_check": false,
+    "email_optional": false
+  },
+  "android_redirect_urls_in_supabase_allow_list": [
+    "org.studentmodulehub.app://auth/confirm",
+    "org.studentmodulehub.app://auth/recovery",
+    "org.studentmodulehub.app://auth/google"
+  ],
+  "android_manifest_intent_filter": {
+    "scheme": "org.studentmodulehub.app",
+    "host": "auth"
+  },
+  "google_drive_integration": {
+    "scope": "https://www.googleapis.com/auth/drive.readonly",
+    "token_endpoint": "https://oauth2.googleapis.com/token",
+    "api": "https://www.googleapis.com/drive/v3",
+    "authentication": "Google service-account JWT (RS256) from Supabase Edge Function secrets",
+    "service_account_email": "NOT_EXPORTED: secret name GOOGLE_SERVICE_ACCOUNT_EMAIL exists in Supabase",
+    "service_account_private_key": "NOT_EXPORTED: secret name GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY exists in Supabase",
+    "study_library_root_folder_id": "NOT_EXPORTED: secret name GOOGLE_DRIVE_FOLDER_ID exists in Supabase",
+    "backup_destination_folder_id": "1h0YzbZb7iGvi6pJXudTQ4hod9MTO_gHn",
+    "required_setup": "Share the private study-library root folder with the service account as a reader. Do not make it public."
+  },
+  "github_actions_build_secrets_required": [
+    "GOOGLE_WEB_CLIENT_ID",
+    "ANDROID_KEYSTORE_BASE64",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "exported_at": "2026-12-02T00:00:00Z",
+  "source": "Supabase REST API export; counts verified against live SQL count(*)",
+  "tables": {
+    "colleges": 8,
+    "qualifications": 342,
+    "modules": 494,
+    "documents": 25,
+    "document_sources": 25,
+    "drive_import_candidates": 106,
+    "module_requests": 0,
+    "profiles": 2,
+    "student_reviews": 0,
+    "telegram_groups": 40,
+    "telegram_group_cancel_requests": 8,
+    "telegram_collection_control": 1,
+    "youtube_featured_video": 1,
+    "drive_importer_cron_auth": 1
+  },
+  "total_rows": 1053
+}

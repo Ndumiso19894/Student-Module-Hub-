@@ -1,0 +1,68 @@
+{
+  "project_ref": "kcejjvrbuuynwxobafzg",
+  "exported_at": "2026-12-02 UTC",
+  "count": 15,
+  "migrations": [
+    {
+      "version": "20261113105625",
+      "name": "student_module_hub_initial"
+    },
+    {
+      "version": "20261113111751",
+      "name": "stage4_prevent_catalogue_cascade_deletes"
+    },
+    {
+      "version": "20261126174301",
+      "name": "unisa_catalogue_foundation"
+    },
+    {
+      "version": "20261126185625",
+      "name": "drive_auto_import_candidates"
+    },
+    {
+      "version": "20261126185926",
+      "name": "drive_auto_import_suggested_titles"
+    },
+    {
+      "version": "20261126190707",
+      "name": "drive_importer_cron_auth"
+    },
+    {
+      "version": "20261126190711",
+      "name": "schedule_drive_importer_every_five_minutes"
+    },
+    {
+      "version": "20261126191524",
+      "name": "increase_drive_importer_http_timeout"
+    },
+    {
+      "version": "20261126191636",
+      "name": "index_drive_import_candidate_document_fk"
+    },
+    {
+      "version": "20261201133627",
+      "name": "telegram_group_manager"
+    },
+    {
+      "version": "20261201140826",
+      "name": "telegram_live_progress"
+    },
+    {
+      "version": "20261201151151",
+      "name": "telegram_module_cancel_and_module_requests"
+    },
+    {
+      "version": "20261201153149",
+      "name": "youtube_featured_video"
+    },
+    {
+      "version": "20261201161009",
+      "name": "telegram_per_group_controls"
+    },
+    {
+      "version": "20261201192933",
+      "name": "student_reviews_moderation"
+    }
+  ],
+  "note": "Migration SQL for the repository-managed files is in backend-migrations/ and supabase-migrations/. The live migration history also contains the initial schema and early Drive importer migrations; their statements were inspected through the Management API."
+}

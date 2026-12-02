@@ -1,0 +1,27 @@
+CORRECTION BATCH VALIDATION
+========================================================================
+
+[PASS] batch file exists (staging/correction_batch_2026-12-02.tsv)
+[PASS] header matches the documented 14-column schema
+[PASS] no duplicate column names
+[PASS] batch contains data rows (3)
+[PASS] no required field is blank (blanks: [])
+[PASS] module codes are unique within the batch
+[PASS] every module code matches the Unisa code pattern
+[PASS] master database readable (921 rows, not modified by this script)
+[PASS] all codes are absent from the master database (already present: [])
+[PASS] nqf_level is an integer between 1 and 10 (bad: [])
+[PASS] credits is a positive integer (bad: [])
+[PASS] semester_or_year is Semester or Year (bad: [])
+[PASS] offering_flag uses the documented vocabulary (bad: [])
+[PASS] source registry readable (65 sources)
+[PASS] every source_key is registered (missing: [])
+[PASS] source_url matches the registry entry (mismatches: [])
+[PASS] every URL cited in the batch is registered (unregistered: [])
+[PASS] verified_date is ISO yyyy-mm-dd (bad: [])
+[PASS] verification_note cites at least one source URL (missing: [])
+[PASS] qualification_code is numeric (bad: [])
+[PASS] module names carry no stray leading/trailing whitespace
+
+checks run   : 21
+hard failures: 0

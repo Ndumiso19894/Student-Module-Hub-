@@ -1,0 +1,71 @@
+UNISA MODULE DATABASE - QUALITY CONTROL RESULTS
+generated: 2026-12-02 05:43 UTC
+
+hard failures: 0
+warnings     : 0
+
+CHECKS
+------
+[PASS] master database contains rows
+[PASS] master database has the documented 18 columns in order
+[PASS] every row has a module_code
+[PASS] module codes are unique (duplicates: none)
+[PASS] all module codes match a recognised Unisa code family ({'standard_8char': 380, 'practical_lab': 1, 'legacy_7char': 8, 'honours_4letter_prefix': 3, 'education_didactics': 7, 'honours_research': 8})
+[PASS] every row has a module name (missing: [])
+[PASS] every row has an official source URL (missing: [])
+[PASS] every row has a valid source_checked_date (bad: [])
+[PASS] all source URLs are registered in source_registry.csv (unregistered: [])
+[PASS] offering_status uses the documented vocabulary (bad: [])
+[PASS] every unverified row carries a re-verification note (missing: [])
+[PASS] no duplicated qualification entries inside a row (bad: [])
+[PASS] unisa_daily_queue.csv has the documented columns
+[PASS] queue modules all exist in master (orphans: [])
+[PASS] no day exceeds five modules (violations: {})
+[PASS] processed_modules refer to master codes (orphans: [])
+
+DATABASE STATISTICS
+------------------
+rows / unique module codes : 407 / 407
+current catalogue listed   : 376
+unverified legacy archive  : 19
+unverified static mirror   : 12
+unknown offering status    : 0
+with NQF level             : 155
+with credits               : 155
+with qualification text    : 157
+with multiple qualifications: 19
+code families              : {'education_didactics': 7, 'honours_4letter_prefix': 3, 'honours_research': 8, 'legacy_7char': 8, 'practical_lab': 1, 'standard_8char': 380}
+by college:
+  College of Human Sciences                            125
+  College of Science, Engineering and Technology       97
+  College of Law                                       56
+  College of Agriculture and Environmental Sciences    39
+  College of Economic and Management Sciences          38
+  College of Education                                 27
+  College of Accounting Sciences                       18
+  (not mapped)                                         7
+by NQF level:
+  (blank) 252
+  5     29
+  6     39
+  7     64
+  8     23
+by subject area:
+  School of Arts                                       92
+  School of Science                                    59
+  School of Law                                        53
+  School of Education                                  27
+  School of Management Sciences                        26
+  School of Social Sciences                            23
+  School of Agriculture and Life Sciences              21
+  School of Accounting Sciences                        18
+  School of Computing                                  18
+  School of Environmental Sciences                     18
+  School of Engineering                                12
+  School of Humanities                                 10
+  School of Economic Sciences                          9
+  School of Life Sciences                              8
+  (not mapped)                                         7
+  School of Criminal Justice                           3
+  School of Public and Operations Management           2
+  School of Economic and Financial Sciences            1

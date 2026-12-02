@@ -1,0 +1,118 @@
+Student Module Hub backup verification
+=================================
+
+[PASS] Git bundle verifies — /home/user/Student-Module-Hub-/Student-Module-Hub-Backup/01-Source-Code/student-module-hub-all-refs.bundle is okay
+[PASS] Git bundle main points to release commit
+[PASS] student-module-hub-main-20bd500.tar.gz opens — 122 entries
+[PASS] student-module-hub-main-20bd500.tar.gz contains app/
+[PASS] student-module-hub-main-20bd500.tar.gz contains backend/
+[PASS] student-module-hub-main-20bd500.tar.gz contains supabase/
+[PASS] student-module-hub-main-20bd500.tar.gz contains .github/
+[PASS] student-module-hub-main-20bd500.tar.gz contains telegram_collector/
+[PASS] Original APK exists — 16665331 bytes
+[PASS] Original APK SHA-256 — 64613ff3811e4089c552282daf25c2c9cbc755f442aa6e8d33e7680a6fc4db59
+[PASS] APK matches Drive-downloaded original
+[PASS] JSON colleges row count — 8 rows
+[PASS] JSON document_sources row count — 25 rows
+[PASS] JSON documents row count — 25 rows
+[PASS] JSON drive_import_candidates row count — 106 rows
+[PASS] JSON module_requests row count — 0 rows
+[PASS] JSON modules row count — 494 rows
+[PASS] JSON profiles row count — 2 rows
+[PASS] JSON qualifications row count — 342 rows
+[PASS] JSON student_reviews row count — 0 rows
+[PASS] JSON telegram_collection_control row count — 1 rows
+[PASS] JSON telegram_group_cancel_requests row count — 8 rows
+[PASS] JSON telegram_groups row count — 40 rows
+[PASS] JSON youtube_featured_video row count — 1 rows
+[PASS] data.sql colleges INSERT count — 8 inserts
+[PASS] data.sql document_sources INSERT count — 25 inserts
+[PASS] data.sql documents INSERT count — 25 inserts
+[PASS] data.sql drive_import_candidates INSERT count — 106 inserts
+[PASS] data.sql module_requests INSERT count — 0 inserts
+[PASS] data.sql modules INSERT count — 494 inserts
+[PASS] data.sql profiles INSERT count — 2 inserts
+[PASS] data.sql qualifications INSERT count — 342 inserts
+[PASS] data.sql student_reviews INSERT count — 0 inserts
+[PASS] data.sql telegram_collection_control INSERT count — 1 inserts
+[PASS] data.sql telegram_group_cancel_requests INSERT count — 8 inserts
+[PASS] data.sql telegram_groups INSERT count — 40 inserts
+[PASS] data.sql youtube_featured_video INSERT count — 1 inserts
+[PASS] data.sql excludes cron secret table
+[PASS] schema.sql has RLS and grants
+[PASS] No plaintext cron secret in backup
+[PASS] Encrypted sensitive archive exists — 69728 bytes
+[PASS] Encrypted archive decrypts
+[PASS] Encrypted archive members — ., ./RESTORE_NOTES.md, ./auth-users.json, ./drive_importer_cron_auth.json, ./drive_importer_cron_auth.sql, ./full-database.sql
+[PASS] Storage manifest count — 22 files
+[PASS] Storage size 12OqCvhLMlRZmMLMmq3VqkGxgvFlK-28T.pdf — 3532205 bytes
+[PASS] Storage MD5 12OqCvhLMlRZmMLMmq3VqkGxgvFlK-28T.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 13_nQvhbAxwCfX81Uzj4apoJv2eNMH5M_.pdf — 3532205 bytes
+[PASS] Storage MD5 13_nQvhbAxwCfX81Uzj4apoJv2eNMH5M_.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 145ahWOeiHNv5Ei7u8t4fpjC4cQHGeTWL.pdf — 3532205 bytes
+[PASS] Storage MD5 145ahWOeiHNv5Ei7u8t4fpjC4cQHGeTWL.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 16p_mXjGCiyxmmqTfidFLIYxmmdE3Pz8G.pdf — 110624 bytes
+[PASS] Storage MD5 16p_mXjGCiyxmmqTfidFLIYxmmdE3Pz8G.pdf — fa31eae87c4a43a21f9dfca9784d6255
+[PASS] Storage size 16w2oWS3QIPaOx-InX2ljiHMF296cTB4I.pdf — 291434 bytes
+[PASS] Storage MD5 16w2oWS3QIPaOx-InX2ljiHMF296cTB4I.pdf — 45e745cf6b9aebcf38a91f32537be2b4
+[PASS] Storage size 1b9ydhm6FHP8VbH3n1u82sDsamXuZPV55.pdf — 131316 bytes
+[PASS] Storage MD5 1b9ydhm6FHP8VbH3n1u82sDsamXuZPV55.pdf — 6a1abf01f9085936a98fd324f9f5068d
+[PASS] Storage size 1cBkXNg9nHPWGC3RVB6izquzfjJ4wNW_V.pdf — 3532205 bytes
+[PASS] Storage MD5 1cBkXNg9nHPWGC3RVB6izquzfjJ4wNW_V.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1d_XzeWzVmVj1FXhQ_ztU6iuclptX-JO6.pdf — 3532205 bytes
+[PASS] Storage MD5 1d_XzeWzVmVj1FXhQ_ztU6iuclptX-JO6.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1D8luTk695f2WcQn4qoGJP2tjRR1ST4uR.pdf — 687354 bytes
+[PASS] Storage MD5 1D8luTk695f2WcQn4qoGJP2tjRR1ST4uR.pdf — fe822e8ff5cdfd1857eae61c5e299938
+[PASS] Storage size 1eTY4J7sdUJapBn-jm4LG-ykVyZFVP1Bi.pdf — 3532205 bytes
+[PASS] Storage MD5 1eTY4J7sdUJapBn-jm4LG-ykVyZFVP1Bi.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1fqJn8xEzLL7lZvlMLTTThvza08UxjeQA.pdf — 3532205 bytes
+[PASS] Storage MD5 1fqJn8xEzLL7lZvlMLTTThvza08UxjeQA.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1GpMhY_jPU3fnXowewhRLzwcC5VBr_6RR.pdf — 664836 bytes
+[PASS] Storage MD5 1GpMhY_jPU3fnXowewhRLzwcC5VBr_6RR.pdf — 0a48f5e32d2d48ad416afbf9388ba6ce
+[PASS] Storage size 1HSul_GKRGgy7FXNy_s_U6akqOMo2SFC0.pdf — 79127 bytes
+[PASS] Storage MD5 1HSul_GKRGgy7FXNy_s_U6akqOMo2SFC0.pdf — 6032aac10097fd2835bf756cf35b4332
+[PASS] Storage size 1hv57bcboPvo6BOp-f8dUVdwXPADELiby.pdf — 3532205 bytes
+[PASS] Storage MD5 1hv57bcboPvo6BOp-f8dUVdwXPADELiby.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1LmE5fWDUam0VYme8aaWdTRCihUDfBSsm.pdf — 863068 bytes
+[PASS] Storage MD5 1LmE5fWDUam0VYme8aaWdTRCihUDfBSsm.pdf — dd5a7abe2e9af2679edb02c1f61b1b6f
+[PASS] Storage size 1N-8zdK3fySrQfwJxcvfarq-Hs-tXp7xa.pdf — 3532205 bytes
+[PASS] Storage MD5 1N-8zdK3fySrQfwJxcvfarq-Hs-tXp7xa.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1o7Jg09ktzAi8XzZ7UxYiX6vAPRiiiFRS.pdf — 131316 bytes
+[PASS] Storage MD5 1o7Jg09ktzAi8XzZ7UxYiX6vAPRiiiFRS.pdf — 6a1abf01f9085936a98fd324f9f5068d
+[PASS] Storage size 1SPqNLklDUYS3QeoIiC96VKpYbU247-wQ.pdf — 3532205 bytes
+[PASS] Storage MD5 1SPqNLklDUYS3QeoIiC96VKpYbU247-wQ.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1tFySV-OgQGxxmeZqQMUv7xjIEYYbex3z.pdf — 291434 bytes
+[PASS] Storage MD5 1tFySV-OgQGxxmeZqQMUv7xjIEYYbex3z.pdf — 45e745cf6b9aebcf38a91f32537be2b4
+[PASS] Storage size 1unSXE0xOx0rrvu2g6TqjAiuq5Vnt75YD.pdf — 3532205 bytes
+[PASS] Storage MD5 1unSXE0xOx0rrvu2g6TqjAiuq5Vnt75YD.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage size 1Vcezc3tUMGJeVeSkXG5WNYtEMJL3_I0y.pdf — 131316 bytes
+[PASS] Storage MD5 1Vcezc3tUMGJeVeSkXG5WNYtEMJL3_I0y.pdf — 6a1abf01f9085936a98fd324f9f5068d
+[PASS] Storage size 1zf8hifMhulMvTYpX6GHJ5bGzpa78x4Ms.pdf — 3532205 bytes
+[PASS] Storage MD5 1zf8hifMhulMvTYpX6GHJ5bGzpa78x4Ms.pdf — f54eb1f1cd1b85cd5baf0f29d7d703f6
+[PASS] Storage total bytes — 45768285 bytes
+[PASS] Required file 07-Google-Cloud-and-OAuth/README.md
+[PASS] Required file 07-Google-Cloud-and-OAuth/google-integration-inventory.json
+[PASS] Required file 08-Android-Signing/README.md
+[PASS] Required file 09-Project-Configuration/README.md
+[PASS] Required file 10-Recovery-Guide/RECOVERY_GUIDE.md
+
+Total checks: 94
+Failures: 0
+
+
+SUPPLEMENTAL VERIFICATION (2026-12-02 UTC)
+==========================================
+[PASS] All five .tar.gz archives passed gzip -t integrity testing
+[PASS] Original APK ZIP container passed unzip -t with no errors
+[PASS] Androguard parsed the original APK: org.studentmodulehub.app 0.6.0 (versionCode 5), minSdk 23, targetSdk 35
+[PASS] Androguard confirmed v1 and v2 signatures
+[PASS] APK certificate SHA-1 7a43c65d3dd8ec6037f78a0307ddb7d0d757ac54
+[PASS] APK certificate SHA-256 16b9425f9c8072f295a6631b409b830f2ef9e46a15f75145a455edecce17a900
+[PASS] Decrypted full-database.sql contains all 1,053 expected inserts across 14 public tables
+[PASS] Encrypted Auth export contains 2 user records and excludes encrypted_password, password_hash and refresh_token fields
+[PASS] Encrypted cron export contains its expected single record
+[PASS] schema.sql contains 14 tables, 12 secondary indexes, 3 functions, 2 triggers, 14 RLS-enabled tables, 24 policies and 19 grant statements
+[PASS] All 22 Storage PDFs opened with pypdf in strict mode; first-page content streams parsed; 0 failures
+[PASS] Storage PDF page counts: 356 pages for each of 12 prescribed-book objects; the other 10 objects have 1-57 pages (2, 13, 26, 20, 1, 57, 2, 2, 2 and 13 pages respectively)
+[PASS] Local storage-manifest-verified.json matches the Drive copy (MD5 82fbd34939917b6922bcef0220e0cd39)
+[PASS] dump-status.txt records that SUPABASE_DB_URL was unavailable; no native pg_dump is claimed
