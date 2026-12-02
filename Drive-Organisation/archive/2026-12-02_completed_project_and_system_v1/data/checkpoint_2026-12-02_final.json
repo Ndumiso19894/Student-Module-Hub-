@@ -1,0 +1,48 @@
+{
+  "checkpoint": "final-2026-12-02",
+  "generated": "2026-12-02",
+  "branch": "arena/0e6a916d-student-module-hub",
+  "drive_root": "1gV343nbi5ByqKonOWlgVhtZQv72hevgn",
+  "rename_log": {
+    "rows": 1305,
+    "distinct_file_ids": 1302
+  },
+  "operations_this_pass": {
+    "CIC2601": 11,
+    "INC3701_root": 88,
+    "total": 99
+  },
+  "folders_closed_this_pass": [
+    "GGH3704",
+    "PYC1501 root",
+    "CIC2601 both folders",
+    "INC3701 root",
+    "Student Study Library",
+    "Telegram Files",
+    "MNB1501 root",
+    "AFL1504 root"
+  ],
+  "duplicate_folders": {
+    "candidates": 11,
+    "trashed": 0,
+    "reason": "every candidate pair contains unique or differing-size content; no folder passed the superset test"
+  },
+  "duplicate_files": {
+    "groups": 47,
+    "md5_confirmed": 0,
+    "probable_size_level": 47
+  },
+  "manual_review": 48,
+  "errors_and_inaccessible": 10,
+  "sensitive": 5,
+  "root_accounted_for": false,
+  "open_items": [
+    "ENN1504 page 2 (~161 files)",
+    "INC3701 6 subfolders",
+    "MNB1501/AFL1504 subfolder contents",
+    "FOR3701 246 item page 2-3",
+    "10 FOR2609 CSV/XLSX",
+    "25 proxy config files"
+  ],
+  "honesty_note": "No MD5/SHA-256 checksum was available in this session. No file, folder or content was deleted, moved or modified. 1302 distinct files carry a recorded final status; every remaining item is listed in the folder completion register rather than silently omitted."
+}
