@@ -114,6 +114,12 @@ def update_collection_control(**fields):
     supabase_request("PATCH", "telegram_collection_control", fields, {"id": "eq.1"})
 
 
+def collection_enabled():
+    rows = supabase_request("GET", "telegram_collection_control",
+        params={"id": "eq.1", "select": "enabled"})
+    return bool(rows and rows[0].get("enabled", False))
+
+
 def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file=""):
     progress = {
         "phase": phase,
@@ -134,7 +140,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
 
 ALLOWED_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
-    ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv",
+    ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv", ".epub",
 }
 MIME_EXTENSIONS = {
     "application/pdf": ".pdf",
@@ -152,6 +158,7 @@ MIME_EXTENSIONS = {
     "text/rtf": ".rtf",
     "text/plain": ".txt",
     "text/csv": ".csv",
+    "application/epub+zip": ".epub",
 }
 
 
@@ -270,7 +277,7 @@ def file_hashes(path):
     return md5.hexdigest(), sha256.hexdigest()
 
 def classify_study_document(filename, caption="", group_title=""):
-    """Return a study-material folder, Needs Review, or None for irrelevant files."""
+    """Classify known study materials; retain other supported documents in Others."""
     text = " ".join((filename or "", caption or "")).lower()
     patterns = [
         ("Study Guides", r"\bstudy[ _-]*guides?\b|\bsg[ _-]?0*\d+\b|\blearning[ _-]*guides?\b"),
@@ -286,7 +293,7 @@ def classify_study_document(filename, caption="", group_title=""):
     review_pattern = r"\b(notes?|summaries|summary|lecture|handout|worksheet|chapter|module|study[ _-]*material|course[ _-]*material)\b"
     if re.search(review_pattern, text):
         return "Needs Review"
-    return None
+    return "Others"
 
 
 def load_existing_drive_index(remote_root):
@@ -414,7 +421,6 @@ async def main():
 
         publish_progress(totals, "starting", len(selected_groups), 0)
         update_collection_control(
-            enabled=True,
             run_requested=False,
             last_run_started_at=datetime.now(timezone.utc).isoformat(),
             last_run_status="running",
@@ -460,6 +466,10 @@ async def main():
 
             try:
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
+                    if not collection_enabled():
+                        module_paused = True
+                        print("Global collection pause requested; saving cursor and stopping this group.")
+                        break
                     if group_cancel_requested(group_id):
                         module_cancelled = True
                         print(f"Cancellation requested for {title}; stopping this module and continuing the remaining selected modules.")
@@ -491,13 +501,8 @@ async def main():
                     if not filename:
                         filename = f"document_{message_id}{extension}"
                     category = classify_study_document(filename, message.message or "", title)
-                    if category is None:
-                        totals["irrelevant_skipped"] += 1
-                        print(f"  Irrelevant document skipped before download: {title}/{filename}")
-                        cursor = message_id
-                        state["last_document_message_id"][group_id] = cursor
-                        save_state(state_file, state)
-                        continue
+                    if category == "Others":
+                        print(f"  Retaining unclassified document in Others: {title}/{filename}")
 
                     category_folder = f"{remote_folder}/{category}"
                     if category not in category_file_index:
@@ -598,9 +603,11 @@ async def main():
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
 
-        for batch_start in range(0, len(selected_groups), 3):
-            batch = selected_groups[batch_start:batch_start + 3]
-            await asyncio.gather(*(process_dialog(dialog) for dialog in batch))
+        for dialog in selected_groups:
+            if not collection_enabled():
+                print("Collection paused by administrator; stopping before the next group.")
+                break
+            await process_dialog(dialog)
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
