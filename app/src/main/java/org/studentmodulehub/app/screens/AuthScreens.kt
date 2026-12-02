@@ -198,8 +198,6 @@ fun LoginScreen(
     onBack: () -> Unit,
     onSubmit: (String, String) -> Unit,
     onGoogle: () -> Unit,
-    onBrowserGoogle: () -> Unit,
-    showBrowserGoogle: Boolean,
     onForgot: () -> Unit,
     onRegister: () -> Unit
 ) {
@@ -251,15 +249,6 @@ fun LoginScreen(
         )
         AuthDivider()
         HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, enabled = !busy)
-        if (showBrowserGoogle) {
-            HubButton(
-                label = "Google is unavailable? Sign in with your browser",
-                onClick = onBrowserGoogle,
-                variant = HubButtonVariant.Quiet,
-                enabled = !busy,
-                modifier = Modifier.padding(top = Space.xs)
-            )
-        }
         AuthFooter(text = "New to Student Module Hub? ", action = "Create an account", onAction = onRegister)
     }
 }

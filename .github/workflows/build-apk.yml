@@ -1,4 +1,4 @@
-name: Build Student Module Hub APK and verify Google OAuth client
+name: Build Student Module Hub APK and verify native Google sign-in
 
 on:
   workflow_dispatch:
@@ -96,9 +96,11 @@ jobs:
             echo "### Keystore certificate"
             keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
           } | tee release-verification.txt
-          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='9'"
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='10'"
           unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex$' | while IFS= read -r DEX; do unzip -p "$APK" "$DEX" | strings; done | grep -Fq "$GOOGLE_WEB_CLIENT_ID"
           echo "GOOGLE_WEB_CLIENT_ID_MATCHES_SUPABASE_PROVIDER=true" | tee -a release-verification.txt
+          grep -R -q "CredentialManager" app/src/main/java/org/studentmodulehub/app/GoogleNativeSignIn.kt
+          ! grep -R -q "launchGoogleBrowserSignIn\|browserGoogleSignIn\|showBrowserGoogle" app/src/main/java
           APK_FP=$("$APKSIGNER" verify --print-certs "$APK" | grep -i 'SHA-256' | head -1 | sed 's/.*digest: //' | normalize)
           KEYSTORE_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | normalize)
           test -n "$APK_FP"

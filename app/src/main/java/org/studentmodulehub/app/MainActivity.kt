@@ -115,7 +115,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var googleFailure by remember { mutableStateOf("") }
 
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
@@ -475,7 +474,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (busy) return
         busy = true
         message = ""
-        googleFailure = ""
         scope.launch {
             try {
                 profile = backend.signInWithGoogle(activity)
@@ -484,21 +482,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 message = "Google sign-in successful."
             } catch (e: Exception) {
                 message = errorMessage(e)
-                googleFailure = e.message ?: ""
             } finally {
                 busy = false
             }
-        }
-    }
-
-    fun browserGoogleSignIn() {
-        if (!backend.configured) {
-            message = "Google sign-in is not configured in this build."
-            return
-        }
-        run {
-            backend.launchGoogleBrowserSignIn()
-            message = "Continue in the browser window that just opened to finish Google sign-in."
         }
     }
 
@@ -719,8 +705,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 }
                             },
                             onGoogle = ::signInWithGoogle,
-                            onBrowserGoogle = ::browserGoogleSignIn,
-                            showBrowserGoogle = googleFailure.isNotBlank(),
                             onForgot = { push(Screen(Routes.FORGOT, label = "Forgot password")) },
                             onRegister = { push(Screen(Routes.REGISTER, label = "Create account")) }
                         )
