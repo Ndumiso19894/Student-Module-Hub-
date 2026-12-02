@@ -89,7 +89,17 @@ jobs:
           set -euo pipefail
           touch "$FULL_LOG"
           exec > >(tee -a "$FULL_LOG") 2>&1
-          trap 'echo "=== emulator console (tail) ==="; tail -80 /tmp/emulator-console.log 2>/dev/null || true' EXIT
+          trap '
+            RESULT=$?
+            echo "=== post-test device diagnostics (exit $RESULT) ==="
+            "$ADB" logcat -d -t 4000 > "$GITHUB_WORKSPACE/emulator-logcat.txt" 2>&1 || true
+            "$ADB" shell dumpsys activity activities > "$GITHUB_WORKSPACE/emulator-activity.txt" 2>&1 || true
+            "$ADB" exec-out screencap -p > "$GITHUB_WORKSPACE/emulator-final-screen.png" 2>/dev/null || true
+            "$ADB" shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 && "$ADB" pull /sdcard/window.xml "$GITHUB_WORKSPACE/emulator-window.xml" >/dev/null 2>&1 || true
+            echo "=== emulator console (tail) ==="
+            tail -80 /tmp/emulator-console.log 2>/dev/null || true
+            exit "$RESULT"
+          ' EXIT
           SDK="$ANDROID_HOME"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
@@ -118,7 +128,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/smh_test.ini"
           test -x "$SDK/emulator/emulator"
           echo "=== booting emulator ==="
-          nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none >/tmp/emulator-console.log 2>&1 &
+          nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -no-metrics -camera-back none >/tmp/emulator-console.log 2>&1 &
           EMU_PID=$!
           sleep 10
           if ! kill -0 "$EMU_PID" 2>/dev/null; then
@@ -149,10 +159,34 @@ jobs:
             exit 1
           fi
           "$ADB" shell input keyevent 82 2>/dev/null || true
+          echo "=== verified emulator configuration ==="
+          "$ADB" shell getprop ro.build.version.release
+          "$ADB" shell getprop ro.build.version.sdk
+          "$ADB" shell getprop ro.product.cpu.abi
+          "$ADB" shell wm size
+          "$ADB" shell wm density
           "$ADB" devices
-          echo "=== running instrumented tests ==="
+          echo "=== install app and reset app data for a true first-run test ==="
+          gradle installDebug --no-daemon 2>&1 | tee -a "$FULL_LOG"
+          "$ADB" shell pm clear org.studentmodulehub.app
+          echo "=== clean app data confirmed; run instrumented tests ==="
           gradle connectedDebugAndroidTest --no-daemon 2>&1 | tee -a "$FULL_LOG"
           echo "=== ALL EMULATOR TESTS PASSED ==="
+      - name: Upload emulator diagnostics and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-diagnostics-${{ github.run_id }}
+          path: |
+            emulator-full.log
+            emulator-logcat.txt
+            emulator-activity.txt
+            emulator-final-screen.png
+            emulator-window.xml
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 14
       - name: Publish emulator diagnostics for restricted clients
         if: always()
         env:
