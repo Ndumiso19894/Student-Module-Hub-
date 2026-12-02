@@ -5,7 +5,8 @@ import android.util.Base64
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -24,11 +25,11 @@ object GoogleNativeSignIn {
         )
         val hashedNonce = MessageDigest.getInstance("SHA-256")
             .digest(rawNonce.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
+            .joinToString("") { byte -> "%02x".format(it) }
 
-        val googleOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(clientId)
+        // This is an explicit button action, so use Google's dedicated button flow.
+        // GetGoogleIdOption is intended for the Credential Manager bottom-sheet flow.
+        val googleOption = GetSignInWithGoogleOption.Builder(clientId)
             .setNonce(hashedNonce)
             .build()
 
@@ -37,13 +38,20 @@ object GoogleNativeSignIn {
             .build()
 
         val credentialManager = CredentialManager.create(activity)
-        val result = credentialManager.getCredential(activity, request)
+        val result = try {
+            credentialManager.getCredential(activity, request)
+        } catch (e: NoCredentialException) {
+            throw IllegalStateException(
+                "No Google account is available on this device. Add a Google account in Android Settings, update Google Play services, then try again.",
+                e
+            )
+        }
         val credential = result.credential
 
         check(
             credential is CustomCredential &&
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-        ) { "Google did not return a supported sign-in credential." }
+        ) { "Google did not return a supported sign-in credential. Update Google Play services and try again." }
 
         val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
         return googleCredential.idToken to rawNonce
