@@ -108,8 +108,16 @@ jobs:
           AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
           log "=== installing system image: $ANDROID_IMAGE ==="
-          yes | "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" 2>&1 | tr '\r' '\n' | grep -v '^[[:space:]]*$' | tail -30 | tee -a "$FULL_LOG"
-          test -d "$SDK/system-images/android-34/default/x86_64" || { log "SYSTEM IMAGE DIRECTORY MISSING"; exit 1; }
+          set +e
+          "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" > /tmp/sdk-install.log 2>&1
+          SDK_RC=$?
+          set -e
+          tr '\r' '\n' < /tmp/sdk-install.log | grep -v '^[[:space:]]*$' | tail -40 | tee -a "$FULL_LOG" || true
+          log "sdkmanager exit code: $SDK_RC"
+          if [ "$SDK_RC" -ne 0 ] || [ ! -d "$SDK/system-images/android-34/default/x86_64" ]; then
+            log "SYSTEM IMAGE INSTALL FAILED (rc=$SDK_RC)"
+            exit 1
+          fi
           log "=== creating AVD ==="
           echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n' | tee -a "$FULL_LOG"
           log "=== booting emulator ==="
@@ -154,6 +162,10 @@ jobs:
             echo
             echo '```'
             grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
+            echo '```'
+            echo "### Last 60 log lines (verbatim)"
+            echo '```'
+            tail -60 "$LOG" || true
             echo '```'
           } > diagnostics.md
           if [ "${{ job.status }}" != "success" ]; then
