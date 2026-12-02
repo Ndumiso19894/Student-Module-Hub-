@@ -1,6 +1,9 @@
 package org.studentmodulehub.app
 
 import android.content.Context
+import android.app.Activity
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -17,6 +20,7 @@ import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.json.Json
@@ -50,11 +54,14 @@ class Backend(context: Context) {
         client.auth.signInWith(Email) { this.email = normalizeEmail(email); this.password = password }
         return profileInternal()
     }
-    suspend fun startGoogleOAuth() {
-        client.auth.signInWith(
-            Google,
-            redirectUrl = "org.studentmodulehub.app://auth/google"
-        )
+    suspend fun signInWithGoogle(activity: Activity): Profile {
+        val (idToken, nonce) = GoogleNativeSignIn.getIdToken(activity)
+        client.auth.signInWith(IDToken) {
+            this.idToken = idToken
+            provider = Google
+            this.nonce = nonce
+        }
+        return profileInternal()
     }
     suspend fun register(name: String, email: String, password: String): Profile? {
         client.auth.signUpWith(Email, redirectUrl = "org.studentmodulehub.app://auth/confirm") {
@@ -67,13 +74,20 @@ class Backend(context: Context) {
         client.auth.resetPasswordForEmail(normalizeEmail(email), "org.studentmodulehub.app://auth/recovery")
     }
     suspend fun completeCallback(code: String) { client.auth.exchangeCodeForSession(code) }
-    suspend fun updatePassword(password: String) { client.auth.updateUser { this.password = password }; client.auth.signOut() }
+    suspend fun updatePassword(password: String) { client.auth.updateUser { this.password = password }; logout() }
     suspend fun restore(): Profile? {
         client.auth.awaitInitialization()
         if (client.auth.currentSessionOrNull() == null) return null
         return profileInternal()
     }
-    suspend fun logout() { client.auth.signOut() }
+    suspend fun logout() {
+        client.auth.signOut()
+        try {
+            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        } catch (_: Exception) {
+            // Supabase sign-out must remain complete even if a credential provider is unavailable.
+        }
+    }
     private suspend fun profileInternal(): Profile {
         val user = client.auth.retrieveUserForCurrentSession()
         val rows = JSONArray(client.from("profiles").select { filter { eq("id", user.id) } }.data)
