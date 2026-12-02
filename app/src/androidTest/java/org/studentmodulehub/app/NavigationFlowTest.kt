@@ -33,8 +33,29 @@ class NavigationFlowTest {
     }
 
     private fun enterSampleMode() {
+        // A clean emulator install correctly opens the three-page introduction.
+        // Returning installs may already be on the welcome screen. Handle both
+        // states so every navigation test exercises the same sample-mode flow.
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Skip introduction").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("Explore the app in sample mode").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val onboardingVisible =
+            rule.onAllNodesWithText("Skip introduction").fetchSemanticsNodes().isNotEmpty()
+        if (onboardingVisible) {
+            rule.onNodeWithText("Skip introduction").performClick()
+            rule.waitForIdle()
+        }
+
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Explore the app in sample mode").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Explore the app in sample mode").performClick()
         rule.waitForIdle()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Hello, student").assertExists()
     }
 
