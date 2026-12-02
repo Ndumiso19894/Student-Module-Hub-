@@ -774,7 +774,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.HOME -> HomeScreen(
                             profile = profile,
-                            demo = demo,
                             recentFolders = driveModules.take(6),
                             favoriteCount = favoriteDriveIds.size,
                             downloadCount = localDownloads.size,
@@ -892,7 +891,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.PROFILE -> ProfileScreen(
                             profile = profile,
-                            demo = demo,
                             isAdmin = !demo && profile?.role == "admin",
                             onFavorites = { openFavorites() },
                             onCatalogue = { openColleges() },
@@ -903,7 +901,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.SETTINGS -> SettingsScreen(
                             profile = profile,
-                            demo = demo,
                             onReplayOnboarding = { replayOnboarding() },
                             onClearDownloads = { clearDownloads() },
                             onSignOut = { signOut() }

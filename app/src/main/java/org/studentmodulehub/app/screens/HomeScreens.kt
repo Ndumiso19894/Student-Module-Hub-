@@ -54,7 +54,6 @@ import java.io.File
 @Composable
 fun HomeScreen(
     profile: Profile?,
-    demo: Boolean,
     recentFolders: List<DriveModuleFolder>,
     favoriteCount: Int,
     downloadCount: Int,
@@ -117,7 +116,7 @@ fun HomeScreen(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                             Text(
-                                if (demo) "Hello, student" else "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}",
+                                "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}",
                                 color = Color.White,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold

@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ProfileScreen(
     profile: Profile?,
-    demo: Boolean,
     isAdmin: Boolean,
     onFavorites: () -> Unit,
     onCatalogue: () -> Unit,
@@ -72,26 +71,30 @@ fun ProfileScreen(
                 contentScale = ContentScale.Crop
             )
             Box(Modifier.fillMaxSize().background(Navy.copy(alpha = 0.35f)))
-            Column(
-                Modifier.align(Alignment.BottomStart).padding(Space.lg),
-                verticalArrangement = Arrangement.spacedBy(Space.xxs)
+            Row(
+                modifier = Modifier.align(Alignment.BottomStart).padding(Space.lg),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    profile?.name?.ifBlank { "Student" } ?: "Student",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = androidx.compose.ui.graphics.Color.White,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    profile?.email.orEmpty().ifBlank { "Not signed in" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SoftGold
-                )
-                HubBadge(
-                    text = (profile?.role ?: "student").uppercase(),
-                    color = Navy,
-                    background = PaleGold
-                )
+                Monogram(name = profile?.name?.ifBlank { "Student" } ?: "Student", size = 58)
+                Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                    Text(
+                        profile?.name?.ifBlank { "Student" } ?: "Student",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        profile?.email.orEmpty().ifBlank { "Not signed in" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SoftGold
+                    )
+                    HubBadge(
+                        text = (profile?.role ?: "student").uppercase(),
+                        color = Navy,
+                        background = PaleGold
+                    )
+                }
             }
         }
         Spacer(Modifier.height(Space.lg))
@@ -120,7 +123,6 @@ fun ProfileScreen(
 @Composable
 fun SettingsScreen(
     profile: Profile?,
-    demo: Boolean,
     onReplayOnboarding: () -> Unit,
     onClearDownloads: () -> Unit,
     onSignOut: () -> Unit
