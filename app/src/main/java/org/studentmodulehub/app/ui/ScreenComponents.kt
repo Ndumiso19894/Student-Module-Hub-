@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -172,8 +175,10 @@ internal fun HubTopBar(
     canBack: Boolean,
     onBack: () -> Unit,
     showSearch: Boolean,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    onMenuSelect: (String) -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -202,6 +207,30 @@ internal fun HubTopBar(
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
                 Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Gold)
+            }
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(TouchTarget)) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Open app menu", tint = Color.White)
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                listOf(
+                    "Student services" to "services",
+                    "Contact & support" to "contact",
+                    "My profile" to "profile",
+                    "Settings" to "settings"
+                ).forEach { (label, action) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            menuExpanded = false
+                            onMenuSelect(action)
+                        }
+                    )
+                }
             }
         }
     }
