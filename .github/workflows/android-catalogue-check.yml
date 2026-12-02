@@ -118,11 +118,20 @@ jobs:
             exit 1
           fi
           echo "=== creating AVD ==="
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n'
+          ls -la "$ANDROID_AVD_HOME" 2>&1
+          if [ ! -f "$ANDROID_AVD_HOME/smh_test.ini" ]; then
+            echo "AVD CONFIG MISSING AFTER CREATE"
+            exit 1
+          fi
           if [ ! -x "$SDK/emulator/emulator" ]; then
             echo "EMULATOR BINARY MISSING"
             exit 1
           fi
+          echo "=== known AVDs ==="
+          "$SDK/emulator/emulator" -list-avds 2>&1
           echo "=== booting emulator ==="
           nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot -camera-back none >/tmp/emulator-console.log 2>&1 &
