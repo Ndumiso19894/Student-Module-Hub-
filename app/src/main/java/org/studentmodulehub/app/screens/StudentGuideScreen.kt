@@ -39,7 +39,7 @@ private val guideItems = listOf(
             "Track your application and respond to an offer through the official portal."
         ),
         "Open applications",
-        "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission"
+        "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Apply-for-admission"
     ),
     GuideItem(
         "2. Qualifications and module choices",
@@ -50,7 +50,7 @@ private val guideItems = listOf(
             "Use the current qualification information and student rules; do not rely only on old study plans."
         ),
         "Browse qualifications",
-        "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Qualifications"
+        "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications"
     ),
     GuideItem(
         "3. Registration",
@@ -124,7 +124,7 @@ private val guideItems = listOf(
             "Contact Unisa through its official channels if your examination information is missing."
         ),
         "Examinations information",
-        "https://www.unisa.ac.za/sites/myunisa/default/Assignments-%26-Examination/Examinations"
+        "https://www.unisa.ac.za/sites/myunisa/default/Assignments-%26-Examination/Examinations/Examination-dates-and-timetables"
     ),
     GuideItem(
         "9. Results and academic records",
@@ -136,7 +136,7 @@ private val guideItems = listOf(
             "Request an academic record through the official student administration process."
         ),
         "After the examinations",
-        "https://www.unisa.ac.za/sites/myunisa/default/Study-%40-Unisa/After-the-exams"
+        "https://www.unisa.ac.za/sites/myunisa/default/Assignments-%26-Examination/Examinations/Examination-results"
     ),
     GuideItem(
         "10. Student support",
