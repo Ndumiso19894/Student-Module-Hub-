@@ -48,7 +48,19 @@ project's build configuration):
      for `org.studentmodulehub.app://auth/google`, meaning the browser path
      was previously plumbed but never offered as a fallback.
 
-## 3. Root cause assessment
+## 3. Verified release diagnosis (2 December 2026)
+
+A direct comparison of the signed 2.2.0 APK and the latest Supabase Auth configuration export found a concrete mismatch:
+
+- The 2.2.0 APK contains Web OAuth client ID `1011899740096-ecojg6ddjlgbvf0e7c9najjf4a87bi6a.apps.googleusercontent.com`.
+- The Supabase project's Google provider is enabled and configured with Web OAuth client ID `1011899740096-etf12q68pviniq0p5sd0pflnubs9uk34.apps.googleusercontent.com`.
+- These IDs are different. A native Google ID token issued for the first audience will not satisfy the Supabase provider configured for the second audience. This is a verified configuration defect and a direct explanation for the native sign-in reauthentication failure.
+- The 2.2.0 APK signing SHA-1 is `7a43c65d3dd8ec6037f78a0307ddb7d0d757ac54`; it matches the saved signing inventory and the release keystore. The Android package is `org.studentmodulehub.app`.
+- The Auth configuration export dated 2026-12-02 shows Google enabled and the Android redirect URLs allow-listed. No Supabase database, user, or Auth setting needs to be changed to correct the Web client ID mismatch.
+
+The 2.2.1 repair build therefore uses the existing Web client ID already configured in Supabase. The ID is public OAuth configuration, not a client secret. The release workflow no longer takes this value from the mismatched GitHub Actions secret, and it verifies that the expected ID is embedded in the built DEX files. The existing Supabase client secret remains untouched and must remain private.
+
+## 4. Root cause assessment
 
 The app-side code was fragile (single-option requests, opaque error mapping,
 no token verification), but the evidence points to the **Google Cloud OAuth
@@ -72,7 +84,7 @@ fingerprints, and the Supabase provider configuration. These remain
 console-side steps for the owner; the app now reports precisely when they are
 wrong.
 
-## 4. Fix implemented in 2.0
+## 5. Fix implemented in 2.0
 
 All changes are in `GoogleNativeSignIn.kt`, `Backend.kt`, and the redesigned
 authentication screens:
@@ -108,7 +120,7 @@ authentication screens:
 7. **No secrets are logged.** The Settings screen shows only whether the
    client ID is *configured*, never its value.
 
-## 5. Required console-side steps (owner action)
+## 6. Required console-side steps (owner action)
 
 These cannot be done from the app or this environment and are the most likely
 remaining causes if the picker still does not appear:
@@ -118,13 +130,11 @@ remaining causes if the picker still does not appear:
    `org.studentmodulehub.app` containing **both** the release keystore SHA-1
    (printed by the `build-apk.yml` workflow's "Keystore SHA-1" step) and the
    debug keystore SHA-1 used for development builds.
-2. In the Supabase dashboard → Authentication → Providers → Google: confirm
-   the **Web client ID and secret** are the same pair as the one injected via
-   the `GOOGLE_WEB_CLIENT_ID` CI secret, and that the authorized redirect
-   includes `https://kcejjvrbuuynwxobafzg.supabase.co/auth/v1/callback`.
-3. Keep email + password enabled (it is).
+2. In Google Cloud Console, verify that the Web OAuth client above is in the same Google Cloud project as an Android OAuth client registered for package `org.studentmodulehub.app` and release SHA-1 `7a43c65d3dd8ec6037f78a0307ddb7d0d757ac54`. The Android OAuth client ID itself was not present in the export, so its existence and project association remain unverified.
+3. Verify that the Web OAuth client's authorised redirect URI includes `https://kcejjvrbuuynwxobafzg.supabase.co/auth/v1/callback`.
+4. Keep email + password enabled (it is). No Supabase Auth or database mutation is part of this repair.
 
-## 6. Testing status and honesty note
+## 7. Testing status and honesty note
 
 - **Automated**: compile + unit tests run in CI on every build; the
   Credential Manager request construction, nonce derivation and audience
