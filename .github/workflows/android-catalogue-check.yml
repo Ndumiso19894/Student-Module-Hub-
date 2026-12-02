@@ -63,7 +63,6 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-jobs:
   emulator-tests:
     if: ${{ github.event.inputs.emulator == 'true' }}
     runs-on: ubuntu-latest
