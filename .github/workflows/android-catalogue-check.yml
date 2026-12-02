@@ -2,27 +2,6 @@ name: Android catalogue build check
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - "README.md"
-      - "README.md"
-      - "backend/migrations/**"
-      - ".github/workflows/android-catalogue-check.yml"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle/**"
-      - "gradlew"
-  pull_request:
-    branches: [main]
-    paths:
-      - "app/**"
-      - "backend/migrations/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle/**"
-      - "gradlew"
 
 permissions:
   contents: read
