@@ -107,7 +107,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         stack.reset(screen)
         navVersion++
     }
-    val current = stack.current
+    // Observe the version state so mutations to the plain Kotlin NavStack trigger Compose recomposition.
+    val current = remember(navVersion) { stack.current }
 
     // --- Session and shared state -------------------------------------------
     var profile by remember { mutableStateOf<Profile?>(null) }
