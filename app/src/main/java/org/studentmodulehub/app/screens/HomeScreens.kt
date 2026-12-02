@@ -400,7 +400,7 @@ fun RequestScreen(
     ) {
         ScreenLead("Request a module", "Tell us which module or study materials are missing.")
         Spacer(Modifier.height(Space.lg))
-        if (demo) Notice("Sample mode cannot submit requests. Sign in to send a real request.", false)
+        if (demo) Notice("Sign in to submit a module request.", false)
         if (!signedIn && !demo) Notice("Please sign in before requesting a module.", true)
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             HubTextField(

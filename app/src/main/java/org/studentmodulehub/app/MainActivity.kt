@@ -687,7 +687,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
             Column(Modifier.fillMaxSize()) {
-                if (demo && !authScreen) Notice("SAMPLE MODE · No account or live data", false)
                 if (!backend.configured && !demo) {
                     Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", true)
                 }
@@ -706,13 +705,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             busy = busy,
                             onLogin = { push(Screen(Routes.LOGIN, label = "Sign in")) },
                             onRegister = { push(Screen(Routes.REGISTER, label = "Create account")) },
-                            onGoogle = ::signInWithGoogle,
-                            onSample = {
-                                demo = true
-                                profile = null
-                                driveModules = sampleDriveModules()
-                                resetTo(Screen(Routes.HOME, label = "Home"))
-                            }
+                            onGoogle = ::signInWithGoogle
                         )
 
                         Routes.LOGIN -> LoginScreen(

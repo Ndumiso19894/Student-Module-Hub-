@@ -429,7 +429,7 @@ fun HubStatePanel(
             CircularProgressIndicator(color = Navy, strokeWidth = 2.5.dp, modifier = Modifier.size(30.dp))
         } else {
             val art = when (kind) {
-                HubStateKind.Empty -> R.drawable.state_empty
+                HubStateKind.Empty -> R.drawable.smh_empty_study
                 HubStateKind.Offline -> R.drawable.state_offline
                 else -> R.drawable.state_error
             }

@@ -140,14 +140,13 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     }
 }
 
-/** 2.0 welcome screen: the gateway to sign in, registration and sample mode. */
+/** Welcome screen: the gateway to sign in and registration. */
 @Composable
 fun WelcomeScreen(
     busy: Boolean,
     onLogin: () -> Unit,
     onRegister: () -> Unit,
-    onGoogle: () -> Unit,
-    onSample: () -> Unit
+    onGoogle: () -> Unit
 ) {
     Column(
         Modifier

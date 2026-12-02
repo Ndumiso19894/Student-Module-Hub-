@@ -77,18 +77,18 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(Space.xxs)
             ) {
                 Text(
-                    if (demo) "Sample student" else profile?.name?.ifBlank { "Student" } ?: "Student",
+                    profile?.name?.ifBlank { "Student" } ?: "Student",
                     style = MaterialTheme.typography.headlineSmall,
                     color = androidx.compose.ui.graphics.Color.White,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    if (demo) "Sample profile · not signed in" else profile?.email.orEmpty(),
+                    profile?.email.orEmpty().ifBlank { "Not signed in" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = SoftGold
                 )
                 HubBadge(
-                    text = if (demo) "SAMPLE MODE" else (profile?.role ?: "student").uppercase(),
+                    text = (profile?.role ?: "student").uppercase(),
                     color = Navy,
                     background = PaleGold
                 )
@@ -140,7 +140,7 @@ fun SettingsScreen(
                 SettingRow("Application", "Student Module Hub")
                 SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
                 SettingRow("Package", BuildConfig.APPLICATION_ID)
-                SettingRow("Account", if (demo) "Sample mode (not signed in)" else profile?.email ?: "Not signed in")
+                SettingRow("Account", profile?.email ?: "Not signed in")
                 Text(
                     "Independent student-support resource. Not affiliated with UNISA.",
                     style = MaterialTheme.typography.bodySmall,
