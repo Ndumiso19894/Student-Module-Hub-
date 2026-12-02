@@ -252,15 +252,18 @@ fun FolderScreen(
                         )
                     }
                 }
-                item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} PDF${if (pdfs.size == 1) "" else "s"} in this module") }
-                if (pdfs.isEmpty()) {
+                // Only show the documents section when it has content or the user is searching.
+                // A folder containing subfolders is not an empty module just because this level
+                // has no PDFs of its own.
+                if (pdfs.isNotEmpty() || query.isNotBlank()) {
+                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} PDF${if (pdfs.size == 1) "" else "s"} in this module") }
+                }
+                if (pdfs.isEmpty() && query.isNotBlank()) {
                     item {
                         HubStatePanel(
                             kind = HubStateKind.Empty,
-                            title = if (query.isBlank()) "No documents yet" else "No matching documents",
-                            message = if (query.isBlank())
-                                "This module has no PDF documents in this folder yet. Open a subfolder or check back later."
-                            else "No document matches “${query.trim()}” in this module.",
+                            title = "No matching documents",
+                            message = "No document matches “${query.trim()}” in this module.",
                             compact = true
                         )
                     }
