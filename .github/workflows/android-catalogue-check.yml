@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   android-build:
@@ -33,7 +34,23 @@ jobs:
           validate-wrappers: false
       - name: Build and test Android app
         run: |
-          gradle testDebugUnitTest assembleDebug
+          set -o pipefail
+          gradle testDebugUnitTest assembleDebug 2>&1 | tee gradle-build.log
+      - name: Publish compile diagnostics for restricted clients
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Android build diagnostics (automatic)"
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo '```'
+            grep -E "^e: |error: |Unresolved|FAILURE|Caused by|warning: " gradle-build.log | head -200 || echo "(no compile lines captured)"
+            echo '```'
+          } > diagnostics.md
+          gh issue create --title "Build diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
