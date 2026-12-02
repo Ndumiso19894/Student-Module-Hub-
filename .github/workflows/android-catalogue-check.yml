@@ -83,22 +83,61 @@ jobs:
           validate-wrappers: false
 
       - name: Run instrumented navigation tests on an emulator
-        uses: reactivecircus/android-emulator-runner@v1
+        timeout-minutes: 45
         env:
-          EMULATOR_TEST_LOG: ${{ github.workspace }}/emulator-test.log
-        with:
-          api-level: 34
-          arch: x86_64
-          target: default
-          ram-size: 3072M
-          heap-size: 512M
-          disk-size: 8G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          emulator-boot-timeout: 900
-          script: |
-            adb wait-for-device
-            gradle connectedDebugAndroidTest --no-daemon --stacktrace 2>&1 | tee "$EMULATOR_TEST_LOG"
+          ANDROID_IMAGE: "system-images;android-34;default;x86_64"
+          FULL_LOG: ${{ github.workspace }}/emulator-full.log
+        run: |
+          set -o pipefail
+          touch "$FULL_LOG"
+          log() { echo "$@" | tee -a "$FULL_LOG"; }
+          SDK="$ANDROID_HOME"
+          log "=== runner environment ==="
+          log "ANDROID_HOME=$SDK"
+          ls -la /dev/kvm 2>&1 | tee -a "$FULL_LOG" || log "NO /dev/kvm"
+          if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            log "installing cmdline-tools"
+            curl -sL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            mkdir -p "$SDK/cmdline-tools"
+            rm -rf /tmp/clt && mkdir -p /tmp/clt
+            unzip -q /tmp/clt.zip -d /tmp/clt
+            rm -rf "$SDK/cmdline-tools/latest"
+            mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
+          fi
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          log "=== installing system image ==="
+          yes | "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" 2>&1 | tail -5 | tee -a "$FULL_LOG"
+          log "=== creating AVD ==="
+          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tee -a "$FULL_LOG"
+          log "=== booting emulator ==="
+          nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
+            -noaudio -no-boot-anim -no-snapshot -camera-back none >/tmp/emulator-console.log 2>&1 &
+          adb wait-for-device
+          BOOTED=""
+          for i in $(seq 1 180); do
+            BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$BOOT" = "1" ]; then BOOTED="yes"; log "=== emulator booted after ~$((i*5)) seconds ==="; break; fi
+            sleep 5
+          done
+          if [ -z "$BOOTED" ]; then
+            log "=== EMULATOR FAILED TO BOOT ==="
+            log "--- emulator console ---"
+            tail -80 /tmp/emulator-console.log 2>/dev/null | tee -a "$FULL_LOG"
+            log "--- adb devices ---"
+            adb devices 2>&1 | tee -a "$FULL_LOG"
+            exit 1
+          fi
+          adb shell input keyevent 82 || true
+          adb devices | tee -a "$FULL_LOG"
+          log "=== running instrumented tests ==="
+          gradle connectedDebugAndroidTest --no-daemon 2>&1 | tee -a "$FULL_LOG"
+          if ! grep -q "BUILD SUCCESSFUL" "$FULL_LOG"; then
+            log "=== TESTS FAILED ==="
+            exit 1
+          fi
+          log "=== ALL EMULATOR TESTS PASSED ==="
 
       - name: Publish emulator diagnostics for restricted clients
         if: always()
@@ -106,16 +145,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LOG="${{ github.workspace }}/emulator-test.log"
-          if [ ! -f "$LOG" ]; then echo "no emulator log captured (emulator may have failed to boot)" > diagnostics.md; LOG=/dev/null; fi
+          LOG="${{ github.workspace }}/emulator-full.log"
+          if [ ! -f "$LOG" ]; then echo "no emulator log captured" > /tmp/diag.md; LOG=/dev/null; fi
           {
             echo "## Emulator test diagnostics (automatic)"
             echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
             echo '```'
-            grep -E "^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|Caused by|failed" "$LOG" | head -200 || echo "(no matching lines)"
+            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|Boot completed|kvm|android-34|android-35|BUILD" "$LOG" | tail -250 || echo "(no matching lines)"
             echo '```'
           } > diagnostics.md
-          if [ "${{ job.status }}" != "success" ] || grep -qE "FAILURE|failed|error" "$LOG"; then
+          if [ "${{ job.status }}" != "success" ]; then
             gh issue create --title "Emulator diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
           fi
