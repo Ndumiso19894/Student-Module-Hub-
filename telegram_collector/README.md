@@ -18,7 +18,7 @@ The collector searches the full available document history only for selected, ac
 
 The first scan of each selected group starts from its oldest available document. A saved per-group document-message cursor allows later runs to resume interrupted scans and continue checking for newer documents. A scan that cannot finish within the GitHub Actions run continues from its saved position on the next run.
 
-Only document attachments with these extensions are accepted: PDF, DOC/DOCX, PPT/PPTX, XLS/XLSX, ODT/ODS/ODP, RTF, TXT and CSV. Photos, videos, audio, voice notes, ZIP files and other unsupported media are ignored. Files larger than 500 MB are skipped by default.
+Supported document attachments include PDF, DOC/DOCX/DOCM, PPT/PPTX/PPTM, XLS/XLSX/XLSM, ODT/ODS/ODP, RTF, TXT, CSV, EPUB, ZIP/RAR/7Z archives, and common image formats when sent as file attachments (JPG/JPEG, PNG, WEBP, TIFF). Video, audio and voice-note media are not collected. Files larger than 500 MB are skipped by default. Documents that do not match a known category are retained in the group's Others folder instead of being discarded. The collector processes groups sequentially to protect its shared progress and cursor state, and honours the administrator pause switch during a scan.
 
 ## Duplicate detection
 
