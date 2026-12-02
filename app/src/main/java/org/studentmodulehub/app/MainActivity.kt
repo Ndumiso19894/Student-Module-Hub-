@@ -109,6 +109,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var searchModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     var driveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
+    var favoriteDriveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var recentDriveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
     var selectedDriveModule by remember { mutableStateOf<DriveModuleFolder?>(null) }
     var drivePdfs by remember { mutableStateOf<List<DriveFolderPdf>>(emptyList()) }
@@ -187,6 +188,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         go("driveModules"); catalogueSearch = ""; driveModules = emptyList()
         if (!demo) run { driveModules = backend.driveModuleFolders() }
     }
+    fun toggleFavorite(folder: DriveModuleFolder) {
+        val next = if (folder.id in favoriteDriveIds) favoriteDriveIds - folder.id else favoriteDriveIds + folder.id
+        favoriteDriveIds = next
+        context.getSharedPreferences("student_hub_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().putStringSet("favorite_drive_ids", next).apply()
+    }
+    fun openFavorites() {
+        go("favorites")
+        if (driveModules.isEmpty() && !demo) run { driveModules = backend.driveModuleFolders() }
+    }
     fun loadDriveFolderContents(folder: DriveModuleFolder) {
         driveCurrentFolder = folder
         go("driveModuleDetail")
@@ -251,6 +262,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
     // The original credited stock photograph has been replaced by an original bundled illustration.
     LaunchedEffect(Unit) {
+        favoriteDriveIds = context.getSharedPreferences("student_hub_preferences", android.content.Context.MODE_PRIVATE)
+            .getStringSet("favorite_drive_ids", emptySet())?.toSet() ?: emptySet()
         if (backend.configured && callback == null) {
             busy = true
             try { backend.restore()?.let { profile = it; screen = "home" } } catch (e: Exception) { message = "Could not restore your session. Please sign in.\\n${errorMessage(e)}" }
@@ -290,7 +303,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             "resetPassword" -> { run { backend.logout(); profile = null; screen = "login" } }
             "pdfPreview" -> go("driveModuleDetail")
             "driveModuleDetail" -> backDriveFolder()
-            "moduleRequest", "contact", "youtube", "driveModules", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads", "reviews" -> go("home")
+            "moduleRequest", "contact", "youtube", "driveModules", "favorites", "colleges", "qualifications", "modules", "moduleDetail", "profile", "admin", "search", "downloads", "reviews" -> go("home")
             "home" -> if (demo) { demo = false; go("welcome") } else go("profile")
             else -> go("welcome")
         }
@@ -377,7 +390,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 16.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)
         Box(Modifier.fillMaxSize()) {
             Image(painter = androidx.compose.ui.res.painterResource(R.drawable.graduation_background), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Color(0xA8071A49)))
+            Box(Modifier.fillMaxSize().background(Color(0x99FFFFFF)))
             Column(pageModifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (demo) Notice("SAMPLE MODE · No account or live data", false)
             if (!backend.configured && !demo) Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", false)
@@ -442,19 +455,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Text("YOUR LEARNING SPACE", color=Gold, style=MaterialTheme.typography.labelMedium, fontWeight=FontWeight.ExtraBold)
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp), modifier=Modifier.fillMaxWidth()) {
                         HomeTile("Modules", "Browse & study", "▦", ::openDriveModules, Modifier.weight(1f), Color(0xFF1264E8))
-                        HomeTile("Favorites", "Your saved picks", "★", { go("driveModules") }, Modifier.weight(1f), Color(0xFF16834A))
+                        HomeTile("Favorites", "Your saved picks", "★", ::openFavorites, Modifier.weight(1f), Color(0xFF16834A))
                     }
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp), modifier=Modifier.fillMaxWidth()) {
                         HomeTile("Downloads", "Offline access", "↓", ::openDownloads, Modifier.weight(1f), Color(0xFF6236C8))
                         HomeTile("Settings", "Account preferences", "⚙", { go("profile") }, Modifier.weight(1f), Color(0xFFE59A00))
                     }
                     Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(20.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Filled.School, contentDescription=null, tint=Blue)
-                                Column { Text("Keep going. You're doing great!", color=Navy, fontWeight=FontWeight.Bold); Text("Your study resources are ready when you are.", color=Muted, style=MaterialTheme.typography.bodySmall) }
-                            }
-                            LinearProgressIndicator(progress=0.75f, modifier=Modifier.fillMaxWidth(), color=Blue, trackColor=Color(0xFFDCE5F7))
+                        Row(Modifier.padding(16.dp), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Filled.School, contentDescription=null, tint=Gold, modifier=Modifier.size(28.dp))
+                            Column { Text("Keep going. You're doing great!", color=Navy, fontWeight=FontWeight.Bold); Text("Your study resources are ready when you are.", color=Muted, style=MaterialTheme.typography.bodySmall) }
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
@@ -513,12 +523,27 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 "youtube" -> {
                     YoutubeHubScreen(featuredVideoUrl = featuredYoutubeUrl, onOpenChannel = { openExternalLink("https://youtube.com/@perfectza") })
                 }
+                "favorites" -> {
+                    PageHeader("Favorites", "Your saved module folders for quick access.")
+                    val savedFolders = driveModules.filter { it.id in favoriteDriveIds }
+                    if (savedFolders.isEmpty()) Text("No favourites yet. Open Study modules and tap the star beside a folder to save it.", color=Muted)
+                    savedFolders.forEach { folder ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            HubCard(folder.name, "Saved module folder", "Open study materials", { openDriveModule(folder) }, Modifier.weight(1f))
+                            TextButton(onClick={ toggleFavorite(folder) }) { Text("★", color=Gold, style=MaterialTheme.typography.titleLarge) }
+                        }
+                    }
+                    OutlinedButton(onClick=::openDriveModules, modifier=Modifier.fillMaxWidth()) { Text("Browse all modules") }
+                }
                 "driveModules" -> {
                     PageHeader("Study modules", "Explore learning materials organised by module.")
                     OutlinedTextField(value=catalogueSearch, onValueChange={ catalogueSearch=it }, label={ Text("Search module code or folder name") }, modifier=Modifier.fillMaxWidth(), singleLine=true)
                     if (!busy && driveModules.isEmpty()) Text("No modules are available yet. Please check back later.")
                     driveModules.filter { it.name.contains(catalogueSearch, true) }.forEach { folder ->
-                        HubCard(folder.name, "Study module", "Open study materials") { openDriveModule(folder) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            HubCard(folder.name, "Study module", "Open study materials", { openDriveModule(folder) }, Modifier.weight(1f))
+                            TextButton(onClick={ toggleFavorite(folder) }) { Text(if (folder.id in favoriteDriveIds) "★" else "☆", color=Gold, style=MaterialTheme.typography.titleLarge) }
+                        }
                     }
                     OutlinedButton(onClick={ openDriveModules() }, enabled=!busy) { Text("Refresh module folders") }
                 }
