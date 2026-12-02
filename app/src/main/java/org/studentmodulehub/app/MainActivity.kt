@@ -1,6 +1,7 @@
 package org.studentmodulehub.app
 
 import android.os.Bundle
+import android.app.Activity
 import android.graphics.Bitmap
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -148,6 +149,21 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (busy) return
         busy = true; clearMessage()
         scope.launch { try { action() } catch (e: Exception) { message = errorMessage(e) } finally { busy = false } }
+    }
+    fun signInWithGoogle() {
+        if (!backend.configured) {
+            message = "Google sign-in is not configured yet."
+            return
+        }
+        run {
+            val activity = context as? Activity ?: throw IllegalStateException("Google sign-in requires an Android activity.")
+            val (idToken, nonce) = GoogleNativeSignIn.getIdToken(activity)
+            backend.signInWithGoogle(idToken, nonce)
+            profile = backend.restore() ?: throw IllegalStateException("Google sign-in completed, but the student profile could not be loaded.")
+            demo = false
+            screen = "home"
+            message = "Google sign-in successful."
+        }
     }
     fun openQualifications() {
         go("colleges"); catalogueSearch = ""; colleges = emptyList()
@@ -375,19 +391,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { go("login") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Student sign in") }
                     OutlinedButton(onClick = { go("register") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Create an account") }
-                    OutlinedButton(onClick = {
-                        if (!backend.configured) message = "Google sign-in is not configured yet."
-                        else run { backend.signInWithGoogle() }
-                    }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Continue with Google") }
+                    OutlinedButton(onClick = ::signInWithGoogle, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Continue with Google") }
                     TextButton(onClick = { demo = true; profile = null; go("home") }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Explore sample screens") }
                     Text("Sample mode is for interface testing only. No account is created or signed in.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
                 "login" -> AuthScreen("Welcome back", "Sign in to continue your studies.", "Sign in", busy, false, onBack = { go("welcome") }, onSubmit = { _, email, pass ->
                     run { profile = backend.login(email, pass); demo = false; screen = "home" }
-                }, onGoogle = {
-                    if (!backend.configured) message = "Google sign-in is not configured yet."
-                    else run { backend.signInWithGoogle() }
-                }, onSecondary = { go("forgot") }, secondary = "Forgot password?")
+                }, onGoogle = ::signInWithGoogle, onSecondary = { go("forgot") }, secondary = "Forgot password?")
                 "register" -> AuthScreen("Create account", "Start your learning journey.", "Create account", busy, true, onBack = { go("welcome") }, onSubmit = { name, email, pass ->
                     run {
                         val createdProfile = backend.register(name, email, pass)
@@ -401,10 +411,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             message = "Registration submitted. Check your email for a confirmation link, then return here to sign in."
                         }
                     }
-                }, onGoogle = {
-                    if (!backend.configured) message = "Google sign-in is not configured yet."
-                    else run { backend.signInWithGoogle() }
-                }, onSecondary = { go("login") }, secondary = "Already have an account? Sign in")
+                }, onGoogle = ::signInWithGoogle, onSecondary = { go("login") }, secondary = "Already have an account? Sign in")
                 "forgot" -> ForgotScreen(busy, onBack = { go("login") }, onSubmit = { email ->
                     run { backend.recover(email); message = "If the address is registered, recovery instructions will be sent. Open the link on this device to set a new password." }
                 })
