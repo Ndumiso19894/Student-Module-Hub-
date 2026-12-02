@@ -239,14 +239,16 @@ internal fun HubTopBar(
 
 @Composable
 internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
+    // Persistent five-destination footer navigation. Keep it visually distinct
+    // from scrolling page content and aligned with the navy-and-gold identity.
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Surface)
+            .background(Navy)
             .navigationBarsPadding()
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Gold.copy(alpha = 0.55f)))
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
             HubTab.entries.forEach { tab ->
                 val isSelected = tab == selected
                 Column(
@@ -266,13 +268,13 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
                         modifier = Modifier
                             .size(width = 56.dp, height = 30.dp)
                             .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) TealMist else Color.Transparent),
+                            .background(if (isSelected) Gold.copy(alpha = 0.16f) else Color.Transparent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             tabIcon(tab),
                             contentDescription = null,
-                            tint = if (isSelected) Teal else Muted,
+                            tint = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -280,7 +282,7 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
                         tab.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) Navy else Muted,
+                        color = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
                         maxLines = 1
                     )
                 }
