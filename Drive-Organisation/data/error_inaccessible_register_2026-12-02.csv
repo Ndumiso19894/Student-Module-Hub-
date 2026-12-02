@@ -1,0 +1,11 @@
+file_id,filename,module,issue,impact,action
+1wuWNksFQ…,Wits peer-review export.pdf,RESPONDENT,provider_unavailable,read_file_text failed 3x,Retry in a later session; no rename applied
+1JIL5KcBZ…,(name not captured),RESPONDENT,read returned 404,read 404 does not prove deletion,Re-check metadata; name unchanged
+18a-RD1pPJSQ-EoewNiL6_ff1h3b1GPrA,Communication in inclusive.....(1).pdf,INC3701,32 MB – exceeds 25 MB read cap,Content not read; renamed from filename only,Split/convert if content verification is required
+1hOhUfLQOKu3QQXMJvSE-NDo9Ay7SV09u,4_5796609251342289096.pdf,INC3701,27 MB – beyond practical read window,Placed in manual review,none
+1BgeERVQkCHyFRae34BVL0Jq8p0jGScn7 / 1_BD9ib_oGVOsyzUoZ92RjylwV_g9sdY3,A Student's A-Z of Psychology (25 MB pair),PYC1501,25 375 224 B – at read cap,Renamed from filename; content not opened,none
+1I0XYzfKkpQ1eiuDE9FB-XJs6RDRVxbyl / 1alrE5iYy3ur-p02dG1M8g74edSQS4sH-,Scanned Document (Unidentified),GGH3704,Image-only PDFs – read_file_text returned 'empty',No OCR engine available in session,Manual review / OCR externally
+181UarKj6trduCvKqniJ6x5RjrnYMFQbJ / 1ao9sXXVGQuq5JANRk5biJfC-pwmMrkT0,Summaries .doc,PYC1501,.doc not supported by extractor,Renamed from filename,none
+1DR6Ca3ntB59YBZGDUfy-hRH8riyrC1fu,FDEME3L Best Notes .doc,CIC2601,.doc not supported by extractor,Renamed from filename,none
+—,ENN1504 page 2 of listing,ENN1504,Listing pagination not completed (200+ items),~161 files carry no final status yet,Resume with page token
+—,Student Study Library APKs,Student Study Library,"APK binaries – application artefacts, out of rename scope per instruction",Left untouched by design,Protected; do not modify
