@@ -1,0 +1,112 @@
+{
+  "collection": "Student Module Hub 2.0 - original visual asset collection",
+  "style": "Inspirational Navy & Gold - Concept 6 (premium photographic / 3D editorial)",
+  "palette": {
+    "deep_navy": "#071B35",
+    "secondary_navy": "#102B4C",
+    "champagne_gold": "#D6AD55",
+    "soft_gold": "#E9C982",
+    "white": "#FFFFFF",
+    "teal": "#176B60"
+  },
+  "generated": "2026-12-02",
+  "original": "All eight images are original generated artwork. No stock photography, no third-party brand marks, no attribution required.",
+  "assets": [
+    {
+      "filename": "smh_splash_background.webp",
+      "dimensions": "1440 x 2560",
+      "width": 1440,
+      "height": 2560,
+      "format": "WebP (lossy, quality 88)",
+      "file_size_kb": 334,
+      "background": "opaque (part of the composition)",
+      "removed_background_fraction": 0.0,
+      "purpose": "Splash / welcome background (branding space kept in the upper area)",
+      "master": "masters/smh_splash_background.png"
+    },
+    {
+      "filename": "smh_dashboard_hero.webp",
+      "dimensions": "1600 x 900",
+      "width": 1600,
+      "height": 900,
+      "format": "WebP (lossy, quality 88)",
+      "file_size_kb": 163,
+      "background": "opaque (part of the composition)",
+      "removed_background_fraction": 0.0,
+      "purpose": "Home dashboard hero banner (negative space on the right)",
+      "master": "masters/smh_dashboard_hero.png"
+    },
+    {
+      "filename": "smh_illustration_modules.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 90, alpha)",
+      "file_size_kb": 96,
+      "background": "transparent",
+      "removed_background_fraction": 0.569,
+      "purpose": "Modules category illustration",
+      "master": "masters/smh_illustration_modules.png"
+    },
+    {
+      "filename": "smh_illustration_materials.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 90, alpha)",
+      "file_size_kb": 75,
+      "background": "transparent",
+      "removed_background_fraction": 0.633,
+      "purpose": "Study materials category illustration",
+      "master": "masters/smh_illustration_materials.png"
+    },
+    {
+      "filename": "smh_illustration_assignments.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 90, alpha)",
+      "file_size_kb": 38,
+      "background": "transparent",
+      "removed_background_fraction": 0.602,
+      "purpose": "Assignments category illustration",
+      "master": "masters/smh_illustration_assignments.png"
+    },
+    {
+      "filename": "smh_illustration_community.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 88)",
+      "file_size_kb": 152,
+      "background": "opaque (part of the composition)",
+      "removed_background_fraction": 0.056,
+      "purpose": "Student community category illustration",
+      "master": "masters/smh_illustration_community.png"
+    },
+    {
+      "filename": "smh_empty_study.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 90, alpha)",
+      "file_size_kb": 44,
+      "background": "transparent",
+      "removed_background_fraction": 0.734,
+      "purpose": "Empty state / study motivation illustration",
+      "master": "masters/smh_empty_study.png"
+    },
+    {
+      "filename": "smh_student_support.webp",
+      "dimensions": "1024 x 1024",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP (lossy, quality 88)",
+      "file_size_kb": 144,
+      "background": "opaque (part of the composition)",
+      "removed_background_fraction": 0.0,
+      "purpose": "Student support screen illustration",
+      "master": "masters/smh_student_support.png"
+    }
+  ]
+}
