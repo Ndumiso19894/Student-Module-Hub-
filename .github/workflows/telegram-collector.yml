@@ -12,6 +12,7 @@ on:
         options:
           - refresh
           - download
+          - backfill
         default: download
       group_id:
         description: "Optional Telegram group ID for an individual module run"
