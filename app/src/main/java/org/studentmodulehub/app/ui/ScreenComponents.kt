@@ -33,7 +33,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -211,7 +211,7 @@ internal fun HubTopBar(
         }
         Box {
             IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Open app menu", tint = Color.White)
+                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Color.White)
             }
             DropdownMenu(
                 expanded = menuExpanded,
