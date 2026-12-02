@@ -42,8 +42,8 @@ object Routes {
 enum class HubTab(val route: String, val label: String) {
     Home(Routes.HOME, "Home"),
     Modules(Routes.MODULES, "Modules"),
+    Favorites(Routes.FAVORITES, "Favourites"),
     Downloads(Routes.DOWNLOADS, "Downloads"),
-    Services(Routes.SERVICES, "Services"),
     Profile(Routes.PROFILE, "Profile");
 
     companion object {
@@ -133,7 +133,7 @@ class NavStack(root: Screen) {
 
 /** Which screens show the bottom navigation bar. */
 fun showsBottomBar(route: String): Boolean = route in setOf(
-    Routes.HOME, Routes.MODULES, Routes.DOWNLOADS, Routes.SERVICES, Routes.PROFILE
+    Routes.HOME, Routes.MODULES, Routes.FAVORITES, Routes.DOWNLOADS, Routes.PROFILE
 )
 
 /** Screens that are full-bleed and must not show the app bar or bottom bar. */
