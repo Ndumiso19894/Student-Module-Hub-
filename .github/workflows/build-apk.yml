@@ -1,4 +1,4 @@
-name: Build Student Module Hub APK
+name: Build Student Module Hub APK and verify Google OAuth client
 
 on:
   workflow_dispatch:
