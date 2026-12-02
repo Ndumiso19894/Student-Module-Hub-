@@ -84,10 +84,10 @@ private fun buildThreePagePreviewHtml(url: String, apiKey: String, accessToken: 
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-body{font-family:Arial,sans-serif;background:#f4f7fc;color:#172554;margin:0;padding:12px}
-#status{font-size:14px;color:#475569;padding:8px 2px}
-.page{background:#fff;border-radius:12px;padding:8px;margin:0 0 14px;box-shadow:0 2px 10px #17255418}
-.page h3{font-size:13px;color:#2563eb;margin:4px 4px 8px}
+body{font-family:Arial,sans-serif;background:#F5F7FA;color:#071B35;margin:0;padding:12px}
+#status{font-size:14px;color:#5B6B82;padding:8px 2px}
+.page{background:#fff;border-radius:12px;padding:8px;margin:0 0 14px;box-shadow:0 2px 10px #071B3518}
+.page h3{font-size:13px;color:#7A5A18;margin:4px 4px 8px}
 canvas{display:block;width:100%;height:auto}
 #error{color:#b42318;white-space:pre-wrap;font-size:13px}
 </style>

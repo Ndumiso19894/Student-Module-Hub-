@@ -1,0 +1,9 @@
+<resources>
+    <color name="navy_primary">#071B35</color>
+    <color name="navy_secondary">#102B4C</color>
+    <color name="gold_rich">#D6AD55</color>
+    <color name="gold_soft">#E9C982</color>
+    <color name="white">#FFFFFF</color>
+    <color name="light_background">#F5F7FA</color>
+    <color name="splash_background">#071B35</color>
+</resources>
