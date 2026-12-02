@@ -88,15 +88,18 @@ jobs:
           ANDROID_IMAGE: "system-images;android-34;default;x86_64"
           FULL_LOG: ${{ github.workspace }}/emulator-full.log
         run: |
-          set -o pipefail
+          set +e
           touch "$FULL_LOG"
-          log() { echo "$@" | tee -a "$FULL_LOG"; }
+          exec > >(tee -a "$FULL_LOG") 2>&1
+          trap 'echo "=== emulator console (tail) ==="; tail -80 /tmp/emulator-console.log 2>/dev/null' EXIT
           SDK="$ANDROID_HOME"
-          log "=== runner environment ==="
-          log "ANDROID_HOME=$SDK"
-          ls -la /dev/kvm 2>&1 | tee -a "$FULL_LOG" || log "NO /dev/kvm"
-          if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
-            log "installing cmdline-tools"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
+          echo "=== runner environment ==="
+          echo "ANDROID_HOME=$SDK"
+          ls -la /dev/kvm 2>&1 || echo "NO /dev/kvm"
+          if [ ! -x "$SDKM" ]; then
+            echo "installing cmdline-tools"
             curl -sL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
             mkdir -p "$SDK/cmdline-tools"
             rm -rf /tmp/clt && mkdir -p /tmp/clt
@@ -104,49 +107,57 @@ jobs:
             rm -rf "$SDK/cmdline-tools/latest"
             mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
           fi
-          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
-          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
-          log "=== installing system image: $ANDROID_IMAGE ==="
-          set +e
-          "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" > /tmp/sdk-install.log 2>&1
+          yes | "$SDKM" --licenses > /dev/null 2>&1
+          echo "=== installing system image and emulator packages ==="
+          "$SDKM" "$ANDROID_IMAGE" "platforms;android-35" "emulator" "platform-tools" > /tmp/sdk-install.log 2>&1
           SDK_RC=$?
-          set -e
-          tr '\r' '\n' < /tmp/sdk-install.log | grep -v '^[[:space:]]*$' | tail -40 | tee -a "$FULL_LOG" || true
-          log "sdkmanager exit code: $SDK_RC"
+          tr '\r' '\n' < /tmp/sdk-install.log | grep -v '^[[:space:]]*$' | tail -25
+          echo "sdkmanager exit code: $SDK_RC"
           if [ "$SDK_RC" -ne 0 ] || [ ! -d "$SDK/system-images/android-34/default/x86_64" ]; then
-            log "SYSTEM IMAGE INSTALL FAILED (rc=$SDK_RC)"
+            echo "SYSTEM IMAGE INSTALL FAILED (rc=$SDK_RC)"
             exit 1
           fi
-          log "=== creating AVD ==="
-          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n' | tee -a "$FULL_LOG"
-          log "=== booting emulator ==="
+          echo "=== creating AVD ==="
+          echo no | "$AVDM" create avd -n smh_test -k "$ANDROID_IMAGE" -d pixel_5 --force 2>&1 | tr '\r' '\n'
+          if [ ! -x "$SDK/emulator/emulator" ]; then
+            echo "EMULATOR BINARY MISSING"
+            exit 1
+          fi
+          echo "=== booting emulator ==="
           nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot -camera-back none >/tmp/emulator-console.log 2>&1 &
-          adb wait-for-device
+          EMU_PID=$!
+          sleep 10
+          if ! kill -0 "$EMU_PID" 2>/dev/null; then
+            echo "EMULATOR PROCESS DIED EARLY"
+            exit 1
+          fi
+          timeout 300 adb wait-for-device
+          ADB_WAIT_RC=$?
+          echo "adb wait-for-device rc=$ADB_WAIT_RC"
           BOOTED=""
           for i in $(seq 1 180); do
             BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            if [ "$BOOT" = "1" ]; then BOOTED="yes"; log "=== emulator booted after ~$((i*5)) seconds ==="; break; fi
+            if [ "$BOOT" = "1" ]; then BOOTED="yes"; echo "=== emulator booted after ~$((i*5)) seconds ==="; break; fi
             sleep 5
           done
           if [ -z "$BOOTED" ]; then
-            log "=== EMULATOR FAILED TO BOOT ==="
-            log "--- emulator console ---"
-            tail -80 /tmp/emulator-console.log 2>/dev/null | tee -a "$FULL_LOG"
-            log "--- adb devices ---"
-            adb devices 2>&1 | tee -a "$FULL_LOG"
+            echo "=== EMULATOR FAILED TO BOOT ==="
+            adb devices 2>&1
             exit 1
           fi
-          adb shell input keyevent 82 || true
-          adb devices | tee -a "$FULL_LOG"
-          log "=== running instrumented tests ==="
-          gradle connectedDebugAndroidTest --no-daemon 2>&1 | tee -a "$FULL_LOG"
-          if ! grep -q "BUILD SUCCESSFUL" "$FULL_LOG"; then
-            log "=== TESTS FAILED ==="
+          adb shell input keyevent 82 2>/dev/null
+          adb devices
+          echo "=== running instrumented tests ==="
+          gradle connectedDebugAndroidTest --no-daemon 2>&1
+          GRADLE_RC=$?
+          echo "gradle exit code: $GRADLE_RC"
+          if [ "$GRADLE_RC" -ne 0 ]; then
+            echo "=== TESTS FAILED ==="
             exit 1
           fi
-          log "=== ALL EMULATOR TESTS PASSED ==="
+          echo "=== ALL EMULATOR TESTS PASSED ==="
+          exit 0
 
       - name: Publish emulator diagnostics for restricted clients
         if: always()
