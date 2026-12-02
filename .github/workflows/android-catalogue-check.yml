@@ -95,8 +95,16 @@ jobs:
           SDK="$ANDROID_HOME"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
+          ADB="$SDK/platform-tools/adb"
+          export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
           echo "=== runner environment ==="
           echo "ANDROID_HOME=$SDK"
+          echo "ADB=$ADB"
+          if [ ! -x "$ADB" ]; then
+            echo "ANDROID PLATFORM-TOOLS ADB BINARY MISSING"
+            ls -la "$SDK/platform-tools" 2>&1 || true
+            exit 1
+          fi
           ls -la /dev/kvm 2>&1 || echo "NO /dev/kvm"
           if [ ! -x "$SDKM" ]; then
             echo "installing cmdline-tools"
@@ -144,22 +152,68 @@ jobs:
             echo "EMULATOR PROCESS DIED EARLY"
             exit 1
           fi
-          timeout 300 adb wait-for-device
-          ADB_WAIT_RC=$?
-          echo "adb wait-for-device rc=$ADB_WAIT_RC"
+          "$ADB" start-server 2>&1 || true
           BOOTED=""
           for i in $(seq 1 180); do
-            BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            if [ "$BOOT" = "1" ]; then BOOTED="yes"; echo "=== emulator booted after ~$((i*5)) seconds ==="; break; fi
+            DEVICES=$("$ADB" devices 2>&1)
+            echo "$DEVICES" | grep -Eq '^emulator-[0-9]+[[:space:]]+device
+          echo "=== running instrumented tests ==="
+          gradle connectedDebugAndroidTest --no-daemon 2>&1
+          GRADLE_RC=$?
+          echo "gradle exit code: $GRADLE_RC"
+          if [ "$GRADLE_RC" -ne 0 ]; then
+            echo "=== TESTS FAILED ==="
+            exit 1
+          fi
+          echo "=== ALL EMULATOR TESTS PASSED ==="
+          exit 0
+
+      - name: Publish emulator diagnostics for restricted clients
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LOG="${{ github.workspace }}/emulator-full.log"
+          if [ ! -f "$LOG" ]; then echo "no emulator log captured" > /tmp/diag.md; LOG=/dev/null; fi
+          {
+            echo "## Emulator test diagnostics (automatic)"
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo '```'
+            grep -E "^=== |^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|failed|Caused by|AssertionError|kvm|android-34|android-35|BUILD|Exception|Warning|Could not|MISSING|PANIC|adb" "$LOG" | tail -250 || echo "(no matching lines)"
+            echo '```'
+            echo "### Last 60 log lines (verbatim)"
+            echo '```'
+            tail -60 "$LOG" || true
+            echo '```'
+          } > diagnostics.md
+          if [ "${{ job.status }}" != "success" ]; then
+            gh issue create --title "Emulator diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
+          fi
+
+            DEVICE_RC=$?
+            if [ "$DEVICE_RC" -eq 0 ]; then
+              BOOT=$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              if [ "$BOOT" = "1" ]; then
+                BOOTED="yes"
+                echo "=== emulator booted after ~$((i*5)) seconds ==="
+                break
+              fi
+            fi
+            if [ $((i % 6)) -eq 0 ]; then
+              echo "Waiting for emulator ADB/boot readiness ($((i*5))s)"
+              echo "$DEVICES"
+            fi
             sleep 5
           done
           if [ -z "$BOOTED" ]; then
-            echo "=== EMULATOR FAILED TO BOOT ==="
-            adb devices 2>&1
+            echo "=== EMULATOR FAILED TO BOOT OR CONNECT TO ADB ==="
+            "$ADB" devices 2>&1 || true
             exit 1
           fi
-          adb shell input keyevent 82 2>/dev/null
-          adb devices
+          "$ADB" shell input keyevent 82 2>/dev/null || true
+          "$ADB" devices
           echo "=== running instrumented tests ==="
           gradle connectedDebugAndroidTest --no-daemon 2>&1
           GRADLE_RC=$?
