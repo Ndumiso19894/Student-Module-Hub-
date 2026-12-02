@@ -87,13 +87,16 @@ jobs:
         env:
           EMULATOR_TEST_LOG: ${{ github.workspace }}/emulator-test.log
         with:
-          api-level: 30
+          api-level: 34
           arch: x86_64
           target: default
           ram-size: 3072M
           heap-size: 512M
-          disk-size: 6G
+          disk-size: 8G
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
             adb wait-for-device
             gradle connectedDebugAndroidTest --no-daemon --stacktrace 2>&1 | tee "$EMULATOR_TEST_LOG"
@@ -114,6 +117,6 @@ jobs:
             grep -E "^e: |error: |Unresolved|FAILURE|> Task.*FAILED|Tests on|Caused by|failed" "$LOG" | head -200 || echo "(no matching lines)"
             echo '```'
           } > diagnostics.md
-          if grep -qE "FAILURE|failed|error" "$LOG"; then
+          if [ "${{ job.status }}" != "success" ] || grep -qE "FAILURE|failed|error" "$LOG"; then
             gh issue create --title "Emulator diagnostics run ${GITHUB_RUN_ID}" --body-file diagnostics.md || true
           fi
