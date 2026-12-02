@@ -133,8 +133,11 @@ jobs:
           echo "=== known AVDs ==="
           "$SDK/emulator/emulator" -list-avds 2>&1
           echo "=== booting emulator ==="
+          # Newer runner images expose /dev/kvm without granting the runner user access.
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+          ls -la /dev/kvm 2>&1 || true
           nohup "$SDK/emulator/emulator" -avd smh_test -no-window -gpu swiftshader_indirect \
-            -noaudio -no-boot-anim -no-snapshot -camera-back none >/tmp/emulator-console.log 2>&1 &
+            -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none >/tmp/emulator-console.log 2>&1 &
           EMU_PID=$!
           sleep 10
           if ! kill -0 "$EMU_PID" 2>/dev/null; then
