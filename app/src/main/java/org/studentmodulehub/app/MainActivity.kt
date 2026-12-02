@@ -349,6 +349,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         push(Screen(Routes.CONTACT, label = "Contact & support"))
     }
 
+    fun openStudentGuide() {
+        push(Screen(Routes.STUDENT_GUIDE, label = "UNISA Student Guide"))
+    }
+
     fun openReviews() {
         push(Screen(Routes.REVIEWS, label = "Student reviews"))
     }
@@ -644,6 +648,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             "contact" -> openContact()
                             "profile" -> openProfile()
                             "settings" -> openSettings()
+                            "guide" -> openStudentGuide()
                         }
                     }
                 )
@@ -998,6 +1003,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onOpenDriveFolder = { openFolder(it) },
                             onRetry = { ensureCatalogue(force = true); ensureDriveModules(force = true) }
                         )
+
+                        Routes.STUDENT_GUIDE -> StudentGuideScreen(openExternalLink = ::openExternalLink)
 
                         Routes.FAVORITES -> FavoritesScreen(
                             allFolders = driveModules,
