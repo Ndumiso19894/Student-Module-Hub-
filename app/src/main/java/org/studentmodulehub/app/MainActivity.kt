@@ -1007,6 +1007,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     }
                 }
             }
+            if (!authScreen && !isImmersive(current.route)) {
+                HubFloatingContact(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
+                    openExternalLink = ::openExternalLink
+                )
+            }
         }
     }
 }
