@@ -383,7 +383,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         val pageModifier = if (screen == "pdfPreview") Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 16.dp) else Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)
         Box(Modifier.fillMaxSize()) {
             if (screen in photoScreens) {
-                val background = if (screen == "welcome") R.drawable.graduation_background else R.drawable.splash_academic
+                val background = if (screen == "welcome") R.drawable.splash_academic else R.drawable.graduation_background
                 Image(painter = painterResource(background), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy.copy(alpha = 0.88f), Navy.copy(alpha = 0.55f), Navy.copy(alpha = 0.93f)))))
             } else {
@@ -797,7 +797,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 private fun FileDownloadStatus(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean) {
     val size = sizeBytes.toLongOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Surface(color = Color(0xFFEAF0FF), shape = RoundedCornerShape(7.dp)) {
+        Surface(color = PaleGold, shape = RoundedCornerShape(7.dp)) {
             Text("PDF", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
         Text(if (size != null && size > 0L) formatFileSize(size) else "PDF document", color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -812,9 +812,9 @@ private fun FileDownloadStatus(sizeBytes: String, progress: Pair<Long, Long>?, a
                 Text(if (total > 0L) "$percent%" else formatFileSize(received), color = Navy, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
             if (total > 0L) {
-                LinearProgressIndicator(progress = percent / 100f, modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Color(0xFFE3EAF5))
+                LinearProgressIndicator(progress = percent / 100f, modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Hairline)
             } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Color(0xFFE3EAF5))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Blue, trackColor = Hairline)
             }
         }
     }
@@ -870,7 +870,7 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     if (preview != null) {
         Image(bitmap=preview!!.asImageBitmap(), contentDescription="Open three-page preview of ${cleanDrivePdfTitle(pdf.name, "")}", modifier=modifier.clickable(onClick=onClick), contentScale=ContentScale.Fit)
     } else {
-        Box(modifier.background(Color(0xFFE8EEF8), RoundedCornerShape(10.dp)).clickable(onClick=onClick), contentAlignment=Alignment.Center) {
+        Box(modifier.background(Color(0xFFEDF1F7), RoundedCornerShape(10.dp)).clickable(onClick=onClick), contentAlignment=Alignment.Center) {
             Column(horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Text("PDF", color=Blue, fontWeight=FontWeight.Bold)
                 Text("Preview", color=Muted, style=MaterialTheme.typography.labelSmall)

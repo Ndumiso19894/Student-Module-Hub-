@@ -5,6 +5,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  issues: write
 
 jobs:
   build:
@@ -69,6 +71,55 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           test -n "$GOOGLE_WEB_CLIENT_ID"
           gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+
+      - name: Verify release identity, signature and update compatibility
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/student-module-hub-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          normalize() { tr -d ':[:space:]' | tr 'A-F' 'a-f'; }
+          {
+            echo "### Release identity"
+            "$AAPT" dump badging "$APK" | grep -E "^package:|^application-label:"
+            echo "### Release signing certificate"
+            "$APKSIGNER" verify --print-certs "$APK" | grep -iE "SHA-256|SHA-1"
+            echo "### Keystore certificate"
+            keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
+          } | tee release-verification.txt
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='5'"
+          APK_FP=$("$APKSIGNER" verify --print-certs "$APK" | grep -i 'SHA-256' | head -1 | sed 's/.*digest: //' | normalize)
+          KEYSTORE_FP=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | normalize)
+          test -n "$APK_FP"
+          test "$APK_FP" = "$KEYSTORE_FP"
+          echo "APK_MATCHES_CONFIGURED_KEYSTORE=true" | tee -a release-verification.txt
+          mkdir -p previous-release
+          if gh run download 46805726257 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir previous-release; then
+            PREVIOUS=$(ls previous-release/*.apk | head -1)
+            {
+              echo "### Previous release identity"
+              "$AAPT" dump badging "$PREVIOUS" | grep '^package:'
+              echo "### Previous release signing certificate"
+              "$APKSIGNER" verify --print-certs "$PREVIOUS" | grep -iE "SHA-256|SHA-1"
+            } | tee previous-verification.txt
+            PREVIOUS_FP=$("$APKSIGNER" verify --print-certs "$PREVIOUS" | grep -i 'SHA-256' | head -1 | sed 's/.*digest: //' | normalize)
+            test -n "$PREVIOUS_FP"
+            test "$APK_FP" = "$PREVIOUS_FP"
+            echo "UPDATE_CERTIFICATE_MATCH=true" | tee -a release-verification.txt
+            cat previous-verification.txt >> release-verification.txt
+          else
+            echo "PREVIOUS_RELEASE_ARTIFACT_UNAVAILABLE=true" | tee -a release-verification.txt
+          fi
+
+      - name: Post release verification summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 10 --repo "${{ github.repository }}" --body-file release-verification.txt
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
