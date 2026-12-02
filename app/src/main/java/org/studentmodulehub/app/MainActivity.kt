@@ -979,7 +979,11 @@ private fun DrivePdfPreviewThumbnail(pdf: DriveFolderPdf, folderId: String, back
     }
 }
 
-@Composable fun HubCard(title: String, body: String, action: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+@Composable fun HubCard(title: String, body: String, action: String, onClick: () -> Unit) {
+    HubCard(title, body, action, onClick, Modifier)
+}
+
+@Composable fun HubCard(title: String, body: String, action: String, onClick: () -> Unit, modifier: Modifier) {
     Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Hairline),
