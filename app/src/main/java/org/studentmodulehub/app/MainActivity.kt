@@ -794,6 +794,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onRequest = { openRequest() },
                             onContact = { openContact() },
                             onYoutube = { openYoutube() },
+                            onStudentGuide = { openStudentGuide() },
                             onAdmin = { openAdmin() }
                         )
 
@@ -862,7 +863,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onContact = { openContact() },
                             onRequest = { openRequest() },
                             onReviews = { openReviews() },
-                            onYoutube = { openYoutube() }
+                            onYoutube = { openYoutube() },
+                            onGuide = { openStudentGuide() }
                         )
 
                         Routes.CONTACT -> ContactScreen(openExternalLink = { openExternalLink(it) })
