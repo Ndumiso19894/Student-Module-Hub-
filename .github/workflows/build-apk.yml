@@ -2,12 +2,6 @@ name: Build Student Module Hub APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'app/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -64,11 +58,13 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
+          test -n "$GOOGLE_WEB_CLIENT_ID"
+          gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
