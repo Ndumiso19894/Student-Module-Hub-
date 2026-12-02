@@ -1,6 +1,7 @@
 package org.studentmodulehub.app
 
 import android.os.Bundle
+import android.app.Activity
 import android.graphics.Bitmap
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -154,9 +155,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             message = "Google sign-in is not configured yet."
             return
         }
+        val activity = context as? Activity
+        if (activity == null) {
+            message = "Google sign-in could not start from this screen. Please try again."
+            return
+        }
         run {
-            backend.startGoogleOAuth()
-            message = "Continue with Google in the browser. You will return to Student Module Hub after signing in."
+            profile = backend.signInWithGoogle(activity)
+            demo = false
+            screen = "home"
+            message = "Google sign-in successful."
         }
     }
     fun openQualifications() {
