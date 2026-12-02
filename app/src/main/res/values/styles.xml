@@ -1,5 +1,5 @@
 <resources>
-    <color name="splash_background">#142A40</color>
+    <color name="splash_background">#071A49</color>
     <style name="Theme.StudentModuleHub" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_hub</item>
