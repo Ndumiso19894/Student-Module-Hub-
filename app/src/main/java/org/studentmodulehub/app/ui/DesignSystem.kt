@@ -311,6 +311,7 @@ fun HubDropdown(
                 .background(Surface)
                 .border(BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.small))
                 .clickable(onClickLabel = "$label: $value", onClick = { expanded = true })
+                .semantics { contentDescription = "$label: $value" }
                 .padding(horizontal = Space.md, vertical = Space.sm)
         ) {
             Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Muted)
