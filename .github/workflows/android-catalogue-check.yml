@@ -15,7 +15,7 @@ jobs:
       - name: Verify bundled visual assets
         run: |
           set -euo pipefail
-          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp; do
+          for asset in graduation_background.webp splash_academic.webp category_study_materials.webp category_assignments.webp category_research.webp category_past_papers.webp avatar_student.webp student_community.webp decor_divider.webp hero_academic.webp onboard_library.webp onboard_organised.webp onboard_support.webp state_empty.webp state_error.webp state_offline.webp auth_university.webp support_guidance.webp profile_frame.webp; do
             test -s "app/src/main/res/drawable-nodpi/$asset"
           done
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
