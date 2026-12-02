@@ -35,9 +35,9 @@ val PaleGold = Color(0xFFFBF3DE)
 val AccentText = Color(0xFF8A6A1E)   // gold that stays legible on white
 
 // ---- Action ---------------------------------------------------------------
-val Blue = Color(0xFF1E56A0)
-val BlueBright = Color(0xFF2A6FD6)
-val BlueMist = Color(0xFFE7EFFB)
+val Blue = Navy
+val BlueBright = Gold
+val BlueMist = NavyMist
 
 // ---- Interactive highlight -------------------------------------------------
 val Teal = Color(0xFF0F7A6C)
