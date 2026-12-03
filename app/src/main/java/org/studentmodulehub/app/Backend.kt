@@ -551,18 +551,18 @@ class Backend(private val context: Context) {
 
     suspend fun saveTelegramModuleSelection(selectedCodes: Set<String>) {
         telegramAdminRest("PATCH", "telegram_module_catalogue?selected_for_search=eq.true",
-            org.json.JSONObject().put("selected_for_search", false), "return=minimal")
+            org.json.JSONObject().put("selected_for_search", false).toString(), "return=minimal")
         val codes = selectedCodes.map { it.uppercase(java.util.Locale.ROOT) }
             .filter { it.matches(Regex("[A-Z0-9]{4,12}")) }.distinct()
         if (codes.isNotEmpty()) {
             telegramAdminRest("PATCH", "telegram_module_catalogue?module_code=in.(" + codes.joinToString(",") + ")",
-                org.json.JSONObject().put("selected_for_search", true), "return=minimal")
+                org.json.JSONObject().put("selected_for_search", true).toString(), "return=minimal")
         }
     }
 
     suspend fun saveTelegramCandidateSelection(selectedIds: Set<String>) {
         telegramAdminRest("PATCH", "telegram_group_candidates?is_selected=eq.true",
-            org.json.JSONObject().put("is_selected", false), "return=minimal")
+            org.json.JSONObject().put("is_selected", false).toString(), "return=minimal")
         val ids = selectedIds.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }.distinct()
         if (ids.isNotEmpty()) {
             telegramAdminRest("PATCH", "telegram_group_candidates?id=in.(" + ids.joinToString(",") + ")",
