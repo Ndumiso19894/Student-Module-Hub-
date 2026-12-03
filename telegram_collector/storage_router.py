@@ -87,6 +87,34 @@ class StorageRouter:
             })
         return accounts
 
+    def existing_md5_hashes(self):
+        """Index pre-existing binary files in enabled secondary folders without downloading them."""
+        hashes = set()
+        for account in self._accounts():
+            if account["is_primary"]:
+                continue
+            result = self.run_rclone(
+                "lsjson", account["root"], "--recursive", "--hash", check=False
+            )
+            if result.returncode:
+                print(
+                    f"Could not index existing files in {account['label']}; "
+                    f"the collector will continue without that folder's legacy hash index."
+                )
+                continue
+            try:
+                entries = json.loads(result.stdout or "[]")
+            except json.JSONDecodeError:
+                print(f"Could not read the file index for {account['label']}.")
+                continue
+            for entry in entries:
+                if entry.get("IsDir"):
+                    continue
+                md5 = str((entry.get("Hashes") or {}).get("MD5") or "").lower()
+                if len(md5) == 32:
+                    hashes.add(md5)
+        return hashes
+
     def _available_bytes(self, account):
         # rclone's quota command is account-scoped; the configured root may
         # include the primary account's student-module-hub folder suffix.
