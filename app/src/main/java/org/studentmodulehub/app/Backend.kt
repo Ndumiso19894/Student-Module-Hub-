@@ -552,7 +552,7 @@ class Backend(private val context: Context) {
         val ids = selectedIds.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }.distinct()
         if (ids.isNotEmpty()) {
             telegramAdminRest("PATCH", "telegram_group_candidates?id=in.(" + ids.joinToString(",") + ")",
-                org.json.JSONObject().put("is_selected", true).put("user_confirmed_join_at", java.time.Instant.now().toString()),
+                org.json.JSONObject().put("is_selected", true).put("user_confirmed_join_at", java.time.Instant.now().toString()).toString(),
                 "return=minimal")
         }
     }
