@@ -63,6 +63,7 @@ Deno.serve(async (req: Request) => {
       headers: controlHeaders,
       body: JSON.stringify({
         run_requested: true,
+        stop_requested: false,
         last_run_status: "queued",
         last_run_summary: `Queued Telegram ${mode} operation.`,
         updated_at: queuedAt,
