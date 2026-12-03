@@ -6,7 +6,7 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
 const json = (value: unknown, status = 200) =>
-  new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const html = (title: string, message: string, status = 200) =>
   new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;line-height:1.5"><h2>${title}</h2><p>${message}</p><p>You can close this browser tab and return to Student Module Hub.</p></body></html>`, {
     status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
@@ -100,6 +100,7 @@ async function beginConnection(req: Request, body: Record<string, unknown>) {
 
   const state = randomState();
   const stateHash = await hash(state);
+  await admin.from("storage_oauth_states").delete().lt("expires_at", new Date().toISOString());
   const { error: stateError } = await admin.from("storage_oauth_states").insert({
     state_hash: stateHash,
     storage_account_id: accountId,
@@ -162,7 +163,7 @@ async function completeCallback(url: URL) {
     headers: { Authorization: `Bearer ${tokenData.access_token}` },
   });
   const googleProfile = await profileResponse.json().catch(() => ({}));
-  if (!profileResponse.ok || !googleProfile.sub || !googleProfile.email) {
+  if (!profileResponse.ok || !googleProfile.sub || !googleProfile.email || googleProfile.email_verified !== true) {
     return html("Google account could not be verified", "The account identity could not be confirmed. Return to the app and try again.", 400);
   }
 
