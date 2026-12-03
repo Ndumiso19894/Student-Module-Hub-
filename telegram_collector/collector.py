@@ -749,6 +749,7 @@ async def main():
 
             async def process_document_batch(batch):
                 nonlocal cursor, group_error, state_checkpointed
+                state_checkpointed = False
                 download_jobs = {}
                 plans = {}
                 outcomes = {}
@@ -909,14 +910,16 @@ async def main():
 
             try:
                 batch = []
+                stop_scan = False
                 async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
                     batch.append(message)
                     if len(batch) >= DOCUMENT_BATCH_SIZE:
                         if not await poll_group_controls():
+                            stop_scan = True
                             break
                         await process_document_batch(batch)
                         batch = []
-                if batch and await poll_group_controls():
+                if batch and not stop_scan and await poll_group_controls():
                     await process_document_batch(batch)
                 elif batch:
                     # These messages were only prefetched from Telegram; the durable
@@ -973,7 +976,8 @@ async def main():
             state["last_document_message_id"][group_id] = cursor
             state["known_md5"] = sorted(known_md5)
             state["known_sha256"] = sorted(known_sha256)
-            save_state(state_file, state)
+            if not state_checkpointed:
+                await asyncio.to_thread(save_state, state_file, state)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
                 if not module_paused:
