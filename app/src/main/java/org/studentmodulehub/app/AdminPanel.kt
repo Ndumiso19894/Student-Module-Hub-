@@ -170,7 +170,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 style=MaterialTheme.typography.bodyMedium
             )
             Text(
-                "Important: this connection currently requests broad Google Drive access, not folder-only permission. The collector is configured to save new study documents only inside the folder shown for each account. Existing files are not moved.",
+                "Google Picker will ask you to select the exact folder shown. Access is limited to the folder you choose, and the collector will use it only for new study documents. Existing files are not moved.",
                 style=MaterialTheme.typography.bodySmall
             )
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
