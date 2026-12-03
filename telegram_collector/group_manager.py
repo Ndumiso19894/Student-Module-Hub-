@@ -305,7 +305,7 @@ async def _leave_entity(client, entity):
 
 
 async def join_selected(client, supabase_request, leave_after: bool = True):
-    statuses = "not_checked,not_member,error,left" if leave_after else "not_checked,not_member,error,left,member"
+    statuses = "not_checked,not_member,error,left,member"
     rows = supabase_request(
         "GET", "telegram_group_candidates",
         params={
