@@ -293,9 +293,9 @@ async def join_selected(client, supabase_request):
         candidate_id = row["id"]
         link = row["invite_link"]
         title = row["group_title"]
+        entity = None
+        kind, value = invite_kind(link)
         try:
-            kind, value = invite_kind(link)
-            entity = None
             if kind == "private_invite":
                 check = await client(CheckChatInviteRequest(_private_hash(link)))
                 if isinstance(check, ChatInviteAlready):
@@ -363,6 +363,25 @@ async def join_selected(client, supabase_request):
             elif name == "UserAlreadyParticipantError":
                 status = "member"
                 detail = ""
+                try:
+                    if entity is None and kind == "private_invite":
+                        check = await client(CheckChatInviteRequest(_private_hash(link)))
+                        if isinstance(check, ChatInviteAlready):
+                            entity = check.chat
+                    if entity is not None:
+                        chat_id = str(utils.get_peer_id(entity))
+                        supabase_request("POST", "telegram_groups", [{
+                            "telegram_chat_id": chat_id,
+                            "title": getattr(entity, "title", title),
+                            "is_active": True,
+                            "membership_origin": "pre_existing",
+                        }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+                        supabase_request("PATCH", "telegram_group_candidates", {
+                            "membership_status": "member", "membership_origin": "pre_existing",
+                            "telegram_chat_id": chat_id, "last_error": "", "is_selected": False,
+                        }, {"id": f"eq.{candidate_id}"})
+                except Exception:
+                    pass
             elif name in {"InviteHashExpiredError", "InviteHashInvalidError"}:
                 status = "error"
                 detail = "The invite link is expired or invalid."
