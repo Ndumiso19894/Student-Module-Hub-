@@ -17,7 +17,7 @@ create table if not exists public.telegram_module_catalogue (
   selected_for_search boolean not null default false,
   is_active_source boolean not null default false,
   search_status text not null default 'pending'
-    check (search_status in ('pending', 'searching', 'found', 'not_found', 'verification_required', 'unclear', 'error')),
+    check (search_status in ('pending', 'searching', 'found', 'not_found', 'verification_required', 'requires_admin_approval', 'unclear', 'error')),
   search_attempts integer not null default 0 check (search_attempts >= 0),
   last_searched_at timestamptz,
   last_error text not null default '',
