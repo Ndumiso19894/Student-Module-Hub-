@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from storage_router import StorageRouter
 
@@ -78,6 +79,52 @@ class StorageRouterTests(unittest.TestCase):
         router = StorageRouter(request, run, "gdrive:student-module-hub")
         router.enabled = True
         self.assertIn("0123456789abcdef0123456789abcdef", router.existing_md5_hashes())
+
+    def test_secondary_hash_index_retries_and_remains_incomplete(self):
+        account = {
+            "id": "secondary-id", "account_label": "Secondary", "folder_id": "folder",
+            "rclone_remote_name": "gdrive2:", "priority": 2, "reserve_bytes": 100,
+            "enabled": True, "is_primary": False, "connection_status": "connected",
+        }
+        router = StorageRouter(lambda *a, **k: [], lambda *a, **k: FakeResult(
+            returncode=1, stderr="Drive listing unavailable",
+        ), "gdrive_imports:")
+        router.enabled = True
+        router._accounts_cache = [account]
+        with patch("storage_router.time.sleep"):
+            self.assertEqual(router.existing_md5_hashes(), set())
+        self.assertFalse(router.index_complete)
+
+    def test_upload_uses_message_id_name_when_folder_listing_fails(self):
+        account = {
+            "id": "secondary-id", "account_label": "Secondary", "folder_id": "folder",
+            "rclone_remote_name": "gdrive2:", "priority": 2, "reserve_bytes": 100,
+            "enabled": True, "is_primary": False, "connection_status": "connected",
+        }
+        calls = []
+        def request(method, table, payload=None, params=None, prefer=None):
+            calls.append((method, table, payload, params))
+            if method == "GET" and table == "telegram_document_storage":
+                return []
+            return []
+        def run(*args, check=True):
+            if args[0] == "about":
+                return FakeResult('{"free": 100000}')
+            if args[0] == "lsf":
+                return FakeResult(returncode=1, stderr="temporary listing failure")
+            return FakeResult()
+        router = StorageRouter(request, run, "gdrive_imports:")
+        router.enabled = True
+        router._accounts_cache = [account]
+        with patch("storage_router.time.sleep"):
+            result = router.upload(
+                "local.pdf", "BCH2601/Assignments/guide.pdf", "guide.pdf",
+                100, "a" * 32, "b" * 64,
+                telegram_chat_id="-100123", telegram_message_id=77,
+            )
+        self.assertTrue(result["stored"])
+        self.assertTrue(result["remote_path"].endswith("guide_message_77.pdf"))
+        self.assertTrue(any(method == "POST" and table == "telegram_document_storage" for method, table, _, _ in calls))
 
     def test_stored_hash_is_never_uploaded_again(self):
         saved = {"id": "record", "storage_account_id": "account", "remote_path": "gdrive2:/a.pdf", "upload_status": "stored"}
