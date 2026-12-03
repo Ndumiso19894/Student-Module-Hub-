@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/dec-2026-ui-refresh
+      - feature/classy-ui-admin-cancellation
 
 concurrency:
   group: student-module-hub-release-build-v2-v2
