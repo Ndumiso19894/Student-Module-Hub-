@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
-    if (groupId && (mode !== "download" || !/^-?\\d{1,30}$/.test(groupId))) {
+    if (groupId && (mode !== "download" || !/^-?\d{1,30}$/.test(groupId))) {
       return Response.json({ error: "A valid group ID can only be used with download mode." }, { status: 400, headers: corsHeaders });
     }
     if (!["all", "selected"].includes(scope)) {
