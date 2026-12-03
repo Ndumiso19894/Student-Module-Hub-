@@ -270,7 +270,7 @@ def _save_bot_message(supabase_request, message, direction: str):
         "message_text": (getattr(message, "raw_text", "") or "")[:12000],
         "buttons": _message_buttons(message),
         "message_date": getattr(message, "date", None).isoformat() if getattr(message, "date", None) else now_iso(),
-    }, None, "return=minimal")
+    }, {"on_conflict": "telegram_message_id,direction"}, "resolution=merge-duplicates,return=minimal")
 
 
 async def bot_chat_send(client, supabase_request, text: str):
