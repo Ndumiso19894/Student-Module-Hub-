@@ -134,17 +134,25 @@ def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str)
 async def _lookup_one(client, bot, module_code: str):
     sent = await client.send_message(bot, f"/search {module_code}")
     deadline = asyncio.get_running_loop().time() + BOT_REPLY_TIMEOUT_SECONDS
-    captured = []
+    captured_by_id = {}
+    terminal_terms = ("not found", "no group", "no results", "verif", "approv")
     while asyncio.get_running_loop().time() < deadline:
         messages = await client.get_messages(bot, limit=10, min_id=sent.id)
         fresh = [message for message in messages if message.id > sent.id]
-        if fresh:
-            captured = sorted(fresh, key=lambda item: item.id)
-            if any((getattr(item, "raw_text", "") or "").strip() or getattr(item, "buttons", None) for item in captured):
-                break
+        for message in fresh:
+            captured_by_id[message.id] = message
+        captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+        has_buttons = any(getattr(item, "buttons", None) for item in captured)
+        has_terminal_text = any(
+            term in (getattr(item, "raw_text", "") or "").lower()
+            for item in captured for term in terminal_terms
+        )
+        if has_buttons or has_terminal_text:
+            break
         await asyncio.sleep(3)
 
-    combined_text = "\n".join((item.raw_text or "") for item in captured).lower()
+    captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+    combined_text = "\\n".join((item.raw_text or "") for item in captured).lower()
     if "verif" in combined_text:
         return [], "verification_required", "The service requires Unisa email verification."
     if "approv" in combined_text:
@@ -159,14 +167,12 @@ async def _lookup_one(client, bot, module_code: str):
                 "invite_link": url,
                 "link_type": kind,
             })
-    # De-duplicate links across multiple bot messages.
     unique = {row["invite_link"]: row for row in results}
     if unique:
         return list(unique.values()), "found", ""
     if any(term in combined_text for term in ("not found", "no group", "no results")):
         return [], "not_found", "The bot reported no group for this module."
     return [], "unclear", "The bot reply did not contain a recognisable Telegram group link."
-
 
 async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
@@ -190,6 +196,11 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             raise RuntimeError("No modules are selected. Select modules in the app first.")
 
     bot = await client.get_entity(BOT_USERNAME)
+    attempt_rows = supabase_request(
+        "GET", "telegram_module_catalogue",
+        params={"select": "module_code,search_attempts"},
+    )
+    attempts = {str(item.get("module_code", "")).upper(): int(item.get("search_attempts") or 0) for item in attempt_rows}
     total = len(targets)
     completed = 0
     errors = 0
@@ -219,7 +230,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 )
             supabase_request("PATCH", "telegram_module_catalogue", {
                 "search_status": status,
-                "search_attempts": 1,
+                "search_attempts": attempts.get(code, 0) + 1,
                 "last_searched_at": now_iso(),
                 "last_error": detail,
                 "updated_at": now_iso(),
@@ -268,7 +279,7 @@ async def join_selected(client, supabase_request):
         "GET", "telegram_group_candidates",
         params={
             "select": "*", "is_selected": "eq.true", "link_status": "eq.found",
-            "membership_status": "in.(not_checked,not_member,error)",
+            "membership_status": "in.(not_checked,not_member,error,left)",
             "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
         },
