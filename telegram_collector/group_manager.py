@@ -740,20 +740,14 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
 
     last_error = None
+    delete_succeeded = False
     for attempt in range(3):
         try:
             # Telethon delete_dialog leaves the group/channel and removes this account's dialog.
             # It does not delete the group or its messages for other members.
             await client.delete_dialog(entity)
-            completed_at = now_iso()
-            supabase_request("PATCH", "telegram_groups", {
-                "is_active": False, "is_selected": False, "left_at": completed_at,
-                "chat_deleted_at": completed_at, "lifecycle_status": "chat_deleted", "last_error": "",
-            }, {"telegram_chat_id": f"eq.{chat_id}"})
-            supabase_request("PATCH", "telegram_group_candidates", {
-                "membership_status": "left", "is_selected": False, "left_at": completed_at, "last_error": "",
-            }, {"telegram_chat_id": f"eq.{chat_id}"})
-            return {"chat_id": chat_id, "left": True, "chat_deleted": True}
+            delete_succeeded = True
+            break
         except FloodWaitError as error:
             last_error = error
             if attempt < 2:
@@ -766,6 +760,19 @@ async def finish_download_group(client, supabase_request, chat_id: str):
                 delay = min(30, 2 ** (attempt + 1))
                 print(f"Telegram group cleanup attempt {attempt + 1}/3 failed: {error}. Retrying in {delay}s.")
                 await asyncio.sleep(delay)
+
+    if delete_succeeded:
+        completed_at = now_iso()
+        # Database writes are deliberately outside the Telegram retry block. A
+        # transient Supabase error must never cause a second leave/delete attempt.
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": False, "is_selected": False, "left_at": completed_at,
+            "chat_deleted_at": completed_at, "lifecycle_status": "chat_deleted", "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "left", "is_selected": False, "left_at": completed_at, "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": True, "chat_deleted": True}
 
     refreshed = await _dialogs_by_id(client)
     still_member = chat_id in refreshed
