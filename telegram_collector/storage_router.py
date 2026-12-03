@@ -19,6 +19,7 @@ class StorageRouter:
         self.primary_remote = primary_remote.rstrip("/")
         self.default_reserve_bytes = max(0, int(reserve_bytes))
         self.enabled = os.getenv("MULTI_DRIVE_STORAGE_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        self._usage_cache = {}
 
     def _accounts(self):
         if not self.enabled:
@@ -62,6 +63,10 @@ class StorageRouter:
         # rclone's quota command is account-scoped; the configured root may
         # include the primary account's student-module-hub folder suffix.
         usage_remote = account["root"].split(":", 1)[0] + ":"
+        cached = self._usage_cache.get(usage_remote)
+        now = datetime.now(timezone.utc).timestamp()
+        if cached and now - cached["checked_at"] < 60:
+            return cached["free"]
         result = self.run_rclone("about", usage_remote, "--json", check=False)
         if result.returncode:
             raise RuntimeError(
@@ -69,9 +74,28 @@ class StorageRouter:
             )
         try:
             usage = json.loads(result.stdout or "{}")
-            return max(0, int(usage.get("free", 0)))
+            free = max(0, int(usage.get("free", 0)))
+            total = int(usage.get("total", 0) or 0)
+            used = int(usage.get("used", 0) or 0)
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             raise RuntimeError(f"Google Drive returned invalid storage information for {account['label']}.") from error
+        self._usage_cache[usage_remote] = {
+            "free": free, "total": total, "used": used, "checked_at": now,
+        }
+        if account.get("id"):
+            self.supabase_request(
+                "PATCH",
+                "storage_accounts",
+                {
+                    "total_bytes": total or None,
+                    "used_bytes": used or None,
+                    "free_bytes": free,
+                    "last_verified_at": datetime.now(timezone.utc).isoformat(),
+                    "last_error": "",
+                },
+                {"id": f"eq.{account['id']}"},
+            )
+        return free
 
     def _choose_account(self, file_size):
         accounts = self._accounts()
@@ -190,8 +214,22 @@ class StorageRouter:
                 self._mark(sha256, {"upload_status": "failed", "last_error": str(error)[:1000]})
             raise
 
-        if not existing and account.get("id"):
-            self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
-        elif existing:
-            self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
+        uploaded_at = datetime.now(timezone.utc).isoformat()
+        storage_account_id = existing.get("storage_account_id") if existing else account.get("id")
+        if storage_account_id:
+            self._mark(sha256, {"upload_status": "stored", "uploaded_at": uploaded_at, "last_error": ""})
+            self.supabase_request(
+                "PATCH",
+                "storage_accounts",
+                {
+                    "last_used_at": uploaded_at,
+                    "last_upload_at": uploaded_at,
+                    "last_upload_file_name": file_name,
+                },
+                {"id": f"eq.{storage_account_id}"},
+            )
+        usage_remote = remote_path.split(":", 1)[0] + ":"
+        if usage_remote in self._usage_cache:
+            self._usage_cache[usage_remote]["free"] = max(0, self._usage_cache[usage_remote]["free"] - int(file_size))
+            self._usage_cache[usage_remote]["used"] += int(file_size)
         return {"stored": True, "duplicate": False, "remote_path": remote_path}
