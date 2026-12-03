@@ -1194,7 +1194,7 @@ async def main():
         final_status = "cancelled" if run_cancelled else ("completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed"))
         publish_progress(
             totals, final_status, len(selected_groups), totals["groups_completed"],
-            auto_continue=run_budget_reached and final_status == "paused",
+            auto_continue=run_budget_reached and not run_cancelled,
         )
         update_collection_control(
             run_requested=False,
