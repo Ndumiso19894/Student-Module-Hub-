@@ -186,9 +186,13 @@ function pickerPage(accessToken: string, state: string, expectedFolderId: string
       }
       openPicker();
     }
-    window.gapi.load("picker", { callback: loadPicker });
+    const apiScript = document.createElement("script");
+    apiScript.src = "https://apis.google.com/js/api.js";
+    apiScript.onload = () => window.gapi.load("picker", { callback: loadPicker });
+    apiScript.onerror = () => showMessage("Google Picker could not load. Check your connection and try again.", true);
+    document.head.appendChild(apiScript);
   `;
-  return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Select Drive folder</title><script src="https://apis.google.com/js/api.js?onload=onGapiLoad" async defer></script></head><body style="font:16px system-ui;max-width:720px;margin:6vh auto;padding:24px;line-height:1.5"><h2>Choose the registered Google Drive folder</h2><p>Student Module Hub will receive access only to the folder you select. Select the exact folder linked in the app.</p><p id="message">Loading Google Picker…</p><div id="picker"></div><script>${script}</script></body></html>`, {
+  return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Select Drive folder</title></head><body style="font:16px system-ui;max-width:720px;margin:6vh auto;padding:24px;line-height:1.5"><h2>Choose the registered Google Drive folder</h2><p>Student Module Hub will receive access only to the folder you select. Select the exact folder linked in the app.</p><p id="message">Loading Google Picker…</p><div id="picker"></div><script>${script}</script></body></html>`, {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
   });
