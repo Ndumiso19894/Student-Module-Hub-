@@ -324,7 +324,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     errors = 0
 
     async def record_existing(row, entity):
-        nonlocal existing
+        nonlocal existing, errors
         chat_id = str(utils.get_peer_id(entity))
         title = getattr(entity, "title", None) or row["group_title"]
         keep_selected = not leave_after
@@ -342,6 +342,25 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "telegram_chat_id": chat_id, "last_error": "",
             "is_selected": keep_selected,
         }, {"id": f"eq.{row['id']}"})
+        if leave_after and origin == "joined_by_app":
+            try:
+                await _leave_entity(client, entity)
+                left_at = now_iso()
+                supabase_request("PATCH", "telegram_groups", {
+                    "is_active": False, "is_selected": False, "left_at": left_at, "last_error": "",
+                }, {"telegram_chat_id": f"eq.{chat_id}"})
+                supabase_request("PATCH", "telegram_group_candidates", {
+                    "membership_status": "left", "is_selected": False, "left_at": left_at, "last_error": "",
+                }, {"id": f"eq.{row['id']}"})
+            except Exception as leave_error:
+                detail = f"Automatic exit failed: {str(leave_error)[:700]}"
+                supabase_request("PATCH", "telegram_groups", {
+                    "is_active": True, "is_selected": False, "last_error": detail,
+                }, {"telegram_chat_id": f"eq.{chat_id}"})
+                supabase_request("PATCH", "telegram_group_candidates", {
+                    "membership_status": "member", "is_selected": False, "last_error": detail,
+                }, {"id": f"eq.{row['id']}"})
+                errors += 1
         existing += 1
 
     for row in rows:
