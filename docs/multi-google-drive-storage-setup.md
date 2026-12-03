@@ -45,12 +45,14 @@ The existing `SUPABASE_SERVICE_ROLE_KEY` is already referenced by the collector 
 
 ## GitHub Actions Drive configuration
 
-Update the existing `RCLONE_CONFIG_B64` repository secret so it contains both:
+The `RCLONE_CONFIG_B64` repository secret was already updated on 2 December to include both remotes:
 
-- `gdrive:` pointing to the existing `student-module-hub` folder, used only for private credentials, session and state.
-- `gdrive_imports:` pointing directly to primary document folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`.
+- `gdrive:` points to the existing `student-module-hub` folder, used only for private credentials, session and state.
+- `gdrive_imports:` points directly to primary document folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`.
 
-Then add the repository variable `IMPORTS_REMOTE` with the value `gdrive_imports:`. Until that variable is set, the workflow deliberately falls back to the existing `gdrive:student-module-hub` location so scheduled collection is not broken during setup. The workflow obtains `gdrive2:` and `gdrive3:` configuration at runtime from the Supabase OAuth worker endpoint; do not put their refresh tokens in GitHub secrets.
+Do not regenerate or replace this secret unless a verification shows that `gdrive_imports:` is missing. The working rclone configuration backup is stored in Google Drive at `student-module-hub/.telegram_collector_private/rclone.conf`.
+
+The remaining GitHub-side setting is the repository variable `IMPORTS_REMOTE` with the value `gdrive_imports:`. Until that variable is set, the workflow deliberately falls back to `gdrive:student-module-hub` so scheduled collection is not broken during setup. The workflow obtains `gdrive2:` and `gdrive3:` configuration at runtime from the Supabase OAuth worker endpoint; do not put their refresh tokens in GitHub secrets.
 
 ## OAuth publishing status
 
