@@ -81,11 +81,12 @@ private fun GoogleSignInButton(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean,
-    dark: Boolean = false
+    dark: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(Radius.small)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = TouchTarget)
             .clip(shape)
@@ -262,7 +263,7 @@ fun WelcomeScreen(
                 enabled = !busy,
                 modifier = Modifier.padding(top = Space.sm)
             )
-            GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy, dark = true)
+            GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy, dark = true, modifier = Modifier.padding(top = Space.sm))
             Spacer(Modifier.height(Space.xl))
             Text(
                 "LEARN  •  ACCESS  •  SUCCEED",
