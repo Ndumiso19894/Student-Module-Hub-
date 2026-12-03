@@ -455,6 +455,120 @@ class Backend(private val context: Context) {
         }
     }
 
+    suspend fun storageAccounts(): List<StorageAccount> {
+        val user = client.auth.retrieveUserForCurrentSession()
+        val primaryRows = JSONArray(client.from("storage_accounts").select {
+            filter { eq("is_primary", true) }
+        }.data)
+        if (primaryRows.length() == 0) {
+            val primary = org.json.JSONObject()
+                .put("account_label", "Existing primary Google Drive")
+                .put("folder_id", org.json.JSONObject.NULL)
+                .put("rclone_remote_name", "gdrive:student-module-hub")
+                .put("priority", 1)
+                .put("reserve_bytes", 1073741824L)
+                .put("enabled", true)
+                .put("is_primary", true)
+                .put("connection_status", "connected")
+                .put("created_by", user.id)
+            telegramAdminRest("POST", "storage_accounts", primary.toString(), "return=minimal")
+        }
+        val rows = JSONArray(client.from("storage_accounts").select().data)
+        return (0 until rows.length()).map { index ->
+            val row = rows.getJSONObject(index)
+            StorageAccount(
+                id = row.optString("id"),
+                label = row.optString("account_label"),
+                email = if (row.isNull("google_email")) "" else row.optString("google_email"),
+                folderId = if (row.isNull("folder_id")) "" else row.optString("folder_id"),
+                remoteName = row.optString("rclone_remote_name"),
+                priority = row.optInt("priority", 100),
+                reserveBytes = row.optLong("reserve_bytes", 1073741824L),
+                enabled = row.optBoolean("enabled"),
+                isPrimary = row.optBoolean("is_primary"),
+                status = row.optString("connection_status", "pending"),
+                totalBytes = if (row.isNull("total_bytes")) 0L else row.optLong("total_bytes"),
+                usedBytes = if (row.isNull("used_bytes")) 0L else row.optLong("used_bytes"),
+                freeBytes = if (row.isNull("free_bytes")) 0L else row.optLong("free_bytes"),
+                lastVerifiedAt = row.optString("last_verified_at"),
+                lastUploadAt = row.optString("last_upload_at"),
+                lastUploadFileName = row.optString("last_upload_file_name"),
+                lastError = row.optString("last_error")
+            )
+        }.sortedBy { it.priority }
+    }
+
+    suspend fun beginDriveAccountConnection(
+        folderId: String,
+        accountLabel: String,
+        remoteName: String,
+        priority: Int,
+        reserveBytes: Long
+    ): String {
+        require(folderId.matches(Regex("[A-Za-z0-9_-]{10,200}"))) { "The Google Drive folder link is invalid." }
+        require(remoteName in listOf("gdrive2:", "gdrive3:"))
+        require(priority in 2..3)
+        require(reserveBytes in 0L..(100L * 1024L * 1024L * 1024L))
+        val payload = org.json.JSONObject()
+            .put("action", "begin")
+            .put("folder_id", folderId)
+            .put("account_label", accountLabel)
+            .put("rclone_remote_name", remoteName)
+            .put("priority", priority)
+            .put("reserve_bytes", reserveBytes)
+        val response = storageOAuthRequest(payload)
+        return response.optString("authorization_url").also {
+            check(it.startsWith("https://accounts.google.com/")) { "Google did not return a valid authorisation link." }
+        }
+    }
+
+    suspend fun updateStorageAccount(
+        id: String,
+        priority: Int,
+        reserveBytes: Long,
+        enabled: Boolean
+    ) {
+        require(id.matches(Regex("[0-9a-fA-F-]{36}")))
+        require(priority in 1..3)
+        require(reserveBytes in 0L..(100L * 1024L * 1024L * 1024L))
+        val rows = client.from("storage_accounts").update({
+            set("priority", priority)
+            set("reserve_bytes", reserveBytes)
+            set("enabled", enabled)
+            set("updated_at", java.time.Instant.now().toString())
+        }) { filter { eq("id", id) }; select() }
+        check(JSONArray(rows.data).length() == 1) { "Storage settings could not be updated." }
+    }
+
+    private suspend fun storageOAuthRequest(payload: org.json.JSONObject): org.json.JSONObject {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/drive-account-oauth")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val result = try { org.json.JSONObject(body) } catch (_: Exception) {
+                    throw java.io.IOException("Google Drive authorisation returned an unreadable response.")
+                }
+                if (status !in 200..299) {
+                    throw java.io.IOException(result.optString("error").ifBlank { "Could not connect Google Drive (HTTP $status)." })
+                }
+                result
+            } finally { connection.disconnect() }
+        }
+    }
+
     suspend fun students(): List<StudentAccount> {
         val rows = JSONArray(client.from("profiles").select().data)
         return (0 until rows.length()).map { rows.getJSONObject(it).let { o -> StudentAccount(o.getString("id"), o.optString("display_name"), o.optString("role"), o.optString("created_at")) } }.sortedBy { it.name }
@@ -821,6 +935,25 @@ data class DriveModuleFolder(val id: String, val name: String, val modifiedAt: S
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class DriveFolderContents(val folders: List<DriveModuleFolder>, val pdfs: List<DriveFolderPdf>)
 data class StudentReview(val id: String, val displayName: String, val rating: Int, val comment: String, val approved: Boolean, val createdAt: String)
+data class StorageAccount(
+    val id: String,
+    val label: String,
+    val email: String,
+    val folderId: String,
+    val remoteName: String,
+    val priority: Int,
+    val reserveBytes: Long,
+    val enabled: Boolean,
+    val isPrimary: Boolean,
+    val status: String,
+    val totalBytes: Long,
+    val usedBytes: Long,
+    val freeBytes: Long,
+    val lastVerifiedAt: String,
+    val lastUploadAt: String,
+    val lastUploadFileName: String,
+    val lastError: String
+)
 data class StudentAccount(val id: String, val name: String, val role: String, val createdAt: String)
 data class TelegramGroup(
     val chatId: String, val title: String, val selected: Boolean, val active: Boolean,
