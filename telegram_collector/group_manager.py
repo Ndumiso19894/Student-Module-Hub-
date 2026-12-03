@@ -706,7 +706,9 @@ async def finish_download_group(client, supabase_request, chat_id: str):
     )
     title = group_rows[0].get("title", "") if group_rows else ""
     if origin != "joined_by_app":
-        supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_groups", {
+            "is_selected": False, "lifecycle_status": "preserved_pre_existing",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False}, {"telegram_chat_id": f"eq.{chat_id}"})
         return {"chat_id": chat_id, "left": False, "chat_deleted": False, "reason": "pre_existing_membership"}
 
@@ -719,8 +721,19 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         except Exception:
             entity = None
 
-    if entity is not None:
-        leave_error = None
+    if entity is None:
+        detail = "Could not resolve the Telegram group to verify membership exit; chat was not deleted."
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": True, "is_selected": False, "lifecycle_status": "exit_failed", "last_error": detail,
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "member", "is_selected": False, "last_error": detail,
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
+
+    already_left = bool(getattr(entity, "left", False) or getattr(entity, "kicked", False))
+    leave_error = None
+    if not already_left:
         for attempt in range(3):
             try:
                 await _leave_entity(client, entity)
@@ -734,15 +747,20 @@ async def finish_download_group(client, supabase_request, chat_id: str):
                 leave_error = error
                 if attempt < 2:
                     await asyncio.sleep(min(30, 2 ** (attempt + 1)))
-        if leave_error is not None:
-            detail = f"Automatic exit failed after three attempts: {str(leave_error)[:700]}"
-            supabase_request("PATCH", "telegram_groups", {"is_active": True, "is_selected": False, "last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
-            supabase_request("PATCH", "telegram_group_candidates", {"membership_status": "member", "is_selected": False, "last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
-            return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
+    if leave_error is not None:
+        detail = f"Automatic exit failed after three attempts: {str(leave_error)[:700]}"
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": True, "is_selected": False, "lifecycle_status": "exit_failed", "last_error": detail,
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "member", "is_selected": False, "last_error": detail,
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
 
     left_at = now_iso()
     supabase_request("PATCH", "telegram_groups", {
-        "is_active": False, "is_selected": False, "left_at": left_at, "last_error": "",
+        "is_active": False, "is_selected": False, "left_at": left_at,
+        "lifecycle_status": "left", "last_error": "",
     }, {"telegram_chat_id": f"eq.{chat_id}"})
     supabase_request("PATCH", "telegram_group_candidates", {
         "membership_status": "left", "is_selected": False, "left_at": left_at, "last_error": "",
@@ -750,14 +768,18 @@ async def finish_download_group(client, supabase_request, chat_id: str):
 
     try:
         # This removes only the account's own dialog after membership has ended.
-        await client.delete_dialog(entity if entity is not None else int(chat_id))
-        detail = "Left group and removed its chat from this Telegram account."
-        supabase_request("PATCH", "telegram_groups", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
-        supabase_request("PATCH", "telegram_group_candidates", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        await client.delete_dialog(entity)
+        deleted_at = now_iso()
+        supabase_request("PATCH", "telegram_groups", {
+            "lifecycle_status": "chat_deleted", "chat_deleted_at": deleted_at, "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {"last_error": ""}, {"telegram_chat_id": f"eq.{chat_id}"})
         return {"chat_id": chat_id, "left": True, "chat_deleted": True}
     except Exception as error:
         detail = f"Left group, but chat removal failed: {str(error)[:700]}"
-        supabase_request("PATCH", "telegram_groups", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_groups", {
+            "lifecycle_status": "chat_delete_failed", "last_error": detail,
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
         return {"chat_id": chat_id, "left": True, "chat_deleted": False, "error": detail}
 
