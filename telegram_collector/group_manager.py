@@ -476,6 +476,8 @@ async def leave_selected(client, supabase_request, only_app_joined: bool = False
         if row.get("telegram_chat_id"):
             targets.setdefault(str(row["telegram_chat_id"]), "")
     if not targets:
+        if only_app_joined:
+            return {"selected": 0, "left": 0, "errors": 0}
         raise RuntimeError("No active groups are selected to leave.")
     dialogs = await _dialogs_by_id(client)
     done = 0
