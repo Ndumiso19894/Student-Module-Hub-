@@ -79,7 +79,9 @@ def update_telegram_group(chat_id, status, downloaded, error_text=""):
     now = datetime.now(timezone.utc).isoformat()
     supabase_request("PATCH", "telegram_groups", {
         "last_scan_at": now, "last_scan_status": status,
-        "documents_downloaded": downloaded, "last_error": error_text[:1000],
+        "documents_downloaded": downloaded,
+        "has_downloaded_documents": True if downloaded > 0 else None,
+        "last_error": error_text[:1000],
     }, {"telegram_chat_id": f"eq.{chat_id}"})
 
 
