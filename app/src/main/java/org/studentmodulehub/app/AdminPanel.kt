@@ -255,6 +255,121 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                 }
             }
+            Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
+                Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                    Text("MODULE CATALOGUE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+                    Text("The default source is the undergraduate module CSV in Google Drive. You can also import another CSV from your phone.")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(enabled=!busy, onClick={
+                            job {
+                                backend.triggerTelegramWorkflow("catalogue")
+                                notice="Loading the module CSV from Google Drive. The catalogue will appear here when processing finishes."
+                            }
+                        }, modifier=Modifier.weight(1f)) { Text("Load Drive CSV") }
+                        OutlinedButton(enabled=!busy, onClick={ csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/csv")) }, modifier=Modifier.weight(1f)) { Text("Import CSV") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Button(enabled=!busy, onClick={
+                            job {
+                                backend.triggerTelegramWorkflow("discover_all")
+                                notice="Searching all modules from the Google Drive catalogue. This runs in the background."
+                            }
+                        }, modifier=Modifier.weight(1f)) { Text("Search All Modules") }
+                        OutlinedButton(enabled=!busy && selectedModuleCodes.isNotEmpty(), onClick={
+                            job {
+                                backend.saveTelegramModuleSelection(selectedModuleCodes)
+                                backend.triggerTelegramWorkflow("discover_selected", scope="selected")
+                                notice="Searching ${selectedModuleCodes.size} selected modules in the background."
+                            }
+                        }, modifier=Modifier.weight(1f)) { Text("Search Selected") }
+                    }
+                    if (telegramModules.isNotEmpty()) {
+                        Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
+                        Text("Select modules for a targeted search. Search All Modules uses the complete Drive CSV.")
+                        telegramModules.forEach { module ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked=selectedModuleCodes.contains(module.code),
+                                    onCheckedChange={ checked ->
+                                        selectedModuleCodes = if (checked) selectedModuleCodes + module.code else selectedModuleCodes - module.code
+                                    },
+                                    enabled=!busy
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text("${module.code} · ${module.name.ifBlank { "Module title not supplied" }}", style=MaterialTheme.typography.bodyMedium)
+                                    Text("Search: ${module.searchStatus.replace("_", " ")} · Attempts: ${module.searchAttempts}", style=MaterialTheme.typography.labelSmall)
+                                    if (module.lastError.isNotBlank()) Text(module.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    } else {
+                        Text("The module catalogue has not been loaded yet. Load the Drive CSV or import a CSV file.", style=MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
+                Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("DISCOVERED GROUPS", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+                    Text("Review every matching result. Select the groups you want, then confirm joining. Multiple groups for one module are supported.")
+                    Text("SELECTED GROUPS · ${selectedCandidateIds.size}", style=MaterialTheme.typography.labelMedium)
+                    if (telegramCandidates.isEmpty()) {
+                        Text("No discovered groups yet. Search the module catalogue first.")
+                    }
+                    telegramCandidates.forEach { candidate ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                            Checkbox(
+                                checked=selectedCandidateIds.contains(candidate.id),
+                                onCheckedChange={ checked ->
+                                    selectedCandidateIds = if (checked) selectedCandidateIds + candidate.id else selectedCandidateIds - candidate.id
+                                },
+                                enabled=!busy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "left", "join_request_pending")
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                Text("${candidate.moduleCode} · ${candidate.groupTitle}", style=MaterialTheme.typography.titleSmall)
+                                Text("Link: ${candidate.linkStatus.replace("_", " ")} · Membership: ${candidate.membershipStatus.replace("_", " ")}", style=MaterialTheme.typography.bodySmall)
+                                if (candidate.membershipOrigin.isNotBlank()) Text("Membership origin: ${candidate.membershipOrigin.replace("_", " ")}", style=MaterialTheme.typography.labelSmall)
+                                if (candidate.lastError.isNotBlank()) Text(candidate.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    Button(enabled=!busy && selectedCandidateIds.isNotEmpty(), onClick={
+                        job {
+                            backend.saveTelegramCandidateSelection(selectedCandidateIds)
+                            backend.triggerTelegramWorkflow("join")
+                            notice="Join request started for ${selectedCandidateIds.size} selected group results. Groups will remain joined until you download documents or leave them."
+                        }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Join Selected Groups") }
+                }
+            }
+            if (showLeaveDialog) {
+                val pendingGroups = telegramGroups.filter { it.chatId in pendingLeaveIds }
+                val notDownloaded = pendingGroups.filter { it.scanStatus != "completed" || it.documentsDownloaded == 0L }
+                AlertDialog(
+                    onDismissRequest={ showLeaveDialog=false; pendingLeaveIds=emptySet() },
+                    title={ Text("Exit Telegram groups?") },
+                    text={
+                        Text(if (notDownloaded.isNotEmpty()) {
+                            "${notDownloaded.size} selected group(s) have no completed document download recorded. You can still leave, but you may lose access to their study materials. Continue?"
+                        } else {
+                            "You are about to leave ${pendingLeaveIds.size} selected Telegram group(s). This will not delete files already saved in Google Drive. Continue?"
+                        })
+                    },
+                    confirmButton={
+                        TextButton(enabled=!busy, onClick={
+                            val ids = pendingLeaveIds
+                            showLeaveDialog=false
+                            job {
+                                backend.saveTelegramGroupSelection(ids)
+                                backend.triggerTelegramWorkflow("leave")
+                                selectedTelegramIds = emptySet()
+                                pendingLeaveIds = emptySet()
+                                notice="Exit request sent for ${ids.size} selected group(s). The app will update their status when Telegram confirms."
+                            }
+                        }) { Text("Confirm Exit") }
+                    },
+                    dismissButton={ TextButton(onClick={ showLeaveDialog=false; pendingLeaveIds=emptySet() }) { Text("Cancel") } }
+                )
+            }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp), modifier=Modifier.fillMaxWidth()) {
                 OutlinedButton(enabled=!busy, onClick={ job { backend.triggerTelegramWorkflow("refresh"); notice="Telegram group refresh started. This screen will update as the groups are fetched." } }, modifier=Modifier.weight(1f)) { Text("Refresh Groups") }
                 OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
