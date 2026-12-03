@@ -34,7 +34,7 @@ class StorageRouterTests(unittest.TestCase):
                 }]
             return []
         def run(*args, check=True):
-            if args[0] == "about" and args[1] == "gdrive:student-module-hub":
+            if args[0] == "about" and args[1] == "gdrive:":
                 return FakeResult('{"free": 100}')
             if args[0] == "about" and args[1] == "gdrive2:":
                 return FakeResult('{"free": 5000}')
