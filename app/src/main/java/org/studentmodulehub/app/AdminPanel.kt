@@ -444,9 +444,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
                             runTelegramWorkflow("join")
                             selectedCandidateIds = emptySet()
-                            notice="Selected groups are being joined and verified. Groups newly joined by the app will be recorded and exited immediately; groups you already belonged to will be left untouched."
+                            notice="Selected groups are being joined and verified. Groups newly joined by the app will be exited and removed from your Telegram chat list; groups you already belonged to will be preserved."
                         }
-                    }, modifier=Modifier.fillMaxWidth()) { Text("Join, Verify & Exit Selected Groups") }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Join, Verify & Clean Selected Groups") }
                     OutlinedButton(enabled=!busy && !workerBusy && telegramControl?.enabled != false && selectedCandidateIds.isNotEmpty(), onClick={
                         job {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
