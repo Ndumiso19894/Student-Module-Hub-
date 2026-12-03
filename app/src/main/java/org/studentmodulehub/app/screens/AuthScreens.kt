@@ -402,60 +402,58 @@ private fun AuthShell(
     validation: String,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Space.gutter)
-    ) {
-        Spacer(Modifier.height(Space.md))
-        if (onBack != null) {
-            Row(
-                modifier = Modifier
-                    .heightIn(min = TouchTarget)
-                    .clip(RoundedCornerShape(Radius.small))
-                    .clickable(onClick = onBack),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = SoftGold, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(Space.sm))
-                Text("Back", color = SoftGold, style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.height(Space.sm))
-        }
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.auth_university),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .clip(RoundedCornerShape(Radius.panel))
-        ) {
-            Image(
-                painter = painterResource(R.drawable.auth_university),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Navy.copy(alpha = 0.35f)))
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Navy.copy(alpha = 0.94f), Navy.copy(alpha = 0.88f), Navy.copy(alpha = 0.97f))
                 )
             )
-        }
-        Spacer(Modifier.height(Space.xl))
+        )
         Column(
             Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.panel))
-                .background(Color.White)
-                .padding(Space.lg),
-            verticalArrangement = Arrangement.spacedBy(Space.md),
-            content = content
-        )
-        if (validation.isNotBlank()) {
-            Spacer(Modifier.height(Space.sm))
-            Notice(validation, error = true)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(Space.gutter)
+        ) {
+            Spacer(Modifier.height(Space.md))
+            if (onBack != null) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = TouchTarget)
+                        .clip(RoundedCornerShape(Radius.small))
+                        .clickable(onClick = onBack),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = SoftGold, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(Space.sm))
+                    Text("Back", color = SoftGold, style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(Modifier.height(Space.sm))
+            }
+            Brand(onDark = true)
+            Spacer(Modifier.height(Space.xl))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.panel))
+                    .background(Color.White.copy(alpha = 0.98f))
+                    .padding(Space.lg),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+                content = content
+            )
+            if (validation.isNotBlank()) {
+                Spacer(Modifier.height(Space.sm))
+                Notice(validation, error = true)
+            }
+            Spacer(Modifier.height(Space.lg))
         }
-        Spacer(Modifier.height(Space.lg))
     }
 }
 
