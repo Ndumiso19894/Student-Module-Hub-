@@ -88,7 +88,7 @@ returns table(secret_name text, refresh_token text)
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 begin
   if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'service role required';
