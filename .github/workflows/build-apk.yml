@@ -7,6 +7,10 @@ on:
       - main
       - feature/dec-2026-ui-refresh
 
+concurrency:
+  group: student-module-hub-release-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
   actions: read
