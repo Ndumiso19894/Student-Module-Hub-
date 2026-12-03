@@ -1,0 +1,40 @@
+name: Multi-Drive integration checks
+
+on:
+  push:
+    branches:
+      - feature/multi-google-drive-storage
+    paths:
+      - "app/src/main/java/org/studentmodulehub/app/AdminPanel.kt"
+      - "app/src/main/java/org/studentmodulehub/app/Backend.kt"
+      - "supabase/functions/drive-account-oauth/**"
+      - ".github/workflows/multi-drive-integration-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compile Android application
+        run: gradle :app:compileDebugKotlin --no-daemon
+
+  edge-function-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Google Drive OAuth function
+        run: deno check supabase/functions/drive-account-oauth/index.ts
