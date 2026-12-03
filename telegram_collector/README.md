@@ -18,7 +18,7 @@ The collector searches the full available document history only for selected, ac
 
 The first scan of each selected group starts from its oldest available document. A saved per-group document-message cursor allows later runs to resume interrupted scans and continue checking for newer documents. A scan that cannot finish within the GitHub Actions run continues from its saved position on the next run. The manual `backfill` mode resets only the selected groups' message cursors so previously skipped attachments can be revisited; it preserves saved file hashes and existing Drive files, so duplicates are skipped rather than overwritten.
 
-Supported document attachments include PDF, DOC/DOCX/DOCM, PPT/PPTX/PPTM, XLS/XLSX/XLSM, ODT/ODS/ODP, RTF, TXT, CSV, EPUB, ZIP/RAR/7Z archives, and common image formats when sent as file attachments (JPG/JPEG, PNG, WEBP, TIFF). Video, audio and voice-note media are not collected. Files larger than 500 MB are skipped by default. Documents that do not match a known category are retained in the group's Others folder instead of being discarded. The collector processes groups sequentially to protect its shared progress and cursor state, and honours the administrator pause switch during a scan.
+Supported document attachments include PDF, DOC/DOCX/DOCM, PPT/PPTX/PPTM, XLS/XLSX/XLSM, ODT/ODS/ODP, RTF, TXT, CSV, EPUB, ZIP/RAR/7Z archives, and common image formats when sent as file attachments (JPG/JPEG, PNG, WEBP, TIFF). Video, audio and voice-note media are not collected. Files larger than 500 MB are skipped by default. Documents that do not match a known category are retained in the group's Others folder instead of being discarded. The collector processes groups sequentially to protect group lifecycle and cursor state. Within each group it downloads up to three documents concurrently and uploads up to two files concurrently. It checks pause/cancel controls once per three-document batch, publishes progress at batch checkpoints, and atomically saves the cursor and fingerprints once per batch. This keeps resource use bounded while removing per-document state uploads and repeated control polling.
 
 ## Temporary module-group lifecycle
 
@@ -41,9 +41,12 @@ Google Drive's MD5 metadata is used to compare against files already in Drive; S
 
 ## Google Drive destination
 
-The workflow's `IMPORTS_REMOTE` value is `gdrive_imports:`. That rclone remote must point directly to the intended Student Module Hub destination folder. Within it, the collector creates or reuses one subfolder per exact Telegram group title. Path separators in a title are replaced because they cannot be used safely inside a single folder name.
+The collector uses two separate Google Drive remotes:
 
-Credentials, the Telethon session and collector state remain in `MyDrive/student-module-hub/.telegram_collector_private/`. The state file is `download_state_github_actions.json`.
+- `gdrive:` is the primary/private storage. Credentials, the Telethon session and collector state remain in `MyDrive/student-module-hub/.telegram_collector_private/`. The state file is `download_state_github_actions.json`.
+- `gdrive_imports:` is the document destination. Its rclone `root_folder_id` must be set directly to the intended Student Module Hub destination folder (currently recorded as `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`). Do not add another parent folder. The collector creates/reuses one folder per exact Telegram group title, then category folders inside it.
+
+The GitHub Actions repository variable `IMPORTS_REMOTE` selects the document remote; set it to `gdrive_imports:` after the second remote is authorized. Until that variable is set, the workflow falls back to the existing `gdrive:student-module-hub` location so scheduled runs do not fail while the second remote is being configured. The private files always remain on `gdrive:student-module-hub`.
 
 Only duplicate titles among selected groups prevent collection, because those groups would otherwise share the same destination folder.
 
