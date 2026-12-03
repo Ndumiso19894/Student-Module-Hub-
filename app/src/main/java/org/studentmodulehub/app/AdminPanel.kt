@@ -335,7 +335,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                 onCheckedChange={ checked ->
                                     selectedCandidateIds = if (checked) selectedCandidateIds + candidate.id else selectedCandidateIds - candidate.id
                                 },
-                                enabled=!busy && !workerBusy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "join_request_pending")
+                                enabled=!busy && !workerBusy && candidate.linkStatus == "found" && candidate.membershipStatus != "join_request_pending"
                             )
                             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
                                 Text("${candidate.moduleCode} · ${candidate.groupTitle}", style=MaterialTheme.typography.titleSmall)
@@ -350,9 +350,16 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
                             runTelegramWorkflow("join")
                             selectedCandidateIds = emptySet()
-                            notice="Join request started for selected group results. Groups will remain joined until you download documents or leave them."
+                            notice="Selected groups are being joined and verified. Groups newly joined by the app will be recorded and exited immediately; groups you already belonged to will be left untouched."
                         }
-                    }, modifier=Modifier.fillMaxWidth()) { Text("Join Selected Groups") }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Join, Verify & Exit Selected Groups") }
+                    OutlinedButton(enabled=!busy && !workerBusy && telegramControl?.enabled != false && selectedCandidateIds.isNotEmpty(), onClick={
+                        job {
+                            backend.saveTelegramCandidateSelection(selectedCandidateIds)
+                            runTelegramWorkflow("download_candidates")
+                            notice="Selected module groups are being temporarily joined for document collection. The app will automatically exit only groups it joined for this download."
+                        }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Download Selected Module Documents") }
                 }
             }
             if (showLeaveDialog) {
