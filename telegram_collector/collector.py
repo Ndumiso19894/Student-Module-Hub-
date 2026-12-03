@@ -23,6 +23,10 @@ STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
+COLLECTOR_BOT_CHAT_TEXT = os.getenv("COLLECTOR_BOT_CHAT_TEXT", "")
+COLLECTOR_BOT_CHAT_MESSAGE_ID = os.getenv("COLLECTOR_BOT_CHAT_MESSAGE_ID", "0")
+COLLECTOR_BOT_CHAT_BUTTON_ROW = os.getenv("COLLECTOR_BOT_CHAT_BUTTON_ROW", "-1")
+COLLECTOR_BOT_CHAT_BUTTON_COL = os.getenv("COLLECTOR_BOT_CHAT_BUTTON_COL", "-1")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 ACTIVE_GROUPS = set()
@@ -458,7 +462,7 @@ async def main():
             if not candidate_chat_ids or not selected_ids:
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
 
-        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
+        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave", "bot_chat_send", "bot_chat_click"}:
             from group_manager import run_group_manager
             update_collection_control(
                 last_run_started_at=datetime.now(timezone.utc).isoformat(),
