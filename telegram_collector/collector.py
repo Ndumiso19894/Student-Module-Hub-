@@ -587,7 +587,8 @@ async def main():
             else:
                 print(f"Resuming document scan after Telegram message ID {cursor}.")
 
-            run_rclone("mkdir", remote_folder)
+            if not STORAGE_ROUTER.enabled:
+                run_rclone("mkdir", remote_folder)
             reset_group_cancel_request(group_id)
             category_file_index = {}
             scan_interrupted = False
@@ -640,8 +641,11 @@ async def main():
 
                     category_folder = f"{remote_folder}/{category}"
                     if category not in category_file_index:
-                        run_rclone("mkdir", category_folder)
-                        category_file_index[category] = list_folder_files(category_folder)
+                        if STORAGE_ROUTER.enabled:
+                            category_file_index[category] = set()
+                        else:
+                            run_rclone("mkdir", category_folder)
+                            category_file_index[category] = list_folder_files(category_folder)
                     category_existing_names = category_file_index[category]
                     local_file = work / f"{group_id}_{message_id}_{filename}"
 
