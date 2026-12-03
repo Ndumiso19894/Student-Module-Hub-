@@ -519,9 +519,14 @@ async def leave_selected(client, supabase_request, only_app_joined: bool = False
     for chat_id, title in targets.items():
         dialog = dialogs.get(chat_id)
         if dialog is None:
+            left_at = now_iso()
             supabase_request("PATCH", "telegram_groups", {
-                "is_active": False, "is_selected": False, "left_at": now_iso(),
-                "last_error": "Group was not present in the Telegram account's current dialogs.",
+                "is_active": False, "is_selected": False, "left_at": left_at,
+                "last_error": "",
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "left", "is_selected": False, "left_at": left_at,
+                "last_error": "",
             }, {"telegram_chat_id": f"eq.{chat_id}"})
             done += 1
             continue
