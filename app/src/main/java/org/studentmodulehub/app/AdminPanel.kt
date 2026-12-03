@@ -32,6 +32,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramCandidates by remember { mutableStateOf<List<TelegramGroupCandidate>>(emptyList()) }
     var telegramBotMessages by remember { mutableStateOf<List<TelegramBotChatMessage>>(emptyList()) }
     var telegramBotInput by remember { mutableStateOf("") }
+    var storageAccounts by remember { mutableStateOf<List<StorageAccount>>(emptyList()) }
     var selectedModuleCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedCandidateIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -135,6 +136,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
 
             Text("TELEGRAM CENTRE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Telegram module manager", "Search UNISA module groups, review bot results, manage memberships and collect study documents.", "Open Telegram centre") { loadTelegramManager() }
+            HubCard("Google Drive storage", "Connect the two additional Drive accounts, set storage reserves and review account usage.", "Manage storage") { loadStorageManagement() }
 
             Text("STUDY CONTENT & LIBRARY", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Google Drive module folders", "Manage the Drive folders that supply student study materials.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
@@ -159,6 +161,147 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("Leave this field blank to remove the featured video. Students can still browse the latest uploads from @perfectza.", style=MaterialTheme.typography.bodySmall)
             Button(enabled=!busy, onClick={ job { backend.saveYoutubeFeaturedVideo(featuredYoutubeUrl); notice="Featured video saved." } }) { Text("Save featured video") }
             OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
+        }
+        "storage" -> {
+            PageHeader("Google Drive storage", "Manage the existing primary Drive and two additional accounts.")
+            Text(
+                "The current primary Drive stays first. New documents move to the next connected account only when the current account cannot fit the file while keeping its reserved space. Existing files are never moved.",
+                style=MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                "Google will ask you to authorise Drive access for each additional account. The collector will write only inside the folder shown below.",
+                style=MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled=!busy, onClick={ job { storageAccounts = backend.storageAccounts() } }) { Text("Refresh accounts") }
+            }
+
+            val primaryAccount = storageAccounts.firstOrNull { it.isPrimary }
+            if (primaryAccount != null) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Text("PRIMARY · EXISTING DRIVE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+                        Text(primaryAccount.label, style=MaterialTheme.typography.titleMedium)
+                        Text("Status: ${primaryAccount.status} · Priority: 1")
+                        Text("Storage used: ${if (primaryAccount.totalBytes > 0L) String.format("%.2f / %.2f GB", primaryAccount.usedBytes / 1073741824.0, primaryAccount.totalBytes / 1073741824.0) else "Not checked yet"}")
+                        Text("Available: ${if (primaryAccount.lastVerifiedAt.isNotBlank()) String.format("%.2f GB", primaryAccount.freeBytes / 1073741824.0) else "Not checked yet"}")
+                        var reserveText by remember(primaryAccount.id, primaryAccount.reserveBytes) {
+                            mutableStateOf(String.format("%.2f", primaryAccount.reserveBytes / 1073741824.0))
+                        }
+                        OutlinedTextField(
+                            value=reserveText,
+                            onValueChange={ reserveText=it },
+                            label={ Text("Keep free (GB)") },
+                            modifier=Modifier.fillMaxWidth(),
+                            singleLine=true,
+                            enabled=!busy
+                        )
+                        Button(enabled=!busy, onClick={
+                            job {
+                                val gb = reserveText.toDoubleOrNull() ?: throw IllegalArgumentException("Enter a valid storage reserve in GB.")
+                                require(gb in 0.0..100.0) { "Reserve must be between 0 and 100 GB." }
+                                backend.updateStorageAccount(primaryAccount.id, 1, (gb * 1073741824.0).toLong(), true)
+                                storageAccounts = backend.storageAccounts()
+                                notice = "Primary Drive storage reserve saved."
+                            }
+                        }) { Text("Save primary reserve") }
+                    }
+                }
+            }
+
+            val extraDriveFolders = listOf(
+                Triple("Additional Google Drive 2", "1SY1TA_jtdEvzxjn5qUX1tc6XALO_yNDV", "gdrive2:"),
+                Triple("Additional Google Drive 3", "11F1HedcCPB6yxxfGPPfR38KEq9bIbuco", "gdrive3:")
+            )
+            extraDriveFolders.forEachIndexed { index, preset ->
+                val account = storageAccounts.firstOrNull { it.folderId == preset.second }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text(preset.first, style=MaterialTheme.typography.titleMedium)
+                        Text("Folder ID: ${preset.second}", style=MaterialTheme.typography.bodySmall)
+                        if (account == null) {
+                            Text("Not connected yet. Connect the Google account that owns this folder or has editor access.")
+                            Button(enabled=!busy, onClick={
+                                job {
+                                    val url = backend.beginDriveAccountConnection(
+                                        preset.second,
+                                        preset.first,
+                                        preset.third,
+                                        index + 2,
+                                        1073741824L
+                                    )
+                                    uriHandler.openUri(url)
+                                    storageAccounts = backend.storageAccounts()
+                                    notice = "Google authorisation opened. Complete it in the browser, return here, then refresh accounts."
+                                }
+                            }) { Text("Connect Google Drive") }
+                        } else {
+                            Text("Status: ${account.status} · Priority: ${account.priority}")
+                            if (account.email.isNotBlank()) Text("Google account: ${account.email}")
+                            Text("Storage used: ${if (account.totalBytes > 0L) String.format("%.2f / %.2f GB", account.usedBytes / 1073741824.0, account.totalBytes / 1073741824.0) else "Not checked yet"}")
+                            Text("Available: ${if (account.lastVerifiedAt.isNotBlank()) String.format("%.2f GB", account.freeBytes / 1073741824.0) else "Not checked yet"}")
+                            var reserveText by remember(account.id, account.reserveBytes) {
+                                mutableStateOf(String.format("%.2f", account.reserveBytes / 1073741824.0))
+                            }
+                            var priorityText by remember(account.id, account.priority) {
+                                mutableStateOf(account.priority.toString())
+                            }
+                            var accountEnabled by remember(account.id, account.enabled) {
+                                mutableStateOf(account.enabled)
+                            }
+                            OutlinedTextField(
+                                value=reserveText,
+                                onValueChange={ reserveText=it },
+                                label={ Text("Keep free (GB)") },
+                                modifier=Modifier.fillMaxWidth(),
+                                singleLine=true,
+                                enabled=!busy
+                            )
+                            OutlinedTextField(
+                                value=priorityText,
+                                onValueChange={ priorityText=it },
+                                label={ Text("Priority (2 or 3)") },
+                                modifier=Modifier.fillMaxWidth(),
+                                singleLine=true,
+                                enabled=!busy
+                            )
+                            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                                Switch(checked=accountEnabled, onCheckedChange={ accountEnabled=it }, enabled=!busy && account.status=="connected")
+                                Text(if(accountEnabled) "Use this account for automatic overflow" else "Account excluded from automatic storage")
+                            }
+                            if (account.lastUploadFileName.isNotBlank()) {
+                                Text("Last stored file: ${account.lastUploadFileName}", style=MaterialTheme.typography.bodySmall)
+                            }
+                            if (account.lastError.isNotBlank()) {
+                                Text(account.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Button(enabled=!busy, onClick={
+                                    job {
+                                        val gb = reserveText.toDoubleOrNull() ?: throw IllegalArgumentException("Enter a valid storage reserve in GB.")
+                                        require(gb in 0.0..100.0) { "Reserve must be between 0 and 100 GB." }
+                                        val priority = priorityText.toIntOrNull() ?: throw IllegalArgumentException("Priority must be 2 or 3.")
+                                        require(priority in 2..3) { "Priority must be 2 or 3." }
+                                        backend.updateStorageAccount(account.id, priority, (gb * 1073741824.0).toLong(), accountEnabled)
+                                        storageAccounts = backend.storageAccounts()
+                                        notice = "Drive storage settings saved."
+                                    }
+                                }) { Text("Save settings") }
+                                OutlinedButton(enabled=!busy, onClick={
+                                    job {
+                                        val url = backend.beginDriveAccountConnection(
+                                            preset.second, preset.first, preset.third, index + 2, account.reserveBytes
+                                        )
+                                        uriHandler.openUri(url)
+                                        notice = "Google reauthorisation opened in the browser."
+                                    }
+                                }) { Text("Reconnect") }
+                            }
+                        }
+                    }
+                }
+            }
+            OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "driveFolders" -> {
             Text("Google Drive · Module folders", style=MaterialTheme.typography.titleLarge)
