@@ -192,7 +192,7 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(client.calls, 3)
 
-    async def test_join_selection_is_limited_to_ten_candidates(self):
+    async def test_join_selection_is_limited_to_five_candidates(self):
         class EmptyClient:
             pass
 
@@ -202,7 +202,21 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["selected"], 0)
         candidate_queries = [params for table, params in db.gets if table == "telegram_group_candidates"]
-        self.assertEqual(candidate_queries[0].get("limit"), "10")
+        self.assertEqual(candidate_queries[0].get("limit"), "5")
+
+
+    def test_private_invite_hash_accepts_full_plus_link(self):
+        self.assertEqual(group_manager._private_hash("https://t.me/+AbCd_12345"), "AbCd_12345")
+
+    def test_private_invite_hash_accepts_legacy_joinchat_link(self):
+        self.assertEqual(group_manager._private_hash("https://t.me/joinchat/AbCd-12345"), "AbCd-12345")
+
+    def test_private_invite_hash_accepts_already_extracted_token(self):
+        self.assertEqual(group_manager._private_hash("AbCd_12345"), "AbCd_12345")
+
+    def test_private_invite_hash_rejects_invalid_values(self):
+        with self.assertRaises(ValueError):
+            group_manager._private_hash("https://example.com/not-a-telegram-invite")
 
 
 if __name__ == "__main__":
