@@ -297,12 +297,20 @@ def _private_hash(link: str) -> str:
     return value
 
 
-async def join_selected(client, supabase_request):
+async def _leave_entity(client, entity):
+    if hasattr(entity, "megagroup") or hasattr(entity, "broadcast"):
+        await client(LeaveChannelRequest(entity))
+    else:
+        await client(DeleteChatUserRequest(int(entity.id), InputUserSelf()))
+
+
+async def join_selected(client, supabase_request, leave_after: bool = True):
+    statuses = "not_checked,not_member,error,left" if leave_after else "not_checked,not_member,error,left,member"
     rows = supabase_request(
         "GET", "telegram_group_candidates",
         params={
             "select": "*", "is_selected": "eq.true", "link_status": "eq.found",
-            "membership_status": "in.(not_checked,not_member,error,left)",
+            "membership_status": f"in.({statuses})",
             "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
         },
@@ -311,7 +319,29 @@ async def join_selected(client, supabase_request):
         raise RuntimeError("No joinable groups are selected.")
     dialogs = await _dialogs_by_id(client)
     joined = 0
+    existing = 0
     errors = 0
+
+    async def record_existing(row, entity):
+        nonlocal existing
+        chat_id = str(utils.get_peer_id(entity))
+        title = getattr(entity, "title", None) or row["group_title"]
+        keep_selected = not leave_after
+        supabase_request("POST", "telegram_groups", [{
+            "telegram_chat_id": chat_id, "title": title, "is_active": True,
+            "is_selected": keep_selected, "membership_origin": "pre_existing",
+        }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": True, "is_selected": keep_selected,
+            "membership_origin": "pre_existing", "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "member", "membership_origin": "pre_existing",
+            "telegram_chat_id": chat_id, "last_error": "",
+            "is_selected": keep_selected,
+        }, {"id": f"eq.{row['id']}"})
+        existing += 1
+
     for row in rows:
         candidate_id = row["id"]
         link = row["invite_link"]
@@ -319,38 +349,25 @@ async def join_selected(client, supabase_request):
         entity = None
         kind, value = invite_kind(link)
         try:
+            if row.get("membership_status") == "member" and not leave_after:
+                entity = await client.get_entity(int(row["telegram_chat_id"])) if row.get("telegram_chat_id") else None
+                if entity is not None:
+                    await record_existing(row, entity)
+                    continue
+
             if kind == "private_invite":
                 check = await client(CheckChatInviteRequest(_private_hash(link)))
                 if isinstance(check, ChatInviteAlready):
-                    entity = check.chat
-                    chat_id = str(utils.get_peer_id(entity))
-                    supabase_request("PATCH", "telegram_group_candidates", {
-                        "membership_status": "member", "membership_origin": "pre_existing",
-                        "telegram_chat_id": chat_id, "joined_at": row.get("joined_at"),
-                        "last_error": "", "is_selected": False,
-                    }, {"id": f"eq.{candidate_id}"})
-                    supabase_request("POST", "telegram_groups", [{
-                        "telegram_chat_id": chat_id, "title": getattr(entity, "title", title),
-                        "is_active": True, "membership_origin": "pre_existing",
-                    }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
-                    joined += 1
+                    await record_existing(row, check.chat)
                     continue
                 result = await client(ImportChatInviteRequest(_private_hash(link)))
                 chats = getattr(result, "chats", []) or []
                 entity = chats[0] if chats else None
             elif kind == "public_username":
                 entity = await client.get_entity(value)
-                if str(utils.get_peer_id(entity)) in dialogs:
-                    chat_id = str(utils.get_peer_id(entity))
-                    supabase_request("PATCH", "telegram_group_candidates", {
-                        "membership_status": "member", "membership_origin": "pre_existing",
-                        "telegram_chat_id": chat_id, "last_error": "", "is_selected": False,
-                    }, {"id": f"eq.{candidate_id}"})
-                    supabase_request("POST", "telegram_groups", [{
-                        "telegram_chat_id": chat_id, "title": title,
-                        "is_active": True, "membership_origin": "pre_existing",
-                    }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
-                    joined += 1
+                chat_id = str(utils.get_peer_id(entity))
+                if chat_id in dialogs:
+                    await record_existing(row, entity)
                     continue
                 await client(JoinChannelRequest(entity))
             else:
@@ -366,18 +383,47 @@ async def join_selected(client, supabase_request):
 
             chat_id = str(utils.get_peer_id(entity))
             group_title = getattr(entity, "title", None) or title
+            joined_at = now_iso()
             supabase_request("POST", "telegram_groups", [{
                 "telegram_chat_id": chat_id, "title": group_title,
-                "is_active": True, "membership_origin": "joined_by_app", "joined_at": now_iso(),
+                "is_active": True, "is_selected": not leave_after,
+                "membership_origin": "joined_by_app", "joined_at": joined_at,
+                "left_at": None,
             }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
             supabase_request("PATCH", "telegram_groups", {
-                "is_active": True, "membership_origin": "joined_by_app", "joined_at": now_iso(), "left_at": None,
+                "is_active": True, "is_selected": not leave_after,
+                "membership_origin": "joined_by_app", "joined_at": joined_at,
+                "left_at": None, "last_error": "",
             }, {"telegram_chat_id": f"eq.{chat_id}"})
             supabase_request("PATCH", "telegram_group_candidates", {
                 "membership_status": "member", "membership_origin": "joined_by_app",
-                "telegram_chat_id": chat_id, "joined_at": now_iso(), "last_error": "", "is_selected": False,
+                "telegram_chat_id": chat_id, "joined_at": joined_at,
+                "left_at": None, "last_error": "", "is_selected": not leave_after,
             }, {"id": f"eq.{candidate_id}"})
             joined += 1
+
+            if leave_after:
+                try:
+                    await _leave_entity(client, entity)
+                    left_at = now_iso()
+                    supabase_request("PATCH", "telegram_groups", {
+                        "is_active": False, "is_selected": False,
+                        "left_at": left_at, "last_error": "",
+                    }, {"telegram_chat_id": f"eq.{chat_id}"})
+                    supabase_request("PATCH", "telegram_group_candidates", {
+                        "membership_status": "left", "is_selected": False,
+                        "left_at": left_at, "last_error": "",
+                    }, {"id": f"eq.{candidate_id}"})
+                except Exception as leave_error:
+                    detail = f"Joined and recorded, but automatic exit failed: {str(leave_error)[:700]}"
+                    supabase_request("PATCH", "telegram_groups", {
+                        "is_active": True, "is_selected": False, "last_error": detail,
+                    }, {"telegram_chat_id": f"eq.{chat_id}"})
+                    supabase_request("PATCH", "telegram_group_candidates", {
+                        "membership_status": "member", "is_selected": False,
+                        "last_error": detail,
+                    }, {"id": f"eq.{candidate_id}"})
+                    errors += 1
         except Exception as error:
             name = type(error).__name__
             if name == "InviteRequestSentError":
@@ -385,24 +431,15 @@ async def join_selected(client, supabase_request):
                 detail = "Join request sent; waiting for group administrator approval."
             elif name == "UserAlreadyParticipantError":
                 status = "member"
-                detail = ""
+                detail = "Telegram reports that this account is already a member."
                 try:
                     if entity is None and kind == "private_invite":
                         check = await client(CheckChatInviteRequest(_private_hash(link)))
                         if isinstance(check, ChatInviteAlready):
                             entity = check.chat
                     if entity is not None:
-                        chat_id = str(utils.get_peer_id(entity))
-                        supabase_request("POST", "telegram_groups", [{
-                            "telegram_chat_id": chat_id,
-                            "title": getattr(entity, "title", title),
-                            "is_active": True,
-                            "membership_origin": "pre_existing",
-                        }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
-                        supabase_request("PATCH", "telegram_group_candidates", {
-                            "membership_status": "member", "membership_origin": "pre_existing",
-                            "telegram_chat_id": chat_id, "last_error": "", "is_selected": False,
-                        }, {"id": f"eq.{candidate_id}"})
+                        await record_existing(row, entity)
+                        continue
                 except Exception:
                     pass
             elif name in {"InviteHashExpiredError", "InviteHashInvalidError"}:
@@ -412,14 +449,18 @@ async def join_selected(client, supabase_request):
                 status = "error"
                 detail = str(error)[:900]
             supabase_request("PATCH", "telegram_group_candidates", {
-                "membership_status": status, "last_error": detail, "is_selected": False,
-                "last_checked_at": now_iso(),
+                "membership_status": status, "last_error": detail,
+                "is_selected": False, "last_checked_at": now_iso(),
             }, {"id": f"eq.{candidate_id}"})
             errors += 1
             if isinstance(error, FloodWaitError):
                 await asyncio.sleep(int(error.seconds) + 2)
-        _progress(supabase_request, "joining_groups", len(rows), joined + errors, title)
-    return {"selected": len(rows), "joined_or_existing": joined, "errors": errors}
+        _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, title)
+    return {
+        "selected": len(rows), "newly_joined": joined,
+        "pre_existing": existing, "errors": errors,
+        "left_immediately": joined - errors if leave_after else 0,
+    }
 
 
 async def leave_selected(client, supabase_request):
