@@ -744,5 +744,21 @@ async def main():
         shutil.rmtree(work, ignore_errors=True)
 
 
+async def guarded_main():
+    try:
+        await main()
+    except Exception as error:
+        try:
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="failed",
+                last_run_summary=f"{COLLECTOR_MODE} failed before worker startup completed: {str(error)[:900]}",
+            )
+        except Exception as status_error:
+            print(f"WARNING: Could not clear the Telegram workflow queue after startup failure: {status_error}")
+        raise
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(guarded_main())
