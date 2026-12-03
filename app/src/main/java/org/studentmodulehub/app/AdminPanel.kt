@@ -5,6 +5,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
@@ -24,7 +27,13 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var importCandidates by remember { mutableStateOf<List<DriveImportCandidate>>(emptyList()) }
     var importModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var telegramGroups by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
+    var telegramModules by remember { mutableStateOf<List<TelegramModuleRecord>>(emptyList()) }
+    var telegramCandidates by remember { mutableStateOf<List<TelegramGroupCandidate>>(emptyList()) }
+    var selectedModuleCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedCandidateIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingLeaveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showLeaveDialog by remember { mutableStateOf(false) }
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
@@ -61,6 +70,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
                     telegramGroups = backend.telegramGroups()
+                    telegramModules = backend.telegramModuleCatalogue()
+                    telegramCandidates = backend.telegramGroupCandidates()
+                    selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
+                    selectedCandidateIds = telegramCandidates.filter { it.selected }.map { it.id }.toSet()
                 } catch (_: Exception) { }
                 delay(2500)
             }
@@ -69,7 +82,27 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     fun loadQualifications() { section = "qualifications"; job { colleges = backend.colleges(); qs = backend.qualifications() } }
     fun loadModules(qualification: Qualification) { q = qualification; section = "modules"; job { ms = backend.modules(qualification.id) } }
     fun loadDocuments(module: Module) { m = module; section = "documents"; job { ds = backend.documents(module.id) } }
-    fun loadTelegramManager() { section = "telegram"; job { telegramGroups = backend.telegramGroups(); selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); telegramControl = backend.telegramCollectionControl(); lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty() } }
+    fun loadTelegramManager() { section = "telegram"; job {
+        telegramGroups = backend.telegramGroups()
+        telegramModules = backend.telegramModuleCatalogue()
+        telegramCandidates = backend.telegramGroupCandidates()
+        selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
+        selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
+        selectedCandidateIds = telegramCandidates.filter { it.selected }.map { it.id }.toSet()
+        telegramControl = backend.telegramCollectionControl()
+        lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
+    } }
+    val context = LocalContext.current
+    val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) job {
+            val csv = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: throw java.io.IOException("The selected CSV file could not be opened.")
+            val imported = backend.importTelegramModuleCsv(csv)
+            telegramModules = backend.telegramModuleCatalogue()
+            selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
+            notice = "Imported $imported module records from the selected CSV."
+        }
+    }
     fun edit(t: String, id: String?, name: String, desc: String, c: String, live: Boolean, parent: String, cat: String = "Other Study Materials", qualificationLevel: String = "", year: String = "", creditValue: String = "", nqf: String = "", sem: String = "", url: String = "") {
         table=t; itemId=id; title=name; description=desc; code=c; published=live; parentId=parent
         category=cat; level=qualificationLevel; academicYear=year; credits=creditValue; nqfLevel=nqf; semester=sem; officialUrl=url; notice=""; section="edit"
