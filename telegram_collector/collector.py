@@ -785,6 +785,8 @@ async def main():
             save_state(state_file, state)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
+                if not module_paused:
+                    totals["failed"] += 1
                 if not group_error:
                     group_error = "Collection paused after a document or Telegram error."
             else:
@@ -840,6 +842,7 @@ async def main():
                 },
             )
             if unresolved:
+                run_paused = True
                 print("A group remains selected because its scan was paused or interrupted. Leaving it joined for safe resume.")
                 break
 
@@ -869,7 +872,7 @@ async def main():
             cleanup_finalized = True
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
-        final_status = "paused" if run_paused else ("completed_with_errors" if totals["failed"] else "completed")
+        final_status = "completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed")
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
             run_requested=False,
