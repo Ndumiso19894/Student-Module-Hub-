@@ -133,23 +133,33 @@ def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str)
 
 async def _lookup_one(client, bot, module_code: str):
     sent = await client.send_message(bot, f"/search {module_code}")
-    deadline = asyncio.get_running_loop().time() + BOT_REPLY_TIMEOUT_SECONDS
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + BOT_REPLY_TIMEOUT_SECONDS
     captured_by_id = {}
     terminal_terms = ("not found", "no group", "no results", "verif", "approv")
-    while asyncio.get_running_loop().time() < deadline:
+    button_seen_at = None
+    last_message_id = sent.id
+    while loop.time() < deadline:
         messages = await client.get_messages(bot, limit=10, min_id=sent.id)
         fresh = [message for message in messages if message.id > sent.id]
         for message in fresh:
             captured_by_id[message.id] = message
         captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+        latest_id = max(captured_by_id, default=sent.id)
         has_buttons = any(getattr(item, "buttons", None) for item in captured)
         has_terminal_text = any(
             term in (getattr(item, "raw_text", "") or "").lower()
             for item in captured for term in terminal_terms
         )
-        if has_buttons or has_terminal_text:
+        if has_buttons:
+            if button_seen_at is None or latest_id > last_message_id:
+                button_seen_at = loop.time()
+            elif loop.time() - button_seen_at >= 6:
+                break
+        if has_terminal_text:
             break
-        await asyncio.sleep(3)
+        last_message_id = latest_id
+        await asyncio.sleep(2)
 
     captured = sorted(captured_by_id.values(), key=lambda item: item.id)
     combined_text = "\n".join((item.raw_text or "") for item in captured).lower()
