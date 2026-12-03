@@ -33,6 +33,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramBotMessages by remember { mutableStateOf<List<TelegramBotChatMessage>>(emptyList()) }
     var telegramBotInput by remember { mutableStateOf("") }
     var storageAccounts by remember { mutableStateOf<List<StorageAccount>>(emptyList()) }
+    var storageDocuments by remember { mutableStateOf<List<StoredTelegramDocument>>(emptyList()) }
     var selectedModuleCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedCandidateIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -173,7 +174,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 style=MaterialTheme.typography.bodySmall
             )
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled=!busy, onClick={ job { storageAccounts = backend.storageAccounts() } }) { Text("Refresh accounts") }
+                OutlinedButton(enabled=!busy, onClick={ job {
+                    storageAccounts = backend.storageAccounts()
+                    storageDocuments = backend.recentStoredTelegramDocuments()
+                } }) { Text("Refresh accounts and locations") }
             }
 
             val primaryAccount = storageAccounts.firstOrNull { it.isPrimary }
@@ -297,6 +301,23 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     }
                                 }) { Text("Reconnect") }
                             }
+                        }
+                    }
+                }
+            }
+            Text("RECENT DOCUMENT LOCATIONS", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            Text("New uploads are recorded with their exact Drive account and folder. Existing files remain in the primary Drive and are not moved.")
+            if (storageDocuments.isEmpty()) {
+                Text("No multi-Drive upload records yet. Locations will appear here after the collector saves new documents.", style=MaterialTheme.typography.bodySmall)
+            } else {
+                storageDocuments.forEach { document ->
+                    val destinationAccount = storageAccounts.firstOrNull { it.id == document.accountId }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text(document.fileName, style=MaterialTheme.typography.titleSmall)
+                            Text("Account: ${destinationAccount?.label ?: "Google Drive"} · Status: ${document.status}")
+                            Text(document.remotePath, style=MaterialTheme.typography.bodySmall)
+                            Text("Size: ${if (document.sizeBytes > 0L) String.format("%.2f MB", document.sizeBytes / 1048576.0) else "Unknown"}", style=MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
