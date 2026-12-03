@@ -616,6 +616,8 @@ async def main():
             known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
             state["drive_index_initialized"] = True
 
+        run_paused = False
+
         async def process_dialog(dialog):
             title = dialog.name
             folder = group_folder_name(title)
@@ -818,11 +820,14 @@ async def main():
         while selected_groups:
             for dialog in selected_groups:
                 if not collection_enabled():
+                    run_paused = True
                     print("Collection paused by administrator; stopping before the next group.")
                     break
                 await process_dialog(dialog)
 
             if COLLECTOR_MODE != "download_candidates" or not collection_enabled():
+                if not collection_enabled():
+                    run_paused = True
                 break
 
             unresolved = supabase_request(
@@ -862,7 +867,7 @@ async def main():
             print("Failed group/chat cleanup retry summary: " + str(cleanup))
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
-        final_status = "completed_with_errors" if totals["failed"] else "completed"
+        final_status = "paused" if run_paused else ("completed_with_errors" if totals["failed"] else "completed")
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
             run_requested=False,
