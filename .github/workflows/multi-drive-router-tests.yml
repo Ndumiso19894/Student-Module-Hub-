@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/multi-google-drive-storage
+      - feature/telegram-auto-cycle-batches
     paths:
       - "telegram_collector/collector.py"
       - "telegram_collector/storage_router.py"
