@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
 
@@ -128,11 +129,32 @@ class StorageRouter:
             # the deterministic destination already exists. Reuse it rather than routing elsewhere.
             probe = self.run_rclone("lsjson", remote_path, check=False)
             if probe.returncode == 0 and (probe.stdout or "").strip() not in {"", "[]"}:
-                self._mark(sha256, {"upload_status": "stored", "uploaded_at": "now()", "last_error": ""})
+                self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
                 return {"stored": False, "duplicate": True, "remote_path": remote_path}
             self._mark(sha256, {"upload_status": "uploading", "last_error": ""})
         else:
             account = self._choose_account(file_size)
+            requested_path = PurePosixPath(relative_path)
+            remote_folder = str(PurePosixPath(account["root"]) / requested_path.parent)
+            self.run_rclone("mkdir", remote_folder)
+            listing = self.run_rclone("lsf", remote_folder, "--files-only", check=False)
+            if listing.returncode:
+                raise RuntimeError(
+                    f"Could not inspect destination folder on {account['label']}: {listing.stderr[-1000:]}"
+                )
+            existing_names = {line.strip() for line in listing.stdout.splitlines() if line.strip()}
+            target_name = requested_path.name
+            if target_name in existing_names:
+                stem = PurePosixPath(target_name).stem
+                suffix = PurePosixPath(target_name).suffix
+                message_tag = str(telegram_message_id or "telegram")
+                target_name = f"{stem}_message_{message_tag}{suffix}"
+                counter = 2
+                while target_name in existing_names:
+                    target_name = f"{stem}_message_{message_tag}_{counter}{suffix}"
+                    counter += 1
+            relative_path = str(requested_path.parent / target_name)
+            file_name = target_name
             remote_path = str(PurePosixPath(account["root"]) / relative_path)
             if account["id"]:
                 payload = {
@@ -166,7 +188,7 @@ class StorageRouter:
             raise
 
         if not existing and account.get("id"):
-            self._mark(sha256, {"upload_status": "stored", "uploaded_at": "now()", "last_error": ""})
+            self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
         elif existing:
-            self._mark(sha256, {"upload_status": "stored", "uploaded_at": "now()", "last_error": ""})
+            self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
         return {"stored": True, "duplicate": False, "remote_path": remote_path}
