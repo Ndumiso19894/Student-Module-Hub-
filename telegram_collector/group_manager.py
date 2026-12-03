@@ -511,7 +511,14 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         }, {"id": f"eq.{row['id']}"})
     rows = exact_matches
     if not rows:
-        return {"selected": 0, "newly_joined": 0, "pre_existing": 0, "errors": 0, "batch_size": SEARCH_BATCH_SIZE}
+        return {
+            "selected": len(lower_matches),
+            "newly_joined": 0,
+            "pre_existing": 0,
+            "errors": 0,
+            "skipped_lower_matches": len(lower_matches),
+            "batch_size": GROUP_JOIN_BATCH_SIZE,
+        }
     dialogs = await _dialogs_by_id(client)
     joined = 0
     existing = 0
