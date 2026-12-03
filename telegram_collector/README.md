@@ -20,6 +20,14 @@ The first scan of each selected group starts from its oldest available document.
 
 Supported document attachments include PDF, DOC/DOCX/DOCM, PPT/PPTX/PPTM, XLS/XLSX/XLSM, ODT/ODS/ODP, RTF, TXT, CSV, EPUB, ZIP/RAR/7Z archives, and common image formats when sent as file attachments (JPG/JPEG, PNG, WEBP, TIFF). Video, audio and voice-note media are not collected. Files larger than 500 MB are skipped by default. Documents that do not match a known category are retained in the group's Others folder instead of being discarded. The collector processes groups sequentially to protect its shared progress and cursor state, and honours the administrator pause switch during a scan.
 
+## Temporary module-group lifecycle
+
+For `download_candidates`, selected exact-match module groups are joined in batches of up to 10. Each group is scanned sequentially. After a group's document history has completed—including individual files skipped after three failed download attempts—the collector exits the group if and only if this automation joined it, then removes that chat from this Telegram account's dialog list. It records the exit and chat-removal outcome in `telegram_groups.lifecycle_status` and `chat_deleted_at`.
+
+Groups that were already joined before this run are never exited or deleted. If a scan is paused, cancelled, or interrupted by a group-history error, the group remains joined so the next run can safely resume from its saved cursor. A failed join is attempted three times and then recorded before the next candidate batch is attempted. A failed exit or chat removal is recorded and retried by the final cleanup pass; a chat is never removed before the account's exit has succeeded or Telegram reports that it has already left.
+
+A document-level download or upload error is retried three times total. If all attempts fail, its Telegram message ID and error are persisted in the collector state, the cursor advances past that file, and collection continues with the next document in the same group.
+
 ## Duplicate detection
 
 Before collection, the collector reads file hash metadata for files already stored in the destination folder. Each downloaded document is fingerprinted using MD5 and SHA-256.
