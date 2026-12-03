@@ -457,6 +457,44 @@ async def _leave_entity(client, entity):
         await client(DeleteChatUserRequest(int(entity.id), InputUserSelf()))
 
 
+async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dict):
+    """Join one candidate with three total attempts; honour Telegram FloodWait."""
+    last_error = None
+    for attempt in range(3):
+        try:
+            if kind == "private_invite":
+                check = await client(CheckChatInviteRequest(_private_hash(value)))
+                if isinstance(check, ChatInviteAlready):
+                    return check.chat, True
+                result = await client(ImportChatInviteRequest(_private_hash(value)))
+                chats = getattr(result, "chats", []) or []
+                entity = chats[0] if chats else None
+                return entity, False
+            if kind == "public_username":
+                entity = await client.get_entity(value)
+                chat_id = str(utils.get_peer_id(entity))
+                if chat_id in dialogs:
+                    return entity, True
+                await client(JoinChannelRequest(entity))
+                return entity, False
+            raise ValueError("This result does not contain a supported Telegram invite link.")
+        except FloodWaitError as error:
+            last_error = error
+            if attempt == 2:
+                raise
+            wait_seconds = int(error.seconds) + 2
+            print(f"Telegram join rate limit; waiting {wait_seconds}s before retry {attempt + 2}/3.")
+            await asyncio.sleep(wait_seconds)
+        except Exception as error:
+            last_error = error
+            if attempt == 2:
+                raise
+            delay = min(30, 2 ** (attempt + 1))
+            print(f"Telegram join attempt {attempt + 1}/3 failed: {error}. Retrying in {delay}s.")
+            await asyncio.sleep(delay)
+    raise RuntimeError(f"Telegram join failed after three attempts: {last_error}")
+
+
 async def join_selected(client, supabase_request, leave_after: bool = True):
     statuses = "not_checked,not_member,error,left,member"
     rows = supabase_request(
@@ -466,6 +504,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "membership_status": f"in.({statuses})",
             "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
+            "limit": str(SEARCH_BATCH_SIZE),
         },
     )
     # Only join exact 100% module matches. Lower-confidence bot suggestions
@@ -482,7 +521,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         }, {"id": f"eq.{row['id']}"})
     rows = exact_matches
     if not rows:
-        raise RuntimeError("No selected groups have an exact 100% module match. Lower matches were ignored.")
+        return {"selected": 0, "newly_joined": 0, "pre_existing": 0, "errors": 0, "batch_size": SEARCH_BATCH_SIZE}
     dialogs = await _dialogs_by_id(client)
     joined = 0
     existing = 0
@@ -554,23 +593,10 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
                     await record_existing(row, entity)
                     continue
 
-            if kind == "private_invite":
-                check = await client(CheckChatInviteRequest(_private_hash(link)))
-                if isinstance(check, ChatInviteAlready):
-                    await record_existing(row, check.chat)
-                    continue
-                result = await client(ImportChatInviteRequest(_private_hash(link)))
-                chats = getattr(result, "chats", []) or []
-                entity = chats[0] if chats else None
-            elif kind == "public_username":
-                entity = await client.get_entity(value)
-                chat_id = str(utils.get_peer_id(entity))
-                if chat_id in dialogs:
-                    await record_existing(row, entity)
-                    continue
-                await client(JoinChannelRequest(entity))
-            else:
-                raise ValueError("This result does not contain a supported Telegram invite link.")
+            entity, was_member = await _join_candidate_with_retry(client, kind, value, dialogs)
+            if was_member:
+                await record_existing(row, entity)
+                continue
 
             if entity is None:
                 refreshed = await _dialogs_by_id(client)
@@ -662,6 +688,80 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     }
 
 
+async def finish_download_group(client, supabase_request, chat_id: str):
+    """Release only app-joined groups after their scan; leave then remove the chat."""
+    chat_id = str(chat_id)
+    group_rows = supabase_request(
+        "GET", "telegram_groups",
+        params={"select": "title,membership_origin", "telegram_chat_id": f"eq.{chat_id}"},
+    )
+    candidate_rows = supabase_request(
+        "GET", "telegram_group_candidates",
+        params={"select": "id,membership_origin", "telegram_chat_id": f"eq.{chat_id}", "is_selected": "eq.true"},
+    )
+    origin = (
+        (group_rows[0].get("membership_origin") if group_rows else None)
+        or (candidate_rows[0].get("membership_origin") if candidate_rows else None)
+        or "pre_existing"
+    )
+    title = group_rows[0].get("title", "") if group_rows else ""
+    if origin != "joined_by_app":
+        supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False}, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "reason": "pre_existing_membership"}
+
+    dialogs = await _dialogs_by_id(client)
+    dialog = dialogs.get(chat_id)
+    entity = dialog.entity if dialog else None
+    if entity is None:
+        try:
+            entity = await client.get_entity(int(chat_id))
+        except Exception:
+            entity = None
+
+    if entity is not None:
+        leave_error = None
+        for attempt in range(3):
+            try:
+                await _leave_entity(client, entity)
+                leave_error = None
+                break
+            except FloodWaitError as error:
+                leave_error = error
+                if attempt < 2:
+                    await asyncio.sleep(int(error.seconds) + 2)
+            except Exception as error:
+                leave_error = error
+                if attempt < 2:
+                    await asyncio.sleep(min(30, 2 ** (attempt + 1)))
+        if leave_error is not None:
+            detail = f"Automatic exit failed after three attempts: {str(leave_error)[:700]}"
+            supabase_request("PATCH", "telegram_groups", {"is_active": True, "is_selected": False, "last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+            supabase_request("PATCH", "telegram_group_candidates", {"membership_status": "member", "is_selected": False, "last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+            return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
+
+    left_at = now_iso()
+    supabase_request("PATCH", "telegram_groups", {
+        "is_active": False, "is_selected": False, "left_at": left_at, "last_error": "",
+    }, {"telegram_chat_id": f"eq.{chat_id}"})
+    supabase_request("PATCH", "telegram_group_candidates", {
+        "membership_status": "left", "is_selected": False, "left_at": left_at, "last_error": "",
+    }, {"telegram_chat_id": f"eq.{chat_id}"})
+
+    try:
+        # This removes only the account's own dialog after membership has ended.
+        await client.delete_dialog(entity if entity is not None else int(chat_id))
+        detail = "Left group and removed its chat from this Telegram account."
+        supabase_request("PATCH", "telegram_groups", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": True, "chat_deleted": True}
+    except Exception as error:
+        detail = f"Left group, but chat removal failed: {str(error)[:700]}"
+        supabase_request("PATCH", "telegram_groups", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": True, "chat_deleted": False, "error": detail}
+
+
 async def leave_selected(client, supabase_request, only_app_joined: bool = False):
     group_params = {"select": "telegram_chat_id,title,membership_origin", "is_active": "eq.true", "is_selected": "eq.true"}
     candidate_params = {"select": "id,telegram_chat_id,membership_origin", "is_selected": "eq.true", "membership_status": "eq.member"}
@@ -746,6 +846,8 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
         return await join_selected(client, supabase_request, leave_after=False)
     if mode == "leave_app_joined":
         return await leave_selected(client, supabase_request, only_app_joined=True)
+    if mode == "finish_download_group":
+        return await finish_download_group(client, supabase_request, os.getenv("COLLECTOR_GROUP_ID", ""))
     if mode == "leave":
         return await leave_selected(client, supabase_request)
     raise ValueError(f"Unsupported Telegram group-management mode: {mode}")
