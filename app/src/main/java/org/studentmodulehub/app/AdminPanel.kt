@@ -82,6 +82,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     if (pollCycle % 6 == 0) {
                         telegramHistory = backend.telegramGroupHistory()
                         telegramModules = backend.telegramModuleCatalogue()
+                        if (phase.startsWith("discover_") && phase.endsWith("_completed")) {
+                            selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
+                        }
                         telegramCandidates = backend.telegramGroupCandidates()
                     }
                 } catch (_: Exception) { }
