@@ -181,20 +181,48 @@ function pickerPage(accessToken: string, state: string, expectedFolderId: string
     }
     function loadPicker() {
       if (!window.google || !google.picker) {
-        showMessage("Google Picker could not load. Check that the Picker API is enabled and its API key is configured.", true);
+        showMessage("Google Picker library loaded, but the Picker module is unavailable. Check that the Google Picker API is enabled for this Cloud project.", true);
         return;
       }
-      openPicker();
+      try {
+        openPicker();
+      } catch (error) {
+        console.error("Google Picker build failed", error);
+        showMessage("Google Picker could not open. Check the API key restrictions, project number, OAuth permissions, and browser console for details.", true);
+      }
     }
     const apiScript = document.createElement("script");
     apiScript.src = "https://apis.google.com/js/api.js";
-    apiScript.onload = () => window.gapi.load("picker", { callback: loadPicker });
-    apiScript.onerror = () => showMessage("Google Picker could not load. Check your connection and try again.", true);
+    apiScript.referrerPolicy = "strict-origin-when-cross-origin";
+    apiScript.onload = () => {
+      if (!window.gapi || typeof window.gapi.load !== "function") {
+        showMessage("Google's API library loaded, but its loader is unavailable. Check the browser connection and content blockers.", true);
+        return;
+      }
+      try {
+        window.gapi.load("picker", {
+          callback: loadPicker,
+          onerror: () => showMessage("Google Picker module failed to initialise. Check the Picker API configuration.", true),
+          ontimeout: () => showMessage("Google Picker module timed out. Check the connection and retry.", true),
+          timeout: 15000
+        });
+      } catch (error) {
+        console.error("Google Picker initialisation failed", error);
+        showMessage("Google Picker could not initialise. Check the API key and Picker API settings.", true);
+      }
+    };
+    apiScript.onerror = () => showMessage("Google's API library could not load. Check the connection, browser content blockers, and try again.", true);
     document.head.appendChild(apiScript);
+    window.setTimeout(() => {
+      const node = document.getElementById("message");
+      if (node && node.textContent === "Loading Google Picker…") {
+        showMessage("Google Picker is taking too long to load. Check the browser connection and API key restrictions, then retry.", true);
+      }
+    }, 20000);
   `;
   return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Select Drive folder</title></head><body style="font:16px system-ui;max-width:720px;margin:6vh auto;padding:24px;line-height:1.5"><h2>Choose the registered Google Drive folder</h2><p>Student Module Hub will receive access only to the folder you select. Select the exact folder linked in the app.</p><p id="message">Loading Google Picker…</p><div id="picker"></div><script>${script}</script></body></html>`, {
     status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "strict-origin-when-cross-origin" },
   });
 }
 
