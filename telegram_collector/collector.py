@@ -420,6 +420,7 @@ async def main():
         "failed": 0,
     }
     authorised = False
+    cleanup_finalized = False
 
     try:
         await client.connect()
@@ -865,6 +866,7 @@ async def main():
             totals["chats_deleted"] += int(cleanup.get("chats_deleted", 0) or 0)
             totals["failed"] += int(cleanup.get("errors", 0) or 0)
             print("Failed group/chat cleanup retry summary: " + str(cleanup))
+            cleanup_finalized = True
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "paused" if run_paused else ("completed_with_errors" if totals["failed"] else "completed")
@@ -891,7 +893,7 @@ async def main():
             print(f"WARNING: Could not update failed workflow status: {status_error}")
         raise
     finally:
-        if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected():
+        if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected() and not cleanup_finalized:
             try:
                 from group_manager import run_group_manager
                 cleanup = await run_group_manager(
