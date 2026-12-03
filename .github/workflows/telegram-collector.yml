@@ -19,6 +19,8 @@ on:
           - join
           - leave
           - download_candidates
+          - bot_chat_send
+          - bot_chat_click
         default: download
       scope:
         description: "Module search scope"
@@ -33,6 +35,26 @@ on:
         required: false
         type: string
         default: ""
+      bot_chat_text:
+        description: "Message sent to UnisaGroupsBot"
+        required: false
+        type: string
+        default: ""
+      bot_chat_message_id:
+        description: "Telegram bot message ID for a callback button"
+        required: false
+        type: string
+        default: "0"
+      bot_chat_button_row:
+        description: "Callback button row index"
+        required: false
+        type: string
+        default: "-1"
+      bot_chat_button_col:
+        description: "Callback button column index"
+        required: false
+        type: string
+        default: "-1"
 
 concurrency:
   group: student-module-hub-telegram-collector
@@ -84,6 +106,10 @@ jobs:
           MAX_FILE_SIZE_MB: "500"
           COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
           COLLECTOR_GROUP_ID: ${{ inputs.group_id || '' }}
+          COLLECTOR_BOT_CHAT_TEXT: ${{ inputs.bot_chat_text || '' }}
+          COLLECTOR_BOT_CHAT_MESSAGE_ID: ${{ inputs.bot_chat_message_id || '0' }}
+          COLLECTOR_BOT_CHAT_BUTTON_ROW: ${{ inputs.bot_chat_button_row || '-1' }}
+          COLLECTOR_BOT_CHAT_BUTTON_COL: ${{ inputs.bot_chat_button_col || '-1' }}
           COLLECTOR_SCOPE: ${{ inputs.scope || 'all' }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
