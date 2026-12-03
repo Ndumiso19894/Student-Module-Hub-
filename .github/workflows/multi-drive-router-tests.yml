@@ -1,0 +1,33 @@
+name: Multi-Drive storage router tests
+
+on:
+  push:
+    branches:
+      - feature/multi-google-drive-storage
+      - feature/telegram-auto-cycle-batches
+    paths:
+      - "telegram_collector/collector.py"
+      - "telegram_collector/storage_router.py"
+      - "telegram_collector/tests/**"
+      - ".github/workflows/multi-drive-router-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install collector dependencies
+        run: python -m pip install -r telegram_collector/requirements.txt
+      - name: Compile collector and storage router
+        working-directory: telegram_collector
+        run: python -m py_compile collector.py storage_router.py
+      - name: Run isolated storage-router tests
+        working-directory: telegram_collector
+        run: python -m unittest discover -s tests -v
