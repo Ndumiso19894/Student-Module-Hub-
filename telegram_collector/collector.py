@@ -283,7 +283,7 @@ async def iter_documents_with_retry(client, entity, min_id, group_title):
 
 def group_folder_name(name):
     # Remove bot confidence suffixes from the folder name; use a stable module/group title.
-    name = re.sub(r"\\s*\\[\\s*\\d+(?:\\.\\d+)?%\\s*match\\s*\\]\\s*$", "", name, flags=re.IGNORECASE)
+    name = re.sub(r"\s*\[\s*\d+(?:\.\d+)?%\s*match\s*\]\s*$", "", name, flags=re.IGNORECASE)
     cleaned = re.sub(r"[\\/]", "_", name).strip()
     if not cleaned or cleaned in {".", ".."}:
         raise ValueError(f"Unsafe Telegram group title: {name!r}")
