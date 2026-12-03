@@ -479,7 +479,7 @@ class Backend(private val context: Context) {
         return TelegramCollectionControl(row.optBoolean("enabled", true), row.optBoolean("run_requested"),
             row.optString("last_group_sync_at"), row.optString("last_run_started_at"),
             row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
-            row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
+            row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty(), row.optBoolean("stop_requested"))
     }
 
     suspend fun telegramGroupHistory(): List<TelegramGroup> {
@@ -640,6 +640,14 @@ class Backend(private val context: Context) {
                 if (status !in 200..299) throw java.io.IOException(response.optString("error").ifBlank { "Could not start collector (HTTP $status)." })
             } finally { connection.disconnect() }
         }
+    }
+
+    suspend fun requestTelegramSearchStop() {
+        val result = client.from("telegram_collection_control").update({
+            set("stop_requested", true)
+            set("last_run_summary", "Stop requested by administrator. The current module lookup will finish, then the batch will stop.")
+        }) { filter { eq("id", 1) }; select() }
+        check(JSONArray(result.data).length() == 1) { "The stop request could not be saved." }
     }
 
     suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
@@ -821,7 +829,7 @@ data class TelegramGroupCandidate(
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
     val lastRunStartedAt: String, val lastRunFinishedAt: String,
-    val lastRunStatus: String, val lastRunSummary: String, val progressJson: String = "{}"
+    val lastRunStatus: String, val lastRunSummary: String, val progressJson: String = "{}", val stopRequested: Boolean = false
 )
 data class Profile(val id: String, val name: String, val email: String, val role: String)
 data class Qualification(val id: String, val title: String, val description: String, val published: Boolean, val collegeId: String = "", val qualificationCode: String = "", val level: String = "", val academicYear: Int? = null, val officialUrl: String = "")
