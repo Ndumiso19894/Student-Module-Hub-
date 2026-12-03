@@ -98,8 +98,7 @@ begin
     select v.name, v.decrypted_secret
     from vault.decrypted_secrets v
     join public.storage_accounts a on a.credential_secret_name = v.name
-    where a.enabled = true and a.connection_status = 'connected'
-      and a.is_primary = false;
+    where a.credential_secret_name is not null;
 end;
 $;
 
