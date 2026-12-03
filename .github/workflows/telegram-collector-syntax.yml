@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main
+      - feature/dec-2026-ui-refresh
       - feature/admin-controls-homepage-preview
+      - feature/in-app-telegram-group-management
     paths:
       - "telegram_collector/**"
       - ".github/workflows/telegram-collector-syntax.yml"
@@ -24,4 +26,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Validate collector syntax
-        run: python -m py_compile telegram_collector/collector.py
+        run: python -m py_compile telegram_collector/collector.py telegram_collector/group_manager.py

@@ -107,14 +107,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         stack.reset(screen)
         navVersion++
     }
-    val current = stack.current
+    // Observe the version state so mutations to the plain Kotlin NavStack trigger Compose recomposition.
+    val current = remember(navVersion) { stack.current }
 
     // --- Session and shared state -------------------------------------------
     var profile by remember { mutableStateOf<Profile?>(null) }
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    var googleFailure by remember { mutableStateOf("") }
 
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
@@ -327,7 +327,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun openServices() {
-        switchTab(HubTab.Services)
+        push(Screen(Routes.SERVICES, label = "Student services"))
     }
 
     fun openDownloadsTab() {
@@ -336,7 +336,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun openFavorites() {
-        push(Screen(Routes.FAVORITES, label = "Favourites"))
+        switchTab(HubTab.Favorites)
         if (demo) driveModules = sampleDriveModules()
         else ensureDriveModules()
     }
@@ -347,6 +347,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     fun openContact() {
         push(Screen(Routes.CONTACT, label = "Contact & support"))
+    }
+
+    fun openStudentGuide() {
+        push(Screen(Routes.STUDENT_GUIDE, label = "UNISA Student Guide"))
     }
 
     fun openReviews() {
@@ -470,7 +474,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (busy) return
         busy = true
         message = ""
-        googleFailure = ""
         scope.launch {
             try {
                 profile = backend.signInWithGoogle(activity)
@@ -479,21 +482,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 message = "Google sign-in successful."
             } catch (e: Exception) {
                 message = errorMessage(e)
-                googleFailure = e.message ?: ""
             } finally {
                 busy = false
             }
-        }
-    }
-
-    fun browserGoogleSignIn() {
-        if (!backend.configured) {
-            message = "Google sign-in is not configured in this build."
-            return
-        }
-        run {
-            backend.launchGoogleBrowserSignIn()
-            message = "Continue in the browser window that just opened to finish Google sign-in."
         }
     }
 
@@ -637,7 +628,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     showSearch = current.route in setOf(
                         Routes.HOME, Routes.MODULES, Routes.COLLEGES, Routes.QUALIFICATIONS, Routes.MODULE_LIST
                     ),
-                    onSearch = { openSearch() }
+                    onSearch = { openSearch() },
+                    onMenuSelect = { action ->
+                        when (action) {
+                            "services" -> openServices()
+                            "contact" -> openContact()
+                            "profile" -> openProfile()
+                            "settings" -> openSettings()
+                            "guide" -> openStudentGuide()
+                        }
+                    }
                 )
             }
         },
@@ -673,7 +673,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
             Column(Modifier.fillMaxSize()) {
-                if (demo && !authScreen) Notice("SAMPLE MODE · No account or live data", false)
                 if (!backend.configured && !demo) {
                     Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", true)
                 }
@@ -692,13 +691,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             busy = busy,
                             onLogin = { push(Screen(Routes.LOGIN, label = "Sign in")) },
                             onRegister = { push(Screen(Routes.REGISTER, label = "Create account")) },
-                            onGoogle = ::signInWithGoogle,
-                            onSample = {
-                                demo = true
-                                profile = null
-                                driveModules = sampleDriveModules()
-                                resetTo(Screen(Routes.HOME, label = "Home"))
-                            }
+                            onGoogle = ::signInWithGoogle
                         )
 
                         Routes.LOGIN -> LoginScreen(
@@ -712,8 +705,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                                 }
                             },
                             onGoogle = ::signInWithGoogle,
-                            onBrowserGoogle = ::browserGoogleSignIn,
-                            showBrowserGoogle = googleFailure.isNotBlank(),
                             onForgot = { push(Screen(Routes.FORGOT, label = "Forgot password")) },
                             onRegister = { push(Screen(Routes.REGISTER, label = "Create account")) }
                         )
@@ -767,7 +758,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.HOME -> HomeScreen(
                             profile = profile,
-                            demo = demo,
                             recentFolders = driveModules.take(6),
                             favoriteCount = favoriteDriveIds.size,
                             downloadCount = localDownloads.size,
@@ -781,6 +771,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onRequest = { openRequest() },
                             onContact = { openContact() },
                             onYoutube = { openYoutube() },
+                            onStudentGuide = { openStudentGuide() },
                             onAdmin = { openAdmin() }
                         )
 
@@ -849,7 +840,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onContact = { openContact() },
                             onRequest = { openRequest() },
                             onReviews = { openReviews() },
-                            onYoutube = { openYoutube() }
+                            onYoutube = { openYoutube() },
+                            onGuide = { openStudentGuide() }
                         )
 
                         Routes.CONTACT -> ContactScreen(openExternalLink = { openExternalLink(it) })
@@ -883,7 +875,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.PROFILE -> ProfileScreen(
                             profile = profile,
-                            demo = demo,
                             isAdmin = !demo && profile?.role == "admin",
                             onFavorites = { openFavorites() },
                             onCatalogue = { openColleges() },
@@ -894,7 +885,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
                         Routes.SETTINGS -> SettingsScreen(
                             profile = profile,
-                            demo = demo,
                             onReplayOnboarding = { replayOnboarding() },
                             onClearDownloads = { clearDownloads() },
                             onSignOut = { signOut() }
@@ -991,6 +981,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onRetry = { ensureCatalogue(force = true); ensureDriveModules(force = true) }
                         )
 
+                        Routes.STUDENT_GUIDE -> StudentGuideScreen(openExternalLink = ::openExternalLink)
+
                         Routes.FAVORITES -> FavoritesScreen(
                             allFolders = driveModules,
                             favorites = favoriteDriveIds,
@@ -1006,6 +998,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     }
                 }
+            }
+            if (!authScreen && !isImmersive(current.route)) {
+                HubFloatingContact(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
+                    openExternalLink = ::openExternalLink
+                )
             }
         }
     }

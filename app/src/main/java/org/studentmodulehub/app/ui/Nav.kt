@@ -36,19 +36,29 @@ object Routes {
     const val MODULE_LIST = "moduleList"
     const val MODULE_RECORD = "moduleRecord"
     const val SEARCH = "search"
+    const val STUDENT_GUIDE = "studentGuide"
 }
 
 /** The five primary destinations shown in the bottom bar. */
 enum class HubTab(val route: String, val label: String) {
     Home(Routes.HOME, "Home"),
     Modules(Routes.MODULES, "Modules"),
+    Favorites(Routes.FAVORITES, "Favourites"),
     Downloads(Routes.DOWNLOADS, "Downloads"),
-    Services(Routes.SERVICES, "Services"),
     Profile(Routes.PROFILE, "Profile");
 
     companion object {
-        fun of(route: String): HubTab? = entries.firstOrNull {
-            it.route == route || (route == Routes.FOLDER && it == Modules)
+        fun of(route: String): HubTab? = when (route) {
+            Routes.HOME -> Home
+            Routes.MODULES, Routes.FOLDER, Routes.COLLEGES, Routes.QUALIFICATIONS,
+            Routes.MODULE_LIST, Routes.MODULE_RECORD -> Modules
+            Routes.FAVORITES -> Favorites
+            Routes.DOWNLOADS -> Downloads
+            Routes.PROFILE -> Profile
+            Routes.SERVICES, Routes.CONTACT, Routes.REQUEST, Routes.REVIEWS,
+            Routes.YOUTUBE, Routes.SETTINGS, Routes.ADMIN, Routes.SEARCH,
+            Routes.STUDENT_GUIDE -> Home
+            else -> null
         }
     }
 }
@@ -132,8 +142,9 @@ class NavStack(root: Screen) {
 }
 
 /** Which screens show the bottom navigation bar. */
-fun showsBottomBar(route: String): Boolean = route in setOf(
-    Routes.HOME, Routes.MODULES, Routes.DOWNLOADS, Routes.SERVICES, Routes.PROFILE
+fun showsBottomBar(route: String): Boolean = route !in setOf(
+    Routes.ONBOARDING, Routes.WELCOME, Routes.LOGIN, Routes.REGISTER,
+    Routes.FORGOT, Routes.RESET, Routes.VIEWER
 )
 
 /** Screens that are full-bleed and must not show the app bar or bottom bar. */

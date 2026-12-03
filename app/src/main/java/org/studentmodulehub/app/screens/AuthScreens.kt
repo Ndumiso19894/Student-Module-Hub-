@@ -140,14 +140,13 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     }
 }
 
-/** 2.0 welcome screen: the gateway to sign in, registration and sample mode. */
+/** Welcome screen: the gateway to sign in and registration. */
 @Composable
 fun WelcomeScreen(
     busy: Boolean,
     onLogin: () -> Unit,
     onRegister: () -> Unit,
-    onGoogle: () -> Unit,
-    onSample: () -> Unit
+    onGoogle: () -> Unit
 ) {
     Column(
         Modifier
@@ -189,13 +188,6 @@ fun WelcomeScreen(
         HubButton(label = "Student sign in", onClick = onLogin, enabled = !busy)
         HubButton(label = "Create an account", onClick = onRegister, variant = HubButtonVariant.Secondary, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
         HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, icon = Icons.Filled.Person, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        HubButton(label = "Explore the app in sample mode", onClick = onSample, variant = HubButtonVariant.Quiet, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        Text(
-            "Sample mode is for interface preview only. No account is created or signed in.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.72f),
-            modifier = Modifier.padding(top = Space.sm)
-        )
         Spacer(Modifier.height(Space.lg))
     }
 }
@@ -206,8 +198,6 @@ fun LoginScreen(
     onBack: () -> Unit,
     onSubmit: (String, String) -> Unit,
     onGoogle: () -> Unit,
-    onBrowserGoogle: () -> Unit,
-    showBrowserGoogle: Boolean,
     onForgot: () -> Unit,
     onRegister: () -> Unit
 ) {
@@ -259,15 +249,6 @@ fun LoginScreen(
         )
         AuthDivider()
         HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, enabled = !busy)
-        if (showBrowserGoogle) {
-            HubButton(
-                label = "Google is unavailable? Sign in with your browser",
-                onClick = onBrowserGoogle,
-                variant = HubButtonVariant.Quiet,
-                enabled = !busy,
-                modifier = Modifier.padding(top = Space.xs)
-            )
-        }
         AuthFooter(text = "New to Student Module Hub? ", action = "Create an account", onAction = onRegister)
     }
 }
@@ -421,60 +402,68 @@ private fun AuthShell(
     validation: String,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Space.gutter)
-    ) {
-        Spacer(Modifier.height(Space.md))
-        if (onBack != null) {
-            Row(
-                modifier = Modifier
-                    .heightIn(min = TouchTarget)
-                    .clip(RoundedCornerShape(Radius.small))
-                    .clickable(onClick = onBack),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = SoftGold, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(Space.sm))
-                Text("Back", color = SoftGold, style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.height(Space.sm))
-        }
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.auth_university),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .clip(RoundedCornerShape(Radius.panel))
-        ) {
-            Image(
-                painter = painterResource(R.drawable.auth_university),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Navy.copy(alpha = 0.35f)))
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Navy.copy(alpha = 0.94f), Navy.copy(alpha = 0.88f), Navy.copy(alpha = 0.97f))
                 )
             )
-        }
-        Spacer(Modifier.height(Space.xl))
+        )
         Column(
             Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.panel))
-                .background(Color.White)
-                .padding(Space.lg),
-            verticalArrangement = Arrangement.spacedBy(Space.md),
-            content = content
-        )
-        if (validation.isNotBlank()) {
-            Spacer(Modifier.height(Space.sm))
-            Notice(validation, error = true)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(Space.gutter)
+        ) {
+            Spacer(Modifier.height(Space.md))
+            if (onBack != null) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = TouchTarget)
+                        .clip(RoundedCornerShape(Radius.small))
+                        .clickable(onClick = onBack),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = SoftGold, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(Space.sm))
+                    Text("Back", color = SoftGold, style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(Modifier.height(Space.sm))
+            }
+            Text(
+                "STUDENT MODULE HUB",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Learn • Access • Succeed",
+                color = SoftGold,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(Space.xl))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.panel))
+                    .background(Color.White.copy(alpha = 0.98f))
+                    .padding(Space.lg),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+                content = content
+            )
+            if (validation.isNotBlank()) {
+                Spacer(Modifier.height(Space.sm))
+                Notice(validation, error = true)
+            }
+            Spacer(Modifier.height(Space.lg))
         }
-        Spacer(Modifier.height(Space.lg))
     }
 }
 

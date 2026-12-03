@@ -22,22 +22,22 @@ import androidx.compose.ui.unit.sp
  */
 
 // ---- Foundation -----------------------------------------------------------
-val Navy = Color(0xFF0B1F3A)
+val Navy = Color(0xFF071B35)
 val NavyDeep = Color(0xFF06101F)
-val NavySecondary = Color(0xFF14304F)
+val NavySecondary = Color(0xFF102B4C)
 val NavyElevated = Color(0xFF1B3C60)
 val NavyMist = Color(0xFFE8EEF6)
 
 // ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFFC8A24A)
-val SoftGold = Color(0xFFE8CE93)
+val Gold = Color(0xFFD6AD55)
+val SoftGold = Color(0xFFE9C982)
 val PaleGold = Color(0xFFFBF3DE)
 val AccentText = Color(0xFF8A6A1E)   // gold that stays legible on white
 
 // ---- Action ---------------------------------------------------------------
-val Blue = Color(0xFF1E56A0)
-val BlueBright = Color(0xFF2A6FD6)
-val BlueMist = Color(0xFFE7EFFB)
+val Blue = Navy
+val BlueBright = Gold
+val BlueMist = NavyMist
 
 // ---- Interactive highlight -------------------------------------------------
 val Teal = Color(0xFF0F7A6C)

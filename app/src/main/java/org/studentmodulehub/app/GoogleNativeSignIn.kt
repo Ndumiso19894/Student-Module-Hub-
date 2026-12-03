@@ -8,20 +8,17 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.MessageDigest
 import java.security.SecureRandom
 import org.json.JSONObject
 
 /**
- * Native Google sign-in via Android Credential Manager (Student Module Hub 2.0).
+ * Native Google sign-in via Android Credential Manager (Student Module Hub native sign-in).
  *
  * 2.0 hardening compared with 0.6.0:
- *  - one Credential Manager request carrying BOTH the dedicated
- *    "Sign in with Google" option and the account-picker option with
- *    authorized-account filtering disabled, so the account sheet is offered
- *    even when the device has no prior association with this app;
+ *  - the standard Google ID account-picker option with authorized-account
+ *    filtering disabled, so students can select any Google account on-device;
  *  - the returned ID token's `aud` claim is verified locally against the
  *    configured Web client ID before it is ever sent to Supabase, so a
  *    misconfigured OAuth client is reported precisely instead of surfacing as
@@ -59,16 +56,12 @@ object GoogleNativeSignIn {
 
         val credentialManager = CredentialManager.create(activity)
 
-        val buttonOption = GetSignInWithGoogleOption.Builder(clientId)
-            .setNonce(hashedNonce)
-            .build()
         val accountOption = GetGoogleIdOption.Builder()
             .setServerClientId(clientId)
             .setFilterByAuthorizedAccounts(false)
             .setNonce(hashedNonce)
             .build()
         val request = GetCredentialRequest.Builder()
-            .addCredentialOption(buttonOption)
             .addCredentialOption(accountOption)
             .build()
 
@@ -115,8 +108,7 @@ object GoogleNativeSignIn {
                 GoogleSignInFailed(
                     "Google sign-in could not start ($name). This is usually caused by the " +
                         "app's Android OAuth client not matching the installed app's package " +
-                        "name or signing certificate fingerprint. You can still sign in with " +
-                        "email and password, or use the browser sign-in option.", e)
+                        "name or signing certificate fingerprint. Please try again, or use email and password sign-in.", e)
         }
     }
 

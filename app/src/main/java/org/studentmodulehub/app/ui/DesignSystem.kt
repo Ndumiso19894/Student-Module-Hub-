@@ -77,15 +77,16 @@ fun HubButton(
 ) {
     val active = enabled && !loading
     val background = when (variant) {
-        HubButtonVariant.Primary -> if (active) Blue else Blue.copy(alpha = 0.35f)
+        HubButtonVariant.Primary -> if (active) Navy else Navy.copy(alpha = 0.45f)
         HubButtonVariant.Secondary -> Surface
         HubButtonVariant.Quiet -> Color.Transparent
         HubButtonVariant.Danger -> if (active) Danger else Danger.copy(alpha = 0.35f)
     }
     val content = when (variant) {
-        HubButtonVariant.Primary, HubButtonVariant.Danger -> Color.White
+        HubButtonVariant.Primary -> Gold
+        HubButtonVariant.Danger -> Color.White
         HubButtonVariant.Secondary -> Navy
-        HubButtonVariant.Quiet -> Blue
+        HubButtonVariant.Quiet -> AccentText
     }
     val shape = RoundedCornerShape(Radius.small)
     Row(
@@ -263,11 +264,11 @@ fun HubTextField(
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             keyboardActions = KeyboardActions.Default,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Blue,
+                focusedBorderColor = Navy,
                 unfocusedBorderColor = Hairline,
                 errorBorderColor = Danger,
-                focusedLabelColor = Blue,
-                cursorColor = Blue,
+                focusedLabelColor = Navy,
+                cursorColor = Navy,
                 focusedContainerColor = Surface,
                 unfocusedContainerColor = Surface
             )
@@ -425,10 +426,10 @@ fun HubStatePanel(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         if (kind == HubStateKind.Loading) {
-            CircularProgressIndicator(color = Blue, strokeWidth = 2.5.dp, modifier = Modifier.size(30.dp))
+            CircularProgressIndicator(color = Navy, strokeWidth = 2.5.dp, modifier = Modifier.size(30.dp))
         } else {
             val art = when (kind) {
-                HubStateKind.Empty -> R.drawable.state_empty
+                HubStateKind.Empty -> R.drawable.smh_empty_study
                 HubStateKind.Offline -> R.drawable.state_offline
                 else -> R.drawable.state_error
             }
@@ -474,7 +475,7 @@ fun HubProgressBar(fraction: Float?, modifier: Modifier = Modifier) {
                     .fillMaxWidth(value)
                     .height(6.dp)
                     .clip(shape)
-                    .background(Blue)
+                    .background(Gold)
             )
         } else {
             Box(Modifier.fillMaxWidth(0.35f).height(6.dp).clip(shape).background(Blue))

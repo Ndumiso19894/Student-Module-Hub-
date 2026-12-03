@@ -27,8 +27,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -36,11 +41,18 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,8 +175,10 @@ internal fun HubTopBar(
     canBack: Boolean,
     onBack: () -> Unit,
     showSearch: Boolean,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    onMenuSelect: (String) -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -195,19 +209,46 @@ internal fun HubTopBar(
                 Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Gold)
             }
         }
+        Box {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(TouchTarget)) {
+                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Color.White)
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                listOf(
+                    "UNISA Student Guide" to "guide",
+                    "Student services" to "services",
+                    "Contact & support" to "contact",
+                    "My profile" to "profile",
+                    "Settings" to "settings"
+                ).forEach { (label, action) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            menuExpanded = false
+                            onMenuSelect(action)
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
+    // Persistent five-destination footer navigation. Keep it visually distinct
+    // from scrolling page content and aligned with the navy-and-gold identity.
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Surface)
+            .background(Navy)
             .navigationBarsPadding()
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Gold.copy(alpha = 0.55f)))
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
             HubTab.entries.forEach { tab ->
                 val isSelected = tab == selected
                 Column(
@@ -227,13 +268,13 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
                         modifier = Modifier
                             .size(width = 56.dp, height = 30.dp)
                             .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) TealMist else Color.Transparent),
+                            .background(if (isSelected) Gold.copy(alpha = 0.16f) else Color.Transparent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             tabIcon(tab),
                             contentDescription = null,
-                            tint = if (isSelected) Teal else Muted,
+                            tint = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -241,7 +282,7 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
                         tab.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) Navy else Muted,
+                        color = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
                         maxLines = 1
                     )
                 }
@@ -253,8 +294,8 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
 private fun tabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Home -> Icons.Filled.Home
     HubTab.Modules -> Icons.Filled.MenuBook
+    HubTab.Favorites -> Icons.Filled.Star
     HubTab.Downloads -> Icons.Filled.Download
-    HubTab.Services -> Icons.Filled.SupportAgent
     HubTab.Profile -> Icons.Filled.Person
 }
 
@@ -679,6 +720,79 @@ internal fun HubCard(title: String, body: String, action: String, onClick: () ->
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy, maxLines = 2)
             if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 3)
             Text(action, color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+/**
+ * Compact floating contact launcher. It stays inside the Scaffold content area,
+ * above the fixed bottom navigation, and expands only when requested.
+ */
+@Composable
+internal fun HubFloatingContact(
+    modifier: Modifier = Modifier,
+    openExternalLink: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        if (expanded) {
+            ContactActionRow("WhatsApp", Icons.Filled.Chat) {
+                expanded = false
+                openExternalLink("https://wa.me/27738222664")
+            }
+            ContactActionRow("Telegram", Icons.Filled.Send) {
+                expanded = false
+                openExternalLink("https://t.me/ndumisomsani")
+            }
+            ContactActionRow("Email support", Icons.Filled.Email) {
+                expanded = false
+                openExternalLink("mailto:msanindumiso@gmail.com")
+            }
+        }
+        FloatingActionButton(
+            onClick = { expanded = !expanded },
+            containerColor = Navy,
+            contentColor = Gold
+        ) {
+            Icon(
+                if (expanded) Icons.Filled.Close else Icons.Filled.SupportAgent,
+                contentDescription = if (expanded) "Close contact options" else "Open contact options"
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactActionRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Text(
+            label,
+            color = Navy,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.small))
+                .background(Surface)
+                .border(1.dp, Hairline, RoundedCornerShape(Radius.small))
+                .padding(horizontal = Space.md, vertical = Space.sm)
+        )
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = Surface,
+            contentColor = Navy
+        ) {
+            Icon(icon, contentDescription = label)
         }
     }
 }

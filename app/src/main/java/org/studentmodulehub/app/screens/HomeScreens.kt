@@ -54,7 +54,6 @@ import java.io.File
 @Composable
 fun HomeScreen(
     profile: Profile?,
-    demo: Boolean,
     recentFolders: List<DriveModuleFolder>,
     favoriteCount: Int,
     downloadCount: Int,
@@ -68,6 +67,7 @@ fun HomeScreen(
     onRequest: () -> Unit,
     onContact: () -> Unit,
     onYoutube: () -> Unit,
+    onStudentGuide: () -> Unit,
     onAdmin: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -86,7 +86,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.panel))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.hero_academic),
+                        painter = painterResource(R.drawable.smh_dashboard_hero),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -116,7 +116,7 @@ fun HomeScreen(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                             Text(
-                                if (demo) "Hello, student" else "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}",
+                                "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}",
                                 color = Color.White,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold
@@ -176,6 +176,25 @@ fun HomeScreen(
                 }
             }
             item {
+                HubSurface {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(Space.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Space.lg),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                            Text("SAVED FOR STUDY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("$favoriteCount favourites", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        Box(Modifier.width(1.dp).height(38.dp).background(Hairline))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                            Text("OFFLINE LIBRARY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("$downloadCount saved files", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            item {
                 SectionHeader(
                     title = "Recent modules",
                     subtitle = if (recentFolders.isEmpty()) "Your module folders will appear here" else "Continue where you left off",
@@ -212,7 +231,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.card))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.student_community),
+                        painter = painterResource(R.drawable.smh_illustration_community),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -240,6 +259,9 @@ fun HomeScreen(
             }
             item {
                 ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
+            }
+            item {
+                ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
             }
             if (profile?.role == "admin") {
                 item {
@@ -286,7 +308,8 @@ fun ServicesScreen(
     onContact: () -> Unit,
     onRequest: () -> Unit,
     onReviews: () -> Unit,
-    onYoutube: () -> Unit
+    onYoutube: () -> Unit,
+    onGuide: () -> Unit
 ) {
     Column(
         Modifier
@@ -297,7 +320,7 @@ fun ServicesScreen(
         ScreenLead("Student services", "Support, requests and community — all in one place.")
         Spacer(Modifier.height(Space.lg))
         Image(
-            painter = painterResource(R.drawable.support_guidance),
+            painter = painterResource(R.drawable.smh_student_support),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()
@@ -311,6 +334,7 @@ fun ServicesScreen(
             ServiceTile("Request a module", "Ask for missing modules or study materials", Icons.Filled.PostAdd, onClick = onRequest)
             ServiceTile("Student reviews", "Read and share honest student feedback", Icons.Filled.RateReview, onClick = onReviews)
             ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
+            ServiceTile("UNISA Student Guide", "Official links and step-by-step student guidance", Icons.Filled.MenuBook, onClick = onGuide)
         }
         Spacer(Modifier.height(Space.xxl))
     }
@@ -394,7 +418,7 @@ fun RequestScreen(
     ) {
         ScreenLead("Request a module", "Tell us which module or study materials are missing.")
         Spacer(Modifier.height(Space.lg))
-        if (demo) Notice("Sample mode cannot submit requests. Sign in to send a real request.", false)
+        if (demo) Notice("Sign in to submit a module request.", false)
         if (!signedIn && !demo) Notice("Please sign in before requesting a module.", true)
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             HubTextField(

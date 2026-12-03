@@ -77,10 +77,13 @@ def sync_telegram_groups(dialogs):
 
 def update_telegram_group(chat_id, status, downloaded, error_text=""):
     now = datetime.now(timezone.utc).isoformat()
-    supabase_request("PATCH", "telegram_groups", {
+    payload = {
         "last_scan_at": now, "last_scan_status": status,
         "documents_downloaded": downloaded, "last_error": error_text[:1000],
-    }, {"telegram_chat_id": f"eq.{chat_id}"})
+    }
+    if downloaded > 0:
+        payload["has_downloaded_documents"] = True
+    supabase_request("PATCH", "telegram_groups", payload, {"telegram_chat_id": f"eq.{chat_id}"})
 
 
 def reset_group_cancel_request(chat_id):
@@ -181,7 +184,11 @@ def run_rclone(*args, check=True):
 
 
 def drive_download(remote, local, required=True):
-    result = run_rclone("copyto", remote, str(local), check=False)
+    if str(remote).startswith("gdriveid:"):
+        file_id = str(remote).split(":", 1)[1].strip()
+        result = run_rclone("backend", "copyid", "gdrive:", file_id, str(local), check=False)
+    else:
+        result = run_rclone("copyto", remote, str(local), check=False)
     if result.returncode:
         if required:
             raise RuntimeError(f"Could not download {remote}: {result.stderr[-1500:]}")
@@ -386,13 +393,76 @@ async def main():
         print(f"Connected to Telegram as {me.first_name}.")
 
         active_groups = []
-        async for dialog in client.iter_dialogs(folder=0):
+        async for dialog in client.iter_dialogs():
             if dialog.is_group:
                 active_groups.append(dialog)
 
         totals["groups_discovered"] = len(active_groups)
         control, selected_ids = sync_telegram_groups(active_groups)
         publish_progress(totals, "groups_refreshed", len(active_groups), 0)
+
+        if COLLECTOR_MODE == "download_candidates":
+            from group_manager import run_group_manager
+            prepare_result = await run_group_manager(
+                client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
+                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+            )
+            print("Selected module groups prepared for temporary document access: " + str(prepare_result))
+            candidate_rows = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "telegram_chat_id",
+                    "is_selected": "eq.true",
+                    "membership_status": "eq.member",
+                },
+            )
+            candidate_chat_ids = {
+                str(row["telegram_chat_id"]) for row in candidate_rows
+                if row.get("telegram_chat_id")
+            }
+            supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
+            for candidate_chat_id in candidate_chat_ids:
+                supabase_request("PATCH", "telegram_groups", {"is_selected": True},
+                    {"telegram_chat_id": f"eq.{candidate_chat_id}"})
+            active_groups = []
+            async for dialog in client.iter_dialogs():
+                if dialog.is_group:
+                    active_groups.append(dialog)
+            totals["groups_discovered"] = len(active_groups)
+            control, selected_ids = sync_telegram_groups(active_groups)
+            if not candidate_chat_ids or not selected_ids:
+                raise RuntimeError("No selected module groups could be joined for document downloads.")
+
+        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
+            from group_manager import run_group_manager
+            update_collection_control(
+                last_run_started_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="running",
+                last_run_summary=f"Telegram group-management operation started: {COLLECTOR_MODE}.",
+            )
+            result = await run_group_manager(
+                client, COLLECTOR_MODE, supabase_request, drive_download,
+                DRIVE_ROOT, os.getenv("COLLECTOR_SCOPE", "all").strip().lower(),
+            )
+            summary = ", ".join(f"{key}={value}" for key, value in result.items())
+            operation_errors = int(result.get("errors", 0) or 0)
+            operation_progress = {"phase": f"{COLLECTOR_MODE}_completed", **result, "updated_at": datetime.now(timezone.utc).isoformat()}
+            if "total" in result:
+                operation_progress["modules_total"] = result.get("total", 0)
+                operation_progress["modules_processed"] = result.get("processed", 0)
+            if "selected" in result:
+                operation_progress["groups_total"] = result.get("selected", 0)
+                operation_progress["groups_processed"] = result.get("joined_or_existing", result.get("left", 0)) + operation_errors
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="completed_with_errors" if operation_errors else "completed",
+                last_run_summary=f"{COLLECTOR_MODE} completed. {summary}",
+                progress=operation_progress,
+            )
+            print(f"Telegram group-management operation completed: {summary}")
+            return
+
         print(f"Telegram groups discovered: {len(active_groups)}")
         print(f"Groups selected by administrator: {len(selected_ids)}")
 
@@ -634,6 +704,7 @@ async def main():
         final_status = "completed_with_errors" if totals["failed"] else "completed"
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
+            run_requested=False,
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
             last_run_summary=summary,
@@ -642,7 +713,28 @@ async def main():
         for name, value in totals.items():
             print(f"{name}: {value}")
 
+    except Exception as error:
+        try:
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="failed",
+                last_run_summary=f"{COLLECTOR_MODE} failed: {str(error)[:900]}",
+            )
+        except Exception as status_error:
+            print(f"WARNING: Could not update failed workflow status: {status_error}")
+        raise
     finally:
+        if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected():
+            try:
+                from group_manager import run_group_manager
+                cleanup = await run_group_manager(
+                    client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
+                    os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                )
+                print("Temporary app-managed Telegram memberships cleaned up: " + str(cleanup))
+            except Exception as cleanup_error:
+                print(f"WARNING: Could not automatically exit every temporary group: {cleanup_error}")
         if client.is_connected():
             await client.disconnect()
         local_session = Path(session_base + ".session")
@@ -652,5 +744,21 @@ async def main():
         shutil.rmtree(work, ignore_errors=True)
 
 
+async def guarded_main():
+    try:
+        await main()
+    except Exception as error:
+        try:
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="failed",
+                last_run_summary=f"{COLLECTOR_MODE} failed before worker startup completed: {str(error)[:900]}",
+            )
+        except Exception as status_error:
+            print(f"WARNING: Could not clear the Telegram workflow queue after startup failure: {status_error}")
+        raise
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(guarded_main())
