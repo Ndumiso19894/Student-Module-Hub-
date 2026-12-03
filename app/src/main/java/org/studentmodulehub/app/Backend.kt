@@ -481,6 +481,19 @@ class Backend(private val context: Context) {
         }.filter { it.active }.sortedBy { it.title.lowercase(java.util.Locale.ROOT) }
     }
 
+    suspend fun telegramGroupHistory(): List<TelegramGroup> {
+        val rows = JSONArray(client.from("telegram_groups").select().data)
+        return (0 until rows.length()).map { index ->
+            val row = rows.getJSONObject(index)
+            TelegramGroup(row.getString("telegram_chat_id"), row.optString("title"),
+                row.optBoolean("is_selected"), row.optBoolean("is_active"),
+                row.optString("last_seen_at"), row.optString("last_scan_at"),
+                row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
+                row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
+        }.filter { !it.active }.sortedByDescending { it.leftAt.ifBlank { it.lastSeenAt } }
+    }
+
     suspend fun telegramCollectionControl(): TelegramCollectionControl {
         val rows = JSONArray(client.from("telegram_collection_control").select { filter { eq("id", 1) } }.data)
         check(rows.length() == 1) { "Telegram collector settings are not available yet." }
