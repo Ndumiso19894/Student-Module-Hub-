@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     const mode = payload?.mode;
     const groupId = String(payload?.group_id ?? "").trim();
     const scope = String(payload?.scope ?? "all").trim();
-    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave"];
+    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates"];
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
