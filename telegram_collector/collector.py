@@ -1126,6 +1126,7 @@ async def main():
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
             run_requested=False,
+            stop_requested=False,
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
             last_run_summary=("Workflow cancelled safely. " + summary) if run_cancelled else summary,
@@ -1138,6 +1139,7 @@ async def main():
         try:
             update_collection_control(
                 run_requested=False,
+                stop_requested=False,
                 last_run_finished_at=datetime.now(timezone.utc).isoformat(),
                 last_run_status="failed",
                 last_run_summary=f"{COLLECTOR_MODE} failed: {str(error)[:900]}",
