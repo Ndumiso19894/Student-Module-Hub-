@@ -106,7 +106,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         telegramCandidates = backend.telegramGroupCandidates()
         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
         selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
-        selectedCandidateIds = telegramCandidates.filter { it.selected && Regex("""\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle) }.map { it.id }.toSet()
+        selectedCandidateIds = telegramCandidates.filter { it.selected && Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle) }.map { it.id }.toSet()
         telegramControl = backend.telegramCollectionControl()
         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
     } }
@@ -241,7 +241,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         "telegram" -> {
             val workerBusy = telegramControl?.lastRunStatus in listOf("queued", "running")
             val visibleTelegramCandidates = telegramCandidates.filter {
-                Regex("""\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle)
+                Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle)
             }
             val activeTelegramGroups = try {
                 val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
