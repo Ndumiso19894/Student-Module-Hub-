@@ -6,14 +6,27 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Refresh Telegram groups or download selected-group files"
+        description: "Manage Telegram module groups or download selected-group files"
         required: true
         type: choice
         options:
           - refresh
           - download
           - backfill
+          - catalogue
+          - discover_all
+          - discover_selected
+          - join
+          - leave
         default: download
+      scope:
+        description: "Module search scope"
+        required: false
+        type: choice
+        options:
+          - all
+          - selected
+        default: all
       group_id:
         description: "Optional Telegram group ID for an individual module run"
         required: false
@@ -30,7 +43,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -65,10 +78,11 @@ jobs:
       - name: Collect documents from administrator-selected Telegram groups
         env:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
-          IMPORTS_REMOTE: "gdrive_imports:"
+          IMPORTS_REMOTE: "gdrive:student-module-hub"
           MAX_FILE_SIZE_MB: "500"
           COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
           COLLECTOR_GROUP_ID: ${{ inputs.group_id || '' }}
+          COLLECTOR_SCOPE: ${{ inputs.scope || 'all' }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python telegram_collector/collector.py
