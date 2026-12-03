@@ -237,6 +237,73 @@ async def _lookup_one(client, bot, module_code: str):
         return [], "not_found", "The bot reported no group for this module."
     return [], "unclear", "The bot reply did not contain a recognisable Telegram group link."
 
+
+def _message_buttons(message) -> list[dict]:
+    raw = getattr(message, "raw_text", "") or ""
+    items = []
+    for entity in (getattr(message, "entities", None) or []):
+        url = getattr(entity, "url", None)
+        offset, length = getattr(entity, "offset", None), getattr(entity, "length", None)
+        if url and offset is not None and length:
+            items.append({"type": "url", "text": raw[offset:offset + length][:160], "url": url})
+    for row_index, row in enumerate(getattr(message, "buttons", None) or []):
+        for col_index, button in enumerate(row):
+            url = getattr(button, "url", None)
+            items.append({
+                "type": "url" if url else ("callback" if getattr(button, "data", None) is not None else "other"),
+                "text": str(getattr(button, "text", "") or "Button")[:160],
+                "url": url or "",
+                "row": row_index, "col": col_index,
+            })
+    return items
+
+
+def _save_bot_message(supabase_request, message, direction: str):
+    supabase_request("POST", "telegram_bot_chat_messages", {
+        "telegram_message_id": int(getattr(message, "id", 0) or 0),
+        "direction": direction,
+        "message_text": (getattr(message, "raw_text", "") or "")[:12000],
+        "buttons": _message_buttons(message),
+        "message_date": getattr(message, "date", None).isoformat() if getattr(message, "date", None) else now_iso(),
+    }, None, "return=minimal")
+
+
+async def bot_chat_send(client, supabase_request, text: str):
+    text = (text or "").strip()
+    if not text or len(text) > 300:
+        raise ValueError("Enter a message of up to 300 characters.")
+    bot = await client.get_entity(BOT_USERNAME)
+    sent = await client.send_message(bot, text)
+    _save_bot_message(supabase_request, sent, "user")
+    await asyncio.sleep(8)
+    messages = await client.get_messages(bot, limit=20, min_id=sent.id)
+    for message in sorted(messages, key=lambda item: item.id):
+        _save_bot_message(supabase_request, message, "bot")
+    return {"sent": True, "received": len(messages)}
+
+
+async def bot_chat_click(client, supabase_request, message_id: int, row: int, col: int):
+    if message_id <= 0 or row < 0 or col < 0:
+        raise ValueError("The bot button reference is invalid.")
+    bot = await client.get_entity(BOT_USERNAME)
+    message = await client.get_messages(bot, ids=message_id)
+    if not message or not getattr(message, "buttons", None):
+        raise ValueError("That bot message no longer has active buttons. Refresh the conversation.")
+    if row >= len(message.buttons) or col >= len(message.buttons[row]):
+        raise ValueError("That bot button is no longer available.")
+    button = message.buttons[row][col]
+    if getattr(button, "url", None):
+        raise ValueError("This is a link button. Open its link directly from the app.")
+    await message.click(row, col)
+    await asyncio.sleep(6)
+    refreshed = await client.get_messages(bot, ids=message_id)
+    if refreshed:
+        _save_bot_message(supabase_request, refreshed, "bot")
+    fresh = await client.get_messages(bot, limit=20, min_id=message_id)
+    for item in sorted(fresh, key=lambda value: value.id):
+        _save_bot_message(supabase_request, item, "bot")
+    return {"clicked": True, "received": len(fresh)}
+
 def _search_stop_requested(supabase_request) -> bool:
     rows = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "stop_requested"})
     return bool(rows and rows[0].get("stop_requested", False))
@@ -616,6 +683,15 @@ async def leave_selected(client, supabase_request, only_app_joined: bool = False
 
 
 async def run_group_manager(client, mode: str, supabase_request, drive_download, drive_root: str, scope: str = "all"):
+    if mode == "bot_chat_send":
+        return await bot_chat_send(client, supabase_request, os.getenv("COLLECTOR_BOT_CHAT_TEXT", ""))
+    if mode == "bot_chat_click":
+        return await bot_chat_click(
+            client, supabase_request,
+            int(os.getenv("COLLECTOR_BOT_CHAT_MESSAGE_ID", "0")),
+            int(os.getenv("COLLECTOR_BOT_CHAT_BUTTON_ROW", "-1")),
+            int(os.getenv("COLLECTOR_BOT_CHAT_BUTTON_COL", "-1")),
+        )
     if mode in {"catalogue", "discover_all", "discover_selected"}:
         if mode == "catalogue":
             path = Path("/tmp/unisa_undergraduate_modules.csv")
