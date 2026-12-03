@@ -96,13 +96,17 @@ jobs:
           rclone listremotes
 
       - name: Add connected secondary Google Drive remotes
-        if: env.MULTI_DRIVE_STORAGE_ENABLED == 'true'
         env:
-          MULTI_DRIVE_STORAGE_ENABLED: "false"
+          MULTI_DRIVE_STORAGE_ENABLED: "auto"
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          if [ "$MULTI_DRIVE_STORAGE_ENABLED" = "false" ]; then
+            echo "Multi-Drive routing is disabled; keeping the existing primary Drive."
+            exit 0
+          fi
           response=$(curl -fsS -X POST "$SUPABASE_URL/functions/v1/drive-account-oauth" \
+            || { echo "Secondary Drive credentials are not available yet; continuing with the primary Drive."; exit 0; })
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json" \
@@ -120,7 +124,7 @@ jobs:
         env:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
           IMPORTS_REMOTE: "gdrive:student-module-hub"
-          MULTI_DRIVE_STORAGE_ENABLED: "false"
+          MULTI_DRIVE_STORAGE_ENABLED: "auto"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
           MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
           MAX_FILE_SIZE_MB: "500"
