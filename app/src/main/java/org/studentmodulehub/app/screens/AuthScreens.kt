@@ -148,47 +148,74 @@ fun WelcomeScreen(
     onRegister: () -> Unit,
     onGoogle: () -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(Space.gutter)
-    ) {
-        Spacer(Modifier.height(Space.xxxl))
-        Brand(onDark = true)
-        Spacer(Modifier.height(Space.xl))
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.auth_university),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(RoundedCornerShape(Radius.panel))
-        ) {
-            Image(
-                painter = painterResource(R.drawable.auth_university),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Transparent, Navy.copy(alpha = 0.25f)))
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Navy.copy(alpha = 0.90f), Navy.copy(alpha = 0.94f), Navy.copy(alpha = 0.98f))
                 )
             )
-        }
-        Spacer(Modifier.height(Space.xxl))
-        Text("Your studies,\nall in one place.", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-        Spacer(Modifier.height(Space.sm))
-        Text(
-            "A calm, reliable home for your study modules and learning materials.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = SoftGold
         )
-        GoldDivider()
-        Spacer(Modifier.height(Space.md))
-        HubButton(label = "Student sign in", onClick = onLogin, enabled = !busy)
-        HubButton(label = "Create an account", onClick = onRegister, variant = HubButtonVariant.Secondary, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, icon = Icons.Filled.Person, enabled = !busy, modifier = Modifier.padding(top = Space.sm))
-        Spacer(Modifier.height(Space.lg))
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.gutter, vertical = Space.xxl),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                "STUDENT MODULE HUB",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Spacer(Modifier.height(Space.sm))
+            Box(Modifier.width(68.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Gold))
+            Spacer(Modifier.height(Space.xxxl))
+            Text(
+                "Your studies.\nOne organised place.",
+                style = MaterialTheme.typography.headlineLarge,
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(Space.md))
+            Text(
+                "Access your modules, study materials and student support from one simple hub.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = SoftGold
+            )
+            Spacer(Modifier.height(Space.xxxl))
+            HubButton(label = "Student sign in", onClick = onLogin, enabled = !busy)
+            HubButton(
+                label = "Create an account",
+                onClick = onRegister,
+                variant = HubButtonVariant.Secondary,
+                enabled = !busy,
+                modifier = Modifier.padding(top = Space.sm)
+            )
+            HubButton(
+                label = "Continue with Google",
+                onClick = onGoogle,
+                variant = HubButtonVariant.Quiet,
+                icon = Icons.Filled.Person,
+                enabled = !busy,
+                modifier = Modifier.padding(top = Space.sm)
+            )
+            Spacer(Modifier.height(Space.xl))
+            Text(
+                "LEARN  •  ACCESS  •  SUCCEED",
+                style = MaterialTheme.typography.labelSmall,
+                color = SoftGold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
