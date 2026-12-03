@@ -437,7 +437,17 @@ private fun AuthShell(
                 }
                 Spacer(Modifier.height(Space.sm))
             }
-            Brand(onDark = true)
+            Text(
+                "STUDENT MODULE HUB",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Learn • Access • Succeed",
+                color = SoftGold,
+                style = MaterialTheme.typography.bodyMedium
+            )
             Spacer(Modifier.height(Space.xl))
             Column(
                 Modifier
