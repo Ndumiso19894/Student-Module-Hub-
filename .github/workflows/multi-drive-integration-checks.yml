@@ -25,7 +25,9 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile Android application
-        run: ./gradlew :app:compileDebugKotlin --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileDebugKotlin --no-daemon
 
   edge-function-check:
     runs-on: ubuntu-latest
