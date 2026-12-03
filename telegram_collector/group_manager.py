@@ -286,6 +286,11 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
 async def _dialogs_by_id(client):
     found = {}
     async for dialog in client.iter_dialogs():
+        entity = getattr(dialog, "entity", None)
+        if entity is None:
+            continue
+        if any(bool(getattr(entity, flag, False)) for flag in ("left", "kicked", "deactivated")):
+            continue
         if dialog.is_group or dialog.is_channel:
             found[str(dialog.id)] = dialog
     return found
