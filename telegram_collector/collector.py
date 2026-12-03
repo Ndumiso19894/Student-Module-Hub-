@@ -409,11 +409,19 @@ async def main():
                 DRIVE_ROOT, os.getenv("COLLECTOR_SCOPE", "all").strip().lower(),
             )
             summary = ", ".join(f"{key}={value}" for key, value in result.items())
+            operation_errors = int(result.get("errors", 0) or 0)
+            operation_progress = {"phase": f"{COLLECTOR_MODE}_completed", **result, "updated_at": datetime.now(timezone.utc).isoformat()}
+            if "total" in result:
+                operation_progress["modules_total"] = result.get("total", 0)
+                operation_progress["modules_processed"] = result.get("processed", 0)
+            if "selected" in result:
+                operation_progress["groups_total"] = result.get("selected", 0)
+                operation_progress["groups_processed"] = result.get("joined_or_existing", result.get("left", 0)) + operation_errors
             update_collection_control(
                 last_run_finished_at=datetime.now(timezone.utc).isoformat(),
-                last_run_status="completed",
+                last_run_status="completed_with_errors" if operation_errors else "completed",
                 last_run_summary=f"{COLLECTOR_MODE} completed. {summary}",
-                progress={"phase": f"{COLLECTOR_MODE}_completed", **result, "updated_at": datetime.now(timezone.utc).isoformat()},
+                progress=operation_progress,
             )
             print(f"Telegram group-management operation completed: {summary}")
             return
