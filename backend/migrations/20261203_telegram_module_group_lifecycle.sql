@@ -86,4 +86,3 @@ create policy telegram_group_candidates_admin_update
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
-grant usage, select on sequence public.telegram_module_catalogue_module_code_seq to authenticated;
