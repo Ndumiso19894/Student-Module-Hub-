@@ -495,16 +495,6 @@ class Backend(private val context: Context) {
         }.filter { !it.active }.sortedByDescending { it.leftAt.ifBlank { it.lastSeenAt } }
     }
 
-    suspend fun telegramCollectionControl(): TelegramCollectionControl {
-        val rows = JSONArray(client.from("telegram_collection_control").select { filter { eq("id", 1) } }.data)
-        check(rows.length() == 1) { "Telegram collector settings are not available yet." }
-        val row = rows.getJSONObject(0)
-        return TelegramCollectionControl(row.optBoolean("enabled", true), row.optBoolean("run_requested"),
-            row.optString("last_group_sync_at"), row.optString("last_run_started_at"),
-            row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
-            row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
-    }
-
     suspend fun telegramModuleCatalogue(): List<TelegramModuleRecord> {
         val rows = JSONArray(client.from("telegram_module_catalogue").select().data)
         return (0 until rows.length()).mapNotNull { i ->
@@ -759,6 +749,50 @@ class Backend(private val context: Context) {
 
 }
 class BackendException(val code: Int): Exception("Service request failed (HTTP $code).")
+private fun parseModuleCsv(csvText: String): List<Pair<String, String>> {
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val cell = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < csvText.length) {
+        val ch = csvText[index]
+        when {
+            ch == '"' && quoted && index + 1 < csvText.length && csvText[index + 1] == '"' -> {
+                cell.append('"'); index++
+            }
+            ch == '"' -> quoted = !quoted
+            ch == ',' && !quoted -> { row.add(cell.toString()); cell.setLength(0) }
+            (ch == '\n' || ch == '\r') && !quoted -> {
+                row.add(cell.toString()); cell.setLength(0)
+                if (row.any { it.isNotBlank() }) rows.add(row)
+                row = mutableListOf()
+                if (ch == '\r' && index + 1 < csvText.length && csvText[index + 1] == '\n') index++
+            }
+            else -> cell.append(ch)
+        }
+        index++
+    }
+    row.add(cell.toString())
+    if (row.any { it.isNotBlank() }) rows.add(row)
+    require(!quoted) { "The CSV contains an unclosed quotation mark." }
+    require(rows.size >= 2) { "The CSV must contain a header and at least one module row." }
+    fun header(value: String) = value.trim().removePrefix("\uFEFF").lowercase(java.util.Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    val headers = rows.first().map(::header)
+    val codeIndex = listOf("module_code", "modulecode", "code", "module").firstNotNullOfOrNull {
+        headers.indexOf(it).takeIf { idx -> idx >= 0 }
+    } ?: throw IllegalArgumentException("The CSV needs a module_code or code column.")
+    val nameIndex = listOf("module_name", "module_title", "modulename", "title", "name").firstNotNullOfOrNull {
+        headers.indexOf(it).takeIf { idx -> idx >= 0 }
+    }
+    return rows.drop(1).mapNotNull { values ->
+        val code = values.getOrNull(codeIndex)?.trim()?.uppercase(java.util.Locale.ROOT).orEmpty()
+        if (!code.matches(Regex("[A-Z0-9]{4,12}"))) null
+        else code to values.getOrNull(nameIndex ?: -1)?.trim().orEmpty()
+    }.sortedBy { it.first }
+}
+
 data class College(val id: String, val name: String)
 data class Document(val id: String, val title: String, val description: String, val published: Boolean, val category: String = "Other Study Materials", val academicYear: Int? = null, val semester: String = "")
 data class DrivePdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
