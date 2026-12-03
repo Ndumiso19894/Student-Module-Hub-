@@ -100,8 +100,14 @@ jobs:
 
       - name: Collect documents from administrator-selected Telegram groups
         env:
+          # Private credentials/session/state stay on the primary gdrive remote.
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
-          IMPORTS_REMOTE: "gdrive:student-module-hub"
+          # Set the repository variable IMPORTS_REMOTE to gdrive_imports: after
+          # adding that second remote to the RCLONE_CONFIG_B64 Actions secret.
+          IMPORTS_REMOTE: ${{ vars.IMPORTS_REMOTE || 'gdrive:student-module-hub' }}
+          DOWNLOAD_CONCURRENCY: "3"
+          UPLOAD_CONCURRENCY: "2"
+          DOCUMENT_BATCH_SIZE: "3"
           MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
           MAX_FILE_SIZE_MB: "500"
           COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
