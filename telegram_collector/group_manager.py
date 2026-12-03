@@ -328,16 +328,17 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         chat_id = str(utils.get_peer_id(entity))
         title = getattr(entity, "title", None) or row["group_title"]
         keep_selected = not leave_after
+        origin = row.get("membership_origin") or "pre_existing"
         supabase_request("POST", "telegram_groups", [{
             "telegram_chat_id": chat_id, "title": title, "is_active": True,
-            "is_selected": keep_selected, "membership_origin": "pre_existing",
+            "is_selected": keep_selected, "membership_origin": origin,
         }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
         supabase_request("PATCH", "telegram_groups", {
             "is_active": True, "is_selected": keep_selected,
-            "membership_origin": "pre_existing", "last_error": "",
+            "membership_origin": origin, "last_error": "",
         }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {
-            "membership_status": "member", "membership_origin": "pre_existing",
+            "membership_status": "member", "membership_origin": origin,
             "telegram_chat_id": chat_id, "last_error": "",
             "is_selected": keep_selected,
         }, {"id": f"eq.{row['id']}"})
