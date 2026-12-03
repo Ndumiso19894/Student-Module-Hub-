@@ -803,6 +803,13 @@ async def main():
                     {"telegram_chat_id": f"eq.{group_id}"})
                 supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
+            if COLLECTOR_MODE == "download_candidates" and scan_interrupted and not module_paused:
+                # A group-history failure must not block the remaining module batches.
+                # Keep membership for a safe manual resume, but remove it from this run's queue.
+                supabase_request("PATCH", "telegram_groups", {"is_selected": False},
+                    {"telegram_chat_id": f"eq.{group_id}"})
+                supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
+                    {"telegram_chat_id": f"eq.{group_id}"})
             if COLLECTOR_MODE == "download_candidates" and not module_paused and not module_cancelled and not scan_interrupted:
                 from group_manager import finish_download_group
                 lifecycle = await finish_download_group(client, supabase_request, group_id)
