@@ -800,10 +800,10 @@ class Backend(private val context: Context) {
         }
     }
 
-    suspend fun requestTelegramSearchStop() {
+    suspend fun requestTelegramWorkflowStop() {
         val result = client.from("telegram_collection_control").update({
             set("stop_requested", true)
-            set("last_run_summary", "Stop requested by administrator. The current module lookup will finish, then the batch will stop.")
+            set("last_run_summary", "Stop requested by administrator. The current safe processing batch will finish, then the active Telegram workflow will stop.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The stop request could not be saved." }
     }

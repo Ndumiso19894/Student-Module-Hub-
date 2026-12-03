@@ -160,6 +160,12 @@ def collection_enabled():
     return bool(rows and rows[0].get("enabled", False))
 
 
+def collection_stop_requested():
+    rows = supabase_request("GET", "telegram_collection_control",
+        params={"id": "eq.1", "select": "stop_requested"})
+    return bool(rows and rows[0].get("stop_requested", False))
+
+
 def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file=""):
     progress = {
         "phase": phase,
@@ -728,6 +734,7 @@ async def main():
         download_semaphore = asyncio.Semaphore(DOWNLOAD_CONCURRENCY)
         upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
         run_paused = False
+        run_cancelled = False
 
         async def process_dialog(dialog):
             title = dialog.name
@@ -759,7 +766,12 @@ async def main():
             state_checkpointed = False
 
             async def poll_group_controls():
-                nonlocal module_paused, module_cancelled
+                nonlocal module_paused, module_cancelled, run_cancelled
+                if await asyncio.to_thread(collection_stop_requested):
+                    module_cancelled = True
+                    run_cancelled = True
+                    print(f"Cancellation requested for {title}; finishing the current safe batch and stopping the workflow.")
+                    return False
                 if not await asyncio.to_thread(collection_enabled):
                     module_paused = True
                     print("Global collection pause requested; finishing the current safe batch and stopping.")
@@ -1059,7 +1071,13 @@ async def main():
                     print("Collection paused by administrator; stopping before the next group.")
                     break
                 await process_dialog(dialog)
+                if collection_stop_requested():
+                    run_cancelled = True
+                    print("Administrator cancellation acknowledged; no further Telegram groups will be processed.")
+                    break
 
+            if run_cancelled:
+                break
             if COLLECTOR_MODE != "download_candidates" or not collection_enabled():
                 if not collection_enabled():
                     run_paused = True
@@ -1104,13 +1122,14 @@ async def main():
             cleanup_finalized = True
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
-        final_status = "completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed")
+        final_status = "cancelled" if run_cancelled else ("completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed"))
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
             run_requested=False,
+            stop_requested=False,
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
-            last_run_summary=summary,
+            last_run_summary=("Workflow cancelled safely. " + summary) if run_cancelled else summary,
         )
         print("\nCOLLECTION SUMMARY")
         for name, value in totals.items():
@@ -1120,6 +1139,7 @@ async def main():
         try:
             update_collection_control(
                 run_requested=False,
+                stop_requested=False,
                 last_run_finished_at=datetime.now(timezone.utc).isoformat(),
                 last_run_status="failed",
                 last_run_summary=f"{COLLECTOR_MODE} failed: {str(error)[:900]}",

@@ -323,9 +323,8 @@ def _search_stop_requested(supabase_request) -> bool:
 
 
 async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
-    # A previous stop request applies only to the previous batch. Clear it when
-    # a new administrator-initiated batch begins.
-    supabase_request("PATCH", "telegram_collection_control", {"stop_requested": False}, {"id": "eq.1"})
+    # The authenticated workflow trigger resets stop_requested before dispatch.
+    # Do not clear it here: the administrator may cancel while setup is running.
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
     remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
@@ -524,6 +523,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     existing = 0
     errors = 0
     paused = False
+    cancelled = False
 
     async def record_existing(row, entity):
         nonlocal existing, errors
@@ -565,6 +565,10 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         existing += 1
 
     for row in rows:
+        if _search_stop_requested(supabase_request):
+            cancelled = True
+            print("Administrator cancellation received; no additional module groups will be joined.")
+            break
         control = supabase_request("GET", "telegram_collection_control", params={
             "select": "enabled", "id": "eq.1",
         })
@@ -654,7 +658,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, title)
     return {
         "selected": len(rows), "newly_joined": joined,
-        "pre_existing": existing, "errors": errors, "paused": paused,
+        "pre_existing": existing, "errors": errors, "paused": paused, "cancelled": cancelled,
         "left_immediately": joined - errors if leave_after else 0,
     }
 
@@ -807,7 +811,12 @@ async def leave_selected(client, supabase_request, only_app_joined: bool = False
     done = 0
     deleted = 0
     errors = 0
+    cancelled = False
     for chat_id, title in targets.items():
+        if _search_stop_requested(supabase_request):
+            cancelled = True
+            print("Administrator cancellation received; no additional Telegram groups will be exited.")
+            break
         dialog = dialogs.get(chat_id)
         entity = dialog.entity if dialog else None
         if entity is None:
@@ -873,7 +882,7 @@ async def leave_selected(client, supabase_request, only_app_joined: bool = False
             }, {"telegram_chat_id": f"eq.{chat_id}"})
             errors += 1
         _progress(supabase_request, "leaving_groups", len(targets), done + errors, title)
-    return {"selected": len(targets), "left": done, "chats_deleted": deleted, "errors": errors}
+    return {"selected": len(targets), "left": done, "chats_deleted": deleted, "errors": errors, "cancelled": cancelled}
 
 
 async def run_group_manager(client, mode: str, supabase_request, drive_download, drive_root: str, scope: str = "all"):

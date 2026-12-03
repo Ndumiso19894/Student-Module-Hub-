@@ -1,10 +1,14 @@
 package org.studentmodulehub.app
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
@@ -89,17 +94,25 @@ fun HubButton(
         HubButtonVariant.Quiet -> AccentText
     }
     val shape = RoundedCornerShape(Radius.small)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && active) 0.985f else 1f,
+        animationSpec = tween(120),
+        label = "hub-button-press"
+    )
     Row(
         modifier = modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(min = 120.dp))
             .heightIn(min = TouchTarget)
+            .graphicsLayer(scaleX = pressScale, scaleY = pressScale)
             .clip(shape)
             .background(background)
             .then(
                 if (variant == HubButtonVariant.Secondary)
                     Modifier.border(BorderStroke(1.dp, Hairline), shape) else Modifier
             )
-            .clickable(enabled = active, onClickLabel = label, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, enabled = active, onClickLabel = label, onClick = onClick)
             .padding(horizontal = Space.lg, vertical = Space.md)
             .semantics { contentDescription = if (loading) "$label, please wait" else label },
         horizontalArrangement = Arrangement.Center,
