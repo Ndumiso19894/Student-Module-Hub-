@@ -704,6 +704,7 @@ async def main():
         final_status = "completed_with_errors" if totals["failed"] else "completed"
         publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
         update_collection_control(
+            run_requested=False,
             last_run_finished_at=datetime.now(timezone.utc).isoformat(),
             last_run_status=final_status,
             last_run_summary=summary,
