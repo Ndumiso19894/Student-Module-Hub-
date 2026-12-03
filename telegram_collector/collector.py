@@ -179,7 +179,7 @@ def collection_stop_requested():
     return bool(rows and rows[0].get("stop_requested", False))
 
 
-def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file=""):
+def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file="", auto_continue=False):
     progress = {
         "phase": phase,
         "groups_total": totals.get("groups_total_planned") or groups_total,
@@ -195,6 +195,7 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "groups_left": totals.get("groups_left", 0),
         "chats_deleted": totals.get("chats_deleted", 0),
         "failed": totals["failed"],
+        "auto_continue": bool(auto_continue),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     update_collection_control(progress=progress)
@@ -778,6 +779,7 @@ async def main():
         upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
         run_paused = False
         run_cancelled = False
+        run_budget_reached = False
 
         async def process_dialog(dialog):
             title = dialog.name
@@ -809,7 +811,7 @@ async def main():
             state_checkpointed = False
 
             async def poll_group_controls():
-                nonlocal module_paused, module_cancelled, run_cancelled, run_paused
+                nonlocal module_paused, module_cancelled, run_cancelled, run_paused, run_budget_reached
                 if await asyncio.to_thread(collection_stop_requested):
                     module_cancelled = True
                     run_cancelled = True
@@ -818,17 +820,19 @@ async def main():
                 if run_deadline is not None and time.monotonic() >= run_deadline:
                     module_paused = True
                     run_paused = True
+                    run_budget_reached = True
                     print(
                         f"Collector reached its {MAX_RUN_MINUTES}-minute run window; "
-                        "saving this checkpoint and continuing on the next scheduled run."
+                        "saving this checkpoint and automatically queueing the next run."
                     )
                     return False
                 if totals["documents_found"] >= MAX_DOCUMENTS_PER_RUN:
                     module_paused = True
                     run_paused = True
+                    run_budget_reached = True
                     print(
-                        f"Collector reached its {MAX_DOCUMENTS_PER_RUN}-document run limit; "
-                        "saving this checkpoint and continuing on the next scheduled run."
+                        f"Collector reached its {MAX_DOCUMENTS_PER_RUN}-document safety limit; "
+                        "saving this checkpoint and automatically queueing the next run."
                     )
                     return False
                 if not await asyncio.to_thread(collection_enabled):
@@ -1188,7 +1192,10 @@ async def main():
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "cancelled" if run_cancelled else ("completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed"))
-        publish_progress(totals, final_status, len(selected_groups), totals["groups_completed"])
+        publish_progress(
+            totals, final_status, len(selected_groups), totals["groups_completed"],
+            auto_continue=run_budget_reached and not run_cancelled,
+        )
         update_collection_control(
             run_requested=False,
             stop_requested=False,
