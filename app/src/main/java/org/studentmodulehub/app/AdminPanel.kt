@@ -123,13 +123,20 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     when(section) {
         "menu" -> {
-            HubCard("Students", "View registered profiles and roles.", "View students") { section="students"; job { students = backend.students() } }
-            HubCard("Telegram bulk downloader", "Select one or many Telegram study groups and download their files together into Google Drive.", "Manage downloads") { loadTelegramManager() }
-            HubCard("PerfectZA YouTube", "Choose the featured video shown above the automatically refreshed channel uploads.", "Manage videos") { section="youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() } }
-            HubCard("Google Drive module folders", "Student materials are published directly from folders named with module codes. No PDF classification or copying is required.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
-            HubCard("Bulk catalogue uploader", "Add three or more module records to a qualification in one operation.", "Choose qualification") { loadQualifications() }
-            HubCard("Archived UNISA catalogue", "The previous colleges, qualifications and curriculum records are preserved but hidden from student browsing.", "Open archived catalogue") { loadQualifications() }
-            OutlinedButton(onClick=onExit) { Text("Back to dashboard") }
+            Text("STUDENT ADMINISTRATION", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            HubCard("Student accounts", "Review registered student profiles and account roles.", "Manage students") { section="students"; job { students = backend.students() } }
+
+            Text("TELEGRAM CENTRE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            HubCard("Telegram module manager", "Search UNISA module groups, review bot results, manage memberships and collect study documents.", "Open Telegram centre") { loadTelegramManager() }
+
+            Text("STUDY CONTENT & LIBRARY", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            HubCard("Google Drive module folders", "Manage the Drive folders that supply student study materials.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
+            HubCard("Module catalogue", "Add or manage colleges, qualifications and module records.", "Manage catalogue") { loadQualifications() }
+            HubCard("Archived UNISA catalogue", "Review the preserved catalogue records that are hidden from student browsing.", "Open archive") { loadQualifications() }
+
+            Text("MEDIA & COMMUNICATION", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            HubCard("PerfectZA YouTube", "Choose the featured video shown in the student video section.", "Manage videos") { section="youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() } }
+            OutlinedButton(onClick=onExit, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
         }
         "youtube" -> {
             PageHeader("PerfectZA YouTube", "Set the video highlighted for students. The latest uploads are shown automatically in the student video section.")
