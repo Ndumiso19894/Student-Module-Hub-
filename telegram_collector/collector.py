@@ -401,6 +401,22 @@ async def main():
         control, selected_ids = sync_telegram_groups(active_groups)
         publish_progress(totals, "groups_refreshed", len(active_groups), 0)
 
+        if COLLECTOR_MODE == "download_candidates":
+            from group_manager import run_group_manager
+            prepare_result = await run_group_manager(
+                client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
+                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+            )
+            print("Selected module groups prepared for temporary document access: " + str(prepare_result))
+            active_groups = []
+            async for dialog in client.iter_dialogs(folder=0):
+                if dialog.is_group:
+                    active_groups.append(dialog)
+            totals["groups_discovered"] = len(active_groups)
+            control, selected_ids = sync_telegram_groups(active_groups)
+            if not selected_ids:
+                raise RuntimeError("No selected module groups could be joined for document downloads.")
+
         if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
             from group_manager import run_group_manager
             update_collection_control(
@@ -680,6 +696,16 @@ async def main():
             print(f"{name}: {value}")
 
     finally:
+        if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected():
+            try:
+                from group_manager import run_group_manager
+                cleanup = await run_group_manager(
+                    client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
+                    os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                )
+                print("Temporary app-managed Telegram memberships cleaned up: " + str(cleanup))
+            except Exception as cleanup_error:
+                print(f"WARNING: Could not automatically exit every temporary group: {cleanup_error}")
         if client.is_connected():
             await client.disconnect()
         local_session = Path(session_base + ".session")
