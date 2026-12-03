@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     if (mode === "bot_chat_send" && (!botChatText || botChatText.length > 300)) {
       return Response.json({ error: "Enter a bot message of up to 300 characters." }, { status: 400, headers: corsHeaders });
     }
-    if (mode === "bot_chat_click" && (!/^\\d+$/.test(botChatMessageId) || !/^\\d+$/.test(botChatButtonRow) || !/^\\d+$/.test(botChatButtonCol))) {
+    if (mode === "bot_chat_click" && (!/^\d+$/.test(botChatMessageId) || !/^\d+$/.test(botChatButtonRow) || !/^\d+$/.test(botChatButtonCol))) {
       return Response.json({ error: "The bot button reference is invalid." }, { status: 400, headers: corsHeaders });
     }
     const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
