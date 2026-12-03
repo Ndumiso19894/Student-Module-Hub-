@@ -72,10 +72,24 @@ def sync_telegram_groups(dialogs):
         "last_seen_at": now,
     } for dialog in member_dialogs]
     if rows:
-        # Upsert existing rows so groups rediscovered after refresh become active again.
-        # Columns omitted from the payload (including is_selected) remain unchanged.
+        # Only Telegram entities still marked as joined are allowed back into the
+        # active list. Historical rows remain available in the history screen.
         supabase_request("POST", "telegram_groups", rows,
             {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+    active_ids = {row["telegram_chat_id"] for row in rows}
+    previously_member = supabase_request(
+        "GET", "telegram_group_candidates",
+        params={"select": "id,telegram_chat_id", "membership_status": "eq.member"},
+    )
+    for candidate in previously_member:
+        chat_id = str(candidate.get("telegram_chat_id") or "")
+        if chat_id and chat_id not in active_ids:
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "left",
+                "is_selected": False,
+                "left_at": now,
+                "last_error": "",
+            }, {"id": f"eq.{candidate['id']}"})
     supabase_request("PATCH", "telegram_collection_control",
         {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
     controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
