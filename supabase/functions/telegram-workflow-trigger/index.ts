@@ -31,11 +31,16 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json();
     const mode = payload?.mode;
     const groupId = String(payload?.group_id ?? "").trim();
-    if (mode !== "refresh" && mode !== "download") {
-      return Response.json({ error: "Mode must be refresh or download." }, { status: 400, headers: corsHeaders });
+    const scope = String(payload?.scope ?? "all").trim();
+    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave"];
+    if (!allowedModes.includes(mode)) {
+      return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
-    if (groupId && (mode !== "download" || !/^-?\d{1,30}$/.test(groupId))) {
+    if (groupId && (mode !== "download" || !/^-?\\d{1,30}$/.test(groupId))) {
       return Response.json({ error: "A valid group ID can only be used with download mode." }, { status: 400, headers: corsHeaders });
+    }
+    if (!["all", "selected"].includes(scope)) {
+      return Response.json({ error: "Scope must be all or selected." }, { status: 400, headers: corsHeaders });
     }
     const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
     if (!token) {
@@ -44,13 +49,13 @@ Deno.serve(async (req: Request) => {
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main", inputs: { mode, group_id: groupId } }),
+      body: JSON.stringify({ ref: "feature/in-app-telegram-group-management", inputs: { mode, group_id: groupId, scope } }),
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 500);
       return Response.json({ error: `GitHub could not start the collector (HTTP ${dispatch.status}). ${detail}` }, { status: 502, headers: corsHeaders });
     }
-    return Response.json({ started: true, mode }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return Response.json({ started: true, mode, scope }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Unexpected trigger error." }, { status: 500, headers: corsHeaders });
   }
