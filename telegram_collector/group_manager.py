@@ -264,7 +264,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
-            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "order": "module_code.asc"},
+            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "search_status": "neq.searching", "order": "module_code.asc"},
         )
         if not targets:
             raise RuntimeError("No modules are selected. Select modules in the app first.")
@@ -314,6 +314,9 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 "last_error": detail,
                 "updated_at": now_iso(),
             }, {"module_code": f"eq.{code}"})
+            if scope != "all":
+                supabase_request("PATCH", "telegram_module_catalogue",
+                    {"selected_for_search": False}, {"module_code": f"eq.{code}"})
             if status == "error":
                 errors += 1
         except FloodWaitError as error:
