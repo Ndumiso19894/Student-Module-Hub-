@@ -1,0 +1,291 @@
+"""Safe, opt-in routing for Telegram documents across configured Google Drive accounts.
+
+This module is deliberately dormant unless MULTI_DRIVE_STORAGE_ENABLED=true.
+The legacy primary Drive path remains the fallback until every account is
+connected, verified and registered in storage_accounts.
+"""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import PurePosixPath
+
+
+class StorageRouter:
+    def __init__(self, supabase_request, run_rclone, primary_remote, reserve_bytes=1073741824):
+        self.supabase_request = supabase_request
+        self.run_rclone = run_rclone
+        self.primary_remote = primary_remote.rstrip("/")
+        self.default_reserve_bytes = max(0, int(reserve_bytes))
+        self.feature_mode = os.getenv("MULTI_DRIVE_STORAGE_ENABLED", "auto").strip().lower()
+        self.enabled = self.feature_mode in {"1", "true", "yes", "auto"}
+        self._usage_cache = {}
+        self._accounts_cache = None
+
+    def activate(self):
+        """Auto-enable only after at least one secondary account is connected."""
+        if self.feature_mode in {"0", "false", "no", "off"}:
+            self.enabled = False
+            return False
+        try:
+            self._accounts_cache = self._load_account_rows()
+        except Exception as error:
+            if self.feature_mode == "auto":
+                print(f"Multi-Drive storage is not configured yet; keeping the existing primary Drive: {error}")
+                self.enabled = False
+                return False
+            raise
+        has_secondary = any(not bool(row.get("is_primary")) for row in self._accounts_cache)
+        if self.feature_mode == "auto" and not has_secondary:
+            self.enabled = False
+            print("No connected secondary Drive accounts yet; using the existing primary Drive unchanged.")
+            return False
+        self.enabled = True
+        print(f"Multi-Drive storage activated with {len(self._accounts_cache)} connected account(s).")
+        return True
+
+    def _load_account_rows(self):
+        rows = self.supabase_request(
+            "GET",
+            "storage_accounts",
+            params={
+                "select": "id,account_label,folder_id,rclone_remote_name,priority,reserve_bytes,quota_bytes,enabled,is_primary,connection_status",
+                "enabled": "eq.true",
+                "connection_status": "eq.connected",
+                "order": "priority.asc,created_at.asc",
+            },
+        )
+        return rows or []
+
+    def _accounts(self):
+        if not self.enabled:
+            return []
+        rows = self._accounts_cache if self._accounts_cache is not None else self._load_account_rows()
+        accounts = []
+        for row in rows:
+            root = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
+            if not root:
+                continue
+            accounts.append({
+                "id": row.get("id"),
+                "label": row.get("account_label") or "Google Drive",
+                "root": root,
+                "priority": int(row.get("priority") or 100),
+                "reserve": max(0, int(row.get("reserve_bytes") or 0)),
+                "is_primary": bool(row.get("is_primary")),
+            })
+        accounts.sort(key=lambda item: (not item["is_primary"], item["priority"]))
+        if not any(item["is_primary"] for item in accounts):
+            accounts.insert(0, {
+                "id": None,
+                "label": "Existing primary Google Drive",
+                "root": self.primary_remote,
+                "priority": -1,
+                "reserve": self.default_reserve_bytes,
+                "is_primary": True,
+            })
+        return accounts
+
+    def existing_md5_hashes(self):
+        """Index pre-existing binary files in enabled secondary folders without downloading them."""
+        hashes = set()
+        for account in self._accounts():
+            if account["is_primary"]:
+                continue
+            result = self.run_rclone(
+                "lsjson", account["root"], "--recursive", "--hash", check=False
+            )
+            if result.returncode:
+                print(
+                    f"Could not index existing files in {account['label']}; "
+                    f"the collector will continue without that folder's legacy hash index."
+                )
+                continue
+            try:
+                entries = json.loads(result.stdout or "[]")
+            except json.JSONDecodeError:
+                print(f"Could not read the file index for {account['label']}.")
+                continue
+            for entry in entries:
+                if entry.get("IsDir"):
+                    continue
+                md5 = str((entry.get("Hashes") or {}).get("MD5") or "").lower()
+                if len(md5) == 32:
+                    hashes.add(md5)
+        return hashes
+
+    def _available_bytes(self, account):
+        # rclone's quota command is account-scoped; the configured root may
+        # include the primary account's student-module-hub folder suffix.
+        usage_remote = account["root"].split(":", 1)[0] + ":"
+        cached = self._usage_cache.get(usage_remote)
+        now = datetime.now(timezone.utc).timestamp()
+        if cached and now - cached["checked_at"] < 60:
+            return cached["free"]
+        result = self.run_rclone("about", usage_remote, "--json", check=False)
+        if result.returncode:
+            raise RuntimeError(
+                f"Could not check storage for {account['label']}: {result.stderr[-1000:]}"
+            )
+        try:
+            usage = json.loads(result.stdout or "{}")
+            free = max(0, int(usage.get("free", 0)))
+            total = int(usage.get("total", 0) or 0)
+            used = int(usage.get("used", 0) or 0)
+        except (TypeError, ValueError, json.JSONDecodeError) as error:
+            raise RuntimeError(f"Google Drive returned invalid storage information for {account['label']}.") from error
+        self._usage_cache[usage_remote] = {
+            "free": free, "total": total, "used": used, "checked_at": now,
+        }
+        if account.get("id"):
+            self.supabase_request(
+                "PATCH",
+                "storage_accounts",
+                {
+                    "total_bytes": total or None,
+                    "used_bytes": used or None,
+                    "free_bytes": free,
+                    "last_verified_at": datetime.now(timezone.utc).isoformat(),
+                    "last_error": "",
+                },
+                {"id": f"eq.{account['id']}"},
+            )
+        return free
+
+    def _choose_account(self, file_size):
+        accounts = self._accounts()
+        if not accounts:
+            raise RuntimeError("Multi-Drive storage is enabled but no usable Google Drive accounts are configured.")
+        checked = []
+        for account in accounts:
+            try:
+                free = self._available_bytes(account)
+            except Exception as error:
+                checked.append(f"{account['label']}: unavailable ({error})")
+                continue
+            required = int(file_size) + account["reserve"]
+            if free >= required:
+                print(
+                    f"Storage destination: {account['label']} "
+                    f"({free} bytes free; {account['reserve']} bytes reserved)."
+                )
+                return account
+            checked.append(
+                f"{account['label']}: {free} bytes free, {required} required including reserve"
+            )
+        raise RuntimeError("No connected Google Drive has enough available space. " + "; ".join(checked))
+
+    def _existing_record(self, sha256):
+        rows = self.supabase_request(
+            "GET",
+            "telegram_document_storage",
+            params={
+                "select": "id,storage_account_id,remote_path,upload_status",
+                "sha256": f"eq.{sha256}",
+                "limit": "1",
+            },
+        )
+        return rows[0] if rows else None
+
+    def _mark(self, sha256, fields):
+        self.supabase_request(
+            "PATCH",
+            "telegram_document_storage",
+            fields,
+            {"sha256": f"eq.{sha256}"},
+        )
+
+    def upload(self, local_file, relative_path, file_name, file_size, md5, sha256,
+               telegram_chat_id=None, telegram_message_id=None):
+        """Upload once to a stable destination; retries reuse the original destination."""
+        existing = self._existing_record(sha256)
+        if existing and existing.get("upload_status") == "stored":
+            return {"stored": False, "duplicate": True, "remote_path": existing.get("remote_path")}
+
+        if existing:
+            account_id = existing.get("storage_account_id")
+            remote_path = str(existing.get("remote_path") or "")
+            if not remote_path:
+                raise RuntimeError("A previous upload record has no destination path; refusing to create a second copy.")
+            # If the prior attempt reached Drive but failed before the database update,
+            # the deterministic destination already exists. Reuse it rather than routing elsewhere.
+            probe = self.run_rclone("lsjson", remote_path, check=False)
+            if probe.returncode == 0 and (probe.stdout or "").strip() not in {"", "[]"}:
+                self._mark(sha256, {"upload_status": "stored", "uploaded_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
+                return {"stored": False, "duplicate": True, "remote_path": remote_path}
+            self._mark(sha256, {"upload_status": "uploading", "last_error": ""})
+        else:
+            account = self._choose_account(file_size)
+            requested_path = PurePosixPath(relative_path)
+            remote_folder = str(PurePosixPath(account["root"]) / requested_path.parent)
+            self.run_rclone("mkdir", remote_folder)
+            listing = self.run_rclone("lsf", remote_folder, "--files-only", check=False)
+            if listing.returncode:
+                raise RuntimeError(
+                    f"Could not inspect destination folder on {account['label']}: {listing.stderr[-1000:]}"
+                )
+            existing_names = {line.strip() for line in listing.stdout.splitlines() if line.strip()}
+            target_name = requested_path.name
+            if target_name in existing_names:
+                stem = PurePosixPath(target_name).stem
+                suffix = PurePosixPath(target_name).suffix
+                message_tag = str(telegram_message_id or "telegram")
+                target_name = f"{stem}_message_{message_tag}{suffix}"
+                counter = 2
+                while target_name in existing_names:
+                    target_name = f"{stem}_message_{message_tag}_{counter}{suffix}"
+                    counter += 1
+            relative_path = str(requested_path.parent / target_name)
+            file_name = target_name
+            remote_path = str(PurePosixPath(account["root"]) / relative_path)
+            if account["id"]:
+                payload = {
+                    "sha256": sha256,
+                    "md5": md5,
+                    "file_name": file_name,
+                    "relative_path": relative_path,
+                    "file_size_bytes": int(file_size),
+                    "storage_account_id": account["id"],
+                    "remote_path": remote_path,
+                    "telegram_chat_id": str(telegram_chat_id) if telegram_chat_id is not None else None,
+                    "telegram_message_id": int(telegram_message_id) if telegram_message_id is not None else None,
+                    "upload_status": "uploading",
+                    "last_error": "",
+                }
+                self.supabase_request(
+                    "POST",
+                    "telegram_document_storage",
+                    payload,
+                    {"on_conflict": "sha256"},
+                    "resolution=ignore-duplicates,return=minimal",
+                )
+
+        try:
+            self.run_rclone("copyto", str(local_file), remote_path)
+        except Exception as error:
+            if not existing and account.get("id"):
+                self._mark(sha256, {"upload_status": "failed", "last_error": str(error)[:1000]})
+            elif existing:
+                self._mark(sha256, {"upload_status": "failed", "last_error": str(error)[:1000]})
+            raise
+
+        uploaded_at = datetime.now(timezone.utc).isoformat()
+        storage_account_id = existing.get("storage_account_id") if existing else account.get("id")
+        if storage_account_id:
+            self._mark(sha256, {"upload_status": "stored", "uploaded_at": uploaded_at, "last_error": ""})
+            self.supabase_request(
+                "PATCH",
+                "storage_accounts",
+                {
+                    "last_used_at": uploaded_at,
+                    "last_upload_at": uploaded_at,
+                    "last_upload_file_name": file_name,
+                },
+                {"id": f"eq.{storage_account_id}"},
+            )
+        usage_remote = remote_path.split(":", 1)[0] + ":"
+        if usage_remote in self._usage_cache:
+            self._usage_cache[usage_remote]["free"] = max(0, self._usage_cache[usage_remote]["free"] - int(file_size))
+            self._usage_cache[usage_remote]["used"] += int(file_size)
+        return {"stored": True, "duplicate": False, "remote_path": remote_path}
