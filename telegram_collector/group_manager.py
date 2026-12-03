@@ -15,13 +15,9 @@ from pathlib import Path
 
 from telethon import utils
 from telethon.errors import FloodWaitError
-from telethon.tl.functions.channels import JoinChannelRequest, LeaveChannelRequest
-from telethon.tl.functions.messages import (
-    CheckChatInviteRequest,
-    DeleteChatUserRequest,
-    ImportChatInviteRequest,
-)
-from telethon.tl.types import ChatInviteAlready, InputUserSelf
+from telethon.tl.functions.channels import JoinChannelRequest
+from telethon.tl.functions.messages import CheckChatInviteRequest, ImportChatInviteRequest
+from telethon.tl.types import ChatInviteAlready
 
 BOT_USERNAME = "unisagroupsbot"
 MODULE_CSV_RELATIVE = "official_undergraduate_catalogue/unisa_undergraduate_modules.csv"
@@ -449,13 +445,6 @@ def _private_hash(link: str) -> str:
     if kind != "private_invite" or not value:
         raise ValueError("The private Telegram invite link is not valid.")
     return value
-
-
-async def _leave_entity(client, entity):
-    if hasattr(entity, "megagroup") or hasattr(entity, "broadcast"):
-        await client(LeaveChannelRequest(entity))
-    else:
-        await client(DeleteChatUserRequest(int(entity.id), InputUserSelf()))
 
 
 async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dict):
