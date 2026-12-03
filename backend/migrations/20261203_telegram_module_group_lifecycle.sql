@@ -5,7 +5,10 @@ alter table public.telegram_groups
   add column if not exists membership_origin text not null default 'pre_existing'
     check (membership_origin in ('pre_existing', 'joined_by_app')),
   add column if not exists joined_at timestamptz,
-  add column if not exists left_at timestamptz;
+  add column if not exists left_at timestamptz,
+  add column if not exists has_downloaded_documents boolean not null default false;
+
+update public.telegram_groups set has_downloaded_documents = true where documents_downloaded > 0;
 
 create table if not exists public.telegram_module_catalogue (
   module_code text primary key,
