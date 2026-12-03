@@ -26,7 +26,7 @@ The primary `gdrive_imports:` remote must point directly at the primary document
 
    `https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-account-oauth/callback`
 
-6. Create an API key for Google Picker. Restrict it to the Google Picker API and the Supabase function origin.
+6. Create an API key for Google Picker. Under website restrictions, allow both `https://kcejjvrbuuynwxobafzg.supabase.co/*` and `https://docs.google.com/*` (Picker renders inside a Google-hosted iframe). Under API restrictions, allow both Google Picker API and Google Drive API.
 7. Record the Google Cloud project number.
 
 The implementation uses `drive.file` plus Google Picker. The user must select the exact supplied folder in the Picker; this grants per-file/folder access instead of unrestricted access to the whole Drive. The function verifies the selected folder ID and confirms that the connected account can add files.
