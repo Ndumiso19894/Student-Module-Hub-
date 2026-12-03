@@ -88,15 +88,19 @@ def sync_telegram_groups(dialogs):
         "GET", "telegram_group_candidates",
         params={"select": "id,telegram_chat_id", "membership_status": "eq.member"},
     )
-    for candidate in previously_member:
-        chat_id = str(candidate.get("telegram_chat_id") or "")
-        if chat_id and chat_id not in active_ids:
-            supabase_request("PATCH", "telegram_group_candidates", {
-                "membership_status": "left",
-                "is_selected": False,
-                "left_at": now,
-                "last_error": "",
-            }, {"id": f"eq.{candidate['id']}"})
+    stale_candidate_ids = [
+        str(candidate["id"])
+        for candidate in previously_member
+        if str(candidate.get("telegram_chat_id") or "") not in active_ids
+    ]
+    if stale_candidate_ids:
+        # One bulk PATCH replaces one network round-trip per stale candidate.
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "left",
+            "is_selected": False,
+            "left_at": now,
+            "last_error": "",
+        }, {"id": "in.(" + ",".join(stale_candidate_ids) + ")"})
     supabase_request("PATCH", "telegram_collection_control",
         {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
     controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
