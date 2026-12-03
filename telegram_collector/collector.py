@@ -9,7 +9,8 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import time
 from pathlib import Path
 
 from telethon import TelegramClient
@@ -25,6 +26,9 @@ MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 DOWNLOAD_CONCURRENCY = max(1, min(4, int(os.getenv("DOWNLOAD_CONCURRENCY", "3"))))
 UPLOAD_CONCURRENCY = max(1, min(3, int(os.getenv("UPLOAD_CONCURRENCY", "2"))))
 DOCUMENT_BATCH_SIZE = max(1, min(6, int(os.getenv("DOCUMENT_BATCH_SIZE", "3"))))
+MAX_RUN_MINUTES = max(3, min(30, int(os.getenv("COLLECTOR_MAX_RUN_MINUTES", "12"))))
+MAX_DOCUMENTS_PER_RUN = max(12, min(1000, int(os.getenv("COLLECTOR_MAX_DOCUMENTS_PER_RUN", "120"))))
+RCLONE_COMMAND_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("RCLONE_COMMAND_TIMEOUT_SECONDS", "180"))))
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
 COLLECTOR_BOT_CHAT_TEXT = os.getenv("COLLECTOR_BOT_CHAT_TEXT", "")
@@ -102,6 +106,15 @@ def sync_telegram_groups(dialogs):
             "left_at": now,
             "last_error": "",
         }, {"id": "in.(" + ",".join(stale_candidate_ids) + ")"})
+    stale_before = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
+    supabase_request(
+        "PATCH", "telegram_groups",
+        {
+            "last_scan_status": "paused",
+            "last_error": "Previous collector run ended before this group's scan status was finalized.",
+        },
+        {"last_scan_status": "eq.scanning", "last_scan_at": f"lt.{stale_before}"},
+    )
     supabase_request("PATCH", "telegram_collection_control",
         {"last_group_sync_at": now, "updated_at": now}, {"id": "eq.1"})
     controls = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "*"})
@@ -222,7 +235,22 @@ MIME_EXTENSIONS = {
 
 
 def run_rclone(*args, check=True):
-    result = subprocess.run(["rclone", *map(str, args)], text=True, capture_output=True)
+    try:
+        result = subprocess.run(
+            ["rclone", *map(str, args)],
+            text=True,
+            capture_output=True,
+            timeout=RCLONE_COMMAND_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as error:
+        command = " ".join(map(str, args[:3]))
+        detail = f"Timed out after {RCLONE_COMMAND_TIMEOUT_SECONDS}s: {command}"
+        if check:
+            raise RuntimeError(f"rclone {detail}") from error
+        stdout = error.stdout.decode("utf-8", errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        return subprocess.CompletedProcess(
+            ["rclone", *map(str, args)], 124, stdout, detail
+        )
     if check and result.returncode:
         raise RuntimeError(f"rclone failed: {result.stderr[-2000:]}")
     return result
@@ -516,6 +544,7 @@ async def main():
     }
     authorised = False
     cleanup_finalized = False
+    run_deadline = None
 
     try:
         await client.connect()
@@ -693,6 +722,19 @@ async def main():
         if duplicates:
             raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
 
+        # Resume after the last group checkpointed in the previous run. Each group
+        # keeps its own message cursor, so rotating the start prevents large histories
+        # from starving the remaining selected modules.
+        last_group_id = str(state.get("last_processed_group_id") or "")
+        if last_group_id and selected_groups:
+            last_index = next(
+                (index for index, dialog in enumerate(selected_groups)
+                 if str(dialog.id) == last_group_id),
+                None,
+            )
+            if last_index is not None:
+                selected_groups = selected_groups[last_index + 1:] + selected_groups[:last_index + 1]
+
         publish_progress(totals, "starting", len(selected_groups), 0)
         update_collection_control(
             run_requested=False,
@@ -703,6 +745,7 @@ async def main():
         print("Only selected groups will be scanned. Unselected groups will not have their history searched.")
         print("Searching document attachments only; ordinary messages are not iterated.")
 
+        run_deadline = time.monotonic() + MAX_RUN_MINUTES * 60
         run_rclone("mkdir", IMPORTS_REMOTE)
         STORAGE_ROUTER.activate()
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
@@ -766,15 +809,32 @@ async def main():
             state_checkpointed = False
 
             async def poll_group_controls():
-                nonlocal module_paused, module_cancelled, run_cancelled
+                nonlocal module_paused, module_cancelled, run_cancelled, run_paused
                 if await asyncio.to_thread(collection_stop_requested):
                     module_cancelled = True
                     run_cancelled = True
                     print(f"Cancellation requested for {title}; finishing the current safe batch and stopping the workflow.")
                     return False
+                if run_deadline is not None and time.monotonic() >= run_deadline:
+                    module_paused = True
+                    run_paused = True
+                    print(
+                        f"Collector reached its {MAX_RUN_MINUTES}-minute run window; "
+                        "saving this checkpoint and continuing on the next scheduled run."
+                    )
+                    return False
+                if totals["documents_found"] >= MAX_DOCUMENTS_PER_RUN:
+                    module_paused = True
+                    run_paused = True
+                    print(
+                        f"Collector reached its {MAX_DOCUMENTS_PER_RUN}-document run limit; "
+                        "saving this checkpoint and continuing on the next scheduled run."
+                    )
+                    return False
                 if not await asyncio.to_thread(collection_enabled):
                     module_paused = True
-                    print("Global collection pause requested; finishing the current safe batch and stopping.")
+                    run_paused = True
+                    print("Global collection pause requested; finishing the current safe batch and stopping the run.")
                     return False
                 if await asyncio.to_thread(group_cancel_requested, group_id):
                     module_cancelled = True
@@ -971,6 +1031,7 @@ async def main():
                     cursor = message_id
 
                 state["last_document_message_id"][group_id] = cursor
+                state["last_processed_group_id"] = group_id
                 state["known_md5"] = sorted(known_md5)
                 state["known_sha256"] = sorted(known_sha256)
                 await asyncio.to_thread(save_state, state_file, state)
@@ -1016,6 +1077,7 @@ async def main():
             # The cursor is saved after each completed document, so an interrupted
             # group resumes at the first document that was not completed.
             state["last_document_message_id"][group_id] = cursor
+            state["last_processed_group_id"] = group_id
             state["known_md5"] = sorted(known_md5)
             state["known_sha256"] = sorted(known_sha256)
             if not state_checkpointed:
@@ -1071,6 +1133,9 @@ async def main():
                     print("Collection paused by administrator; stopping before the next group.")
                     break
                 await process_dialog(dialog)
+                if run_paused:
+                    print("Run budget reached; leaving the remaining selected groups for the next scheduled run.")
+                    break
                 if collection_stop_requested():
                     run_cancelled = True
                     print("Administrator cancellation acknowledged; no further Telegram groups will be processed.")
