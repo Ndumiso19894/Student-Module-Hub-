@@ -490,6 +490,99 @@ class Backend(private val context: Context) {
             row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
     }
 
+    suspend fun telegramModuleCatalogue(): List<TelegramModuleRecord> {
+        val rows = JSONArray(client.from("telegram_module_catalogue").select().data)
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            TelegramModuleRecord(
+                row.optString("module_code"), row.optString("module_name"),
+                row.optBoolean("selected_for_search"), row.optString("search_status", "pending"),
+                row.optInt("search_attempts"), row.optString("last_searched_at"), row.optString("last_error")
+            )
+        }.sortedBy { it.code }
+    }
+
+    suspend fun telegramGroupCandidates(): List<TelegramGroupCandidate> {
+        val rows = JSONArray(client.from("telegram_group_candidates").select().data)
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            TelegramGroupCandidate(
+                row.optString("id"), row.optString("module_code"), row.optString("module_name"),
+                row.optString("group_title"), row.optString("invite_link"), row.optString("link_type"),
+                row.optString("link_status"), row.optString("membership_status", "not_checked"),
+                row.optString("membership_origin"), row.optString("telegram_chat_id"),
+                row.optBoolean("is_selected"), row.optString("joined_at"), row.optString("left_at"),
+                row.optString("last_error")
+            )
+        }.sortedWith(compareBy<TelegramGroupCandidate> { it.moduleCode }.thenBy { it.groupTitle })
+    }
+
+    suspend fun importTelegramModuleCsv(csvText: String): Int {
+        val records = parseModuleCsv(csvText)
+        require(records.isNotEmpty()) { "No valid module rows were found in the CSV." }
+        require(records.map { it.first }.distinct().size == records.size) {
+            "The CSV contains duplicate module codes. Remove duplicates and import again."
+        }
+        val payload = JSONArray()
+        records.forEach { (moduleCode, moduleName) ->
+            payload.put(org.json.JSONObject()
+                .put("module_code", moduleCode)
+                .put("module_name", moduleName)
+                .put("source_name", "app_csv"))
+        }
+        telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload,
+            "resolution=merge-duplicates,return=minimal")
+        return records.size
+    }
+
+    suspend fun saveTelegramModuleSelection(selectedCodes: Set<String>) {
+        telegramAdminRest("PATCH", "telegram_module_catalogue?selected_for_search=eq.true",
+            org.json.JSONObject().put("selected_for_search", false), "return=minimal")
+        val codes = selectedCodes.map { it.uppercase(java.util.Locale.ROOT) }
+            .filter { it.matches(Regex("[A-Z0-9]{4,12}")) }.distinct()
+        if (codes.isNotEmpty()) {
+            telegramAdminRest("PATCH", "telegram_module_catalogue?module_code=in.(" + codes.joinToString(",") + ")",
+                org.json.JSONObject().put("selected_for_search", true), "return=minimal")
+        }
+    }
+
+    suspend fun saveTelegramCandidateSelection(selectedIds: Set<String>) {
+        telegramAdminRest("PATCH", "telegram_group_candidates?is_selected=eq.true",
+            org.json.JSONObject().put("is_selected", false), "return=minimal")
+        val ids = selectedIds.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }.distinct()
+        if (ids.isNotEmpty()) {
+            telegramAdminRest("PATCH", "telegram_group_candidates?id=in.(" + ids.joinToString(",") + ")",
+                org.json.JSONObject().put("is_selected", true).put("user_confirmed_join_at", java.time.Instant.now().toString()),
+                "return=minimal")
+        }
+    }
+
+    private suspend fun telegramAdminRest(method: String, resource: String, payload: org.json.JSONObject, prefer: String) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL(BuildConfig.SUPABASE_URL + "/rest/v1/" + resource)
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = method
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+                connection.setRequestProperty("Prefer", prefer)
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val reason = try { org.json.JSONObject(detail).optString("message") } catch (_: Exception) { "" }
+                    throw java.io.IOException(reason.ifBlank { "Telegram group data could not be updated (HTTP $status)." })
+                }
+            } finally { connection.disconnect() }
+        }
+    }
+
     suspend fun saveTelegramGroupSelection(selectedIds: Set<String>) {
         val rows = JSONArray(client.from("telegram_groups").select().data)
         for (index in 0 until rows.length()) {
@@ -510,8 +603,8 @@ class Backend(private val context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
-    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null) {
-        require(mode in listOf("refresh", "download"))
+    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all") {
+        require(mode in listOf("refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave"))
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -526,7 +619,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty())
+                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -664,6 +757,16 @@ data class TelegramCollectionControl(
     val lastRunStartedAt: String, val lastRunFinishedAt: String,
     val lastRunStatus: String, val lastRunSummary: String, val progressJson: String = "{}"
 )
+data class TelegramModuleRecord(
+    val code: String, val name: String, val selected: Boolean, val searchStatus: String,
+    val searchAttempts: Int, val lastSearchedAt: String, val lastError: String
+)
+data class TelegramGroupCandidate(
+    val id: String, val moduleCode: String, val moduleName: String, val groupTitle: String,
+    val inviteLink: String, val linkType: String, val linkStatus: String, val membershipStatus: String,
+    val membershipOrigin: String, val telegramChatId: String, val selected: Boolean,
+    val joinedAt: String, val leftAt: String, val lastError: String
+)
 data class Profile(val id: String, val name: String, val email: String, val role: String)
 data class Qualification(val id: String, val title: String, val description: String, val published: Boolean, val collegeId: String = "", val qualificationCode: String = "", val level: String = "", val academicYear: Int? = null, val officialUrl: String = "")
 data class Module(val id: String, val title: String, val code: String, val description: String, val published: Boolean, val credits: Int? = null, val nqfLevel: Int? = null, val semester: String = "", val academicYear: Int? = null, val officialUrl: String = "", val qualificationId: String = "")
@@ -697,3 +800,48 @@ data class DriveImportCandidate(
     val id: String, val fileName: String, val suggestedTitle: String, val suggestedModuleId: String, val moduleTitle: String,
     val moduleCode: String, val category: String, val confidence: Double, val status: String, val evidence: String
 )
+
+
+private fun parseModuleCsv(csvText: String): List<Pair<String, String>> {
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val cell = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < csvText.length) {
+        val ch = csvText[index]
+        when {
+            ch == '"' && quoted && index + 1 < csvText.length && csvText[index + 1] == '"' -> {
+                cell.append('"'); index++
+            }
+            ch == '"' -> quoted = !quoted
+            ch == ',' && !quoted -> { row.add(cell.toString()); cell.setLength(0) }
+            (ch == '\n' || ch == '\r') && !quoted -> {
+                row.add(cell.toString()); cell.setLength(0)
+                if (row.any { it.isNotBlank() }) rows.add(row)
+                row = mutableListOf()
+                if (ch == '\r' && index + 1 < csvText.length && csvText[index + 1] == '\n') index++
+            }
+            else -> cell.append(ch)
+        }
+        index++
+    }
+    row.add(cell.toString())
+    if (row.any { it.isNotBlank() }) rows.add(row)
+    require(!quoted) { "The CSV contains an unclosed quotation mark." }
+    require(rows.size >= 2) { "The CSV must contain a header and at least one module row." }
+    fun header(value: String) = value.trim().removePrefix("\uFEFF").lowercase(java.util.Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    val headers = rows.first().map(::header)
+    val codeIndex = listOf("module_code", "modulecode", "code", "module").firstNotNullOfOrNull {
+        headers.indexOf(it).takeIf { idx -> idx >= 0 }
+    } ?: throw IllegalArgumentException("The CSV needs a module_code or code column.")
+    val nameIndex = listOf("module_name", "module_title", "modulename", "title", "name").firstNotNullOfOrNull {
+        headers.indexOf(it).takeIf { idx -> idx >= 0 }
+    }
+    return rows.drop(1).mapNotNull { values ->
+        val code = values.getOrNull(codeIndex)?.trim()?.uppercase(java.util.Locale.ROOT).orEmpty()
+        if (!code.matches(Regex("[A-Z0-9]{4,12}"))) null
+        else code to values.getOrNull(nameIndex ?: -1)?.trim().orEmpty()
+    }.sortedBy { it.first }
+}
