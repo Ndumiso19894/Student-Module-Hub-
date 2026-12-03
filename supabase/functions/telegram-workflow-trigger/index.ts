@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "feature/in-app-telegram-group-management", inputs: { mode, group_id: groupId, scope } }),
+      body: JSON.stringify({ ref: "feature/dec-2026-ui-refresh", inputs: { mode, group_id: groupId, scope } }),
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 500);
