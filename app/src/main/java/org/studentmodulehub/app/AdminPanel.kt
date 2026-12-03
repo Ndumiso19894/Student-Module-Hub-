@@ -61,20 +61,24 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     }
     LaunchedEffect(section) {
         if (section == "telegram") {
+            var pollCycle = 0
             while (true) {
                 try {
                     telegramControl = backend.telegramCollectionControl()
                     val phase = try { org.json.JSONObject(telegramControl?.progressJson ?: "{}").optString("phase") } catch (_: Exception) { "" }
-                    if (phase == "groups_refreshed" && !telegramControl?.lastGroupSyncAt.isNullOrBlank() && telegramControl?.lastGroupSyncAt != lastAppliedTelegramSync) {
-                        telegramGroups = backend.telegramGroups()
+                    val syncChanged = phase == "groups_refreshed" && !telegramControl?.lastGroupSyncAt.isNullOrBlank() && telegramControl?.lastGroupSyncAt != lastAppliedTelegramSync
+                    telegramGroups = backend.telegramGroups()
+                    if (syncChanged) {
                         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
                         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
-                    telegramGroups = backend.telegramGroups()
-                    telegramHistory = backend.telegramGroupHistory()
-                    telegramModules = backend.telegramModuleCatalogue()
-                    telegramCandidates = backend.telegramGroupCandidates()
+                    if (pollCycle % 6 == 0) {
+                        telegramHistory = backend.telegramGroupHistory()
+                        telegramModules = backend.telegramModuleCatalogue()
+                        telegramCandidates = backend.telegramGroupCandidates()
+                    }
                 } catch (_: Exception) { }
+                pollCycle++
                 delay(2500)
             }
         }
