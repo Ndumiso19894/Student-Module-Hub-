@@ -56,6 +56,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var parentId by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<Pair<String,String>?>(null) }
     val scope = rememberCoroutineScope()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     fun job(block: suspend () -> Unit) {
         if (busy) return
         busy = true; notice = ""
@@ -379,6 +380,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                 Text("${candidate.moduleCode} · ${candidate.groupTitle}", style=MaterialTheme.typography.titleSmall)
                                 Text("Link: ${candidate.linkStatus.replace("_", " ")} · Membership: ${candidate.membershipStatus.replace("_", " ")}", style=MaterialTheme.typography.bodySmall)
                                 if (candidate.membershipOrigin.isNotBlank()) Text("Membership origin: ${candidate.membershipOrigin.replace("_", " ")}", style=MaterialTheme.typography.labelSmall)
+                                TextButton(onClick = { uriHandler.openUri(candidate.inviteLink) }, enabled = candidate.inviteLink.startsWith("https://")) { Text("Open group link") }
                                 if (candidate.lastError.isNotBlank()) Text(candidate.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.labelSmall)
                             }
                         }
