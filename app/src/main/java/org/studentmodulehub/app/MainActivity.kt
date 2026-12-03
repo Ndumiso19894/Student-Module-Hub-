@@ -378,6 +378,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         push(Screen(Routes.SETTINGS, label = "Settings"))
     }
 
+    fun openPrivacyPolicy() {
+        push(Screen(Routes.PRIVACY, label = "Privacy Policy"))
+    }
+
+    fun openTermsOfService() {
+        push(Screen(Routes.TERMS, label = "Terms of Service"))
+    }
+
     fun openAdmin() {
         push(Screen(Routes.ADMIN, label = "Administrator"))
     }
@@ -887,8 +895,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             profile = profile,
                             onReplayOnboarding = { replayOnboarding() },
                             onClearDownloads = { clearDownloads() },
+                            onPrivacyPolicy = { openPrivacyPolicy() },
+                            onTermsOfService = { openTermsOfService() },
                             onSignOut = { signOut() }
                         )
+
+                        Routes.PRIVACY -> PrivacyPolicyScreen()
+
+                        Routes.TERMS -> TermsOfServiceScreen()
 
                         Routes.ADMIN -> {
                             if (!demo && profile?.role == "admin") {
