@@ -88,7 +88,16 @@ def _button_urls(message) -> list[str]:
             url = getattr(button, "url", None)
             if url and url.startswith(("https://t.me/", "http://t.me/")) and url not in found:
                 found.append(url)
-    for match in re.findall(r"https?://t\.me/(?:\+|joinchat/)?[A-Za-z0-9_/-]+", getattr(message, "raw_text", "") or ""):
+    # Bot results use Telegram text-link entities ("Telegram group"), not
+    # necessarily literal URLs in the message body or URL keyboard buttons.
+    raw_text = getattr(message, "raw_text", "") or ""
+    for entity in (getattr(message, "entities", None) or []):
+        url = getattr(entity, "url", None)
+        if not url and getattr(entity, "offset", None) is not None and getattr(entity, "length", None):
+            url = raw_text[entity.offset:entity.offset + entity.length]
+        if url and url.startswith(("https://t.me/", "http://t.me/")) and url not in found:
+            found.append(url)
+    for match in re.findall(r"https?://t\.me/(?:\+|joinchat/)?[A-Za-z0-9_/-]+", raw_text):
         clean = match.rstrip(".,);]")
         if clean not in found:
             found.append(clean)
