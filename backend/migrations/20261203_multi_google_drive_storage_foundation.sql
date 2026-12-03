@@ -1,0 +1,70 @@
+-- Multi-account Google Drive storage foundation.
+-- This migration is staged on a feature branch only; it is NOT applied to production.
+-- OAuth refresh tokens must live in Supabase Vault (or another server-side secret
+-- manager), never in these rows, GitHub source, or the Android application.
+
+create table if not exists public.storage_accounts (
+  id uuid primary key default gen_random_uuid(),
+  provider text not null default 'google_drive'
+    check (provider = 'google_drive'),
+  account_label text not null check (char_length(account_label) between 1 and 100),
+  google_subject text not null unique,
+  google_email text not null,
+  folder_id text not null,
+  rclone_remote_name text not null unique,
+  priority integer not null default 100 check (priority >= 0),
+  quota_bytes bigint,
+  reserve_bytes bigint not null default 1073741824 check (reserve_bytes >= 0),
+  enabled boolean not null default false,
+  is_primary boolean not null default false,
+  connection_status text not null default 'pending'
+    check (connection_status in ('pending','connected','reauthorization_required','disabled','error')),
+  credential_secret_name text not null unique,
+  last_verified_at timestamptz,
+  last_error text not null default '',
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists storage_accounts_one_primary_idx
+  on public.storage_accounts (is_primary) where is_primary;
+
+create table if not exists public.telegram_document_storage (
+  id uuid primary key default gen_random_uuid(),
+  sha256 text not null unique check (sha256 ~ '^[0-9a-f]{64}$'),
+  md5 text,
+  file_name text not null,
+  relative_path text not null,
+  file_size_bytes bigint not null check (file_size_bytes >= 0),
+  storage_account_id uuid not null references public.storage_accounts(id),
+  remote_path text not null,
+  telegram_chat_id text,
+  telegram_message_id bigint,
+  upload_status text not null default 'stored'
+    check (upload_status in ('pending','uploading','stored','failed')),
+  uploaded_at timestamptz,
+  last_error text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists telegram_document_storage_account_idx
+  on public.telegram_document_storage(storage_account_id);
+create index if not exists telegram_document_storage_status_idx
+  on public.telegram_document_storage(upload_status);
+
+alter table public.storage_accounts enable row level security;
+alter table public.telegram_document_storage enable row level security;
+
+revoke all on public.storage_accounts, public.telegram_document_storage from anon, authenticated;
+grant select, insert, update, delete on public.storage_accounts, public.telegram_document_storage to authenticated;
+
+create policy storage_accounts_admin_all on public.storage_accounts
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy telegram_document_storage_admin_all on public.telegram_document_storage
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- The collector uses the service-role key and bypasses RLS. No student-facing
+-- policies are created: students should access documents through existing app APIs.
