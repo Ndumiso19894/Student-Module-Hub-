@@ -30,6 +30,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramHistory by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
     var telegramModules by remember { mutableStateOf<List<TelegramModuleRecord>>(emptyList()) }
     var telegramCandidates by remember { mutableStateOf<List<TelegramGroupCandidate>>(emptyList()) }
+    var telegramBotMessages by remember { mutableStateOf<List<TelegramBotChatMessage>>(emptyList()) }
+    var telegramBotInput by remember { mutableStateOf("") }
     var selectedModuleCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedCandidateIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -79,6 +81,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
                         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
+                    if (telegramTab == "bot_chat") telegramBotMessages = backend.telegramBotChatMessages()
                     if (pollCycle % 6 == 0) {
                         telegramHistory = backend.telegramGroupHistory()
                         telegramModules = backend.telegramModuleCatalogue()
@@ -297,6 +300,48 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected=telegramTab=="joined", onClick={ telegramTab="joined" }, label={ Text("Joined Groups") }, modifier=Modifier.weight(1f), enabled=!busy)
                     FilterChip(selected=telegramTab=="history", onClick={ telegramTab="history" }, label={ Text("History") }, modifier=Modifier.weight(1f), enabled=!busy)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected=telegramTab=="bot_chat", onClick={ telegramTab="bot_chat"; job { telegramBotMessages = backend.telegramBotChatMessages() } }, label={ Text("UnisaGroupsBot Chat") }, modifier=Modifier.fillMaxWidth(), enabled=!busy)
+                }
+            }
+            if (telegramTab == "bot_chat") {
+                Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text("UNISAGROUPSBOT", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+                        Text("This is the connected Telegram bot conversation. Automatic CSV batch searches also appear here. Use /search MODULECODE only when you want an additional manual lookup.")
+                        OutlinedButton(enabled=!busy && !workerBusy, onClick={ { job { telegramBotMessages = backend.telegramBotChatMessages() } } }) { Text("Refresh conversation") }
+                        if (telegramBotMessages.isEmpty()) Text("No bot messages yet. Run the automatic CSV batch search or send a bot command below.")
+                        telegramBotMessages.forEach { message ->
+                            Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=if (message.direction=="user") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
+                                Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                    Text(if (message.direction=="user") "YOU" else "UNISAGROUPSBOT", style=MaterialTheme.typography.labelSmall)
+                                    Text(message.text, style=MaterialTheme.typography.bodyMedium)
+                                    message.buttons.forEach { button ->
+                                        when (button.type) {
+                                            "url" -> TextButton(enabled=button.url.startsWith("https://") || button.url.startsWith("http://"), onClick={ if (button.url.isNotBlank()) uriHandler.openUri(button.url) }) { Text(button.text.ifBlank { "Open link" }) }
+                                            "callback" -> TextButton(enabled=!busy && !workerBusy, onClick={
+                                                job {
+                                                    backend.triggerTelegramWorkflow("bot_chat_click", botChatMessageId=message.messageId, botChatButtonRow=button.row, botChatButtonCol=button.col)
+                                                    notice="Bot button selected. Waiting for its response."
+                                                }
+                                            }) { Text(button.text) }
+                                            else -> Text(button.text, style=MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        OutlinedTextField(value=telegramBotInput, onValueChange={ telegramBotInput=it }, modifier=Modifier.fillMaxWidth(), label={ Text("Message UnisaGroupsBot") }, placeholder={ Text("/search AED3701") }, enabled=!busy && !workerBusy, singleLine=true)
+                        Button(enabled=!busy && !workerBusy && telegramBotInput.isNotBlank(), onClick={
+                            val outgoing=telegramBotInput.trim()
+                            job {
+                                backend.triggerTelegramWorkflow("bot_chat_send", botChatText=outgoing)
+                                telegramBotInput=""
+                                notice="Message sent to UnisaGroupsBot. Waiting for the reply."
+                            }
+                        }, modifier=Modifier.fillMaxWidth()) { Text("Send to bot") }
+                    }
                 }
             }
             if (telegramTab == "search") {
