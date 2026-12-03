@@ -72,8 +72,6 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     telegramGroups = backend.telegramGroups()
                     telegramModules = backend.telegramModuleCatalogue()
                     telegramCandidates = backend.telegramGroupCandidates()
-                    selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
-                    selectedCandidateIds = telegramCandidates.filter { it.selected }.map { it.id }.toSet()
                 } catch (_: Exception) { }
                 delay(2500)
             }
@@ -218,7 +216,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
                 if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
             } catch (_: Exception) { emptySet<String>() }
-            PageHeader("Telegram group manager", "Choose the groups used to collect study documents. These controls are visible only to administrators.")
+            PageHeader("Telegram group manager", "Search UNISA modules, join and leave groups, and download study documents without leaving Student Module Hub.")
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                     Text("COLLECTOR STATUS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
@@ -248,6 +246,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Text(phase.replace("_", " ").replaceFirstChar { it.uppercase() }, style=MaterialTheme.typography.titleMedium)
                         LinearProgressIndicator(progress = { if (groupsTotal > 0) (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f) else 0f }, modifier=Modifier.fillMaxWidth())
                         Text("Groups processed: $groupsDone / $groupsTotal")
+                        val modulesTotal = liveProgress.optInt("modules_total", 0)
+                        val modulesDone = liveProgress.optInt("modules_processed", 0)
+                        if (modulesTotal > 0) Text("Modules searched: $modulesDone / $modulesTotal")
                         Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
@@ -379,7 +380,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ selectedTelegramIds=emptySet() }, modifier=Modifier.weight(1f)) { Text("Clear selection") }
             }
             Text("SELECTED MODULE GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            Text("Choose several module groups or select all active groups. Press the bulk download button below to collect their available document history in one run. Files are saved in Google Drive under Telegram Imports, organised by Telegram group and material category. Processing runs in batches of up to three groups; duplicates are skipped.", style=MaterialTheme.typography.bodySmall)
+            Text("Choose several module groups or select all active groups. Press the bulk download button below to collect their available document history in one run. Downloads are saved directly inside the main Student Module Hub Google Drive folder, organised by Telegram group and material category. Duplicates are skipped.", style=MaterialTheme.typography.bodySmall)
             if (!busy && telegramGroups.isEmpty()) Text("No groups found yet. The collector must complete a run before the group list can be populated.")
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
@@ -415,6 +416,11 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     onClick={ job { backend.cancelTelegramGroup(group.chatId); notice="Cancellation requested for ${group.title}. Other selected modules will continue." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Cancel") }
+                                OutlinedButton(
+                                    enabled=!busy,
+                                    onClick={ pendingLeaveIds=setOf(group.chatId); showLeaveDialog=true },
+                                    modifier=Modifier.weight(1f)
+                                ) { Text("Exit Group") }
                             }
                         }
                     }
@@ -422,6 +428,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             }
             Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
             Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.triggerTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
+            OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
         "students" -> {
