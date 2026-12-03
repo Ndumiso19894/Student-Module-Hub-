@@ -472,7 +472,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     # must never be joined, even if they were included in a bulk selection.
     exact_matches = [
         row for row in rows
-        if re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
+        if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
     ]
     lower_matches = [row for row in rows if row not in exact_matches]
     for row in lower_matches:
