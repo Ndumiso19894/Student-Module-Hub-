@@ -310,7 +310,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text("UNISAGROUPSBOT", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
                         Text("This is the connected Telegram bot conversation. Automatic CSV batch searches also appear here. Use /search MODULECODE only when you want an additional manual lookup.")
-                        OutlinedButton(enabled=!busy && !workerBusy, onClick={ { job { telegramBotMessages = backend.telegramBotChatMessages() } } }) { Text("Refresh conversation") }
+                        OutlinedButton(enabled=!busy && !workerBusy, onClick={ job { telegramBotMessages = backend.telegramBotChatMessages() } }) { Text("Refresh conversation") }
                         if (telegramBotMessages.isEmpty()) Text("No bot messages yet. Run the automatic CSV batch search or send a bot command below.")
                         telegramBotMessages.forEach { message ->
                             Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=if (message.direction=="user") MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
