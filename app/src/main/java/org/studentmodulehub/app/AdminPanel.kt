@@ -27,6 +27,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var importCandidates by remember { mutableStateOf<List<DriveImportCandidate>>(emptyList()) }
     var importModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var telegramGroups by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
+    var telegramHistory by remember { mutableStateOf<List<TelegramGroup>>(emptyList()) }
     var telegramModules by remember { mutableStateOf<List<TelegramModuleRecord>>(emptyList()) }
     var telegramCandidates by remember { mutableStateOf<List<TelegramGroupCandidate>>(emptyList()) }
     var selectedModuleCodes by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -70,6 +71,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
                     }
                     telegramGroups = backend.telegramGroups()
+                    telegramHistory = backend.telegramGroupHistory()
                     telegramModules = backend.telegramModuleCatalogue()
                     telegramCandidates = backend.telegramGroupCandidates()
                 } catch (_: Exception) { }
@@ -82,6 +84,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     fun loadDocuments(module: Module) { m = module; section = "documents"; job { ds = backend.documents(module.id) } }
     fun loadTelegramManager() { section = "telegram"; job {
         telegramGroups = backend.telegramGroups()
+        telegramHistory = backend.telegramGroupHistory()
         telegramModules = backend.telegramModuleCatalogue()
         telegramCandidates = backend.telegramGroupCandidates()
         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
@@ -344,7 +347,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             }
             if (showLeaveDialog) {
                 val pendingGroups = telegramGroups.filter { it.chatId in pendingLeaveIds }
-                val notDownloaded = pendingGroups.filter { it.scanStatus != "completed" || it.documentsDownloaded == 0L }
+                val notDownloaded = pendingGroups.filter { !it.hasDownloadedDocuments }
                 AlertDialog(
                     onDismissRequest={ showLeaveDialog=false; pendingLeaveIds=emptySet() },
                     title={ Text("Exit Telegram groups?") },
@@ -388,7 +391,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Checkbox(checked=selectedTelegramIds.contains(group.chatId), onCheckedChange={ checked -> selectedTelegramIds=if(checked) selectedTelegramIds+group.chatId else selectedTelegramIds-group.chatId }, enabled=!busy)
                         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text(group.title, style=MaterialTheme.typography.titleMedium)
-                            Text("Status: ${group.scanStatus} · Documents saved in last run: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
+                            Text("Membership: ${group.membershipOrigin.replace("_", " ")} · Status: ${group.scanStatus}", style=MaterialTheme.typography.bodySmall)
+                            Text("Documents downloaded previously: ${if (group.hasDownloadedDocuments) "Yes" else "Not yet"} · Last run: ${group.documentsDownloaded}", style=MaterialTheme.typography.bodySmall)
                             if(group.lastError.isNotBlank()) Text(group.lastError, style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.error)
                             if (telegramControl?.lastRunStatus == "running" && activeTelegramGroups.contains(group.title)) {
                                 Text("Currently collecting this module", color=MaterialTheme.colorScheme.primary, style=MaterialTheme.typography.labelMedium)
@@ -428,7 +432,19 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             }
             Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
             Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.triggerTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
+            OutlinedButton(enabled=!busy && telegramGroups.isNotEmpty() && telegramControl?.enabled != false, onClick={ job { val allIds=telegramGroups.map { it.chatId }.toSet(); backend.saveTelegramGroupSelection(allIds); backend.triggerTelegramWorkflow("download"); notice="Download started for all joined groups." } }, modifier=Modifier.fillMaxWidth()) { Text("Download All Joined Groups") }
             OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
+            if (telegramHistory.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Text("GROUP HISTORY · " + telegramHistory.size, style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+                        telegramHistory.forEach { oldGroup ->
+                            Text(oldGroup.title, style=MaterialTheme.typography.titleSmall)
+                            Text("Membership: " + oldGroup.membershipOrigin.replace("_", " ") + " · Left: " + oldGroup.leftAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
         "students" -> {
