@@ -37,6 +37,8 @@ object Routes {
     const val MODULE_RECORD = "moduleRecord"
     const val SEARCH = "search"
     const val STUDENT_GUIDE = "studentGuide"
+    const val PRIVACY = "privacyPolicy"
+    const val TERMS = "termsOfService"
 }
 
 /** The five primary destinations shown in the bottom bar. */
@@ -57,7 +59,7 @@ enum class HubTab(val route: String, val label: String) {
             Routes.PROFILE -> Profile
             Routes.SERVICES, Routes.CONTACT, Routes.REQUEST, Routes.REVIEWS,
             Routes.YOUTUBE, Routes.SETTINGS, Routes.ADMIN, Routes.SEARCH,
-            Routes.STUDENT_GUIDE -> Home
+            Routes.STUDENT_GUIDE, Routes.PRIVACY, Routes.TERMS -> Home
             else -> null
         }
     }
