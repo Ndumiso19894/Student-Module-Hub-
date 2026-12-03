@@ -1,0 +1,29 @@
+name: Validate Telegram collector
+
+on:
+  pull_request:
+    paths:
+      - "telegram_collector/**"
+      - ".github/workflows/telegram-collector.yml"
+      - ".github/workflows/telegram-collector-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "telegram_collector/**"
+      - ".github/workflows/telegram-collector.yml"
+      - ".github/workflows/telegram-collector-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Telegram collector modules
+        run: python -m compileall -q telegram_collector
