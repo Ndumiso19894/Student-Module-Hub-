@@ -1,5 +1,10 @@
 package org.studentmodulehub.app
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,6 +44,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var selectedTelegramIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingLeaveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showLeaveDialog by remember { mutableStateOf(false) }
+    var showCancelWorkflowDialog by remember { mutableStateOf(false) }
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
     var telegramTab by remember { mutableStateOf("search") }
     var telegramModuleQuery by remember { mutableStateOf("") }
@@ -133,7 +139,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     }
     PageHeader("Administrator", "Catalogue and student management")
     if (notice.isNotBlank()) Notice(notice, true)
-    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = NavyMist)
     when(section) {
         "menu" -> {
             Text("STUDENT ADMINISTRATION", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
@@ -392,12 +398,18 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
-                    if (workerBusy && telegramControl?.progressJson?.contains("module_search") == true) {
+                    AnimatedVisibility(
+                        visible = workerBusy,
+                        enter = fadeIn() + slideInVertically { -it / 3 }
+                    ) {
                         OutlinedButton(
                             enabled = !busy && telegramControl?.stopRequested != true,
-                            onClick = { job { backend.requestTelegramSearchStop(); telegramControl = backend.telegramCollectionControl(); notice = "Stop requested. The current bot lookup will finish before the batch stops." } },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (telegramControl?.stopRequested == true) "Stopping search…" else "Stop module search") }
+                            onClick = { showCancelWorkflowDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger)
+                        ) {
+                            Text(if (telegramControl?.stopRequested == true) "Cancellation requested…" else "Cancel current process")
+                        }
                     }
                     val liveProgress = remember(telegramControl?.progressJson) { try { org.json.JSONObject(telegramControl?.progressJson ?: "{}") } catch (_: Exception) { org.json.JSONObject() } }
                     val phase = liveProgress.optString("phase", "waiting")
@@ -414,12 +426,37 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
                         Text(phase.replace("_", " ").replaceFirstChar { it.uppercase() }, style=MaterialTheme.typography.titleMedium)
-                        LinearProgressIndicator(progress = { if (groupsTotal > 0) (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f) else 0f }, modifier=Modifier.fillMaxWidth())
-                        Text("Groups processed: $groupsDone / $groupsTotal")
+                        val targetProgress = if (groupsTotal > 0) (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f) else 0f
+                        val animatedProgress by animateFloatAsState(
+                            targetValue = targetProgress,
+                            animationSpec = tween(durationMillis = 650),
+                            label = "telegram-collection-progress"
+                        )
+                        val percent = (animatedProgress * 100f).toInt()
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier.fillMaxWidth().height(9.dp),
+                            color = Teal,
+                            trackColor = TealMist
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Groups processed: $groupsDone / $groupsTotal", style = MaterialTheme.typography.labelMedium)
+                            Text("$percent%", style = MaterialTheme.typography.labelLarge, color = Teal)
+                        }
                         val modulesTotal = liveProgress.optInt("modules_total", 0)
                         val modulesDone = liveProgress.optInt("modules_processed", 0)
-                        if (modulesTotal > 0) Text("Modules searched: $modulesDone / $modulesTotal")
-                        Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
+                        if (modulesTotal > 0) {
+                            val moduleProgress = (modulesDone.toFloat() / modulesTotal).coerceIn(0f, 1f)
+                            Text("Module search: $modulesDone / $modulesTotal (${(moduleProgress * 100).toInt()}%)", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AdminMetric("FOUND", found.toString(), Modifier.weight(1f))
+                            AdminMetric("SAVED", saved.toString(), Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AdminMetric("SKIPPED", skipped.toString(), Modifier.weight(1f))
+                            AdminMetric("ERRORS", failed.toString(), Modifier.weight(1f))
+                        }
                         if (groupsLeft > 0 || chatsDeleted > 0) Text("Groups exited: $groupsLeft · Telegram chats removed: $chatsDeleted")
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
@@ -860,7 +897,50 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(enabled=!busy, onClick={ section=when(table) { "qualifications" -> "qualifications"; "modules" -> "modules"; else -> "documents" } }) { Text("Cancel") }
         }
     }
+    if (showCancelWorkflowDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelWorkflowDialog = false },
+            title = { Text("Cancel the active Telegram process?") },
+            text = {
+                Text("The collector will finish its current safe processing batch, save its progress and stop before starting another group. Any completed downloads remain saved.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCancelWorkflowDialog = false
+                        job {
+                            backend.requestTelegramWorkflowStop()
+                            telegramControl = backend.telegramCollectionControl()
+                            notice = "Cancellation requested. The current safe batch will finish before the workflow stops."
+                        }
+                    },
+                    enabled = !busy
+                ) { Text("Cancel process", color = Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelWorkflowDialog = false }) { Text("Keep running") }
+            }
+        )
+    }
     pendingDelete?.let { (t,id) ->
         AlertDialog(onDismissRequest={ pendingDelete=null }, title={ Text("Delete this record?") }, text={ Text("This cannot be undone. Records with dependent modules or documents cannot be deleted.") }, confirmButton={ TextButton(enabled=!busy, onClick={ pendingDelete=null; job { backend.deleteItem(t,id); when(t) { "qualifications" -> qs=backend.qualifications(); "modules" -> ms=backend.modules(q!!.id); else -> ds=backend.documents(m!!.id) }; notice="Deleted." } }) { Text("Delete") } }, dismissButton={ TextButton(onClick={ pendingDelete=null }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+private fun AdminMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(value, style = MaterialTheme.typography.titleLarge, color = Navy)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Muted)
+        }
     }
 }
