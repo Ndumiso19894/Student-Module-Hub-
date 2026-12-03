@@ -45,7 +45,7 @@ The existing `SUPABASE_SERVICE_ROLE_KEY` is already referenced by the collector 
 
 ## GitHub Actions Drive configuration
 
-The `RCLONE_CONFIG_B64` repository secret was already updated on 2 December to include both remotes:
+The `RCLONE_CONFIG_B64` repository secret was already updated on 1 December to include both remotes:
 
 - `gdrive:` points to the existing `student-module-hub` folder, used only for private credentials, session and state.
 - `gdrive_imports:` points directly to primary document folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`.
