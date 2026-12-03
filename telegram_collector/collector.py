@@ -755,7 +755,7 @@ async def main():
             if not module_paused:
                 supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
-            if not module_paused and not module_cancelled and not scan_interrupted:
+            if COLLECTOR_MODE == "download_candidates" and not module_paused and not module_cancelled and not scan_interrupted:
                 from group_manager import finish_download_group
                 lifecycle = await finish_download_group(client, supabase_request, group_id)
                 if lifecycle.get("left"):
