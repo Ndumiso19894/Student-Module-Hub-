@@ -59,7 +59,10 @@ class StorageRouter:
         return accounts
 
     def _available_bytes(self, account):
-        result = self.run_rclone("about", account["root"], "--json", check=False)
+        # rclone's quota command is account-scoped; the configured root may
+        # include the primary account's student-module-hub folder suffix.
+        usage_remote = account["root"].split(":", 1)[0] + ":"
+        result = self.run_rclone("about", usage_remote, "--json", check=False)
         if result.returncode:
             raise RuntimeError(
                 f"Could not check storage for {account['label']}: {result.stderr[-1000:]}"
