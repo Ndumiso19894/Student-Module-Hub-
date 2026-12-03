@@ -314,9 +314,6 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 "last_error": detail,
                 "updated_at": now_iso(),
             }, {"module_code": f"eq.{code}"})
-            if scope != "all":
-                supabase_request("PATCH", "telegram_module_catalogue",
-                    {"selected_for_search": False}, {"module_code": f"eq.{code}"})
             if status == "error":
                 errors += 1
         except FloodWaitError as error:
@@ -333,6 +330,9 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 "last_searched_at": now_iso(), "updated_at": now_iso(),
             }, {"module_code": f"eq.{code}"})
             errors += 1
+        if scope != "all":
+            supabase_request("PATCH", "telegram_module_catalogue",
+                {"selected_for_search": False}, {"module_code": f"eq.{code}"})
         completed += 1
         _progress(supabase_request, "module_search", total, completed, code)
         if _search_stop_requested(supabase_request):
