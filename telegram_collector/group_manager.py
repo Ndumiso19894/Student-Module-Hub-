@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import os
 import re
 import urllib.parse
 from datetime import datetime, timezone
@@ -24,6 +25,7 @@ from telethon.tl.types import ChatInviteAlready, InputUserSelf
 
 BOT_USERNAME = "unisagroupsbot"
 MODULE_CSV_RELATIVE = "official_undergraduate_catalogue/unisa_undergraduate_modules.csv"
+MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
 SEARCH_DELAY_SECONDS = 25
 BOT_REPLY_TIMEOUT_SECONDS = 45
 
@@ -191,7 +193,7 @@ async def _lookup_one(client, bot, module_code: str):
 
 async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
-    remote_csv = f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
+    remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
         active_modules = supabase_request(
             "GET", "telegram_module_catalogue",
@@ -475,7 +477,7 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode in {"catalogue", "discover_all", "discover_selected"}:
         if mode == "catalogue":
             path = Path("/tmp/unisa_undergraduate_modules.csv")
-            drive_download(f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}", path, required=True)
+            drive_download(f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}", path, required=True)
             modules = read_module_csv(path)
             _catalogue_upsert(supabase_request, modules, "google_drive_csv")
             return {"catalogue_modules": len(modules)}

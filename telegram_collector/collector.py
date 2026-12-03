@@ -184,7 +184,11 @@ def run_rclone(*args, check=True):
 
 
 def drive_download(remote, local, required=True):
-    result = run_rclone("copyto", remote, str(local), check=False)
+    if str(remote).startswith("gdriveid:"):
+        file_id = str(remote).split(":", 1)[1].strip()
+        result = run_rclone("backend", "copyid", "gdrive:", file_id, str(local), check=False)
+    else:
+        result = run_rclone("copyto", remote, str(local), check=False)
     if result.returncode:
         if required:
             raise RuntimeError(f"Could not download {remote}: {result.stderr[-1500:]}")
