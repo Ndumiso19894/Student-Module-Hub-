@@ -101,6 +101,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     fun loadQualifications() { section = "qualifications"; job { colleges = backend.colleges(); qs = backend.qualifications() } }
     fun loadModules(qualification: Qualification) { q = qualification; section = "modules"; job { ms = backend.modules(qualification.id) } }
     fun loadDocuments(module: Module) { m = module; section = "documents"; job { ds = backend.documents(module.id) } }
+    fun loadStorageManagement() { section = "storage"; job {
+        storageAccounts = backend.storageAccounts()
+        storageDocuments = backend.recentStoredTelegramDocuments()
+    } }
     fun loadTelegramManager() { section = "telegram"; job {
         telegramGroups = backend.telegramGroups()
         telegramHistory = backend.telegramGroupHistory()
