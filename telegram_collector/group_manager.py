@@ -463,15 +463,14 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     }
 
 
-async def leave_selected(client, supabase_request):
-    group_rows = supabase_request(
-        "GET", "telegram_groups",
-        params={"select": "telegram_chat_id,title", "is_active": "eq.true", "is_selected": "eq.true"},
-    )
-    candidate_rows = supabase_request(
-        "GET", "telegram_group_candidates",
-        params={"select": "id,telegram_chat_id", "is_selected": "eq.true", "membership_status": "eq.member"},
-    )
+async def leave_selected(client, supabase_request, only_app_joined: bool = False):
+    group_params = {"select": "telegram_chat_id,title,membership_origin", "is_active": "eq.true", "is_selected": "eq.true"}
+    candidate_params = {"select": "id,telegram_chat_id,membership_origin", "is_selected": "eq.true", "membership_status": "eq.member"}
+    if only_app_joined:
+        group_params["membership_origin"] = "eq.joined_by_app"
+        candidate_params["membership_origin"] = "eq.joined_by_app"
+    group_rows = supabase_request("GET", "telegram_groups", params=group_params)
+    candidate_rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
     targets = {str(row["telegram_chat_id"]): row.get("title", "") for row in group_rows}
     for row in candidate_rows:
         if row.get("telegram_chat_id"):
@@ -527,7 +526,11 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
             "all" if mode == "discover_all" else "selected",
         )
     if mode == "join":
-        return await join_selected(client, supabase_request)
+        return await join_selected(client, supabase_request, leave_after=True)
+    if mode == "prepare_download":
+        return await join_selected(client, supabase_request, leave_after=False)
+    if mode == "leave_app_joined":
+        return await leave_selected(client, supabase_request, only_app_joined=True)
     if mode == "leave":
         return await leave_selected(client, supabase_request)
     raise ValueError(f"Unsupported Telegram group-management mode: {mode}")
