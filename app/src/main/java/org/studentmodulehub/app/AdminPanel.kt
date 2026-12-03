@@ -568,14 +568,16 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         telegramHistory.forEach { oldGroup ->
                             Text(oldGroup.title, style=MaterialTheme.typography.titleSmall)
                             Text("Membership: " + oldGroup.membershipOrigin.replace("_", " ") + " · Left: " + oldGroup.leftAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
-                            Text(when (oldGroup.lifecycleStatus) {
-                                "chat_deleted" -> "Telegram chat: removed automatically"
-                                "chat_delete_failed" -> "Telegram chat: removal failed"
-                                "exit_failed" -> "Telegram group: exit failed"
-                                "preserved_pre_existing" -> "Telegram chat: kept because membership existed before collection"
-                                "left" -> "Telegram group: exited; chat removal not yet confirmed"
-                                else -> "Telegram cleanup: " + oldGroup.lifecycleStatus.replace("_", " ")
-                            }, style=MaterialTheme.typography.bodySmall)
+                            if (oldGroup.lifecycleStatus != "not_started") {
+                                Text(when (oldGroup.lifecycleStatus) {
+                                    "chat_deleted" -> "Telegram chat: removed automatically" + oldGroup.chatDeletedAt.takeIf { it.isNotBlank() }?.let { " · " + it.take(16).replace("T", " ") }.orEmpty()
+                                    "chat_delete_failed" -> "Telegram chat: removal failed"
+                                    "exit_failed" -> "Telegram group: exit failed"
+                                    "preserved_pre_existing" -> "Telegram chat: kept because membership existed before collection"
+                                    "left" -> "Telegram group: exited; chat removal not yet confirmed"
+                                    else -> "Telegram cleanup: " + oldGroup.lifecycleStatus.replace("_", " ")
+                                }, style=MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
