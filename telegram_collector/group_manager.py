@@ -654,8 +654,6 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
                 "is_selected": False, "last_checked_at": now_iso(),
             }, {"id": f"eq.{candidate_id}"})
             errors += 1
-            if isinstance(error, FloodWaitError):
-                await asyncio.sleep(int(error.seconds) + 2)
         _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, title)
     return {
         "selected": len(rows), "newly_joined": joined,
