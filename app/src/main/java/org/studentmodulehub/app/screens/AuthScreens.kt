@@ -262,14 +262,7 @@ fun WelcomeScreen(
                 enabled = !busy,
                 modifier = Modifier.padding(top = Space.sm)
             )
-            HubButton(
-                label = "Continue with Google",
-                onClick = onGoogle,
-                variant = HubButtonVariant.Quiet,
-                icon = Icons.Filled.Person,
-                enabled = !busy,
-                modifier = Modifier.padding(top = Space.sm)
-            )
+            GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy, dark = true)
             Spacer(Modifier.height(Space.xl))
             Text(
                 "LEARN  •  ACCESS  •  SUCCEED",
@@ -402,7 +395,7 @@ fun RegisterScreen(
             }
         )
         AuthDivider()
-        HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, enabled = !busy)
+        GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy)
         AuthFooter(text = "Already registered? ", action = "Sign in instead", onAction = onLogin)
     }
 }
