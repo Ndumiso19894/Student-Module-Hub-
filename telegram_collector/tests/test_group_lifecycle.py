@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import AsyncMock, patch
 
+import group_manager
 from group_manager import finish_download_group, join_selected
 
 
@@ -138,6 +140,57 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
             table == "telegram_groups" and payload.get("lifecycle_status") == "chat_delete_failed"
             for table, payload, _ in db.patches
         ))
+
+    async def test_group_join_retries_until_third_attempt_succeeds(self):
+        class JoinRetryClient:
+            def __init__(self):
+                self.calls = 0
+                self.entity = FakeEntity()
+
+            async def get_entity(self, _username):
+                return self.entity
+
+            async def __call__(self, _request):
+                self.calls += 1
+                if self.calls < 3:
+                    raise RuntimeError("simulated temporary join failure")
+                return None
+
+        client = JoinRetryClient()
+        with patch("group_manager.utils.get_peer_id", return_value="123"), \
+             patch("group_manager.JoinChannelRequest", side_effect=lambda entity: entity), \
+             patch("group_manager.asyncio.sleep", new=AsyncMock()):
+            entity, was_member = await group_manager._join_candidate_with_retry(
+                client, "public_username", "test_group", {},
+            )
+
+        self.assertIs(entity, client.entity)
+        self.assertFalse(was_member)
+        self.assertEqual(client.calls, 3)
+
+    async def test_group_join_stops_after_three_failed_attempts(self):
+        class JoinRetryClient:
+            def __init__(self):
+                self.calls = 0
+                self.entity = FakeEntity()
+
+            async def get_entity(self, _username):
+                return self.entity
+
+            async def __call__(self, _request):
+                self.calls += 1
+                raise RuntimeError("simulated persistent join failure")
+
+        client = JoinRetryClient()
+        with patch("group_manager.utils.get_peer_id", return_value="123"), \
+             patch("group_manager.JoinChannelRequest", side_effect=lambda entity: entity), \
+             patch("group_manager.asyncio.sleep", new=AsyncMock()):
+            with self.assertRaises(RuntimeError):
+                await group_manager._join_candidate_with_retry(
+                    client, "public_username", "test_group", {},
+                )
+
+        self.assertEqual(client.calls, 3)
 
     async def test_join_selection_is_limited_to_ten_candidates(self):
         class EmptyClient:
