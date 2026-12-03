@@ -285,7 +285,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
 
 async def _dialogs_by_id(client):
     found = {}
-    async for dialog in client.iter_dialogs(folder=0):
+    async for dialog in client.iter_dialogs():
         if dialog.is_group or dialog.is_channel:
             found[str(dialog.id)] = dialog
     return found
