@@ -408,13 +408,29 @@ async def main():
                 os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
             )
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
+            candidate_rows = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "telegram_chat_id",
+                    "is_selected": "eq.true",
+                    "membership_status": "eq.member",
+                },
+            )
+            candidate_chat_ids = {
+                str(row["telegram_chat_id"]) for row in candidate_rows
+                if row.get("telegram_chat_id")
+            }
+            supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
+            for candidate_chat_id in candidate_chat_ids:
+                supabase_request("PATCH", "telegram_groups", {"is_selected": True},
+                    {"telegram_chat_id": f"eq.{candidate_chat_id}"})
             active_groups = []
             async for dialog in client.iter_dialogs(folder=0):
                 if dialog.is_group:
                     active_groups.append(dialog)
             totals["groups_discovered"] = len(active_groups)
             control, selected_ids = sync_telegram_groups(active_groups)
-            if not selected_ids:
+            if not candidate_chat_ids or not selected_ids:
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
 
         if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
@@ -438,6 +454,7 @@ async def main():
                 operation_progress["groups_total"] = result.get("selected", 0)
                 operation_progress["groups_processed"] = result.get("joined_or_existing", result.get("left", 0)) + operation_errors
             update_collection_control(
+                run_requested=False,
                 last_run_finished_at=datetime.now(timezone.utc).isoformat(),
                 last_run_status="completed_with_errors" if operation_errors else "completed",
                 last_run_summary=f"{COLLECTOR_MODE} completed. {summary}",
@@ -695,6 +712,17 @@ async def main():
         for name, value in totals.items():
             print(f"{name}: {value}")
 
+    except Exception as error:
+        try:
+            update_collection_control(
+                run_requested=False,
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="failed",
+                last_run_summary=f"{COLLECTOR_MODE} failed: {str(error)[:900]}",
+            )
+        except Exception as status_error:
+            print(f"WARNING: Could not update failed workflow status: {status_error}")
+        raise
     finally:
         if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected():
             try:
