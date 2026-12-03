@@ -18,6 +18,7 @@ on:
           - discover_selected
           - join
           - leave
+          - download_candidates
         default: download
       scope:
         description: "Module search scope"
