@@ -927,39 +927,6 @@ async def main():
                     pass
 
             except FloodWaitError as error:
-                            wait_seconds = int(error.seconds) + 2
-                            print(f"Telegram rate limit for document {message_id}: waiting {wait_seconds}s (attempt {document_attempt + 1}/3).")
-                            if document_attempt < 2:
-                                await asyncio.sleep(wait_seconds)
-                                continue
-                            if document_attempt == 2:
-                                totals["failed"] += 1
-                                group_error = f"Document {message_id} failed after three attempts: Telegram FloodWait {error.seconds}s."
-                                state.setdefault("failed_document_messages", {}).setdefault(group_id, []).append({
-                                    "message_id": message_id, "error": group_error,
-                                })
-                                cursor = message_id
-                                state["last_document_message_id"][group_id] = cursor
-                                save_state(state_file, state)
-                        except Exception as error:
-                            print(f"  Document {message_id} attempt {document_attempt + 1}/3 failed: {error}")
-                            if document_attempt < 2:
-                                await asyncio.sleep(min(30, 2 ** (document_attempt + 1)))
-                                continue
-                            totals["failed"] += 1
-                            group_error = f"Document {message_id} failed after three attempts: {str(error)[:500]}"
-                            state.setdefault("failed_document_messages", {}).setdefault(group_id, []).append({
-                                "message_id": message_id, "error": group_error,
-                            })
-                            cursor = message_id
-                            state["last_document_message_id"][group_id] = cursor
-                            save_state(state_file, state)
-                        finally:
-                            local_file.unlink(missing_ok=True)
-
-                    # No artificial delay; Telegram rate limits are handled explicitly.
-
-            except FloodWaitError as error:
                 print(f"Group rate limit: waiting {error.seconds} seconds.")
                 await asyncio.sleep(error.seconds + 2)
                 totals["failed"] += 1
