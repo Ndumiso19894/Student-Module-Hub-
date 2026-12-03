@@ -280,11 +280,22 @@ async def bot_chat_send(client, supabase_request, text: str):
     bot = await client.get_entity(BOT_USERNAME)
     sent = await client.send_message(bot, text)
     _save_bot_message(supabase_request, sent, "user")
-    await asyncio.sleep(8)
-    messages = await client.get_messages(bot, limit=20, min_id=sent.id)
-    for message in sorted(messages, key=lambda item: item.id):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + BOT_REPLY_TIMEOUT_SECONDS
+    first_reply_at = None
+    captured = {}
+    while loop.time() < deadline:
+        messages = await client.get_messages(bot, limit=20, min_id=sent.id)
+        for message in messages:
+            captured[message.id] = message
+        if captured and first_reply_at is None:
+            first_reply_at = loop.time()
+        if first_reply_at is not None and loop.time() - first_reply_at >= 4:
+            break
+        await asyncio.sleep(2)
+    for message in sorted(captured.values(), key=lambda item: item.id):
         _save_bot_message(supabase_request, message, "bot")
-    return {"sent": True, "received": len(messages)}
+    return {"sent": True, "received": len(captured)}
 
 
 async def bot_chat_click(client, supabase_request, message_id: int, row: int, col: int):
