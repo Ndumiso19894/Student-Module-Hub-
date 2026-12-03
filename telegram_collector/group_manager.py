@@ -195,15 +195,16 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
     remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
+        # Always refresh from the administrator-supplied Drive file ID. Upserts
+        # preserve search history for existing module codes; removed codes are
+        # simply marked inactive by _catalogue_upsert rather than deleted.
+        drive_download(remote_csv, catalogue_file, required=True)
+        modules = read_module_csv(catalogue_file)
+        _catalogue_upsert(supabase_request, modules, "google_drive_csv")
         active_modules = supabase_request(
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
         )
-        if not active_modules:
-            drive_download(remote_csv, catalogue_file, required=True)
-            modules = read_module_csv(catalogue_file)
-            _catalogue_upsert(supabase_request, modules, "google_drive_csv")
-            active_modules = modules
         existing = supabase_request(
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,search_status", "search_status": "eq.found"},
