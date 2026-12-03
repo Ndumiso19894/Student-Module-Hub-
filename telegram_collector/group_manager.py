@@ -693,7 +693,7 @@ async def finish_download_group(client, supabase_request, chat_id: str):
     chat_id = str(chat_id)
     group_rows = supabase_request(
         "GET", "telegram_groups",
-        params={"select": "title,membership_origin", "telegram_chat_id": f"eq.{chat_id}"},
+        params={"select": "title,membership_origin,lifecycle_status", "telegram_chat_id": f"eq.{chat_id}"},
     )
     candidate_rows = supabase_request(
         "GET", "telegram_group_candidates",
@@ -731,7 +731,10 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         }, {"telegram_chat_id": f"eq.{chat_id}"})
         return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
 
-    already_left = bool(getattr(entity, "left", False) or getattr(entity, "kicked", False))
+    prior_lifecycle = group_rows[0].get("lifecycle_status", "") if group_rows else ""
+    already_left = prior_lifecycle in {"left", "chat_delete_failed", "chat_deleted"} or bool(
+        getattr(entity, "left", False) or getattr(entity, "kicked", False)
+    )
     leave_error = None
     if not already_left:
         for attempt in range(3):
@@ -782,6 +785,27 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {"last_error": detail}, {"telegram_chat_id": f"eq.{chat_id}"})
         return {"chat_id": chat_id, "left": True, "chat_deleted": False, "error": detail}
+
+
+async def retry_failed_group_cleanup(client, supabase_request):
+    """Retry only groups whose completed scan previously failed during exit or chat removal."""
+    rows = supabase_request(
+        "GET", "telegram_groups",
+        params={
+            "select": "telegram_chat_id,title",
+            "membership_origin": "eq.joined_by_app",
+            "lifecycle_status": "in.(exit_failed,chat_delete_failed)",
+        },
+    )
+    results = []
+    for row in rows:
+        results.append(await finish_download_group(client, supabase_request, row["telegram_chat_id"]))
+    return {
+        "selected": len(rows),
+        "left": sum(1 for item in results if item.get("left")),
+        "chats_deleted": sum(1 for item in results if item.get("chat_deleted")),
+        "errors": sum(1 for item in results if item.get("error")),
+    }
 
 
 async def leave_selected(client, supabase_request, only_app_joined: bool = False):
@@ -867,7 +891,7 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode == "prepare_download":
         return await join_selected(client, supabase_request, leave_after=False)
     if mode == "leave_app_joined":
-        return await leave_selected(client, supabase_request, only_app_joined=True)
+        return await retry_failed_group_cleanup(client, supabase_request)
     if mode == "finish_download_group":
         return await finish_download_group(client, supabase_request, os.getenv("COLLECTOR_GROUP_ID", ""))
     if mode == "leave":
