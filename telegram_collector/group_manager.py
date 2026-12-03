@@ -117,7 +117,7 @@ def _linked_invites(message) -> list[dict[str, str]]:
             continue
         title = ""
         if offset is not None:
-            line_start = raw_text.rfind("\\n", 0, offset) + 1
+            line_start = raw_text.rfind("\n", 0, offset) + 1
             previous = raw_text[:line_start].rstrip().splitlines()
             if previous:
                 title = previous[-1].strip()
@@ -131,7 +131,7 @@ def _linked_invites(message) -> list[dict[str, str]]:
             url = getattr(button, "url", None)
             if url and url.startswith(("https://t.me/", "http://t.me/")) and url not in [item["url"] for item in found]:
                 found.append({"url": url, "title": getattr(button, "text", "")[:200]})
-    for match in re.findall(r"https?://t\\.me/(?:\\+|joinchat/)?[A-Za-z0-9_/-]+", raw_text):
+    for match in re.findall(r"https?://t\.me/(?:\\+|joinchat/)?[A-Za-z0-9_/-]+", raw_text):
         clean = match.rstrip(".,);]")
         if clean not in [item["url"] for item in found]:
             found.append({"url": clean, "title": ""})
