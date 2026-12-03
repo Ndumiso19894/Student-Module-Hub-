@@ -714,7 +714,9 @@ async def main():
                         except FloodWaitError as error:
                             wait_seconds = int(error.seconds) + 2
                             print(f"Telegram rate limit for document {message_id}: waiting {wait_seconds}s (attempt {document_attempt + 1}/3).")
-                            await asyncio.sleep(wait_seconds)
+                            if document_attempt < 2:
+                                await asyncio.sleep(wait_seconds)
+                                continue
                             if document_attempt == 2:
                                 totals["failed"] += 1
                                 group_error = f"Document {message_id} failed after three attempts: Telegram FloodWait {error.seconds}s."
