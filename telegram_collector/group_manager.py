@@ -307,7 +307,7 @@ async def join_selected(client, supabase_request):
             elif kind == "public_username":
                 entity = await client.get_entity(value)
                 if str(utils.get_peer_id(entity)) in dialogs:
-                    chat_id = str(entity.id)
+                    chat_id = str(utils.get_peer_id(entity))
                     supabase_request("PATCH", "telegram_group_candidates", {
                         "membership_status": "member", "membership_origin": "pre_existing",
                         "telegram_chat_id": chat_id, "last_error": "", "is_selected": False,
@@ -330,7 +330,7 @@ async def join_selected(client, supabase_request):
             if entity is None:
                 raise RuntimeError("Telegram accepted the join but did not return a group identifier. Refresh groups to verify membership.")
 
-            chat_id = str(entity.id)
+            chat_id = str(utils.get_peer_id(entity))
             group_title = getattr(entity, "title", None) or title
             supabase_request("POST", "telegram_groups", [{
                 "telegram_chat_id": chat_id, "title": group_title,
