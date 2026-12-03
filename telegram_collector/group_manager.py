@@ -562,23 +562,8 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "is_selected": keep_selected,
         }, {"id": f"eq.{row['id']}"})
         if leave_after and origin == "joined_by_app":
-            try:
-                await _leave_entity(client, entity)
-                left_at = now_iso()
-                supabase_request("PATCH", "telegram_groups", {
-                    "is_active": False, "is_selected": False, "left_at": left_at, "last_error": "",
-                }, {"telegram_chat_id": f"eq.{chat_id}"})
-                supabase_request("PATCH", "telegram_group_candidates", {
-                    "membership_status": "left", "is_selected": False, "left_at": left_at, "last_error": "",
-                }, {"id": f"eq.{row['id']}"})
-            except Exception as leave_error:
-                detail = f"Automatic exit failed: {str(leave_error)[:700]}"
-                supabase_request("PATCH", "telegram_groups", {
-                    "is_active": True, "is_selected": False, "last_error": detail,
-                }, {"telegram_chat_id": f"eq.{chat_id}"})
-                supabase_request("PATCH", "telegram_group_candidates", {
-                    "membership_status": "member", "is_selected": False, "last_error": detail,
-                }, {"id": f"eq.{row['id']}"})
+            lifecycle = await finish_download_group(client, supabase_request, chat_id)
+            if lifecycle.get("error"):
                 errors += 1
         existing += 1
 
@@ -637,26 +622,8 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             joined += 1
 
             if leave_after:
-                try:
-                    await _leave_entity(client, entity)
-                    left_at = now_iso()
-                    supabase_request("PATCH", "telegram_groups", {
-                        "is_active": False, "is_selected": False,
-                        "left_at": left_at, "last_error": "",
-                    }, {"telegram_chat_id": f"eq.{chat_id}"})
-                    supabase_request("PATCH", "telegram_group_candidates", {
-                        "membership_status": "left", "is_selected": False,
-                        "left_at": left_at, "last_error": "",
-                    }, {"id": f"eq.{candidate_id}"})
-                except Exception as leave_error:
-                    detail = f"Joined and recorded, but automatic exit failed: {str(leave_error)[:700]}"
-                    supabase_request("PATCH", "telegram_groups", {
-                        "is_active": True, "is_selected": False, "last_error": detail,
-                    }, {"telegram_chat_id": f"eq.{chat_id}"})
-                    supabase_request("PATCH", "telegram_group_candidates", {
-                        "membership_status": "member", "is_selected": False,
-                        "last_error": detail,
-                    }, {"id": f"eq.{candidate_id}"})
+                lifecycle = await finish_download_group(client, supabase_request, chat_id)
+                if lifecycle.get("error"):
                     errors += 1
         except Exception as error:
             name = type(error).__name__
