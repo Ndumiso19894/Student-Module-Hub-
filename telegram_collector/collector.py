@@ -436,36 +436,52 @@ async def main():
         control, selected_ids = sync_telegram_groups(active_groups)
         publish_progress(totals, "groups_refreshed", len(active_groups), 0)
 
-        if COLLECTOR_MODE == "download_candidates":
+        async def prepare_candidate_batch():
             from group_manager import run_group_manager
-            prepare_result = await run_group_manager(
-                client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
-                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
-            )
+            while True:
+                result = await run_group_manager(
+                    client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
+                    os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                )
+                candidate_rows = supabase_request(
+                    "GET", "telegram_group_candidates",
+                    params={
+                        "select": "telegram_chat_id",
+                        "is_selected": "eq.true",
+                        "membership_status": "eq.member",
+                    },
+                )
+                candidate_chat_ids = {
+                    str(row["telegram_chat_id"]) for row in candidate_rows
+                    if row.get("telegram_chat_id")
+                }
+                supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
+                for candidate_chat_id in candidate_chat_ids:
+                    supabase_request("PATCH", "telegram_groups", {"is_selected": True},
+                        {"telegram_chat_id": f"eq.{candidate_chat_id}"})
+
+                refreshed_groups = []
+                async for dialog in client.iter_dialogs():
+                    if telegram_dialog_is_member(dialog):
+                        refreshed_groups.append(dialog)
+                refreshed_control, refreshed_ids = sync_telegram_groups(refreshed_groups)
+                batch_groups = [dialog for dialog in refreshed_groups if str(dialog.id) in refreshed_ids]
+                if batch_groups:
+                    return batch_groups, result, refreshed_groups, refreshed_control, refreshed_ids
+
+                if candidate_chat_ids:
+                    detail = "Telegram did not expose the joined group in the active dialog list; skipped this candidate batch."
+                    supabase_request("PATCH", "telegram_group_candidates", {
+                        "membership_status": "error", "is_selected": False, "last_error": detail,
+                    }, {"telegram_chat_id": "in.(" + ",".join(candidate_chat_ids) + ")"})
+                if int(result.get("selected", 0) or 0) == 0:
+                    return [], result, refreshed_groups, refreshed_control, refreshed_ids
+                print("This batch produced no active group dialogs; continuing to the next selected batch.")
+
+        if COLLECTOR_MODE == "download_candidates":
+            selected_groups, prepare_result, active_groups, control, selected_ids = await prepare_candidate_batch()
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
-            candidate_rows = supabase_request(
-                "GET", "telegram_group_candidates",
-                params={
-                    "select": "telegram_chat_id",
-                    "is_selected": "eq.true",
-                    "membership_status": "eq.member",
-                },
-            )
-            candidate_chat_ids = {
-                str(row["telegram_chat_id"]) for row in candidate_rows
-                if row.get("telegram_chat_id")
-            }
-            supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
-            for candidate_chat_id in candidate_chat_ids:
-                supabase_request("PATCH", "telegram_groups", {"is_selected": True},
-                    {"telegram_chat_id": f"eq.{candidate_chat_id}"})
-            active_groups = []
-            async for dialog in client.iter_dialogs():
-                if telegram_dialog_is_member(dialog):
-                    active_groups.append(dialog)
-            totals["groups_discovered"] = len(active_groups)
-            control, selected_ids = sync_telegram_groups(active_groups)
-            if not candidate_chat_ids or not selected_ids:
+            if not selected_groups:
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
 
         if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave", "bot_chat_send", "bot_chat_click"}:
@@ -763,16 +779,7 @@ async def main():
             if COLLECTOR_MODE != "download_candidates" or not collection_enabled():
                 break
 
-            from group_manager import run_group_manager
-            next_batch = await run_group_manager(
-                client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
-                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
-            )
-            if int(next_batch.get("selected", 0) or 0) == 0:
-                print("All selected Telegram module groups have been processed.")
-                break
-
-            candidate_rows = supabase_request(
+            unresolved = supabase_request(
                 "GET", "telegram_group_candidates",
                 params={
                     "select": "telegram_chat_id",
@@ -780,23 +787,14 @@ async def main():
                     "membership_status": "eq.member",
                 },
             )
-            candidate_chat_ids = {
-                str(row["telegram_chat_id"]) for row in candidate_rows
-                if row.get("telegram_chat_id")
-            }
-            supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
-            for candidate_chat_id in candidate_chat_ids:
-                supabase_request("PATCH", "telegram_groups", {"is_selected": True},
-                    {"telegram_chat_id": f"eq.{candidate_chat_id}"})
-            active_groups = []
-            async for dialog in client.iter_dialogs():
-                if telegram_dialog_is_member(dialog):
-                    active_groups.append(dialog)
+            if unresolved:
+                print("A group remains selected because its scan was paused or interrupted. Leaving it joined for safe resume.")
+                break
+
+            selected_groups, next_batch, active_groups, control, selected_ids = await prepare_candidate_batch()
             totals["groups_discovered"] = len(active_groups)
-            control, selected_ids = sync_telegram_groups(active_groups)
-            selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
             if not selected_groups:
-                print("The next batch joined no active groups; stopping safely.")
+                print("All selected Telegram module groups have been processed.")
                 break
             selected_counts = {}
             for dialog in selected_groups:
