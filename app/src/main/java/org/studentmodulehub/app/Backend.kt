@@ -476,7 +476,8 @@ class Backend(private val context: Context) {
                 row.optBoolean("is_selected"), row.optBoolean("is_active"),
                 row.optString("last_seen_at"), row.optString("last_scan_at"),
                 row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
-                row.optString("last_error"))
+                row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
         }.filter { it.active }.sortedBy { it.title.lowercase(java.util.Locale.ROOT) }
     }
 
@@ -750,7 +751,9 @@ data class StudentAccount(val id: String, val name: String, val role: String, va
 data class TelegramGroup(
     val chatId: String, val title: String, val selected: Boolean, val active: Boolean,
     val lastSeenAt: String, val lastScanAt: String, val scanStatus: String,
-    val documentsDownloaded: Long, val lastError: String
+    val documentsDownloaded: Long, val lastError: String,
+    val membershipOrigin: String = "pre_existing", val joinedAt: String = "",
+    val leftAt: String = "", val hasDownloadedDocuments: Boolean = false
 )
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
