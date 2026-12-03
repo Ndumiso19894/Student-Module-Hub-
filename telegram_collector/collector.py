@@ -15,6 +15,7 @@ from pathlib import Path
 from telethon import TelegramClient
 from telethon.errors import FloodWaitError, RpcCallFailError, ServerError, TimedOutError
 from telethon.tl.types import InputMessagesFilterDocument
+from storage_router import StorageRouter
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
@@ -227,6 +228,14 @@ def drive_download(remote, local, required=True):
 
 def drive_upload(local, remote):
     run_rclone("copyto", str(local), remote)
+
+
+STORAGE_ROUTER = StorageRouter(
+    supabase_request,
+    run_rclone,
+    IMPORTS_REMOTE,
+    reserve_bytes=int(os.getenv("DRIVE_STORAGE_RESERVE_BYTES", str(1024 * 1024 * 1024))),
+)
 
 
 def load_state(path):
@@ -646,7 +655,7 @@ async def main():
                             print(f"  Duplicate content skipped: {title}/{filename}")
                         else:
                             target_name = filename
-                            if target_name in category_existing_names:
+                            if not STORAGE_ROUTER.enabled and target_name in category_existing_names:
                                 stem, suffix = Path(filename).stem, Path(filename).suffix
                                 target_name = f"{stem}_message_{message_id}{suffix}"
                                 counter = 2
@@ -654,17 +663,38 @@ async def main():
                                     target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
                                     counter += 1
 
-                            drive_upload(local_file, f"{category_folder}/{target_name}")
-                            category_existing_names.add(target_name)
-                            if category == "Others":
-                                totals["saved_to_others"] += 1
-                            if category == "Needs Review":
-                                totals["review_queued"] += 1
+                            if STORAGE_ROUTER.enabled:
+                                relative_path = f"{folder}/{category}/{target_name}"
+                                storage_result = STORAGE_ROUTER.upload(
+                                    local_file,
+                                    relative_path,
+                                    target_name,
+                                    local_file.stat().st_size,
+                                    md5_value,
+                                    sha256_value,
+                                    telegram_chat_id=group_id,
+                                    telegram_message_id=message_id,
+                                )
+                                target_name = Path(storage_result["remote_path"]).name
+                                if storage_result["duplicate"]:
+                                    totals["duplicate_content_skipped"] += 1
+                                    print(f"  Previously stored content skipped: {title}/{target_name}")
+                                else:
+                                    print(f"  Saved across configured Drive storage: {title}/{target_name}")
+                            else:
+                                drive_upload(local_file, f"{category_folder}/{target_name}")
+                                category_existing_names.add(target_name)
+
+                            if not storage_result.get("duplicate", False) if STORAGE_ROUTER.enabled else True:
+                                if category == "Others":
+                                    totals["saved_to_others"] += 1
+                                if category == "Needs Review":
+                                    totals["review_queued"] += 1
+                                totals["downloaded"] += 1
+                                print(f"  Saved: {title}/{target_name}")
+                                publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
                             known_md5.add(md5_value)
                             known_sha256.add(sha256_value)
-                            totals["downloaded"] += 1
-                            print(f"  Saved: {title}/{target_name}")
-                            publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
 
                         state["known_md5"] = sorted(known_md5)
                         state["known_sha256"] = sorted(known_sha256)
