@@ -698,6 +698,7 @@ async def main():
         print("Searching document attachments only; ordinary messages are not iterated.")
 
         run_rclone("mkdir", IMPORTS_REMOTE)
+        STORAGE_ROUTER.activate()
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
         # Build the full Drive hash index once. Every group/category listing is
@@ -710,6 +711,15 @@ async def main():
                 state["drive_index_initialized"] = True
             else:
                 state["drive_index_initialized"] = False
+
+        if STORAGE_ROUTER.enabled:
+            account_signature = sorted(
+                f"{account.get('id') or 'primary'}:{account['root']}"
+                for account in STORAGE_ROUTER._accounts()
+            )
+            if state.get("storage_account_signature") != account_signature:
+                known_md5.update(await asyncio.to_thread(STORAGE_ROUTER.existing_md5_hashes))
+                state["storage_account_signature"] = account_signature
 
         download_semaphore = asyncio.Semaphore(DOWNLOAD_CONCURRENCY)
         upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
@@ -730,7 +740,8 @@ async def main():
             else:
                 print(f"Resuming document scan after Telegram message ID {cursor}.")
 
-            run_rclone("mkdir", remote_folder)
+            if not STORAGE_ROUTER.enabled:
+                run_rclone("mkdir", remote_folder)
             reset_group_cancel_request(group_id)
             category_file_index = {}
             scan_interrupted = False
@@ -822,8 +833,11 @@ async def main():
                         category = plan["category"]
                         category_folder = plan["category_folder"]
                         if category not in category_file_index:
-                            await asyncio.to_thread(run_rclone, "mkdir", category_folder)
-                            category_file_index[category] = await asyncio.to_thread(list_folder_files, category_folder)
+                            if STORAGE_ROUTER.enabled:
+                                category_file_index[category] = {}
+                            else:
+                                await asyncio.to_thread(run_rclone, "mkdir", category_folder)
+                                category_file_index[category] = await asyncio.to_thread(list_folder_files, category_folder)
                         existing_files = category_file_index[category]
                         filename = plan["filename"]
                         stem, suffix = Path(filename).stem, Path(filename).suffix
