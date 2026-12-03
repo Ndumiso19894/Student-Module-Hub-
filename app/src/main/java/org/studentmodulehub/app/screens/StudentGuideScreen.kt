@@ -31,6 +31,8 @@ private data class GuideItem(
     val beforeYouStart: String,
     val steps: List<String>,
     val importantNotes: List<String>,
+    val examples: List<String> = emptyList(),
+    val paymentGuide: String = "",
     val linkLabel: String,
     val url: String
 )
@@ -62,6 +64,17 @@ private val guideItems = listOf(
             "Do not upload false, altered or someone else's documents. Keep copies of everything you submit and never share your password or one-time PIN.",
             "If the portal rejects a document, read the error message and correct the file or document type. If the reason is unclear, contact UNISA through its official student support channels and quote your application reference."
         ),
+        examples = listOf(
+            "Example: imagine that a fictional applicant, Thandi Mokoena, wants to apply for a first undergraduate qualification. She first checks the exact qualification name and code, reads the admission requirements and confirms that her school results meet the stated requirements. She does not assume that meeting the minimum automatically guarantees a place, because some qualifications have limited spaces or additional selection rules.",
+            "Example of preparing documents: Thandi creates separate, clearly named files such as ID_document.pdf, Grade12_results.pdf and Previous_tertiary_record.pdf (only if she previously studied at another institution). She checks that every page is readable and that the names match. These are illustrative file names, not documents to upload as-is.",
+            "For a South African undergraduate applicant, the usual document checklist includes a copy of the ID document, school-leaving qualification/results, official tertiary academic record if applicable, and marriage certificate or divorce decree if needed to explain a surname difference. International applicants generally use a valid passport and may need additional qualification and translation documents. The portal's personalised checklist and qualification page determine what is compulsory.",
+            "For honours or postgraduate diploma applications, prepare official academic records showing all modules/papers passed, marks and the grading scale/ledger. For master's or doctoral applications, additional items may include a research outline, CV, departmental forms or other documents specified for the particular qualification. Do not assume that an undergraduate document list is sufficient for postgraduate study.",
+            "Document preparation example: scan each requested document as a separate file, use the file format and size limits displayed by the portal, and open every file before uploading. UNISA's current undergraduate instructions specify separate files, black-and-white scans, PDF, DOC or TIF formats, and a maximum of 2 MB per file. Check the live page again because technical limits can change.",
+            "Form example: when the form asks for qualification, select the exact programme and code you checked earlier. When it asks for surname and initials, enter them as they appear on your ID. When it asks for email and cellphone, provide one active email address and one active cellphone number that you can access. Use a fictional example only when practising; never enter another person's personal details into a real application.",
+            "If the form asks about previous studies, list the institutions and qualifications truthfully and upload the official records requested. If you have never studied at a tertiary institution, answer according to the form's 'not applicable' or 'no previous study' option rather than inventing an institution.",
+            "Before pressing Submit, compare the information on the review screen with your ID and academic documents. Check the qualification code, contact details, applicant category and every uploaded file. A saved application or student-number request is not necessarily a complete application for admission."
+        ),
+        paymentGuide = "APPLICATION FEE (check the live UNISA fee page before paying): UNISA's current published undergraduate application instructions show a non-refundable online application fee of R160 for applicants who are required to pay it. The fee is generally a once-off fee for first-time applicants at UNISA; applicants who previously paid an application fee should check the official FAQ rather than paying again. UNISA instructs applicants to pay after receiving a student number. Use the application-fee allocation reference: your 8-digit student number, one space, then 5370810030. Example only: if the student number were 12345678, the reference would be '12345678 5370810030'. Do not use this example as your own student number. Pay by an official UNISA payment channel, retain the receipt and follow the current instruction to email proof of payment to susdepid@unisa.ac.za if required. The application fee is non-refundable and must be paid by the relevant application closing date. An application is not complete merely because a student number has been issued.",
         linkLabel = "Open the official application tool",
         url = "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Apply-for-admission-to-study:-application-tool"
     ),
@@ -94,6 +107,15 @@ private val guideItems = listOf(
             "Keep the registration confirmation, fee quotation and proof of payment. These records make it easier to resolve a query.",
             "If you need to add or change modules after registering, use the official amendment process and check the deadline. Do not submit a duplicate registration as a workaround."
         ),
+        examples = listOf(
+            "Example: a fictional returning student, Sipho Dlamini, is registered for a degree and wants to take modules in the next semester. He first opens the curriculum for his exact qualification and checks which modules are still outstanding. He does not choose modules by guessing from their titles.",
+            "Example of selecting a module: suppose the official curriculum lists a compulsory module with a code shown on the qualification page. Sipho searches for that exact code in the registration drop-down list, checks the title beside it, and selects it only if he meets its prerequisite rules. The code and title displayed by the live system must be used; this example does not prescribe real module codes.",
+            "Study-period example: UNISA's registration instructions use 1 for a first-semester module, 2 for a second-semester module and 0 for a year module. If a module is listed as a second-semester module, Sipho must select period 2, not period 1. He checks the period for each module individually.",
+            "Example of a fee quotation: imagine the fee calculator shows a total study-fee estimate of R8,000 and a minimum amount payable before registration can be processed of R3,000. These figures are hypothetical and are not UNISA's current prices. Sipho must use the exact amounts shown in his own fee quotation and also check whether an existing account balance is included.",
+            "Form example: when asked for student number, Sipho enters his own number. When asked to confirm contact information, he checks his cellphone and address. In the module list, he selects each correct module code and study period. He then reviews the displayed total credits and fees before submitting.",
+            "After submitting, Sipho saves the registration confirmation and proof of payment. He later checks the student portal to make sure the selected modules appear on his registration record. A bank payment alone does not prove that the online registration form was submitted or accepted."
+        ),
+        paymentGuide = "STUDY-FEE PAYMENT: first complete the module selection and fee quotation process. The amount payable is determined by the student's modules, fee rules, additional charges and any existing balance; do not use another student's quotation or a fixed amount from an old year. UNISA states that the minimum registration payment can include the current balance owing on the student account. After submitting the registration, pay the amount and by the deadline shown in the official quotation/instructions. Use the study-fee allocation reference: your 8-digit student number, one space, then 5400374721. Example only: 12345678 5400374721. Keep the bank receipt and check that the payment is allocated to the correct student account. UNISA indicates that correctly referenced deposits can take 2–10 working days to be allocated. Continue checking registration status; payment alone does not complete registration.\n\nOFFICIAL DOMESTIC PAYMENT DETAILS (verify on UNISA's live payment page immediately before making a deposit): FNB account name: Unisa Student Deposits; account number: 62799630382; account type: Cheque; branch code: 210554. ABSA account name: Unisa Student Deposit; account number: 4097930634; account type: Cheque. For EFT, UNISA also lists itself as a pre-approved public beneficiary with FNB and ABSA; use the official beneficiary option where available and enter the correct reference. For a cash deposit at an FNB or ABSA branch, tell the teller you are paying UNISA student fees and follow the current deposit-slip instructions. The deposit reference must contain the student's number and the correct allocation code. Do not use the bulk/employer account for an ordinary personal student payment.\n\nAPPLICATION FEE IS DIFFERENT: use allocation code 5370810030, not the study-fee code 5400374721. STUDY FEES use 5400374721. Other charges, such as library or student-card fees, have their own allocation codes. Never guess a code. Use the official UNISA payment page linked from the university website to confirm the latest account and reference details. If paying from outside South Africa, use the international payment method UNISA specifies, such as Flywire or the current international payment instructions, rather than copying domestic EFT details.",
         linkLabel = "Open the official registration information",
         url = "https://registration.unisa.ac.za/info/"
     ),
@@ -333,6 +355,38 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+                if (item.examples.isNotEmpty()) {
+                    Text(
+                        "Worked examples and document guidance",
+                        color = AccentText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    item.examples.forEach { example ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            Text("•", color = AccentText, fontWeight = FontWeight.Bold)
+                            Text(
+                                example,
+                                color = Ink,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+                if (item.paymentGuide.isNotBlank()) {
+                    Text(
+                        "Fees, bank details and how to pay",
+                        color = AccentText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        item.paymentGuide,
+                        color = Ink,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 Text(
                     "Important things to remember",
