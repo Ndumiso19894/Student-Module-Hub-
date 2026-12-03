@@ -155,8 +155,8 @@ def collection_enabled():
 def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_group="", current_file=""):
     progress = {
         "phase": phase,
-        "groups_total": groups_total,
-        "groups_processed": groups_processed,
+        "groups_total": totals.get("groups_total_planned") or groups_total,
+        "groups_processed": max(groups_processed, totals.get("groups_completed", 0) + totals.get("groups_join_failed", 0)),
         "current_group": current_group,
         "active_groups": sorted(ACTIVE_GROUPS),
         "current_file": current_file,
@@ -405,6 +405,8 @@ async def main():
         "groups_discovered": 0,
         "groups_scanned": 0,
         "groups_completed": 0,
+        "groups_join_failed": 0,
+        "groups_total_planned": 0,
         "groups_left": 0,
         "chats_deleted": 0,
         "documents_found": 0,
@@ -443,6 +445,9 @@ async def main():
                     client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
                     os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
                 )
+                join_errors = int(result.get("errors", 0) or 0)
+                totals["groups_join_failed"] += join_errors
+                totals["failed"] += join_errors
                 candidate_rows = supabase_request(
                     "GET", "telegram_group_candidates",
                     params={
@@ -479,6 +484,19 @@ async def main():
                 print("This batch produced no active group dialogs; continuing to the next selected batch.")
 
         if COLLECTOR_MODE == "download_candidates":
+            selected_candidates = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "group_title",
+                    "is_selected": "eq.true",
+                    "link_status": "eq.found",
+                    "user_confirmed_join_at": "not.is.null",
+                },
+            )
+            totals["groups_total_planned"] = sum(
+                1 for row in selected_candidates
+                if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+            )
             selected_groups, prepare_result, active_groups, control, selected_ids = await prepare_candidate_batch()
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
             if not selected_groups:
@@ -755,6 +773,11 @@ async def main():
             if not module_paused:
                 supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
+            if COLLECTOR_MODE == "download_candidates" and module_cancelled:
+                supabase_request("PATCH", "telegram_groups", {"is_selected": False},
+                    {"telegram_chat_id": f"eq.{group_id}"})
+                supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
+                    {"telegram_chat_id": f"eq.{group_id}"})
             if COLLECTOR_MODE == "download_candidates" and not module_paused and not module_cancelled and not scan_interrupted:
                 from group_manager import finish_download_group
                 lifecycle = await finish_download_group(client, supabase_request, group_id)
@@ -762,6 +785,8 @@ async def main():
                     totals["groups_left"] += 1
                 if lifecycle.get("chat_deleted"):
                     totals["chats_deleted"] += 1
+                if lifecycle.get("error"):
+                    totals["failed"] += 1
                 print(f"Telegram group cleanup: {lifecycle}")
             totals["groups_completed"] += 1
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
@@ -803,6 +828,17 @@ async def main():
             if duplicates:
                 raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
             print(f"Next batch prepared: {len(selected_groups)} groups.")
+
+        if COLLECTOR_MODE == "download_candidates":
+            from group_manager import run_group_manager
+            cleanup = await run_group_manager(
+                client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
+                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+            )
+            totals["groups_left"] += int(cleanup.get("left", 0) or 0)
+            totals["chats_deleted"] += int(cleanup.get("chats_deleted", 0) or 0)
+            totals["failed"] += int(cleanup.get("errors", 0) or 0)
+            print("Failed group/chat cleanup retry summary: " + str(cleanup))
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
