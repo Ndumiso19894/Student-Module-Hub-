@@ -388,12 +388,24 @@ def load_existing_drive_index(remote_root):
 
 
 def list_folder_files(remote_folder):
-    """Retry folder listings; return None after failure so callers use safe unique names."""
+    """Return {filename: md5}; retry safely and never abort a whole group on listing failure."""
     for attempt in range(3):
-        result = run_rclone("lsf", remote_folder, "--files-only", check=False)
+        result = run_rclone("lsjson", remote_folder, "--hash", "--files-only", check=False)
         if result.returncode == 0:
-            return set(line.strip() for line in result.stdout.splitlines() if line.strip())
-        print(f"Drive folder listing attempt {attempt + 1}/3 failed for {remote_folder}: {result.stderr[-500:]}")
+            try:
+                entries = json.loads(result.stdout or "[]")
+                return {
+                    str(entry.get("Name")): str(
+                        (entry.get("Hashes") or {}).get("MD5")
+                        or (entry.get("Hashes") or {}).get("md5")
+                        or ""
+                    ).lower()
+                    for entry in entries if entry.get("Name")
+                }
+            except (json.JSONDecodeError, TypeError) as error:
+                print(f"Drive folder listing parse attempt {attempt + 1}/3 failed for {remote_folder}: {error}")
+        else:
+            print(f"Drive folder listing attempt {attempt + 1}/3 failed for {remote_folder}: {result.stderr[-500:]}")
         if attempt < 2:
             import time
             time.sleep(2 ** (attempt + 1))
@@ -678,12 +690,17 @@ async def main():
         run_rclone("mkdir", IMPORTS_REMOTE)
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
-        # Persisted fingerprints cover files collected by this worker.
-        # Index existing Drive files only on the first run or after a state reset.
-        if selected_groups and not state.get("drive_index_initialized", False):
-            known_md5.update(load_existing_drive_index(IMPORTS_REMOTE))
+        # Reconcile Drive on every run. This closes the crash window between a
+        # successful upload and the next remote state checkpoint.
+        drive_md5_index = await asyncio.to_thread(load_existing_drive_index, IMPORTS_REMOTE) if selected_groups else set()
+        if drive_md5_index is not None:
+            known_md5.update(drive_md5_index)
             state["drive_index_initialized"] = True
+        else:
+            state["drive_index_initialized"] = False
 
+        download_semaphore = asyncio.Semaphore(DOWNLOAD_CONCURRENCY)
+        upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
         run_paused = False
 
         async def process_dialog(dialog):
