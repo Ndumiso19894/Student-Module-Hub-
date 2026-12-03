@@ -12,6 +12,7 @@ import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
+from telethon import utils
 from telethon.errors import FloodWaitError
 from telethon.tl.functions.channels import JoinChannelRequest, LeaveChannelRequest
 from telethon.tl.functions.messages import (
@@ -174,7 +175,12 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
         drive_download(remote_csv, catalogue_file, required=True)
         modules = read_module_csv(catalogue_file)
         _catalogue_upsert(supabase_request, modules, "google_drive_csv")
-        targets = modules
+        existing = supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={"select": "module_code,search_status", "search_status": "eq.found"},
+        )
+        already_found = {str(item.get("module_code", "")).upper() for item in existing}
+        targets = [item for item in modules if item["module_code"] not in already_found]
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
@@ -263,6 +269,7 @@ async def join_selected(client, supabase_request):
         params={
             "select": "*", "is_selected": "eq.true", "link_status": "eq.found",
             "membership_status": "in.(not_checked,not_member,error)",
+            "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
         },
     )
@@ -282,7 +289,7 @@ async def join_selected(client, supabase_request):
                 check = await client(CheckChatInviteRequest(_private_hash(link)))
                 if isinstance(check, ChatInviteAlready):
                     entity = check.chat
-                    chat_id = str(entity.id)
+                    chat_id = str(utils.get_peer_id(entity))
                     supabase_request("PATCH", "telegram_group_candidates", {
                         "membership_status": "member", "membership_origin": "pre_existing",
                         "telegram_chat_id": chat_id, "joined_at": row.get("joined_at") or now_iso(),
@@ -299,7 +306,7 @@ async def join_selected(client, supabase_request):
                 entity = chats[0] if chats else None
             elif kind == "public_username":
                 entity = await client.get_entity(value)
-                if str(getattr(entity, "id", "")) in dialogs:
+                if str(utils.get_peer_id(entity)) in dialogs:
                     chat_id = str(entity.id)
                     supabase_request("PATCH", "telegram_group_candidates", {
                         "membership_status": "member", "membership_origin": "pre_existing",
