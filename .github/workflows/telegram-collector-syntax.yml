@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/dec-2026-ui-refresh
       - feature/admin-controls-homepage-preview
       - feature/in-app-telegram-group-management
     paths:
