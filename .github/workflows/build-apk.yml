@@ -8,7 +8,7 @@ on:
       - feature/dec-2026-ui-refresh
 
 concurrency:
-  group: student-module-hub-release-build
+  group: student-module-hub-release-build-v2
   cancel-in-progress: true
 
 permissions:
