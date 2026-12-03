@@ -448,6 +448,8 @@ async def main():
                 join_errors = int(result.get("errors", 0) or 0)
                 totals["groups_join_failed"] += join_errors
                 totals["failed"] += join_errors
+                if result.get("paused"):
+                    return [], result, active_groups, control, selected_ids
                 candidate_rows = supabase_request(
                     "GET", "telegram_group_candidates",
                     params={
@@ -497,9 +499,25 @@ async def main():
                 1 for row in selected_candidates
                 if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
             )
+            if not control.get("enabled", True):
+                update_collection_control(
+                    run_requested=False,
+                    last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                    last_run_status="paused",
+                    last_run_summary="Collection is paused. No module groups were joined.",
+                )
+                return
             selected_groups, prepare_result, active_groups, control, selected_ids = await prepare_candidate_batch()
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
             if not selected_groups:
+                if prepare_result.get("paused"):
+                    update_collection_control(
+                        run_requested=False,
+                        last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                        last_run_status="paused",
+                        last_run_summary="Collection was paused while preparing the next Telegram group batch.",
+                    )
+                    return
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
 
         if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave", "bot_chat_send", "bot_chat_click"}:
