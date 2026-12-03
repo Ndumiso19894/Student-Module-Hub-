@@ -8,9 +8,9 @@ create table if not exists public.storage_accounts (
   provider text not null default 'google_drive'
     check (provider = 'google_drive'),
   account_label text not null check (char_length(account_label) between 1 and 100),
-  google_subject text not null unique,
-  google_email text not null,
-  folder_id text not null,
+  google_subject text unique,
+  google_email text,
+  folder_id text,
   rclone_remote_name text not null unique,
   priority integer not null default 100 check (priority >= 0),
   quota_bytes bigint,
@@ -19,12 +19,17 @@ create table if not exists public.storage_accounts (
   is_primary boolean not null default false,
   connection_status text not null default 'pending'
     check (connection_status in ('pending','connected','reauthorization_required','disabled','error')),
-  credential_secret_name text not null unique,
+  credential_secret_name text unique,
   last_verified_at timestamptz,
   last_error text not null default '',
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint storage_account_folder_required
+    check (is_primary or folder_id is not null),
+  constraint storage_account_oauth_required_when_connected
+    check (connection_status <> 'connected' or is_primary or
+      (google_subject is not null and google_email is not null and credential_secret_name is not null))
 );
 
 create unique index if not exists storage_accounts_one_primary_idx
