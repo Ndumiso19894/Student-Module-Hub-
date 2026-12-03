@@ -25,7 +25,7 @@ MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
 SEARCH_DELAY_SECONDS = 8
 BOT_REPLY_TIMEOUT_SECONDS = 45
 SEARCH_BATCH_SIZE = 10
-GROUP_JOIN_BATCH_SIZE = 10
+GROUP_JOIN_BATCH_SIZE = 5
 
 
 def now_iso() -> str:
@@ -439,11 +439,21 @@ async def _dialogs_by_id(client):
     return found
 
 
-def _private_hash(link: str) -> str:
-    kind, value = invite_kind(link)
-    if kind != "private_invite" or not value:
+def _private_hash(link_or_hash: str) -> str:
+    """Accept either a complete private invite URL or its already-extracted hash."""
+    raw = str(link_or_hash or "").strip()
+    if not raw:
         raise ValueError("The private Telegram invite link is not valid.")
-    return value
+    if "://" in raw or raw.startswith("t.me/"):
+        kind, value = invite_kind(raw if "://" in raw else f"https://{raw}")
+        if kind != "private_invite" or not value:
+            raise ValueError("The private Telegram invite link is not valid.")
+        return value
+    # invite_kind() already returns the raw hash for private links. Do not parse
+    # that token as a URL a second time; that was rejecting every valid invite.
+    if re.fullmatch(r"[A-Za-z0-9_-]{5,128}", raw):
+        return raw
+    raise ValueError("The private Telegram invite link is not valid.")
 
 
 async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dict):

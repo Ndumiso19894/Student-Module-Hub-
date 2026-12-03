@@ -1,6 +1,10 @@
 name: Telegram collector syntax check
 
 on:
+  pull_request:
+    paths:
+      - "telegram_collector/**"
+      - ".github/workflows/telegram-collector-syntax.yml"
   push:
     branches:
       - main
