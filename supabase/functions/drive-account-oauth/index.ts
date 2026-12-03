@@ -346,7 +346,7 @@ async function workerConfig(req: Request) {
   requireOAuthConfiguration();
   const { data: accounts, error: accountError } = await admin.from("storage_accounts")
     .select("account_label,folder_id,rclone_remote_name,credential_secret_name")
-    .eq("enabled", true).eq("connection_status", "connected").eq("is_primary", false)
+    .eq("connection_status", "connected").eq("is_primary", false)
     .order("priority", { ascending: true });
   if (accountError) return json({ error: "Could not load connected Drive accounts." }, 500);
   const { data: secrets, error: secretError } = await admin.rpc("read_drive_refresh_tokens");
