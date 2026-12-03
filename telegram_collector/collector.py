@@ -663,6 +663,7 @@ async def main():
                                     target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
                                     counter += 1
 
+                            is_duplicate = False
                             if STORAGE_ROUTER.enabled:
                                 relative_path = f"{folder}/{category}/{target_name}"
                                 storage_result = STORAGE_ROUTER.upload(
@@ -676,16 +677,15 @@ async def main():
                                     telegram_message_id=message_id,
                                 )
                                 target_name = Path(storage_result["remote_path"]).name
-                                if storage_result["duplicate"]:
-                                    totals["duplicate_content_skipped"] += 1
-                                    print(f"  Previously stored content skipped: {title}/{target_name}")
-                                else:
-                                    print(f"  Saved across configured Drive storage: {title}/{target_name}")
+                                is_duplicate = bool(storage_result["duplicate"])
                             else:
                                 drive_upload(local_file, f"{category_folder}/{target_name}")
                                 category_existing_names.add(target_name)
 
-                            if not storage_result.get("duplicate", False) if STORAGE_ROUTER.enabled else True:
+                            if is_duplicate:
+                                totals["duplicate_content_skipped"] += 1
+                                print(f"  Previously stored content skipped: {title}/{target_name}")
+                            else:
                                 if category == "Others":
                                     totals["saved_to_others"] += 1
                                 if category == "Needs Review":
