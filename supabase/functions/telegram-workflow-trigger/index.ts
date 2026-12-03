@@ -32,7 +32,11 @@ Deno.serve(async (req: Request) => {
     const mode = payload?.mode;
     const groupId = String(payload?.group_id ?? "").trim();
     const scope = String(payload?.scope ?? "all").trim();
-    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates"];
+    const botChatText = String(payload?.bot_chat_text ?? "").trim();
+    const botChatMessageId = String(payload?.bot_chat_message_id ?? "0").trim();
+    const botChatButtonRow = String(payload?.bot_chat_button_row ?? "-1").trim();
+    const botChatButtonCol = String(payload?.bot_chat_button_col ?? "-1").trim();
+    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
@@ -41,6 +45,12 @@ Deno.serve(async (req: Request) => {
     }
     if (!["all", "selected"].includes(scope)) {
       return Response.json({ error: "Scope must be all or selected." }, { status: 400, headers: corsHeaders });
+    }
+    if (mode === "bot_chat_send" && (!botChatText || botChatText.length > 300)) {
+      return Response.json({ error: "Enter a bot message of up to 300 characters." }, { status: 400, headers: corsHeaders });
+    }
+    if (mode === "bot_chat_click" && (!/^\\d+$/.test(botChatMessageId) || !/^\\d+$/.test(botChatButtonRow) || !/^\\d+$/.test(botChatButtonCol))) {
+      return Response.json({ error: "The bot button reference is invalid." }, { status: 400, headers: corsHeaders });
     }
     const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
     if (!token) {
@@ -76,7 +86,7 @@ Deno.serve(async (req: Request) => {
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main", inputs: { mode, group_id: groupId, scope } }),
+      body: JSON.stringify({ ref: "main", inputs: { mode, group_id: groupId, scope, bot_chat_text: botChatText, bot_chat_message_id: botChatMessageId, bot_chat_button_row: botChatButtonRow, bot_chat_button_col: botChatButtonCol } }),
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 500);
