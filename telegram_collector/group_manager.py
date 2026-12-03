@@ -468,8 +468,21 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "order": "discovered_at.asc",
         },
     )
+    # Only join exact 100% module matches. Lower-confidence bot suggestions
+    # must never be joined, even if they were included in a bulk selection.
+    exact_matches = [
+        row for row in rows
+        if re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
+    ]
+    lower_matches = [row for row in rows if row not in exact_matches]
+    for row in lower_matches:
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "is_selected": False,
+            "last_error": "Skipped automatically: only exact 100% module matches may be joined.",
+        }, {"id": f"eq.{row['id']}"})
+    rows = exact_matches
     if not rows:
-        raise RuntimeError("No joinable groups are selected.")
+        raise RuntimeError("No selected groups have an exact 100% module match. Lower matches were ignored.")
     dialogs = await _dialogs_by_id(client)
     joined = 0
     existing = 0
@@ -524,6 +537,11 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         existing += 1
 
     for row in rows:
+        control = supabase_request("GET", "telegram_collection_control", params={
+            "select": "stop_requested,run_requested", "id": "eq.1",
+        })
+        if control and (control[0].get("stop_requested") or not control[0].get("run_requested", True)):
+            break
         candidate_id = row["id"]
         link = row["invite_link"]
         title = row["group_title"]
