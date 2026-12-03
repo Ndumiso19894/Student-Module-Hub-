@@ -866,9 +866,31 @@ async def main():
                             # Reserve names before starting uploads so same-batch files cannot collide.
                             existing_files[target_name] = md5_value
                         remote_file = f"{category_folder}/{target_name}"
+                        upload_callable = None
+                        if STORAGE_ROUTER.enabled:
+                            relative_path = f"{folder}/{category}/{target_name}"
+                            def upload_via_router(
+                                source=local_file,
+                                relative=relative_path,
+                                name=target_name,
+                                size=local_file.stat().st_size,
+                                md5=md5_value,
+                                sha=sha256_value,
+                                chat=group_id,
+                                telegram_message=message_id,
+                            ):
+                                return STORAGE_ROUTER.upload(
+                                    source, relative, name, size, md5, sha,
+                                    telegram_chat_id=chat,
+                                    telegram_message_id=telegram_message,
+                                )
+                            upload_callable = upload_via_router
                         upload_jobs[message_id] = {
                             "task": asyncio.create_task(
-                                upload_document_with_retry(local_file, remote_file, upload_semaphore)
+                                upload_document_with_retry(
+                                    local_file, remote_file, upload_semaphore,
+                                    upload_callable=upload_callable,
+                                )
                             ),
                             "md5": md5_value,
                             "sha256": sha256_value,
@@ -882,11 +904,19 @@ async def main():
                     upload_results = await asyncio.gather(
                         *(item["task"] for item in upload_jobs.values())
                     )
-                    for message_id, error in zip(upload_jobs.keys(), upload_results):
-                        if error:
-                            outcomes[message_id] = ("failed", f"Drive upload failed after three attempts: {str(error)[:500]}")
+                    for message_id, result in zip(upload_jobs.keys(), upload_results):
+                        if isinstance(result, Exception):
+                            outcomes[message_id] = ("failed", f"Drive upload failed after three attempts: {str(result)[:500]}")
                         else:
                             item = upload_jobs[message_id]
+                            if isinstance(result, dict):
+                                item["storage_result"] = result
+                                remote_path = str(result.get("remote_path") or "")
+                                if remote_path:
+                                    item["target_name"] = Path(remote_path).name
+                                if result.get("duplicate"):
+                                    outcomes[message_id] = ("duplicate", item)
+                                    continue
                             outcomes[message_id] = ("uploaded", item)
 
                 # Advance the durable cursor in message order only after every file in
@@ -900,6 +930,9 @@ async def main():
                     elif status == "too_large":
                         totals["too_large"] += 1
                     elif status == "duplicate":
+                        if isinstance(detail, dict):
+                            known_md5.add(detail["md5"])
+                            known_sha256.add(detail["sha256"])
                         totals["duplicate_content_skipped"] += 1
                         print(f"  Duplicate content skipped: {title}/Telegram message {message_id}")
                     elif status == "uploaded":
