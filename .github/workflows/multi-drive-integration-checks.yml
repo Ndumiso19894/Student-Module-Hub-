@@ -24,10 +24,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Compile Android application
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:compileDebugKotlin --no-daemon
+        run: gradle :app:compileDebugKotlin --no-daemon
 
   edge-function-check:
     runs-on: ubuntu-latest
