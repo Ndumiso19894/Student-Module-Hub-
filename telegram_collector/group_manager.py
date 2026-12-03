@@ -326,6 +326,9 @@ def _search_stop_requested(supabase_request) -> bool:
 
 
 async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
+    # A previous stop request applies only to the previous batch. Clear it when
+    # a new administrator-initiated batch begins.
+    supabase_request("PATCH", "telegram_collection_control", {"stop_requested": False}, {"id": "eq.1"})
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
     remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
