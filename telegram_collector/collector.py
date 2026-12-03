@@ -244,9 +244,13 @@ def run_rclone(*args, check=True):
         )
     except subprocess.TimeoutExpired as error:
         command = " ".join(map(str, args[:3]))
-        raise RuntimeError(
-            f"rclone command exceeded {RCLONE_COMMAND_TIMEOUT_SECONDS}s: {command}"
-        ) from error
+        detail = f"Timed out after {RCLONE_COMMAND_TIMEOUT_SECONDS}s: {command}"
+        if check:
+            raise RuntimeError(f"rclone {detail}") from error
+        stdout = error.stdout.decode("utf-8", errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        return subprocess.CompletedProcess(
+            ["rclone", *map(str, args)], 124, stdout, detail
+        )
     if check and result.returncode:
         raise RuntimeError(f"rclone failed: {result.stderr[-2000:]}")
     return result
