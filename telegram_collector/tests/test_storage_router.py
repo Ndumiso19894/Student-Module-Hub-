@@ -62,6 +62,23 @@ class StorageRouterTests(unittest.TestCase):
         self.assertEqual(result["remote_path"], saved["remote_path"])
         self.assertTrue(any(call[0] == "PATCH" for call in requests))
 
+    def test_indexes_existing_secondary_drive_md5_hashes(self):
+        def request(method, table, payload=None, params=None, prefer=None):
+            if method == "GET" and table == "storage_accounts":
+                return [{
+                    "id": "secondary-id", "account_label": "Secondary", "folder_id": "folder",
+                    "rclone_remote_name": "gdrive2:", "priority": 2, "reserve_bytes": 100,
+                    "enabled": True, "is_primary": False, "connection_status": "connected",
+                }]
+            return []
+        def run(*args, check=True):
+            if args[0] == "lsjson":
+                return FakeResult('[{"IsDir":false,"Hashes":{"MD5":"0123456789abcdef0123456789abcdef"}}]')
+            return FakeResult()
+        router = StorageRouter(request, run, "gdrive:student-module-hub")
+        router.enabled = True
+        self.assertIn("0123456789abcdef0123456789abcdef", router.existing_md5_hashes())
+
     def test_stored_hash_is_never_uploaded_again(self):
         saved = {"id": "record", "storage_account_id": "account", "remote_path": "gdrive2:/a.pdf", "upload_status": "stored"}
         def request(method, table, payload=None, params=None, prefer=None):
