@@ -246,12 +246,20 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         "queued" -> "Collection is queued"
                         "completed" -> "Last collection completed"
                         "completed_with_errors" -> "Last collection finished with errors"
+                        "cancelled" -> "Search stopped"
                         "paused" -> "Collection is paused"
                         else -> "Waiting for first collection"
                     }, style=MaterialTheme.typography.titleLarge)
                     Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                    if (workerBusy && telegramControl?.progressJson?.contains("module_search") == true) {
+                        OutlinedButton(
+                            enabled = !busy && telegramControl?.stopRequested != true,
+                            onClick = { job { backend.requestTelegramSearchStop(); telegramControl = backend.telegramCollectionControl(); notice = "Stop requested. The current bot lookup will finish before the batch stops." } },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (telegramControl?.stopRequested == true) "Stopping search…" else "Stop module search") }
+                    }
                     val liveProgress = remember(telegramControl?.progressJson) { try { org.json.JSONObject(telegramControl?.progressJson ?: "{}") } catch (_: Exception) { org.json.JSONObject() } }
                     val phase = liveProgress.optString("phase", "waiting")
                     val groupsTotal = liveProgress.optInt("groups_total", 0)
@@ -313,9 +321,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         Button(enabled=!busy && !workerBusy, onClick={
                             job {
                                 runTelegramWorkflow("discover_all")
-                                notice="Searching all modules from the Google Drive catalogue. This runs in the background."
+                                notice="Searching the next batch of up to 10 pending modules from the Google Drive CSV."
                             }
-                        }, modifier=Modifier.weight(1f)) { Text("Search All Modules") }
+                        }, modifier=Modifier.weight(1f)) { Text("Search Next Batch (10)") }
                         OutlinedButton(enabled=!busy && !workerBusy && selectedModuleCodes.isNotEmpty(), onClick={
                             job {
                                 backend.saveTelegramModuleSelection(selectedModuleCodes)
@@ -326,7 +334,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                     if (telegramModules.isNotEmpty()) {
                         Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
-                        Text("Select modules for a targeted search. Search All Modules uses the complete Drive CSV.")
+                        Text("CSV module codes are processed automatically in batches of 10. Each batch resumes from the remaining pending modules; you do not need to enter module codes.")
                         telegramModules.filter { module -> module.code.contains(telegramModuleQuery.trim(), true) || module.name.contains(telegramModuleQuery.trim(), true) }.forEach { module ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                                 Checkbox(
