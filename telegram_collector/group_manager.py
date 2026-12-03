@@ -182,8 +182,10 @@ def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str)
         "resolution=merge-duplicates,return=minimal",
     )
 
-async def _lookup_one(client, bot, module_code: str):
+async def _lookup_one(client, bot, module_code: str, supabase_request=None):
     sent = await client.send_message(bot, f"/search {module_code}")
+    if supabase_request:
+        _save_bot_message(supabase_request, sent, "user")
     loop = asyncio.get_running_loop()
     deadline = loop.time() + BOT_REPLY_TIMEOUT_SECONDS
     captured_by_id = {}
@@ -213,6 +215,9 @@ async def _lookup_one(client, bot, module_code: str):
         await asyncio.sleep(2)
 
     captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+    if supabase_request:
+        for message in captured:
+            _save_bot_message(supabase_request, message, "bot")
     combined_text = "\n".join((item.raw_text or "") for item in captured).lower()
     if "verif" in combined_text:
         return [], "verification_required", "The service requires Unisa email verification."
@@ -357,7 +362,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             supabase_request("PATCH", "telegram_module_catalogue",
                 {"search_status": "searching", "last_error": ""},
                 {"module_code": f"eq.{code}"})
-            candidates, status, detail = await _lookup_one(client, bot, code)
+            candidates, status, detail = await _lookup_one(client, bot, code, supabase_request)
             if candidates:
                 records = [{
                     "module_code": code,
