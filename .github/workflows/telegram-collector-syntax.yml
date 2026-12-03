@@ -8,6 +8,7 @@ on:
       - feature/admin-controls-homepage-preview
       - feature/in-app-telegram-group-management
       - feature/telegram-auto-cycle-batches
+      - feature/classy-ui-admin-cancellation
     paths:
       - "telegram_collector/**"
       - ".github/workflows/telegram-collector-syntax.yml"
