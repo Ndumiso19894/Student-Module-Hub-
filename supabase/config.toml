@@ -1,2 +1,5 @@
 [functions.drive-materials]
 verify_jwt = false
+
+[functions.drive-account-oauth]
+verify_jwt = false
