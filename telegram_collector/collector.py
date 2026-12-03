@@ -385,6 +385,15 @@ async def main():
         authorised = True
         print(f"Connected to Telegram as {me.first_name}.")
 
+        active_groups = []
+        async for dialog in client.iter_dialogs(folder=0):
+            if dialog.is_group:
+                active_groups.append(dialog)
+
+        totals["groups_discovered"] = len(active_groups)
+        control, selected_ids = sync_telegram_groups(active_groups)
+        publish_progress(totals, "groups_refreshed", len(active_groups), 0)
+
         if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
             from group_manager import run_group_manager
             update_collection_control(
@@ -406,14 +415,6 @@ async def main():
             print(f"Telegram group-management operation completed: {summary}")
             return
 
-        active_groups = []
-        async for dialog in client.iter_dialogs(folder=0):
-            if dialog.is_group:
-                active_groups.append(dialog)
-
-        totals["groups_discovered"] = len(active_groups)
-        control, selected_ids = sync_telegram_groups(active_groups)
-        publish_progress(totals, "groups_refreshed", len(active_groups), 0)
         print(f"Telegram groups discovered: {len(active_groups)}")
         print(f"Groups selected by administrator: {len(selected_ids)}")
 
