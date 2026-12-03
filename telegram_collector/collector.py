@@ -769,7 +769,7 @@ async def main():
             else:
                 print(f"Document scan completed for {title}.")
 
-            group_status = "cancelled" if module_cancelled else ("paused" if module_paused or scan_interrupted else "completed")
+            group_status = "cancelled" if module_cancelled else ("paused" if module_paused or scan_interrupted else ("completed_with_errors" if group_error else "completed"))
             group_downloaded = totals["downloaded"] - downloaded_before_group
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
             if not module_paused:
@@ -790,7 +790,8 @@ async def main():
                 if lifecycle.get("error"):
                     totals["failed"] += 1
                 print(f"Telegram group cleanup: {lifecycle}")
-            totals["groups_completed"] += 1
+            if not module_paused and not scan_interrupted:
+                totals["groups_completed"] += 1
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
             publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
