@@ -467,7 +467,8 @@ class Backend(private val context: Context) {
                 row.optBoolean("is_selected"), row.optBoolean("is_active"),
                 row.optString("last_seen_at"), row.optString("last_scan_at"),
                 row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
-                row.optString("last_error"))
+                row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
         }.filter { it.active }.sortedBy { it.title.lowercase(java.util.Locale.ROOT) }
     }
 
@@ -480,6 +481,127 @@ class Backend(private val context: Context) {
             row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
             row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
     }
+
+    suspend fun telegramGroupHistory(): List<TelegramGroup> {
+        val rows = JSONArray(client.from("telegram_groups").select().data)
+        return (0 until rows.length()).map { index ->
+            val row = rows.getJSONObject(index)
+            TelegramGroup(row.getString("telegram_chat_id"), row.optString("title"),
+                row.optBoolean("is_selected"), row.optBoolean("is_active"),
+                row.optString("last_seen_at"), row.optString("last_scan_at"),
+                row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
+                row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
+        }.filter { !it.active }.sortedByDescending { it.leftAt.ifBlank { it.lastSeenAt } }
+    }
+
+    suspend fun telegramCollectionControl(): TelegramCollectionControl {
+        val rows = JSONArray(client.from("telegram_collection_control").select { filter { eq("id", 1) } }.data)
+        check(rows.length() == 1) { "Telegram collector settings are not available yet." }
+        val row = rows.getJSONObject(0)
+        return TelegramCollectionControl(row.optBoolean("enabled", true), row.optBoolean("run_requested"),
+            row.optString("last_group_sync_at"), row.optString("last_run_started_at"),
+            row.optString("last_run_finished_at"), row.optString("last_run_status", "not_started"),
+            row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty())
+    }
+
+    suspend fun telegramModuleCatalogue(): List<TelegramModuleRecord> {
+        val rows = JSONArray(client.from("telegram_module_catalogue").select().data)
+        return (0 until rows.length()).mapNotNull { i ->
+            val row = rows.getJSONObject(i)
+            if (!row.optBoolean("is_active_source")) null else TelegramModuleRecord(
+                row.optString("module_code"), row.optString("module_name"),
+                row.optBoolean("selected_for_search"), row.optString("search_status", "pending"),
+                row.optInt("search_attempts"), row.optString("last_searched_at"), row.optString("last_error")
+            )
+        }.sortedBy { it.code }
+    }
+
+    suspend fun telegramGroupCandidates(): List<TelegramGroupCandidate> {
+        val rows = JSONArray(client.from("telegram_group_candidates").select().data)
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            TelegramGroupCandidate(
+                row.optString("id"), row.optString("module_code"), row.optString("module_name"),
+                row.optString("group_title"), row.optString("invite_link"), row.optString("link_type"),
+                row.optString("link_status"), row.optString("membership_status", "not_checked"),
+                row.optString("membership_origin"), row.optString("telegram_chat_id"),
+                row.optBoolean("is_selected"), row.optString("joined_at"), row.optString("left_at"),
+                row.optString("last_error")
+            )
+        }.sortedWith(compareBy<TelegramGroupCandidate> { it.moduleCode }.thenBy { it.groupTitle })
+    }
+
+    suspend fun importTelegramModuleCsv(csvText: String): Int {
+        val records = parseModuleCsv(csvText)
+        require(records.isNotEmpty()) { "No valid module rows were found in the CSV." }
+        require(records.map { it.first }.distinct().size == records.size) {
+            "The CSV contains duplicate module codes. Remove duplicates and import again."
+        }
+        telegramAdminRest("PATCH", "telegram_module_catalogue?is_active_source=eq.true",
+            org.json.JSONObject().put("is_active_source", false).toString(), "return=minimal")
+        val payload = JSONArray()
+        records.forEach { (moduleCode, moduleName) ->
+            payload.put(org.json.JSONObject()
+                .put("module_code", moduleCode)
+                .put("module_name", moduleName)
+                .put("source_name", "app_csv")
+                .put("is_active_source", true)
+                .put("updated_at", java.time.Instant.now().toString()))
+        }
+        telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload.toString(),
+            "resolution=merge-duplicates,return=minimal")
+        return records.size
+    }
+
+    suspend fun saveTelegramModuleSelection(selectedCodes: Set<String>) {
+        telegramAdminRest("PATCH", "telegram_module_catalogue?selected_for_search=eq.true",
+            org.json.JSONObject().put("selected_for_search", false).toString(), "return=minimal")
+        val codes = selectedCodes.map { it.uppercase(java.util.Locale.ROOT) }
+            .filter { it.matches(Regex("[A-Z0-9]{4,12}")) }.distinct()
+        if (codes.isNotEmpty()) {
+            telegramAdminRest("PATCH", "telegram_module_catalogue?module_code=in.(" + codes.joinToString(",") + ")",
+                org.json.JSONObject().put("selected_for_search", true).toString(), "return=minimal")
+        }
+    }
+
+    suspend fun saveTelegramCandidateSelection(selectedIds: Set<String>) {
+        telegramAdminRest("PATCH", "telegram_group_candidates?is_selected=eq.true",
+            org.json.JSONObject().put("is_selected", false).toString(), "return=minimal")
+        val ids = selectedIds.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }.distinct()
+        if (ids.isNotEmpty()) {
+            telegramAdminRest("PATCH", "telegram_group_candidates?id=in.(" + ids.joinToString(",") + ")",
+                org.json.JSONObject().put("is_selected", true).put("user_confirmed_join_at", java.time.Instant.now().toString()).toString(),
+                "return=minimal")
+        }
+    }
+
+    private suspend fun telegramAdminRest(method: String, resource: String, payload: String, prefer: String) {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL(BuildConfig.SUPABASE_URL + "/rest/v1/" + resource)
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = method
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+                connection.setRequestProperty("Prefer", prefer)
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val reason = try { org.json.JSONObject(detail).optString("message") } catch (_: Exception) { "" }
+                    throw java.io.IOException(reason.ifBlank { "Telegram group data could not be updated (HTTP $status)." })
+                }
+            } finally { connection.disconnect() }
+        }
+    }
+
 
     suspend fun saveTelegramGroupSelection(selectedIds: Set<String>) {
         val rows = JSONArray(client.from("telegram_groups").select().data)
@@ -501,8 +623,8 @@ class Backend(private val context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
-    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null) {
-        require(mode in listOf("refresh", "download"))
+    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all") {
+        require(mode in listOf("refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates"))
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -517,7 +639,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty())
+                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -648,7 +770,19 @@ data class StudentAccount(val id: String, val name: String, val role: String, va
 data class TelegramGroup(
     val chatId: String, val title: String, val selected: Boolean, val active: Boolean,
     val lastSeenAt: String, val lastScanAt: String, val scanStatus: String,
-    val documentsDownloaded: Long, val lastError: String
+    val documentsDownloaded: Long, val lastError: String,
+    val membershipOrigin: String = "pre_existing", val joinedAt: String = "",
+    val leftAt: String = "", val hasDownloadedDocuments: Boolean = false
+)
+data class TelegramModuleRecord(
+    val code: String, val name: String, val selected: Boolean, val searchStatus: String,
+    val searchAttempts: Int, val lastSearchedAt: String, val lastError: String
+)
+data class TelegramGroupCandidate(
+    val id: String, val moduleCode: String, val moduleName: String, val groupTitle: String,
+    val inviteLink: String, val linkType: String, val linkStatus: String,
+    val membershipStatus: String, val membershipOrigin: String, val telegramChatId: String,
+    val selected: Boolean, val joinedAt: String, val leftAt: String, val lastError: String
 )
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
