@@ -67,7 +67,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -134,9 +134,8 @@ jobs:
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
           DOCUMENT_BATCH_SIZE: "3"
-          COLLECTOR_MAX_RUN_MINUTES: "12"
-          # High emergency ceiling; the 12-minute runtime budget is the normal stop condition.
-          COLLECTOR_MAX_DOCUMENTS_PER_RUN: "1000"
+          # Checkpoint after 5h30, leaving 30 minutes before the 6-hour runner limit.
+          COLLECTOR_MAX_RUN_MINUTES: "330"
           RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
           MULTI_DRIVE_STORAGE_ENABLED: "auto"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
@@ -153,8 +152,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python telegram_collector/collector.py
 
-      # Continue automatically only when the collector stopped because its
-      # runtime/document safety budget was reached. Admin pauses and errors do not loop.
+      # Continue automatically only when the long-run safety checkpoint was reached.
+      # Admin pauses and errors do not loop.
       - name: Queue the next collection cycle
         if: success()
         env:
@@ -170,7 +169,7 @@ jobs:
             echo "No automatic continuation requested; respecting pause/completion state."
             exit 0
           fi
-          echo "Run budget reached. Dispatching the next selected-group download cycle."
+          echo "Long-run safety checkpoint reached. Dispatching the next selected-group download cycle."
           curl -fsS -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \

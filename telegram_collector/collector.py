@@ -26,8 +26,8 @@ MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 DOWNLOAD_CONCURRENCY = max(1, min(4, int(os.getenv("DOWNLOAD_CONCURRENCY", "3"))))
 UPLOAD_CONCURRENCY = max(1, min(3, int(os.getenv("UPLOAD_CONCURRENCY", "2"))))
 DOCUMENT_BATCH_SIZE = max(1, min(6, int(os.getenv("DOCUMENT_BATCH_SIZE", "3"))))
-MAX_RUN_MINUTES = max(3, min(30, int(os.getenv("COLLECTOR_MAX_RUN_MINUTES", "12"))))
-MAX_DOCUMENTS_PER_RUN = max(12, min(1000, int(os.getenv("COLLECTOR_MAX_DOCUMENTS_PER_RUN", "120"))))
+MAX_RUN_MINUTES = max(30, min(330, int(os.getenv("COLLECTOR_MAX_RUN_MINUTES", "330"))))
+
 RCLONE_COMMAND_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("RCLONE_COMMAND_TIMEOUT_SECONDS", "180"))))
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
@@ -545,7 +545,6 @@ async def main():
     }
     authorised = False
     cleanup_finalized = False
-    run_deadline = None
 
     try:
         await client.connect()
@@ -822,16 +821,7 @@ async def main():
                     run_paused = True
                     run_budget_reached = True
                     print(
-                        f"Collector reached its {MAX_RUN_MINUTES}-minute run window; "
-                        "saving this checkpoint and automatically queueing the next run."
-                    )
-                    return False
-                if totals["documents_found"] >= MAX_DOCUMENTS_PER_RUN:
-                    module_paused = True
-                    run_paused = True
-                    run_budget_reached = True
-                    print(
-                        f"Collector reached its {MAX_DOCUMENTS_PER_RUN}-document safety limit; "
+                        f"Collector reached its {MAX_RUN_MINUTES}-minute safety window; "
                         "saving this checkpoint and automatically queueing the next run."
                     )
                     return False
