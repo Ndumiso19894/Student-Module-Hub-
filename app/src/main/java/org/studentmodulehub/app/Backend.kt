@@ -498,6 +498,43 @@ class Backend(private val context: Context) {
         }.sortedBy { it.priority }
     }
 
+    suspend fun recentStoredTelegramDocuments(): List<StoredTelegramDocument> {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val resource = "telegram_document_storage?select=id,file_name,relative_path,storage_account_id,remote_path,upload_status,uploaded_at,file_size_bytes&order=created_at.desc&limit=50"
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/rest/v1/" + resource)
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    throw java.io.IOException("Recent storage locations could not be loaded (HTTP $status).")
+                }
+                val rows = JSONArray(body)
+                (0 until rows.length()).map { index ->
+                    val row = rows.getJSONObject(index)
+                    StoredTelegramDocument(
+                        id = row.optString("id"),
+                        fileName = row.optString("file_name"),
+                        relativePath = row.optString("relative_path"),
+                        accountId = row.optString("storage_account_id"),
+                        remotePath = row.optString("remote_path"),
+                        status = row.optString("upload_status"),
+                        uploadedAt = row.optString("uploaded_at"),
+                        sizeBytes = row.optLong("file_size_bytes")
+                    )
+                }
+            } finally { connection.disconnect() }
+        }
+    }
+
     suspend fun beginDriveAccountConnection(
         folderId: String,
         accountLabel: String,
@@ -935,6 +972,16 @@ data class DriveModuleFolder(val id: String, val name: String, val modifiedAt: S
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class DriveFolderContents(val folders: List<DriveModuleFolder>, val pdfs: List<DriveFolderPdf>)
 data class StudentReview(val id: String, val displayName: String, val rating: Int, val comment: String, val approved: Boolean, val createdAt: String)
+data class StoredTelegramDocument(
+    val id: String,
+    val fileName: String,
+    val relativePath: String,
+    val accountId: String,
+    val remotePath: String,
+    val status: String,
+    val uploadedAt: String,
+    val sizeBytes: Long
+)
 data class StorageAccount(
     val id: String,
     val label: String,
