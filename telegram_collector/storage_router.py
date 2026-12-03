@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
@@ -22,6 +23,7 @@ class StorageRouter:
         self.enabled = self.feature_mode in {"1", "true", "yes", "auto"}
         self._usage_cache = {}
         self._accounts_cache = None
+        self.index_complete = True
 
     def activate(self):
         """Auto-enable only after at least one secondary account is connected."""
@@ -88,24 +90,30 @@ class StorageRouter:
         return accounts
 
     def existing_md5_hashes(self):
-        """Index pre-existing binary files in enabled secondary folders without downloading them."""
+        """Index secondary Drive hashes; failed listings remain retryable next run."""
         hashes = set()
+        self.index_complete = True
         for account in self._accounts():
             if account["is_primary"]:
                 continue
-            result = self.run_rclone(
-                "lsjson", account["root"], "--recursive", "--hash", check=False
-            )
-            if result.returncode:
-                print(
-                    f"Could not index existing files in {account['label']}; "
-                    f"the collector will continue without that folder's legacy hash index."
-                )
-                continue
-            try:
-                entries = json.loads(result.stdout or "[]")
-            except json.JSONDecodeError:
-                print(f"Could not read the file index for {account['label']}.")
+            entries = None
+            for attempt in range(3):
+                try:
+                    result = self.run_rclone(
+                        "lsjson", account["root"], "--recursive", "--hash", check=False
+                    )
+                    if result.returncode == 0:
+                        entries = json.loads(result.stdout or "[]")
+                        break
+                    detail = result.stderr[-500:]
+                except Exception as error:
+                    detail = str(error)[:500]
+                print(f"Drive hash index attempt {attempt + 1}/3 failed for {account['label']}: {detail}")
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+            if entries is None:
+                self.index_complete = False
+                print(f"Could not index existing files in {account['label']}; the next collector run will retry.")
                 continue
             for entry in entries:
                 if entry.get("IsDir"):
@@ -220,22 +228,32 @@ class StorageRouter:
             requested_path = PurePosixPath(relative_path)
             remote_folder = str(PurePosixPath(account["root"]) / requested_path.parent)
             self.run_rclone("mkdir", remote_folder)
-            listing = self.run_rclone("lsf", remote_folder, "--files-only", check=False)
-            if listing.returncode:
-                raise RuntimeError(
-                    f"Could not inspect destination folder on {account['label']}: {listing.stderr[-1000:]}"
-                )
-            existing_names = {line.strip() for line in listing.stdout.splitlines() if line.strip()}
+            listing = None
+            for attempt in range(3):
+                candidate = self.run_rclone("lsf", remote_folder, "--files-only", check=False)
+                if candidate.returncode == 0:
+                    listing = candidate
+                    break
+                print(f"Destination folder listing attempt {attempt + 1}/3 failed for {account['label']}: {candidate.stderr[-500:]}")
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
             target_name = requested_path.name
-            if target_name in existing_names:
-                stem = PurePosixPath(target_name).stem
-                suffix = PurePosixPath(target_name).suffix
-                message_tag = str(telegram_message_id or "telegram")
+            stem = PurePosixPath(target_name).stem
+            suffix = PurePosixPath(target_name).suffix
+            message_tag = str(telegram_message_id or "telegram")
+            if listing is None:
+                # A stable message-ID name avoids overwriting unrelated files when
+                # Drive's folder listing API is temporarily unavailable.
                 target_name = f"{stem}_message_{message_tag}{suffix}"
-                counter = 2
-                while target_name in existing_names:
-                    target_name = f"{stem}_message_{message_tag}_{counter}{suffix}"
-                    counter += 1
+                print(f"WARNING: Folder listing unavailable on {account['label']}; using {target_name}.")
+            else:
+                existing_names = {line.strip() for line in listing.stdout.splitlines() if line.strip()}
+                if target_name in existing_names:
+                    target_name = f"{stem}_message_{message_tag}{suffix}"
+                    counter = 2
+                    while target_name in existing_names:
+                        target_name = f"{stem}_message_{message_tag}_{counter}{suffix}"
+                        counter += 1
             relative_path = str(requested_path.parent / target_name)
             file_name = target_name
             remote_path = str(PurePosixPath(account["root"]) / relative_path)
