@@ -126,6 +126,8 @@ create table if not exists public.telegram_document_storage (
   updated_at timestamptz not null default now()
 );
 
+grant all on public.storage_accounts, public.telegram_document_storage to service_role;
+
 create index if not exists telegram_document_storage_account_idx
   on public.telegram_document_storage(storage_account_id);
 create index if not exists telegram_document_storage_status_idx
