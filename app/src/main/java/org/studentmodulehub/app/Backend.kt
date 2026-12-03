@@ -507,6 +507,19 @@ class Backend(private val context: Context) {
         }.sortedBy { it.code }
     }
 
+    suspend fun telegramBotChatMessages(): List<TelegramBotChatMessage> {
+        val rows = JSONArray(client.from("telegram_bot_chat_messages").select().data)
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            val buttons = row.optJSONArray("buttons") ?: JSONArray()
+            val parsed = (0 until buttons.length()).map { j ->
+                val b = buttons.getJSONObject(j)
+                TelegramBotChatButton(b.optString("type"), b.optString("text"), b.optString("url"), b.optInt("row", -1), b.optInt("col", -1))
+            }
+            TelegramBotChatMessage(row.optLong("telegram_message_id"), row.optString("direction"), row.optString("message_text"), parsed, row.optString("message_date"))
+        }.sortedBy { it.date }
+    }
+
     suspend fun telegramGroupCandidates(): List<TelegramGroupCandidate> {
         val rows = JSONArray(client.from("telegram_group_candidates").select().data)
         return (0 until rows.length()).map { i ->
@@ -613,8 +626,8 @@ class Backend(private val context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
-    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all") {
-        require(mode in listOf("refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates"))
+    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", botChatText: String = "", botChatMessageId: Long = 0L, botChatButtonRow: Int = -1, botChatButtonCol: Int = -1) {
+        require(mode in listOf("refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"))
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -629,7 +642,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope)
+                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope).put("bot_chat_text", botChatText).put("bot_chat_message_id", botChatMessageId).put("bot_chat_button_row", botChatButtonRow).put("bot_chat_button_col", botChatButtonCol)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -826,6 +839,8 @@ data class TelegramGroupCandidate(
     val membershipStatus: String, val membershipOrigin: String, val telegramChatId: String,
     val selected: Boolean, val joinedAt: String, val leftAt: String, val lastError: String
 )
+data class TelegramBotChatButton(val type: String, val text: String, val url: String, val row: Int, val col: Int)
+data class TelegramBotChatMessage(val messageId: Long, val direction: String, val text: String, val buttons: List<TelegramBotChatButton>, val date: String)
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
     val lastRunStartedAt: String, val lastRunFinishedAt: String,
