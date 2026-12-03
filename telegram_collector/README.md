@@ -2,6 +2,9 @@
 
 The collector runs every 15 minutes through GitHub Actions and uses the existing Telethon user-account session and Google Drive folders.
 
+Each scheduled execution has a **12-minute collection budget**, a **120-document-message limit**, and a **20-minute GitHub Actions hard timeout**. The collector saves its message cursor and file fingerprints after each three-document batch, then resumes on the next scheduled run. It rotates the starting group between runs so a large module history cannot permanently delay the other selected groups. A group left in `scanning` for more than 30 minutes is marked `paused` at the next startup; its saved cursor is retained. These limits apply to one execution, not the overall collection, so the full selected history is still collected over multiple runs without restarting from the beginning.
+
+
 ## Group discovery and administrator selection
 
 On every run, the collector refreshes the list of Telegram groups visible in the main chat list (folder=0) and synchronises their IDs and titles with the private administrator controls in Supabase.
