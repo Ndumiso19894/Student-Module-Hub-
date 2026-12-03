@@ -46,7 +46,7 @@ The collector uses two separate Google Drive remotes:
 - `gdrive:` is the primary/private storage. Credentials, the Telethon session and collector state remain in `MyDrive/student-module-hub/.telegram_collector_private/`. The state file is `download_state_github_actions.json`.
 - `gdrive_imports:` is the document destination. Its rclone `root_folder_id` must be set directly to the intended Student Module Hub destination folder (currently recorded as `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`). Do not add another parent folder. The collector creates/reuses one folder per exact Telegram group title, then category folders inside it.
 
-The GitHub Actions repository variable `IMPORTS_REMOTE` selects the document remote; set it to `gdrive_imports:` after the second remote is authorized. Until that variable is set, the workflow falls back to the existing `gdrive:student-module-hub` location so scheduled runs do not fail while the second remote is being configured. The private files always remain on `gdrive:student-module-hub`.
+The GitHub Actions workflow defaults `IMPORTS_REMOTE` to `gdrive_imports:`. A repository variable with the same name can override it if the document root changes. The private files always remain on `gdrive:student-module-hub`.
 
 Only duplicate titles among selected groups prevent collection, because those groups would otherwise share the same destination folder.
 
