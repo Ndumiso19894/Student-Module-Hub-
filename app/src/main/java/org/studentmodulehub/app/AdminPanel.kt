@@ -106,7 +106,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         telegramCandidates = backend.telegramGroupCandidates()
         selectedTelegramIds = telegramGroups.filter { it.selected }.map { it.chatId }.toSet()
         selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
-        selectedCandidateIds = telegramCandidates.filter { it.selected }.map { it.id }.toSet()
+        selectedCandidateIds = telegramCandidates.filter { it.selected && Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle) }.map { it.id }.toSet()
         telegramControl = backend.telegramCollectionControl()
         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
     } }
@@ -240,6 +240,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         }
         "telegram" -> {
             val workerBusy = telegramControl?.lastRunStatus in listOf("queued", "running")
+            val visibleTelegramCandidates = telegramCandidates.filter {
+                Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle)
+            }
             val activeTelegramGroups = try {
                 val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
                 if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
@@ -411,11 +414,11 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("DISCOVERED GROUPS", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
                     Text("Review every matching result. Select the groups you want, then confirm joining. Multiple groups for one module are supported.")
-                    Text("SELECTED GROUPS · ${selectedCandidateIds.size}", style=MaterialTheme.typography.labelMedium)
-                    if (telegramCandidates.isEmpty()) {
-                        Text("No discovered groups yet. Search the module catalogue first.")
+                    Text("SELECTED GROUPS · ${selectedCandidateIds.intersect(visibleTelegramCandidates.map { it.id }.toSet()).size}", style=MaterialTheme.typography.labelMedium)
+                    if (visibleTelegramCandidates.isEmpty()) {
+                        Text("No exact 100% matches found yet. Lower-confidence suggestions are hidden.")
                     }
-                    telegramCandidates.forEach { candidate ->
+                    visibleTelegramCandidates.forEach { candidate ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                             Checkbox(
                                 checked=selectedCandidateIds.contains(candidate.id),
