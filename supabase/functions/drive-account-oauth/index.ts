@@ -18,6 +18,8 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const googleClientId = Deno.env.get("GOOGLE_DRIVE_OAUTH_CLIENT_ID") ?? "";
 const googleClientSecret = Deno.env.get("GOOGLE_DRIVE_OAUTH_CLIENT_SECRET") ?? "";
 const redirectUri = Deno.env.get("GOOGLE_DRIVE_OAUTH_REDIRECT_URI") ?? "";
+const pickerApiKey = Deno.env.get("GOOGLE_PICKER_API_KEY") ?? "";
+const googleProjectNumber = Deno.env.get("GOOGLE_CLOUD_PROJECT_NUMBER") ?? "";
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 function hex(bytes: Uint8Array): string {
@@ -31,8 +33,8 @@ function randomState(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function requireOAuthConfiguration() {
-  if (!googleClientId || !googleClientSecret || !redirectUri) {
-    throw new Error("Google Drive OAuth is not configured on the server yet.");
+  if (!googleClientId || !googleClientSecret || !redirectUri || !pickerApiKey || !googleProjectNumber) {
+    throw new Error("Google Drive OAuth and the restricted folder picker are not configured on the server yet.");
   }
 }
 async function requireAdmin(req: Request) {
@@ -114,13 +116,82 @@ async function beginConnection(req: Request, body: Record<string, unknown>) {
     client_id: googleClientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: "https://www.googleapis.com/auth/drive",
+    scope: "openid email profile https://www.googleapis.com/auth/drive.file",
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
     state,
   }).toString();
   return { authorization_url: authorizationUrl.toString(), account_id: accountId };
+}
+
+function pickerPage(accessToken: string, state: string, expectedFolderId: string) {
+  const functionUrl = `${supabaseUrl}/functions/v1/drive-account-oauth`;
+  const script = `
+    const ACCESS_TOKEN = ${JSON.stringify(accessToken)};
+    const STATE = ${JSON.stringify(state)};
+    const EXPECTED_FOLDER_ID = ${JSON.stringify(expectedFolderId)};
+    const API_KEY = ${JSON.stringify(pickerApiKey)};
+    const APP_ID = ${JSON.stringify(googleProjectNumber)};
+    const FUNCTION_URL = ${JSON.stringify(functionUrl)};
+    function showMessage(message, isError) {
+      const node = document.getElementById("message");
+      node.textContent = message;
+      node.style.color = isError ? "#b42318" : "#176b3a";
+    }
+    function openPicker() {
+      const folderView = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+        .setIncludeFolders(true)
+        .setSelectFolderEnabled(true)
+        .setMimeTypes("application/vnd.google-apps.folder");
+      const picker = new google.picker.PickerBuilder()
+        .addView(folderView)
+        .setOAuthToken(ACCESS_TOKEN)
+        .setDeveloperKey(API_KEY)
+        .setAppId(APP_ID)
+        .setOrigin(window.location.protocol + "//" + window.location.host)
+        .setCallback(async function(data) {
+          if (data.action === google.picker.Action.CANCEL) {
+            showMessage("Folder selection cancelled. You can close this page and return to the app.", true);
+            return;
+          }
+          if (data.action !== google.picker.Action.PICKED || !data.docs || !data.docs.length) return;
+          const selected = data.docs[0];
+          if (selected.id !== EXPECTED_FOLDER_ID) {
+            showMessage("Please select the exact folder registered in Student Module Hub. Its ID does not match.", true);
+            return;
+          }
+          showMessage("Verifying the selected folder and securely saving the connection…", false);
+          try {
+            const response = await fetch(FUNCTION_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "complete_picker", state: STATE, folder_id: selected.id })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.connected) throw new Error(result.error || "The folder could not be connected.");
+            document.getElementById("picker").style.display = "none";
+            showMessage("Connected: " + result.account_label + " (" + result.email + "). Return to Student Module Hub and refresh Storage Management.", false);
+          } catch (error) {
+            showMessage(error instanceof Error ? error.message : "Folder verification failed.", true);
+          }
+        })
+        .build();
+      picker.setVisible(true);
+    }
+    function loadPicker() {
+      if (!window.google || !google.picker) {
+        showMessage("Google Picker could not load. Check that the Picker API is enabled and its API key is configured.", true);
+        return;
+      }
+      openPicker();
+    }
+    window.gapi.load("picker", { callback: loadPicker });
+  `;
+  return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Select Drive folder</title><script src="https://apis.google.com/js/api.js?onload=onGapiLoad" async defer></script></head><body style="font:16px system-ui;max-width:720px;margin:6vh auto;padding:24px;line-height:1.5"><h2>Choose the registered Google Drive folder</h2><p>Student Module Hub will receive access only to the folder you select. Select the exact folder linked in the app.</p><p id="message">Loading Google Picker…</p><div id="picker"></div><script>${script}</script></body></html>`, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+  });
 }
 
 async function completeCallback(url: URL) {
@@ -133,8 +204,8 @@ async function completeCallback(url: URL) {
   requireOAuthConfiguration();
   const stateHash = await hash(state);
   const { data: stateRow, error: stateError } = await admin.from("storage_oauth_states")
-    .delete().eq("state_hash", stateHash).gt("expires_at", new Date().toISOString())
-    .select("storage_account_id,created_by").maybeSingle();
+    .select("storage_account_id,created_by")
+    .eq("state_hash", stateHash).gt("expires_at", new Date().toISOString()).maybeSingle();
   if (stateError || !stateRow) return html("Connection expired", "The authorisation link has expired or has already been used. Return to the app and try again.", 400);
 
   const { data: account, error: accountError } = await admin.from("storage_accounts")
@@ -167,26 +238,15 @@ async function completeCallback(url: URL) {
     return html("Google account could not be verified", "The account identity could not be confirmed. Return to the app and try again.", 400);
   }
 
-  const folderResponse = await fetch(
-    "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(account.folder_id) +
-      "?fields=id,name,mimeType,trashed,capabilities(canAddChildren)",
-    { headers: { Authorization: `Bearer ${tokenData.access_token}` } },
-  );
-  const folder = await folderResponse.json().catch(() => ({}));
-  if (!folderResponse.ok || folder.id !== account.folder_id || folder.mimeType !== "application/vnd.google-apps.folder" ||
-      folder.trashed || folder.capabilities?.canAddChildren !== true) {
-    return html("Drive folder access not confirmed", "This Google account cannot add files to the selected folder. Check that the folder belongs to this account or is shared with it as an editor, then connect again.", 403);
-  }
-
   if (tokenData.refresh_token) {
     const { error: vaultError } = await admin.rpc("store_drive_refresh_token", {
       p_secret_name: account.credential_secret_name,
       p_refresh_token: tokenData.refresh_token,
-      p_description: `Student Module Hub Google Drive account: ${googleProfile.email}`,
+      p_description: `Student Module Hub Google Drive folder connection: ${googleProfile.email}`,
     });
     if (vaultError) {
       console.error("Could not store Google refresh token in Vault", vaultError.message);
-      return html("Secure token storage failed", "The Drive account was authorised, but its background access could not be stored securely. Contact the app administrator before retrying.", 500);
+      return html("Secure token storage failed", "Google authorised the account, but background access could not be stored securely. Contact the app administrator before retrying.", 500);
     }
   } else {
     const { data: previousToken } = await admin.rpc("read_drive_refresh_tokens");
@@ -197,17 +257,81 @@ async function completeCallback(url: URL) {
   const { error: updateError } = await admin.from("storage_accounts").update({
     google_subject: googleProfile.sub,
     google_email: googleProfile.email,
-    enabled: true,
-    connection_status: "connected",
-    last_verified_at: new Date().toISOString(),
     last_error: "",
     updated_at: new Date().toISOString(),
   }).eq("id", account.id);
   if (updateError) {
-    console.error("Could not activate Drive account", updateError.message);
-    return html("Account could not be saved", "Google authorised the account, but Student Module Hub could not update its storage settings.", 500);
+    console.error("Could not save Google account identity", updateError.message);
+    return html("Account could not be saved", "Google authorised the account, but Student Module Hub could not save its account details.", 500);
   }
-  return html("Google Drive connected", `${account.account_label} (${googleProfile.email}) is connected. Return to Student Module Hub and refresh Storage Management.`);
+  return pickerPage(tokenData.access_token, state, account.folder_id);
+}
+
+async function completePicker(body: Record<string, unknown>) {
+  const state = String(body.state ?? "");
+  const selectedFolderId = String(body.folder_id ?? "");
+  if (!state || state.length > 200 || !validFolderId(selectedFolderId)) {
+    return json({ error: "The folder selection could not be verified." }, 400);
+  }
+  const stateHash = await hash(state);
+  const { data: stateRow, error: stateError } = await admin.from("storage_oauth_states")
+    .select("storage_account_id,created_by")
+    .eq("state_hash", stateHash).gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (stateError || !stateRow) return json({ error: "The folder selection session expired. Return to the app and reconnect." }, 400);
+
+  const { data: account, error: accountError } = await admin.from("storage_accounts")
+    .select("id,folder_id,credential_secret_name,account_label,google_email")
+    .eq("id", stateRow.storage_account_id).eq("created_by", stateRow.created_by).maybeSingle();
+  if (accountError || !account) return json({ error: "The pending Drive account could not be found." }, 404);
+  if (selectedFolderId !== account.folder_id) {
+    return json({ error: "You selected a different folder. Select the exact folder ID supplied in the app." }, 400);
+  }
+
+  const { data: secrets, error: secretError } = await admin.rpc("read_drive_refresh_tokens");
+  if (secretError) return json({ error: "Could not retrieve the secure Drive authorisation." }, 500);
+  const refreshToken = (secrets ?? []).find((item: any) => item.secret_name === account.credential_secret_name)?.refresh_token;
+  if (!refreshToken) return json({ error: "The background Drive credential is missing. Reconnect this account." }, 400);
+
+  const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: googleClientId,
+      client_secret: googleClientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  const refreshed = await refreshResponse.json().catch(() => ({}));
+  if (!refreshResponse.ok || !refreshed.access_token) {
+    return json({ error: "Google could not refresh the account token. Reconnect this account." }, 401);
+  }
+
+  const folderResponse = await fetch(
+    "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(selectedFolderId) +
+      "?fields=id,name,mimeType,trashed,capabilities(canAddChildren)",
+    { headers: { Authorization: `Bearer ${refreshed.access_token}` } },
+  );
+  const folder = await folderResponse.json().catch(() => ({}));
+  if (!folderResponse.ok || folder.id !== selectedFolderId ||
+      folder.mimeType !== "application/vnd.google-apps.folder" || folder.trashed ||
+      folder.capabilities?.canAddChildren !== true) {
+    return json({ error: "This Google account cannot add files to the selected folder. Check that you have editor access." }, 403);
+  }
+
+  const now = new Date().toISOString();
+  const { error: updateError } = await admin.from("storage_accounts").update({
+    folder_id: selectedFolderId,
+    enabled: true,
+    connection_status: "connected",
+    last_verified_at: now,
+    last_error: "",
+    updated_at: now,
+  }).eq("id", account.id);
+  if (updateError) return json({ error: "The folder was verified, but the storage account could not be activated." }, 500);
+
+  await admin.from("storage_oauth_states").delete().eq("state_hash", stateHash);
+  return json({ connected: true, account_label: account.account_label, email: account.google_email });
 }
 
 async function workerConfig(req: Request) {
@@ -241,7 +365,7 @@ async function workerConfig(req: Request) {
       "type = drive",
       `client_id = ${googleClientId}`,
       `client_secret = ${googleClientSecret}`,
-      "scope = drive",
+      "scope = drive.file",
       `token = ${JSON.stringify(token)}`,
       `root_folder_id = ${account.folder_id}`,
       "",
@@ -267,6 +391,7 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const action = String(body?.action ?? "");
   if (action === "worker_config") return await workerConfig(req);
+  if (action === "complete_picker") return await completePicker(body);
   if (action !== "begin") return json({ error: "Unknown action." }, 400);
   try {
     const result = await beginConnection(req, body);
