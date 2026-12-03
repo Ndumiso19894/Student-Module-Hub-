@@ -104,7 +104,41 @@ def _button_urls(message) -> list[str]:
     return found
 
 
-def _candidate_title(message, index: int) -> str:
+def _linked_invites(message) -> list[dict[str, str]]:
+    raw_text = getattr(message, "raw_text", "") or ""
+    found: list[dict[str, str]] = []
+    for entity in (getattr(message, "entities", None) or []):
+        url = getattr(entity, "url", None)
+        offset = getattr(entity, "offset", None)
+        length = getattr(entity, "length", None)
+        if not url and offset is not None and length:
+            url = raw_text[offset:offset + length]
+        if not url or not url.startswith(("https://t.me/", "http://t.me/")):
+            continue
+        title = ""
+        if offset is not None:
+            line_start = raw_text.rfind("\\n", 0, offset) + 1
+            previous = raw_text[:line_start].rstrip().splitlines()
+            if previous:
+                title = previous[-1].strip()
+                if title.startswith(("└", "L")):
+                    previous = previous[:-1]
+                    title = previous[-1].strip() if previous else ""
+        if url not in [item["url"] for item in found]:
+            found.append({"url": url, "title": title[:200]})
+    for row in (getattr(message, "buttons", None) or []):
+        for button in row:
+            url = getattr(button, "url", None)
+            if url and url.startswith(("https://t.me/", "http://t.me/")) and url not in [item["url"] for item in found]:
+                found.append({"url": url, "title": getattr(button, "text", "")[:200]})
+    for match in re.findall(r"https?://t\\.me/(?:\\+|joinchat/)?[A-Za-z0-9_/-]+", raw_text):
+        clean = match.rstrip(".,);]")
+        if clean not in [item["url"] for item in found]:
+            found.append({"url": clean, "title": ""})
+    return found
+
+
+def _fallback_candidate_title(message, index: int) -> str:
     lines = [
         line.strip() for line in (getattr(message, "raw_text", "") or "").splitlines()
         if line.strip() and "telegram group" not in line.lower()
@@ -187,10 +221,12 @@ async def _lookup_one(client, bot, module_code: str):
 
     results = []
     for message in captured:
-        for index, url in enumerate(_button_urls(message)):
+        linked = _linked_invites(message)
+        for index, item in enumerate(linked):
+            url = item["url"]
             kind, _ = invite_kind(url)
             results.append({
-                "group_title": _candidate_title(message, index),
+                "group_title": item["title"] or _fallback_candidate_title(message, index),
                 "invite_link": url,
                 "link_type": kind,
             })
