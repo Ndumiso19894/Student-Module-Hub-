@@ -561,6 +561,7 @@ async def main():
         print("Searching document attachments only; ordinary messages are not iterated.")
 
         run_rclone("mkdir", IMPORTS_REMOTE)
+        STORAGE_ROUTER.activate()
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
         # Persisted fingerprints cover files collected by this worker.
