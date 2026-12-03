@@ -537,11 +537,17 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "GET", "telegram_groups",
             params={"select": "membership_origin", "telegram_chat_id": f"eq.{chat_id}"},
         )
-        origin = (
-            row.get("membership_origin")
-            or (existing_group[0].get("membership_origin") if existing_group else None)
-            or "pre_existing"
-        )
+        # If Telegram shows membership now but the candidate was previously marked
+        # left/not-a-member, assume the user rejoined manually outside this run.
+        # Such a group is pre-existing for this run and must never be auto-exited.
+        if row.get("membership_status") in {"left", "not_member", "not_checked"}:
+            origin = "pre_existing"
+        else:
+            origin = (
+                row.get("membership_origin")
+                or (existing_group[0].get("membership_origin") if existing_group else None)
+                or "pre_existing"
+            )
         supabase_request("POST", "telegram_groups", [{
             "telegram_chat_id": chat_id, "title": title, "is_active": True,
             "is_selected": keep_selected, "membership_origin": origin,
