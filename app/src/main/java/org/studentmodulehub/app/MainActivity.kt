@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -61,6 +62,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(7, 27, 53)
+        window.navigationBarColor = android.graphics.Color.rgb(7, 27, 53)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         receive(intent)
         val backend = Backend(applicationContext)
         setContent { StudentModuleHubTheme { HubApp(backend, callback) { callback = null } } }
