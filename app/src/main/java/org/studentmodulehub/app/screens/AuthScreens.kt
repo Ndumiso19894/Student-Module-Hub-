@@ -1,7 +1,10 @@
 package org.studentmodulehub.app
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,14 +39,74 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
+
+/** Four-colour Google mark used on every Google authentication action. */
+@Composable
+private fun GoogleMark(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(23.dp)) {
+        val stroke = size.minDimension * 0.18f
+        val inset = stroke / 2f
+        val diameter = size.minDimension - stroke
+        val arcSize = Size(diameter, diameter)
+        val topLeft = Offset(inset, inset)
+        drawArc(Color(0xFFEA4335), -135f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
+        drawArc(Color(0xFFFBBC05), 135f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
+        drawArc(Color(0xFF34A853), 45f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
+        drawArc(Color(0xFF4285F4), -45f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
+        drawLine(
+            Color(0xFF4285F4),
+            Offset(size.width * 0.49f, size.height * 0.5f),
+            Offset(size.width * 0.96f, size.height * 0.5f),
+            strokeWidth = stroke
+        )
+    }
+}
+
+/** Google-branded action while retaining the app's existing sign-in flow. */
+@Composable
+private fun GoogleSignInButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    dark: Boolean = false
+) {
+    val shape = RoundedCornerShape(Radius.small)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = TouchTarget)
+            .clip(shape)
+            .background(if (dark) Navy.copy(alpha = 0.35f) else Surface)
+            .border(BorderStroke(1.dp, if (dark) SoftGold.copy(alpha = 0.55f) else Hairline), shape)
+            .clickable(enabled = enabled, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = Space.lg, vertical = Space.md)
+            .semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GoogleMark()
+        Spacer(Modifier.width(Space.md))
+        Text(
+            label,
+            color = if (dark) Color.White else Navy,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
 
 /**
  * 2.0 onboarding: three illustrated steps, progress dots, skip and continue.
@@ -275,7 +338,7 @@ fun LoginScreen(
                 .padding(horizontal = Space.sm, vertical = Space.xs)
         )
         AuthDivider()
-        HubButton(label = "Continue with Google", onClick = onGoogle, variant = HubButtonVariant.Secondary, enabled = !busy)
+        GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy)
         AuthFooter(text = "New to Student Module Hub? ", action = "Create an account", onAction = onRegister)
     }
 }
