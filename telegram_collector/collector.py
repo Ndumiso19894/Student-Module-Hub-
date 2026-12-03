@@ -718,8 +718,12 @@ async def main():
                 for account in STORAGE_ROUTER._accounts()
             )
             if state.get("storage_account_signature") != account_signature:
-                known_md5.update(await asyncio.to_thread(STORAGE_ROUTER.existing_md5_hashes))
-                state["storage_account_signature"] = account_signature
+                secondary_hashes = await asyncio.to_thread(STORAGE_ROUTER.existing_md5_hashes)
+                known_md5.update(secondary_hashes)
+                if STORAGE_ROUTER.index_complete:
+                    state["storage_account_signature"] = account_signature
+                else:
+                    print("One or more secondary Drive indexes were unavailable; they will be retried on the next run.")
 
         download_semaphore = asyncio.Semaphore(DOWNLOAD_CONCURRENCY)
         upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
