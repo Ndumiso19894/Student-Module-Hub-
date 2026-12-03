@@ -29,6 +29,7 @@ MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
 SEARCH_DELAY_SECONDS = 8
 BOT_REPLY_TIMEOUT_SECONDS = 45
 SEARCH_BATCH_SIZE = 10
+GROUP_JOIN_BATCH_SIZE = 10
 
 
 def now_iso() -> str:
@@ -427,7 +428,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
         if completed < total:
             await asyncio.sleep(SEARCH_DELAY_SECONDS)
 
-    return {"total": total, "processed": completed, "errors": errors, "batch_size": SEARCH_BATCH_SIZE, "cancelled": cancelled}
+    return {"total": total, "processed": completed, "errors": errors, "batch_size": GROUP_JOIN_BATCH_SIZE, "cancelled": cancelled}
 
 
 async def _dialogs_by_id(client):
@@ -504,7 +505,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "membership_status": f"in.({statuses})",
             "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
-            "limit": str(SEARCH_BATCH_SIZE),
+            "limit": str(GROUP_JOIN_BATCH_SIZE),
         },
     )
     # Only join exact 100% module matches. Lower-confidence bot suggestions
