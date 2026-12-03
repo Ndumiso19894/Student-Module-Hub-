@@ -15,6 +15,7 @@ create table if not exists public.telegram_module_catalogue (
   module_name text not null default '',
   source_name text not null default 'google_drive_csv',
   selected_for_search boolean not null default false,
+  is_active_source boolean not null default false,
   search_status text not null default 'pending'
     check (search_status in ('pending', 'searching', 'found', 'not_found', 'verification_required', 'unclear', 'error')),
   search_attempts integer not null default 0 check (search_attempts >= 0),

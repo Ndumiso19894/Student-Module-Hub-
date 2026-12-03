@@ -506,9 +506,9 @@ class Backend(private val context: Context) {
 
     suspend fun telegramModuleCatalogue(): List<TelegramModuleRecord> {
         val rows = JSONArray(client.from("telegram_module_catalogue").select().data)
-        return (0 until rows.length()).map { i ->
+        return (0 until rows.length()).mapNotNull { i ->
             val row = rows.getJSONObject(i)
-            TelegramModuleRecord(
+            if (!row.optBoolean("is_active_source")) null else TelegramModuleRecord(
                 row.optString("module_code"), row.optString("module_name"),
                 row.optBoolean("selected_for_search"), row.optString("search_status", "pending"),
                 row.optInt("search_attempts"), row.optString("last_searched_at"), row.optString("last_error")
@@ -537,12 +537,16 @@ class Backend(private val context: Context) {
         require(records.map { it.first }.distinct().size == records.size) {
             "The CSV contains duplicate module codes. Remove duplicates and import again."
         }
+        telegramAdminRest("PATCH", "telegram_module_catalogue?is_active_source=eq.true",
+            org.json.JSONObject().put("is_active_source", false).toString(), "return=minimal")
         val payload = JSONArray()
         records.forEach { (moduleCode, moduleName) ->
             payload.put(org.json.JSONObject()
                 .put("module_code", moduleCode)
                 .put("module_name", moduleName)
-                .put("source_name", "app_csv"))
+                .put("source_name", "app_csv")
+                .put("is_active_source", true)
+                .put("updated_at", java.time.Instant.now().toString()))
         }
         telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload.toString(),
             "resolution=merge-duplicates,return=minimal")

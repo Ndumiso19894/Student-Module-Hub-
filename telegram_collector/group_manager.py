@@ -116,11 +116,17 @@ def _progress(supabase_request, phase: str, total: int, done: int, current: str 
 
 
 def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str):
+    supabase_request(
+        "PATCH", "telegram_module_catalogue",
+        {"is_active_source": False}, {"is_active_source": "eq.true"},
+    )
     payload = [
         {
             "module_code": row["module_code"],
             "module_name": row.get("module_name", ""),
             "source_name": source,
+            "is_active_source": True,
+            "updated_at": now_iso(),
         }
         for row in rows
     ]
@@ -129,7 +135,6 @@ def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str)
         {"on_conflict": "module_code"},
         "resolution=merge-duplicates,return=minimal",
     )
-
 
 async def _lookup_one(client, bot, module_code: str):
     sent = await client.send_message(bot, f"/search {module_code}")
@@ -188,15 +193,21 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
     remote_csv = f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
-        drive_download(remote_csv, catalogue_file, required=True)
-        modules = read_module_csv(catalogue_file)
-        _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+        active_modules = supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
+        )
+        if not active_modules:
+            drive_download(remote_csv, catalogue_file, required=True)
+            modules = read_module_csv(catalogue_file)
+            _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+            active_modules = modules
         existing = supabase_request(
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,search_status", "search_status": "eq.found"},
         )
         already_found = {str(item.get("module_code", "")).upper() for item in existing}
-        targets = [item for item in modules if item["module_code"] not in already_found]
+        targets = [item for item in active_modules if str(item.get("module_code", "")).upper() not in already_found]
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
