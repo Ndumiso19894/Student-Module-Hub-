@@ -45,7 +45,7 @@ class CollectorPerformanceTests(unittest.IsolatedAsyncioTestCase):
             ])
             self.assertTrue(all(error is None for _, error in results))
             self.assertTrue(all(path.is_file() for path, _ in results))
-            self.assertLessEqual(FakeDocumentMessage.peak, 2)
+            self.assertEqual(FakeDocumentMessage.peak, 2)
             self.assertEqual(FakeDocumentMessage.active, 0)
 
     async def test_upload_helper_respects_semaphore_limit(self):
@@ -75,7 +75,7 @@ class CollectorPerformanceTests(unittest.IsolatedAsyncioTestCase):
                     for path in files
                 ])
         self.assertTrue(all(result is None for result in results))
-        self.assertLessEqual(peak, 2)
+        self.assertEqual(peak, 2)
 
     def test_folder_listing_returns_filename_to_md5_index(self):
         payload = [{"Name": "guide.pdf", "Hashes": {"MD5": "ABC123"}}]
