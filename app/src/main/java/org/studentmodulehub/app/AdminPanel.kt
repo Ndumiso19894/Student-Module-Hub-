@@ -326,7 +326,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                 onCheckedChange={ checked ->
                                     selectedCandidateIds = if (checked) selectedCandidateIds + candidate.id else selectedCandidateIds - candidate.id
                                 },
-                                enabled=!busy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "left", "join_request_pending")
+                                enabled=!busy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "join_request_pending")
                             )
                             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
                                 Text("${candidate.moduleCode} · ${candidate.groupTitle}", style=MaterialTheme.typography.titleSmall)
@@ -340,7 +340,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         job {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
                             backend.triggerTelegramWorkflow("join")
-                            notice="Join request started for ${selectedCandidateIds.size} selected group results. Groups will remain joined until you download documents or leave them."
+                            selectedCandidateIds = emptySet()
+                            notice="Join request started for selected group results. Groups will remain joined until you download documents or leave them."
                         }
                     }, modifier=Modifier.fillMaxWidth()) { Text("Join Selected Groups") }
                 }
