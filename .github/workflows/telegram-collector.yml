@@ -95,6 +95,24 @@ jobs:
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           rclone listremotes
 
+      - name: Add connected secondary Google Drive remotes
+        if: env.MULTI_DRIVE_STORAGE_ENABLED == 'true'
+        env:
+          MULTI_DRIVE_STORAGE_ENABLED: "false"
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          response=$(curl -fsS -X POST "$SUPABASE_URL/functions/v1/drive-account-oauth" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"action":"worker_config"}')
+          config_b64=$(python -c 'import json,sys; print(json.load(sys.stdin).get("config_b64", ""))' <<< "$response")
+          if [ -n "$config_b64" ]; then
+            printf '%s' "$config_b64" | base64 --decode >> "$HOME/.config/rclone/rclone.conf"
+            chmod 600 "$HOME/.config/rclone/rclone.conf"
+          fi
+          rclone listremotes
       - name: Install Python dependencies
         run: python -m pip install -r telegram_collector/requirements.txt
 
