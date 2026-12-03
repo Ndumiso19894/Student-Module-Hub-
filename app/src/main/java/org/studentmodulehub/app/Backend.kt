@@ -468,7 +468,8 @@ class Backend(private val context: Context) {
                 row.optString("last_seen_at"), row.optString("last_scan_at"),
                 row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
                 row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
-                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"),
+                row.optString("lifecycle_status", "not_started"), row.optString("chat_deleted_at"))
         }.filter { it.active }.sortedBy { it.title.lowercase(java.util.Locale.ROOT) }
     }
 
@@ -491,7 +492,8 @@ class Backend(private val context: Context) {
                 row.optString("last_seen_at"), row.optString("last_scan_at"),
                 row.optString("last_scan_status", "waiting"), row.optLong("documents_downloaded"),
                 row.optString("last_error"), row.optString("membership_origin", "pre_existing"),
-                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"))
+                row.optString("joined_at"), row.optString("left_at"), row.optBoolean("has_downloaded_documents"),
+                row.optString("lifecycle_status", "not_started"), row.optString("chat_deleted_at"))
         }.filter { !it.active }.sortedByDescending { it.leftAt.ifBlank { it.lastSeenAt } }
     }
 
@@ -827,7 +829,8 @@ data class TelegramGroup(
     val lastSeenAt: String, val lastScanAt: String, val scanStatus: String,
     val documentsDownloaded: Long, val lastError: String,
     val membershipOrigin: String = "pre_existing", val joinedAt: String = "",
-    val leftAt: String = "", val hasDownloadedDocuments: Boolean = false
+    val leftAt: String = "", val hasDownloadedDocuments: Boolean = false,
+    val lifecycleStatus: String = "not_started", val chatDeletedAt: String = ""
 )
 data class TelegramModuleRecord(
     val code: String, val name: String, val selected: Boolean, val searchStatus: String,
