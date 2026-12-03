@@ -386,15 +386,22 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                     Text("COLLECTOR STATUS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
-                    Text(when (telegramControl?.lastRunStatus) {
-                        "running" -> "Collection is running"
-                        "queued" -> "Collection is queued"
-                        "completed" -> "Last collection completed"
-                        "completed_with_errors" -> "Last collection finished with errors"
-                        "cancelled" -> "Search stopped"
-                        "paused" -> "Collection is paused"
-                        else -> "Waiting for first collection"
-                    }, style=MaterialTheme.typography.titleLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(when (telegramControl?.lastRunStatus) {
+                            "running" -> "Collection is running"
+                            "queued" -> "Collection is queued"
+                            "completed" -> "Last collection completed"
+                            "completed_with_errors" -> "Last collection finished with errors"
+                            "cancelled" -> "Workflow cancelled"
+                            "paused" -> "Collection is paused"
+                            else -> "Waiting for first collection"
+                        }, style=MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        HubBadge(
+                            text = (telegramControl?.lastRunStatus ?: "waiting").replace("_", " ").uppercase(),
+                            color = if (workerBusy) Teal else Muted,
+                            background = if (workerBusy) TealMist else NavyMist
+                        )
+                    }
                     Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
@@ -426,7 +433,13 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
                         Text(phase.replace("_", " ").replaceFirstChar { it.uppercase() }, style=MaterialTheme.typography.titleMedium)
-                        val targetProgress = if (groupsTotal > 0) (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f) else 0f
+                        val modulesTotal = liveProgress.optInt("modules_total", 0)
+                        val modulesDone = liveProgress.optInt("modules_processed", 0)
+                        val targetProgress = when {
+                            groupsTotal > 0 -> (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f)
+                            modulesTotal > 0 -> (modulesDone.toFloat() / modulesTotal).coerceIn(0f, 1f)
+                            else -> 0f
+                        }
                         val animatedProgress by animateFloatAsState(
                             targetValue = targetProgress,
                             animationSpec = tween(durationMillis = 650),
@@ -440,11 +453,12 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             trackColor = TealMist
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Groups processed: $groupsDone / $groupsTotal", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                if (groupsTotal > 0) "Groups processed: $groupsDone / $groupsTotal" else "Modules searched: $modulesDone / $modulesTotal",
+                                style = MaterialTheme.typography.labelMedium
+                            )
                             Text("$percent%", style = MaterialTheme.typography.labelLarge, color = Teal)
                         }
-                        val modulesTotal = liveProgress.optInt("modules_total", 0)
-                        val modulesDone = liveProgress.optInt("modules_processed", 0)
                         if (modulesTotal > 0) {
                             val moduleProgress = (modulesDone.toFloat() / modulesTotal).coerceIn(0f, 1f)
                             Text("Module search: $modulesDone / $modulesTotal (${(moduleProgress * 100).toInt()}%)", style = MaterialTheme.typography.bodySmall)
