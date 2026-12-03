@@ -18,12 +18,34 @@ class StorageRouter:
         self.run_rclone = run_rclone
         self.primary_remote = primary_remote.rstrip("/")
         self.default_reserve_bytes = max(0, int(reserve_bytes))
-        self.enabled = os.getenv("MULTI_DRIVE_STORAGE_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+        self.feature_mode = os.getenv("MULTI_DRIVE_STORAGE_ENABLED", "auto").strip().lower()
+        self.enabled = self.feature_mode in {"1", "true", "yes", "auto"}
         self._usage_cache = {}
+        self._accounts_cache = None
 
-    def _accounts(self):
-        if not self.enabled:
-            return []
+    def activate(self):
+        """Auto-enable only after at least one secondary account is connected."""
+        if self.feature_mode in {"0", "false", "no", "off"}:
+            self.enabled = False
+            return False
+        try:
+            self._accounts_cache = self._load_account_rows()
+        except Exception as error:
+            if self.feature_mode == "auto":
+                print(f"Multi-Drive storage is not configured yet; keeping the existing primary Drive: {error}")
+                self.enabled = False
+                return False
+            raise
+        has_secondary = any(not bool(row.get("is_primary")) for row in self._accounts_cache)
+        if self.feature_mode == "auto" and not has_secondary:
+            self.enabled = False
+            print("No connected secondary Drive accounts yet; using the existing primary Drive unchanged.")
+            return False
+        self.enabled = True
+        print(f"Multi-Drive storage activated with {len(self._accounts_cache)} connected account(s).")
+        return True
+
+    def _load_account_rows(self):
         rows = self.supabase_request(
             "GET",
             "storage_accounts",
@@ -34,8 +56,14 @@ class StorageRouter:
                 "order": "priority.asc,created_at.asc",
             },
         )
+        return rows or []
+
+    def _accounts(self):
+        if not self.enabled:
+            return []
+        rows = self._accounts_cache if self._accounts_cache is not None else self._load_account_rows()
         accounts = []
-        for row in rows or []:
+        for row in rows:
             root = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
             if not root:
                 continue
