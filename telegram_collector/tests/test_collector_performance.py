@@ -12,20 +12,21 @@ import collector
 
 
 class FakeDocumentMessage:
+    active = 0
+    peak = 0
+    lock = threading.Lock()
+
     def __init__(self, message_id):
         self.id = message_id
-        self.active = 0
-        self.peak = 0
-        self.lock = threading.Lock()
 
     async def download_media(self, file):
         with self.lock:
-            self.active += 1
-            self.peak = max(self.peak, self.active)
+            type(self).active += 1
+            type(self).peak = max(type(self).peak, type(self).active)
         await asyncio.sleep(0.01)
         Path(file).write_bytes(b"%PDF-1.4 test")
         with self.lock:
-            self.active -= 1
+            type(self).active -= 1
         return file
 
 
@@ -33,6 +34,8 @@ class CollectorPerformanceTests(unittest.IsolatedAsyncioTestCase):
     async def test_download_helper_respects_semaphore_limit(self):
         with tempfile.TemporaryDirectory() as folder:
             semaphore = asyncio.Semaphore(2)
+            FakeDocumentMessage.active = 0
+            FakeDocumentMessage.peak = 0
             messages = [FakeDocumentMessage(i) for i in range(1, 7)]
             results = await asyncio.gather(*[
                 collector.download_document_with_retry(
@@ -42,7 +45,8 @@ class CollectorPerformanceTests(unittest.IsolatedAsyncioTestCase):
             ])
             self.assertTrue(all(error is None for _, error in results))
             self.assertTrue(all(path.is_file() for path, _ in results))
-            self.assertLessEqual(max(message.peak for message in messages), 1)
+            self.assertLessEqual(FakeDocumentMessage.peak, 2)
+            self.assertEqual(FakeDocumentMessage.active, 0)
 
     async def test_upload_helper_respects_semaphore_limit(self):
         active = 0
