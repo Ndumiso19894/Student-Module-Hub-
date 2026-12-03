@@ -56,7 +56,6 @@ create table if not exists public.storage_oauth_states (
 alter table public.storage_oauth_states enable row level security;
 revoke all on public.storage_oauth_states from anon, authenticated;
 grant all on public.storage_oauth_states to service_role;
-grant all on public.storage_accounts, public.telegram_document_storage to service_role;
 
 -- Only the trusted server-side OAuth callback/worker can read or write Drive tokens.
 create or replace function public.store_drive_refresh_token(
@@ -67,7 +66,7 @@ create or replace function public.store_drive_refresh_token(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_id uuid;
 begin
@@ -82,7 +81,7 @@ begin
   end if;
   return v_id;
 end;
-$;
+$function$;
 
 create or replace function public.read_drive_refresh_tokens()
 returns table(secret_name text, refresh_token text)
@@ -100,7 +99,7 @@ begin
     join public.storage_accounts a on a.credential_secret_name = v.name
     where a.credential_secret_name is not null;
 end;
-$;
+$function$;
 
 revoke all on function public.store_drive_refresh_token(text, text, text) from public, anon, authenticated;
 revoke all on function public.read_drive_refresh_tokens() from public, anon, authenticated;
