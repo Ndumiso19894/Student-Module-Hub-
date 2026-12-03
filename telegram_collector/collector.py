@@ -820,7 +820,7 @@ async def main():
                 if lifecycle.get("error"):
                     totals["failed"] += 1
                 print(f"Telegram group cleanup: {lifecycle}")
-            if not module_paused and not scan_interrupted:
+            if not module_paused:
                 totals["groups_completed"] += 1
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
             publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
