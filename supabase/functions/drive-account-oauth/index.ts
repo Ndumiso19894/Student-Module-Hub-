@@ -70,7 +70,7 @@ async function beginConnection(req: Request, body: Record<string, unknown>) {
   }
 
   const { data: existing, error: lookupError } = await admin.from("storage_accounts")
-    .select("id,credential_secret_name,created_by")
+    .select("id,credential_secret_name,created_by,enabled,connection_status,google_subject,google_email")
     .eq("folder_id", folderId).maybeSingle();
   if (lookupError) throw new Error("Could not check whether this Drive folder is already registered.");
   if (existing && existing.created_by !== user.id) throw new Error("This folder is already registered by another administrator.");
@@ -85,9 +85,11 @@ async function beginConnection(req: Request, body: Record<string, unknown>) {
     rclone_remote_name: remoteName,
     priority,
     reserve_bytes: reserveBytes,
-    enabled: false,
+    enabled: existing?.enabled ?? false,
     is_primary: false,
-    connection_status: "pending",
+    connection_status: existing?.connection_status ?? "pending",
+    google_subject: existing?.google_subject ?? null,
+    google_email: existing?.google_email ?? null,
     credential_secret_name: secretName,
     created_by: user.id,
     last_error: "",
