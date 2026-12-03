@@ -542,6 +542,18 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             }
             Button(enabled=!busy && !workerBusy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
             Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); runTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
+            OutlinedButton(
+                enabled=!busy && !workerBusy && selectedTelegramIds.isNotEmpty(),
+                onClick={
+                    job {
+                        backend.setTelegramCollectionEnabled(true)
+                        backend.saveTelegramGroupSelection(selectedTelegramIds)
+                        runTelegramWorkflow("backfill")
+                        notice="Full document-history backfill started for ${selectedTelegramIds.size} selected joined groups. Existing memberships are preserved and duplicate files are skipped."
+                    }
+                },
+                modifier=Modifier.fillMaxWidth()
+            ) { Text("Download full history for selected groups") }
             OutlinedButton(enabled=!busy && !workerBusy && telegramGroups.isNotEmpty() && telegramControl?.enabled != false, onClick={ job { val allIds=telegramGroups.map { it.chatId }.toSet(); backend.saveTelegramGroupSelection(allIds); runTelegramWorkflow("download"); notice="Download started for all joined groups." } }, modifier=Modifier.fillMaxWidth()) { Text("Download All Joined Groups") }
             OutlinedButton(enabled=!busy && !workerBusy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
             }
