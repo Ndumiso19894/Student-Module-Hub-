@@ -220,7 +220,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
                 val payload = org.json.JSONObject().put("action", "download_drive_pdf")
                     .put("file_id", fileId).put("folder_id", folderId)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 if (status !in 200..299) {
                     val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
@@ -530,7 +530,7 @@ class Backend(private val context: Context) {
                 .put("module_name", moduleName)
                 .put("source_name", "app_csv"))
         }
-        telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload,
+        telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload.toString(),
             "resolution=merge-duplicates,return=minimal")
         return records.size
     }
@@ -557,7 +557,7 @@ class Backend(private val context: Context) {
         }
     }
 
-    private suspend fun telegramAdminRest(method: String, resource: String, payload: org.json.JSONObject, prefer: String) {
+    private suspend fun telegramAdminRest(method: String, resource: String, payload: String, prefer: String) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
         withContext(kotlinx.coroutines.Dispatchers.IO) {
