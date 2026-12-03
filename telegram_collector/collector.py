@@ -741,6 +741,7 @@ async def main():
         print("Only selected groups will be scanned. Unselected groups will not have their history searched.")
         print("Searching document attachments only; ordinary messages are not iterated.")
 
+        run_deadline = time.monotonic() + MAX_RUN_MINUTES * 60
         run_rclone("mkdir", IMPORTS_REMOTE)
         STORAGE_ROUTER.activate()
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
@@ -769,7 +770,6 @@ async def main():
                 else:
                     print("One or more secondary Drive indexes were unavailable; they will be retried on the next run.")
 
-        run_deadline = time.monotonic() + MAX_RUN_MINUTES * 60
         download_semaphore = asyncio.Semaphore(DOWNLOAD_CONCURRENCY)
         upload_semaphore = asyncio.Semaphore(UPLOAD_CONCURRENCY)
         run_paused = False
