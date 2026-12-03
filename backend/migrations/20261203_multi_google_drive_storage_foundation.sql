@@ -55,6 +55,8 @@ create table if not exists public.storage_oauth_states (
 
 alter table public.storage_oauth_states enable row level security;
 revoke all on public.storage_oauth_states from anon, authenticated;
+grant all on public.storage_oauth_states to service_role;
+grant all on public.storage_accounts, public.telegram_document_storage to service_role;
 
 -- Only the trusted server-side OAuth callback/worker can read or write Drive tokens.
 create or replace function public.store_drive_refresh_token(
@@ -69,7 +71,7 @@ as $
 declare
   v_id uuid;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'service role required';
   end if;
   select id into v_id from vault.secrets where name = p_secret_name limit 1;
@@ -89,7 +91,7 @@ security definer
 set search_path = ''
 as $
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     raise exception 'service role required';
   end if;
   return query
