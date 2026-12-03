@@ -277,14 +277,14 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                listOf("search" to "Module Search", "results" to "Found Groups", "joined" to "Joined Groups", "history" to "History").forEach { (key, label) ->
-                    FilterChip(
-                        selected = telegramTab == key,
-                        onClick = { telegramTab = key },
-                        label = { Text(label) },
-                        enabled = !busy
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected=telegramTab=="search", onClick={ telegramTab="search" }, label={ Text("Module Search") }, modifier=Modifier.weight(1f), enabled=!busy)
+                    FilterChip(selected=telegramTab=="results", onClick={ telegramTab="results" }, label={ Text("Found Groups") }, modifier=Modifier.weight(1f), enabled=!busy)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected=telegramTab=="joined", onClick={ telegramTab="joined" }, label={ Text("Joined Groups") }, modifier=Modifier.weight(1f), enabled=!busy)
+                    FilterChip(selected=telegramTab=="history", onClick={ telegramTab="history" }, label={ Text("History") }, modifier=Modifier.weight(1f), enabled=!busy)
                 }
             }
             if (telegramTab == "search") {
