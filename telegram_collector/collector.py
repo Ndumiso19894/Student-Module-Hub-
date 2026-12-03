@@ -15,6 +15,7 @@ from pathlib import Path
 from telethon import TelegramClient
 from telethon.errors import FloodWaitError, RpcCallFailError, ServerError, TimedOutError
 from telethon.tl.types import InputMessagesFilterDocument
+from storage_router import StorageRouter
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub").rstrip("/")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
@@ -238,6 +239,14 @@ def drive_upload(local, remote):
     run_rclone("copyto", str(local), remote)
 
 
+STORAGE_ROUTER = StorageRouter(
+    supabase_request,
+    run_rclone,
+    IMPORTS_REMOTE,
+    reserve_bytes=int(os.getenv("DRIVE_STORAGE_RESERVE_BYTES", str(1024 * 1024 * 1024))),
+)
+
+
 def load_state(path):
     if not path.exists():
         data = {}
@@ -440,14 +449,15 @@ async def download_document_with_retry(message, local_file, semaphore, attempts=
     return None, last_error
 
 
-async def upload_document_with_retry(local_file, remote, semaphore, attempts=3):
-    """Upload with bounded rclone concurrency without blocking the asyncio loop."""
+async def upload_document_with_retry(local_file, remote, semaphore, attempts=3, upload_callable=None):
+    """Upload with bounded concurrency; an optional router callback chooses the Drive."""
     last_error = None
     for attempt in range(attempts):
         try:
             async with semaphore:
-                await asyncio.to_thread(drive_upload, local_file, remote)
-            return None
+                if upload_callable is None:
+                    return await asyncio.to_thread(drive_upload, local_file, remote)
+                return await asyncio.to_thread(upload_callable)
         except Exception as error:
             last_error = error
             if attempt + 1 < attempts:
