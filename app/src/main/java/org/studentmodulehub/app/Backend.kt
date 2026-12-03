@@ -220,7 +220,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
                 val payload = org.json.JSONObject().put("action", "download_drive_pdf")
                     .put("file_id", fileId).put("folder_id", folderId)
-                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 if (status !in 200..299) {
                     val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
