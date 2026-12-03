@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - arena/0e6a916d-student-module-hub
+      - feature/in-app-telegram-group-management
 
 permissions:
   contents: read
