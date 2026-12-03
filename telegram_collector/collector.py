@@ -833,7 +833,8 @@ async def main():
                     return False
                 if not await asyncio.to_thread(collection_enabled):
                     module_paused = True
-                    print("Global collection pause requested; finishing the current safe batch and stopping.")
+                    run_paused = True
+                    print("Global collection pause requested; finishing the current safe batch and stopping the run.")
                     return False
                 if await asyncio.to_thread(group_cancel_requested, group_id):
                     module_cancelled = True
