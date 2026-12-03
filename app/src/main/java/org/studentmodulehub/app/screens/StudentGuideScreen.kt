@@ -33,6 +33,8 @@ private data class GuideItem(
     val importantNotes: List<String>,
     val examples: List<String> = emptyList(),
     val paymentGuide: String = "",
+    val afterCompletionTitle: String = "",
+    val afterCompletion: List<String> = emptyList(),
     val linkLabel: String,
     val url: String,
 )
@@ -77,6 +79,20 @@ private val guideItems = listOf(
             "Before submitting: compare your entries against your ID/passport and academic records. Confirm the qualification name and code, applicant category, contact details, education history and uploaded documents. Open each file to make sure it is readable. A student-number application or saved draft is not necessarily a completed application for admission."
         ),
         paymentGuide = "APPLICATION FEE (check the live UNISA fee page before paying): UNISA's current published undergraduate application instructions show a non-refundable online application fee of R160 for applicants who are required to pay it. The fee is generally a once-off fee for first-time applicants at UNISA; applicants who previously paid an application fee should check the official FAQ rather than paying again. UNISA instructs applicants to pay after receiving a student number. Use the application-fee allocation reference: your 8-digit student number, one space, then 5370810030. Example only: if the student number were 12345678, the reference would be '12345678 5370810030'. Do not use this example as your own student number. Pay by an official UNISA payment channel, retain the receipt and follow the current instruction to email proof of payment to susdepid@unisa.ac.za if required. The application fee is non-refundable and must be paid by the relevant application closing date. An application is not complete merely because a student number has been issued.",
+        afterCompletionTitle = "What to expect after submitting your application and paying the application fee",
+        afterCompletion = listOf(
+            "First, keep the application submission confirmation. This is evidence that you completed the online submission step. Write down or save the application reference or student number displayed by the system. A payment receipt by itself is not proof that an application was submitted.",
+            "Keep the application-fee payment receipt or EFT confirmation. Check that the payment was made using the application-fee reference specified by UNISA and that the amount and date are correct. If the portal or UNISA instructions require proof of payment to be sent or uploaded, follow that instruction and keep evidence that you did so.",
+            "Allow time for the payment to be identified and allocated to your application. A payment may not appear immediately. If it does not reflect after the processing period stated by UNISA, compare the receipt with the reference you used and follow the official payment-query instructions. Do not pay a second time simply because the portal has not updated without first checking what happened to the first payment.",
+            "The application then goes through an assessment process. UNISA may check your identity and supporting documents, verify your previous qualifications and results, and assess whether you meet the admission requirements and any selection conditions for the qualification.",
+            "Check the application status whenever you receive an update or need to follow progress. Status descriptions can vary. Read the full message beside the status rather than relying on a colour or a short label alone.",
+            "If the system says that documents are outstanding, identify exactly which document is requested. Upload the correct, complete and readable document using the instructions provided, and keep a copy of what you submitted. Do not upload unrelated documents as a substitute.",
+            "If the application is still being assessed or pending, this does not automatically mean that it has been rejected. It means that a final decision may not yet be available. Continue checking for messages and allow the university's assessment process to run.",
+            "If the application is successful and UNISA issues an offer, read the offer carefully. Confirm the qualification, academic year or intake, any conditions and the deadline for accepting it. Follow the acceptance instructions within the stated period if you want to take up the offer.",
+            "If the application is unsuccessful, read the reason given. Check whether the decision relates to admission requirements, missing documents, qualification capacity or another condition. Follow any review or appeal process only if UNISA provides one and only within its stated deadline.",
+            "If you accept an offer, prepare for the separate registration process. Admission or offer acceptance does not by itself mean that you have selected modules, paid the registration amount or become a registered student.",
+            "Continue checking the contact details and email account supplied in your application. Keep the application confirmation, payment receipt, uploaded documents and UNISA messages together until the application and registration process is complete."
+        ),
         linkLabel = "Open the official application tool",
         url = "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Apply-for-admission-to-study:-application-tool"
     ),
@@ -120,6 +136,21 @@ private val guideItems = listOf(
             "After submission: save or download the registration confirmation and payment receipt. Then check your registration record to confirm that the selected modules appear. A payment receipt on its own does not prove that the registration form was submitted or that every selected module was accepted."
         ),
         paymentGuide = "STUDY-FEE PAYMENT: first complete the module selection and fee quotation process. The amount payable is determined by the student's modules, fee rules, additional charges and any existing balance; do not use another student's quotation or a fixed amount from an old year. UNISA states that the minimum registration payment can include the current balance owing on the student account. After submitting the registration, pay the amount and by the deadline shown in the official quotation/instructions. Use the study-fee allocation reference: your 8-digit student number, one space, then 5400374721. Example only: 12345678 5400374721. Keep the bank receipt and check that the payment is allocated to the correct student account. UNISA indicates that correctly referenced deposits can take 2–10 working days to be allocated. Continue checking registration status; payment alone does not complete registration.\n\nOFFICIAL DOMESTIC PAYMENT DETAILS (verify on UNISA's live payment page immediately before making a deposit): FNB account name: Unisa Student Deposits; account number: 62799630382; account type: Cheque; branch code: 210554. ABSA account name: Unisa Student Deposit; account number: 4097930634; account type: Cheque. For EFT, UNISA also lists itself as a pre-approved public beneficiary with FNB and ABSA; use the official beneficiary option where available and enter the correct reference. For a cash deposit at an FNB or ABSA branch, tell the teller you are paying UNISA student fees and follow the current deposit-slip instructions. The deposit reference must contain the student's number and the correct allocation code. Do not use the bulk/employer account for an ordinary personal student payment.\n\nAPPLICATION FEE IS DIFFERENT: use allocation code 5370810030, not the study-fee code 5400374721. STUDY FEES use 5400374721. Other charges, such as library or student-card fees, have their own allocation codes. Never guess a code. Use the official UNISA payment page linked from the university website to confirm the latest account and reference details. If paying from outside South Africa, use the international payment method UNISA specifies, such as Flywire or the current international payment instructions, rather than copying domestic EFT details.",
+        afterCompletionTitle = "What to expect after submitting your registration and paying",
+        afterCompletion = listOf(
+            "Save the registration submission confirmation or reference immediately. This confirms that you sent the registration request, but you must still check whether the university has processed and accepted the registration.",
+            "Keep the fee quotation and payment receipt together. Compare the amount paid with the minimum payment or amount due shown on your own quotation, and make sure you used the study-fee payment reference rather than the application-fee reference.",
+            "Allow the payment to be processed and allocated to your student account. Bank payments and account updates may take time. If the payment does not appear within the processing period stated by UNISA, check the reference and receipt before submitting a payment query. Do not assume that an unreflected payment means you must pay again.",
+            "Check your registration status after payment and submission. Look for confirmation that registration has been processed or that you are registered, and read any message explaining outstanding requirements. A fee quotation, payment receipt or saved draft alone is not confirmation of completed registration.",
+            "Open the registration record and check every module. Confirm that each module code and title is correct, that the semester or year period is correct, and that no intended module is missing or shown as unsuccessful. If something is wrong, follow the official amendment or query process before its deadline.",
+            "Download or save your proof of registration if it is available. This document is useful when confirming your registration to an employer, sponsor or other organisation, and when checking your own module list.",
+            "Check your student account after the payment has been allocated. Make sure the payment appears against the correct account and review any remaining balance. A remaining balance does not necessarily mean the payment failed; compare the account transactions with the fee quotation and payment made.",
+            "After registration data has been processed, check myModules for the module sites you registered for. A module may not appear immediately. Confirm that you are using the correct student login and allow time for the systems to update before reporting a missing module.",
+            "Once the module sites are available, read the announcements and module information, check the learning activities and assessment instructions, and note important dates. Registration does not mean that you have automatically completed any assignment or assessment activity.",
+            "Check information about study material and delivery where relevant. Confirm that the contact and delivery details on your student record are correct. Some learning resources may be available electronically even if printed material has not arrived.",
+            "If registration is not confirmed, a module is missing, or a payment is not allocated, write down the exact message shown, note the date, and keep screenshots or receipts. Use the appropriate UNISA student-support process and provide your student number and relevant reference when requested.",
+            "Keep your proof of registration, fee quotation, payment receipts and any amendment confirmations. These records help resolve later questions about which modules you registered for and what payments were made."
+        ),
         linkLabel = "Open the official registration information",
         url = "https://registration.unisa.ac.za/info/"
     ),
@@ -391,6 +422,30 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                         color = Ink,
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+                if (item.afterCompletion.isNotEmpty()) {
+                    Text(
+                        item.afterCompletionTitle,
+                        color = AccentText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    item.afterCompletion.forEachIndexed { index, instruction ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            Text(
+                                "${index + 1}.",
+                                color = AccentText,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                instruction,
+                                color = Ink,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
                 Text(
                     "Important things to remember",
