@@ -170,7 +170,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 style=MaterialTheme.typography.bodyMedium
             )
             Text(
-                "Google will ask you to authorise Drive access for each additional account. The collector will write only inside the folder shown below.",
+                "Important: this connection currently requests broad Google Drive access, not folder-only permission. The collector is configured to save new study documents only inside the folder shown for each account. Existing files are not moved.",
                 style=MaterialTheme.typography.bodySmall
             )
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
