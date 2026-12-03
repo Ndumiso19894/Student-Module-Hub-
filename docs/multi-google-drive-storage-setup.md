@@ -1,6 +1,16 @@
 # Multi-Google-Drive storage setup
 
-This feature is staged on `feature/multi-google-drive-storage`. It is not merged, deployed, or active. The existing primary Drive and collector workflow remain unchanged.
+This feature is staged on `feature/telegram-auto-cycle-batches` and remains inactive until its PR is merged, the Supabase migration/function are deployed, and the user completes Google OAuth. The existing primary Drive remains the first document destination.
+
+## The three document destinations and the private Drive
+
+The collector keeps private credentials/session/state on the existing `gdrive:student-module-hub` remote. Telegram documents use a separate primary document root, then two optional overflow accounts:
+
+- Primary document root: folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`, exposed to rclone as `gdrive_imports:`
+- Additional Drive 2: folder ID `1SY1TA_jtdEvzxjn5qUX1tc6XALO_yNDV`, exposed dynamically as `gdrive2:`
+- Additional Drive 3: folder ID `11F1HedcCPB6yxxfGPPfR38KEq9bIbuco`, exposed dynamically as `gdrive3:`
+
+The primary `gdrive_imports:` remote must point directly at the primary document folder. Do not create an extra parent folder. The collector creates one folder per Telegram group beneath that root, then its category folders. The two additional folders are overflow destinations; existing files are never moved.
 
 ## Google Cloud preparation
 
@@ -31,7 +41,16 @@ Set these secrets in the Supabase project:
 - `GOOGLE_PICKER_API_KEY`
 - `GOOGLE_CLOUD_PROJECT_NUMBER`
 
-The existing `SUPABASE_SERVICE_ROLE_KEY` is already used by the collector workflow. Do not place Google refresh tokens or the Google client secret in Android code, the repository, or ordinary database rows.
+The existing `SUPABASE_SERVICE_ROLE_KEY` is already referenced by the collector workflow. Do not place Google refresh tokens or the Google client secret in Android code, the repository, or ordinary database rows.
+
+## GitHub Actions Drive configuration
+
+Update the existing `RCLONE_CONFIG_B64` repository secret so it contains both:
+
+- `gdrive:` pointing to the existing `student-module-hub` folder, used only for private credentials, session and state.
+- `gdrive_imports:` pointing directly to primary document folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`.
+
+Then add the repository variable `IMPORTS_REMOTE` with the value `gdrive_imports:`. Until that variable is set, the workflow deliberately falls back to the existing `gdrive:student-module-hub` location so scheduled collection is not broken during setup. The workflow obtains `gdrive2:` and `gdrive3:` configuration at runtime from the Supabase OAuth worker endpoint; do not put their refresh tokens in GitHub secrets.
 
 ## OAuth publishing status
 
@@ -39,11 +58,11 @@ Google OAuth projects left in **Testing** issue refresh tokens that expire after
 
 ## Activation sequence
 
-1. Review and apply `backend/migrations/20261203_multi_google_drive_storage_foundation.sql` to Supabase.
+1. Apply `supabase/migrations/20261203090000_multi_google_drive_storage_foundation.sql` to Supabase (the matching copy is kept under `backend/migrations/`).
 2. Deploy `supabase/functions/drive-account-oauth/index.ts` with JWT verification disabled at the gateway. The function performs its own administrator JWT checks for account connection and requires the service-role key for worker configuration.
 3. Add the two supplied folder IDs from the app's **Administrator → Google Drive storage** screen. Connect each Google account and select the exact folder in Google Picker.
 4. Refresh Storage Management and confirm both accounts show as connected.
-5. The collector workflow runs in `auto` mode. It only activates multi-Drive routing after at least one secondary account is connected. If the migration or OAuth function is unavailable, it continues using the existing primary Drive.
+5. The collector workflow runs in `auto` mode. It only activates multi-Drive routing after at least one secondary account is connected and its runtime rclone config is available. If the migration or OAuth function is unavailable, it continues using the primary Drive.
 6. The existing primary Drive remains priority 1. Additional accounts are selected by priority when available storage would fall below the configured reserve plus the incoming file size.
 
 ## Data handling
