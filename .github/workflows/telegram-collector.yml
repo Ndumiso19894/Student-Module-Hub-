@@ -66,7 +66,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -133,6 +133,9 @@ jobs:
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
           DOCUMENT_BATCH_SIZE: "3"
+          COLLECTOR_MAX_RUN_MINUTES: "12"
+          COLLECTOR_MAX_DOCUMENTS_PER_RUN: "120"
+          RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
           MULTI_DRIVE_STORAGE_ENABLED: "auto"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
           MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
