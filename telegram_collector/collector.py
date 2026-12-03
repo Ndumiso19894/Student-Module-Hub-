@@ -165,6 +165,8 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "saved_to_others": totals["saved_to_others"],
         "review_queued": totals["review_queued"],
         "skipped": totals["duplicate_content_skipped"] + totals["irrelevant_skipped"] + totals["unsupported"] + totals["too_large"],
+        "groups_left": totals.get("groups_left", 0),
+        "chats_deleted": totals.get("chats_deleted", 0),
         "failed": totals["failed"],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -403,6 +405,8 @@ async def main():
         "groups_discovered": 0,
         "groups_scanned": 0,
         "groups_completed": 0,
+        "groups_left": 0,
+        "chats_deleted": 0,
         "documents_found": 0,
         "downloaded": 0,
         "duplicate_content_skipped": 0,
@@ -633,60 +637,90 @@ async def main():
                     category_existing_names = category_file_index[category]
                     local_file = work / f"{group_id}_{message_id}_{filename}"
 
-                    try:
-                        downloaded = await message.download_media(file=str(local_file))
-                        if not downloaded or not local_file.is_file():
-                            raise RuntimeError("Telegram returned no downloaded file.")
-                        if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
-                            raise RuntimeError("Downloaded file extension is not supported.")
+                    for document_attempt in range(3):
+                        try:
+                            downloaded = await message.download_media(file=str(local_file))
+                            if not downloaded or not local_file.is_file():
+                                raise RuntimeError("Telegram returned no downloaded file.")
+                            if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
+                                raise RuntimeError("Downloaded file extension is not supported.")
 
-                        md5_value, sha256_value = file_hashes(local_file)
-                        if md5_value in known_md5 or sha256_value in known_sha256:
-                            totals["duplicate_content_skipped"] += 1
-                            print(f"  Duplicate content skipped: {title}/{filename}")
-                        else:
-                            target_name = filename
-                            if target_name in category_existing_names:
-                                stem, suffix = Path(filename).stem, Path(filename).suffix
-                                target_name = f"{stem}_message_{message_id}{suffix}"
-                                counter = 2
-                                while target_name in category_existing_names:
-                                    target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
-                                    counter += 1
+                            md5_value, sha256_value = file_hashes(local_file)
+                            if md5_value in known_md5 or sha256_value in known_sha256:
+                                totals["duplicate_content_skipped"] += 1
+                                print(f"  Duplicate content skipped: {title}/{filename}")
+                            else:
+                                target_name = filename
+                                if target_name in category_existing_names:
+                                    stem, suffix = Path(filename).stem, Path(filename).suffix
+                                    target_name = f"{stem}_message_{message_id}{suffix}"
+                                    counter = 2
+                                    while target_name in category_existing_names:
+                                        target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
+                                        counter += 1
 
-                            drive_upload(local_file, f"{category_folder}/{target_name}")
-                            category_existing_names.add(target_name)
-                            if category == "Others":
-                                totals["saved_to_others"] += 1
-                            if category == "Needs Review":
-                                totals["review_queued"] += 1
-                            known_md5.add(md5_value)
-                            known_sha256.add(sha256_value)
-                            totals["downloaded"] += 1
-                            print(f"  Saved: {title}/{target_name}")
-                            publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
+                                drive_upload(local_file, f"{category_folder}/{target_name}")
+                                category_existing_names.add(target_name)
+                                if category == "Others":
+                                    totals["saved_to_others"] += 1
+                                if category == "Needs Review":
+                                    totals["review_queued"] += 1
+                                known_md5.add(md5_value)
+                                known_sha256.add(sha256_value)
+                                totals["downloaded"] += 1
+                                print(f"  Saved: {title}/{target_name}")
+                                publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
 
-                        state["known_md5"] = sorted(known_md5)
-                        state["known_sha256"] = sorted(known_sha256)
-                        cursor = message_id
-                        state["last_document_message_id"][group_id] = cursor
-                        save_state(state_file, state)
+                            state["known_md5"] = sorted(known_md5)
+                            state["known_sha256"] = sorted(known_sha256)
+                            cursor = message_id
+                            state["last_document_message_id"][group_id] = cursor
+                            save_state(state_file, state)
 
-                    except FloodWaitError as error:
-                        print(f"Telegram rate limit while downloading message {message_id}: waiting {error.seconds} seconds.")
-                        await asyncio.sleep(error.seconds + 2)
-                        totals["failed"] += 1
-                        scan_interrupted = True
-                        group_error = f"Telegram rate limit: {error.seconds} seconds."
-                        break
-                    except Exception as error:
-                        print(f"  Failed document message {message_id}: {error}")
-                        totals["failed"] += 1
-                        scan_interrupted = True
-                        group_error = str(error)
-                        break
-                    finally:
-                        local_file.unlink(missing_ok=True)
+                        except FloodWaitError as error:
+                            print(f"Telegram rate limit while downloading message {message_id}: waiting {error.seconds} seconds.")
+                            await asyncio.sleep(error.seconds + 2)
+                            totals["failed"] += 1
+                            scan_interrupted = True
+                            group_error = f"Telegram rate limit: {error.seconds} seconds."
+                            break
+                        except Exception as error:
+                            print(f"  Failed document message {message_id}: {error}")
+                            totals["failed"] += 1
+                            scan_interrupted = True
+                            group_error = str(error)
+                            break
+
+                            break
+                        except FloodWaitError as error:
+                            wait_seconds = int(error.seconds) + 2
+                            print(f"Telegram rate limit for document {message_id}: waiting {wait_seconds}s (attempt {document_attempt + 1}/3).")
+                            await asyncio.sleep(wait_seconds)
+                            if document_attempt == 2:
+                                totals["failed"] += 1
+                                group_error = f"Document {message_id} failed after three attempts: Telegram FloodWait {error.seconds}s."
+                                state.setdefault("failed_document_messages", {}).setdefault(group_id, []).append({
+                                    "message_id": message_id, "error": group_error,
+                                })
+                                cursor = message_id
+                                state["last_document_message_id"][group_id] = cursor
+                                save_state(state_file, state)
+                        except Exception as error:
+                            print(f"  Document {message_id} attempt {document_attempt + 1}/3 failed: {error}")
+                            if document_attempt < 2:
+                                await asyncio.sleep(min(30, 2 ** (document_attempt + 1)))
+                                continue
+                            totals["failed"] += 1
+                            group_error = f"Document {message_id} failed after three attempts: {str(error)[:500]}"
+                            state.setdefault("failed_document_messages", {}).setdefault(group_id, []).append({
+                                "message_id": message_id, "error": group_error,
+                            })
+                            cursor = message_id
+                            state["last_document_message_id"][group_id] = cursor
+                            save_state(state_file, state)
+                        finally:
+                            local_file.unlink(missing_ok=True)
+
 
                     # No artificial delay; Telegram rate limits are handled explicitly.
 
@@ -721,17 +755,72 @@ async def main():
             if not module_paused:
                 supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
+            if not module_paused and not module_cancelled and not scan_interrupted:
+                from group_manager import finish_download_group
+                lifecycle = await finish_download_group(client, supabase_request, group_id)
+                if lifecycle.get("left"):
+                    totals["groups_left"] += 1
+                if lifecycle.get("chat_deleted"):
+                    totals["chats_deleted"] += 1
+                print(f"Telegram group cleanup: {lifecycle}")
             totals["groups_completed"] += 1
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
             publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
 
-        for dialog in selected_groups:
-            if not collection_enabled():
-                print("Collection paused by administrator; stopping before the next group.")
+        while selected_groups:
+            for dialog in selected_groups:
+                if not collection_enabled():
+                    print("Collection paused by administrator; stopping before the next group.")
+                    break
+                await process_dialog(dialog)
+
+            if COLLECTOR_MODE != "download_candidates" or not collection_enabled():
                 break
-            await process_dialog(dialog)
+
+            from group_manager import run_group_manager
+            next_batch = await run_group_manager(
+                client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
+                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+            )
+            if int(next_batch.get("selected", 0) or 0) == 0:
+                print("All selected Telegram module groups have been processed.")
+                break
+
+            candidate_rows = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "telegram_chat_id",
+                    "is_selected": "eq.true",
+                    "membership_status": "eq.member",
+                },
+            )
+            candidate_chat_ids = {
+                str(row["telegram_chat_id"]) for row in candidate_rows
+                if row.get("telegram_chat_id")
+            }
+            supabase_request("PATCH", "telegram_groups", {"is_selected": False}, {"is_selected": "eq.true"})
+            for candidate_chat_id in candidate_chat_ids:
+                supabase_request("PATCH", "telegram_groups", {"is_selected": True},
+                    {"telegram_chat_id": f"eq.{candidate_chat_id}"})
+            active_groups = []
+            async for dialog in client.iter_dialogs():
+                if telegram_dialog_is_member(dialog):
+                    active_groups.append(dialog)
+            totals["groups_discovered"] = len(active_groups)
+            control, selected_ids = sync_telegram_groups(active_groups)
+            selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
+            if not selected_groups:
+                print("The next batch joined no active groups; stopping safely.")
+                break
+            selected_counts = {}
+            for dialog in selected_groups:
+                selected_counts[dialog.name] = selected_counts.get(dialog.name, 0) + 1
+            duplicates = [name for name, count in selected_counts.items() if count > 1]
+            if duplicates:
+                raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
+            print(f"Next batch prepared: {len(selected_groups)} groups.")
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "completed_with_errors" if totals["failed"] else "completed"
