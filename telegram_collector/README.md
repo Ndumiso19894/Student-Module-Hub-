@@ -50,12 +50,25 @@ The GitHub Actions repository variable `IMPORTS_REMOTE` selects the document rem
 
 Only duplicate titles among selected groups prevent collection, because those groups would otherwise share the same destination folder.
 
+## Multi-Drive overflow storage
+
+The private `gdrive:` remote continues to hold the Telegram session, credentials and state. Telegram documents are stored under the separate primary document root `gdrive_imports:` (folder ID `1gV343nbi5ByqKonOWlgVhtZQv72hevgn`). Two additional account folders are preconfigured in the app:
+
+- Google Drive 2: folder ID `1SY1TA_jtdEvzxjn5qUX1tc6XALO_yNDV`, remote `gdrive2:`
+- Google Drive 3: folder ID `11F1HedcCPB6yxxfGPPfR38KEq9bIbuco`, remote `gdrive3:`
+
+The primary document Drive is always tried first. If it cannot fit a file while retaining its configured free-space reserve, the router tries connected secondary accounts in priority order. Existing files are never moved. New upload destinations and SHA-256 records are stored in Supabase so retries reuse the same remote path.
+
+Secondary rclone remotes are generated at run time by the `drive-account-oauth` Supabase Edge Function from refresh tokens stored in Supabase Vault. They are not stored in the repository or in the Android app. The router stays in `auto` mode and uses only the primary document Drive until at least one secondary account is connected.
+
+See `docs/multi-google-drive-storage-setup.md` for Google Cloud OAuth, Supabase secrets, the GitHub `RCLONE_CONFIG_B64` update, and the `IMPORTS_REMOTE=gdrive_imports:` repository variable.
+
 ## One-time Google Drive OAuth setup
 
-GitHub Actions uses the rclone configuration stored in the repository Actions secret `RCLONE_CONFIG_B64`. The collector also requires the Supabase service-role key in the repository Actions secret `SUPABASE_SERVICE_ROLE_KEY` so it can synchronise group metadata and read the administrator's selected group IDs. The Supabase URL is configured in the workflow. Never commit the rclone config, OAuth refresh token, Supabase service-role key, Telegram API hash, credentials JSON, or Telethon session.
+GitHub Actions uses the rclone configuration stored in the repository Actions secret `RCLONE_CONFIG_B64`. The collector also requires the Supabase service-role key in the repository Actions secret `SUPABASE_SERVICE_ROLE_KEY` so it can synchronise group metadata, read the administrator's selected group IDs and request temporary secondary Drive configuration. Google refresh tokens remain in Supabase Vault. The Supabase URL is configured in the workflow. Never commit the rclone config, OAuth refresh token, Supabase service-role key, Telegram API hash, credentials JSON, or Telethon session.
 
 ## Schedule and manual test
 
 The workflow is scheduled every 15 minutes. GitHub scheduled workflows are best-effort and can be delayed during high-load periods. A manual run can be started from the Actions tab using **Run workflow**.
 
-The first document scan may take multiple runs if groups contain large document histories. Progress is saved after each successfully handled document, so the next run can continue without re-uploading identical content.
+The first document scan may take multiple runs if groups contain large document histories. Progress is atomically checkpointed after each three-document batch. A crash during a batch may cause that small batch to be checked again; per-folder MD5 listings and the stored SHA-256 index prevent re-uploading identical files.
