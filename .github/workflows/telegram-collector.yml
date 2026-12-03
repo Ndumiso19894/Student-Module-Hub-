@@ -105,18 +105,21 @@ jobs:
             echo "Multi-Drive routing is disabled; keeping the existing primary Drive."
             exit 0
           fi
-          response=$(curl -fsS -X POST "$SUPABASE_URL/functions/v1/drive-account-oauth" \
-            || { echo "Secondary Drive credentials are not available yet; continuing with the primary Drive."; exit 0; })
+          if ! response=$(curl -fsS -X POST "$SUPABASE_URL/functions/v1/drive-account-oauth" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Content-Type: application/json" \
-            -d '{"action":"worker_config"}')
+            -d '{"action":"worker_config"}'); then
+            echo "Secondary Drive credentials are not available yet; continuing with the primary Drive."
+            exit 0
+          fi
           config_b64=$(python -c 'import json,sys; print(json.load(sys.stdin).get("config_b64", ""))' <<< "$response")
           if [ -n "$config_b64" ]; then
             printf '%s' "$config_b64" | base64 --decode >> "$HOME/.config/rclone/rclone.conf"
             chmod 600 "$HOME/.config/rclone/rclone.conf"
           fi
           rclone listremotes
+
       - name: Install Python dependencies
         run: python -m pip install -r telegram_collector/requirements.txt
 
