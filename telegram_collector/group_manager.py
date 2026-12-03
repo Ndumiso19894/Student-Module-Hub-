@@ -211,7 +211,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
-            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "order": "module_code.asc"},
+            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "order": "module_code.asc"},
         )
         if not targets:
             raise RuntimeError("No modules are selected. Select modules in the app first.")
@@ -324,7 +324,7 @@ async def join_selected(client, supabase_request):
                     chat_id = str(utils.get_peer_id(entity))
                     supabase_request("PATCH", "telegram_group_candidates", {
                         "membership_status": "member", "membership_origin": "pre_existing",
-                        "telegram_chat_id": chat_id, "joined_at": row.get("joined_at") or now_iso(),
+                        "telegram_chat_id": chat_id, "joined_at": row.get("joined_at"),
                         "last_error": "", "is_selected": False,
                     }, {"id": f"eq.{candidate_id}"})
                     supabase_request("POST", "telegram_groups", [{

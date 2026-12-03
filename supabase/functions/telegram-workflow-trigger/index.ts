@@ -46,6 +46,32 @@ Deno.serve(async (req: Request) => {
     if (!token) {
       return Response.json({ error: "GITHUB_ACTIONS_TOKEN is not configured in Supabase Edge Function secrets." }, { status: 503, headers: corsHeaders });
     }
+    const controlUrl = `${baseUrl}/rest/v1/telegram_collection_control?id=eq.1`;
+    const controlHeaders = { apikey: apiKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" };
+    const currentControlResponse = await fetch(`${controlUrl}&select=last_run_status`, { headers: controlHeaders });
+    if (!currentControlResponse.ok) {
+      return Response.json({ error: "Could not read Telegram collector status." }, { status: 503, headers: corsHeaders });
+    }
+    const currentControl = await currentControlResponse.json();
+    const currentStatus = Array.isArray(currentControl) ? currentControl[0]?.last_run_status : null;
+    if (currentStatus === "queued" || currentStatus === "running") {
+      return Response.json({ error: "Another Telegram operation is already queued or running. Wait for it to finish." }, { status: 409, headers: corsHeaders });
+    }
+    const queuedAt = new Date().toISOString();
+    const queueResponse = await fetch(controlUrl, {
+      method: "PATCH",
+      headers: controlHeaders,
+      body: JSON.stringify({
+        run_requested: true,
+        last_run_status: "queued",
+        last_run_summary: `Queued Telegram ${mode} operation.`,
+        updated_at: queuedAt,
+        progress: { phase: "queued", mode, updated_at: queuedAt },
+      }),
+    });
+    if (!queueResponse.ok) {
+      return Response.json({ error: "Could not record the Telegram operation request." }, { status: 503, headers: corsHeaders });
+    }
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
@@ -53,6 +79,10 @@ Deno.serve(async (req: Request) => {
     });
     if (dispatch.status !== 204) {
       const detail = (await dispatch.text()).slice(0, 500);
+      await fetch(controlUrl, {
+        method: "PATCH", headers: controlHeaders,
+        body: JSON.stringify({ run_requested: false, last_run_status: "failed", last_run_summary: `GitHub dispatch failed (HTTP ${dispatch.status}). ${detail}`, updated_at: new Date().toISOString() }),
+      });
       return Response.json({ error: `GitHub could not start the collector (HTTP ${dispatch.status}). ${detail}` }, { status: 502, headers: corsHeaders });
     }
     return Response.json({ started: true, mode, scope }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });

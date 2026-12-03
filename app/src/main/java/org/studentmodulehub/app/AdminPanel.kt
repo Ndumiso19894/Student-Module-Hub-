@@ -59,6 +59,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         busy = true; notice = ""
         scope.launch { try { block() } catch (e: Exception) { notice = e.message?.takeIf { it.isNotBlank() } ?: "Action failed. Check permissions and connection." } finally { busy = false } }
     }
+    suspend fun runTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all") {
+        backend.triggerTelegramWorkflow(mode, groupId, scope)
+        telegramControl = backend.telegramCollectionControl()
+    }
     LaunchedEffect(section) {
         if (section == "telegram") {
             var pollCycle = 0
@@ -219,6 +223,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "telegram" -> {
+            val workerBusy = telegramControl?.lastRunStatus in listOf("queued", "running")
             val activeTelegramGroups = try {
                 val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
                 if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
@@ -268,25 +273,25 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Text("MODULE CATALOGUE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
                     Text("The default source is the undergraduate module CSV in Google Drive. You can also import another CSV from your phone.")
                     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(enabled=!busy, onClick={
+                        OutlinedButton(enabled=!busy && !workerBusy, onClick={
                             job {
-                                backend.triggerTelegramWorkflow("catalogue")
+                                runTelegramWorkflow("catalogue")
                                 notice="Loading the module CSV from Google Drive. The catalogue will appear here when processing finishes."
                             }
                         }, modifier=Modifier.weight(1f)) { Text("Load Drive CSV") }
-                        OutlinedButton(enabled=!busy, onClick={ csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/csv")) }, modifier=Modifier.weight(1f)) { Text("Import CSV") }
+                        OutlinedButton(enabled=!busy && !workerBusy, onClick={ csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/csv")) }, modifier=Modifier.weight(1f)) { Text("Import CSV") }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Button(enabled=!busy, onClick={
+                        Button(enabled=!busy && !workerBusy, onClick={
                             job {
-                                backend.triggerTelegramWorkflow("discover_all")
+                                runTelegramWorkflow("discover_all")
                                 notice="Searching all modules from the Google Drive catalogue. This runs in the background."
                             }
                         }, modifier=Modifier.weight(1f)) { Text("Search All Modules") }
-                        OutlinedButton(enabled=!busy && selectedModuleCodes.isNotEmpty(), onClick={
+                        OutlinedButton(enabled=!busy && !workerBusy && selectedModuleCodes.isNotEmpty(), onClick={
                             job {
                                 backend.saveTelegramModuleSelection(selectedModuleCodes)
-                                backend.triggerTelegramWorkflow("discover_selected", scope="selected")
+                                runTelegramWorkflow("discover_selected", scope="selected")
                                 notice="Searching ${selectedModuleCodes.size} selected modules in the background."
                             }
                         }, modifier=Modifier.weight(1f)) { Text("Search Selected") }
@@ -301,7 +306,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     onCheckedChange={ checked ->
                                         selectedModuleCodes = if (checked) selectedModuleCodes + module.code else selectedModuleCodes - module.code
                                     },
-                                    enabled=!busy
+                                    enabled=!busy && !workerBusy
                                 )
                                 Column(Modifier.weight(1f)) {
                                     Text("${module.code} · ${module.name.ifBlank { "Module title not supplied" }}", style=MaterialTheme.typography.bodyMedium)
@@ -330,7 +335,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                 onCheckedChange={ checked ->
                                     selectedCandidateIds = if (checked) selectedCandidateIds + candidate.id else selectedCandidateIds - candidate.id
                                 },
-                                enabled=!busy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "join_request_pending")
+                                enabled=!busy && !workerBusy && candidate.linkStatus == "found" && candidate.membershipStatus !in listOf("member", "join_request_pending")
                             )
                             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
                                 Text("${candidate.moduleCode} · ${candidate.groupTitle}", style=MaterialTheme.typography.titleSmall)
@@ -340,10 +345,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                         }
                     }
-                    Button(enabled=!busy && selectedCandidateIds.isNotEmpty(), onClick={
+                    Button(enabled=!busy && !workerBusy && selectedCandidateIds.isNotEmpty(), onClick={
                         job {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
-                            backend.triggerTelegramWorkflow("join")
+                            runTelegramWorkflow("join")
                             selectedCandidateIds = emptySet()
                             notice="Join request started for selected group results. Groups will remain joined until you download documents or leave them."
                         }
@@ -364,12 +369,12 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         })
                     },
                     confirmButton={
-                        TextButton(enabled=!busy, onClick={
+                        TextButton(enabled=!busy && !workerBusy, onClick={
                             val ids = pendingLeaveIds
                             showLeaveDialog=false
                             job {
                                 backend.saveTelegramGroupSelection(ids)
-                                backend.triggerTelegramWorkflow("leave")
+                                runTelegramWorkflow("leave")
                                 selectedTelegramIds = emptySet()
                                 pendingLeaveIds = emptySet()
                                 notice="Exit request sent for ${ids.size} selected group(s). The app will update their status when Telegram confirms."
@@ -380,12 +385,12 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 )
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp), modifier=Modifier.fillMaxWidth()) {
-                OutlinedButton(enabled=!busy, onClick={ job { backend.triggerTelegramWorkflow("refresh"); notice="Telegram group refresh started. This screen will update as the groups are fetched." } }, modifier=Modifier.weight(1f)) { Text("Refresh Groups") }
-                OutlinedButton(enabled=!busy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
+                OutlinedButton(enabled=!busy && !workerBusy, onClick={ job { runTelegramWorkflow("refresh"); notice="Telegram group refresh started. This screen will update as the groups are fetched." } }, modifier=Modifier.weight(1f)) { Text("Refresh Groups") }
+                OutlinedButton(enabled=!busy && !workerBusy, onClick={ job { val wasEnabled=telegramControl?.enabled != false; backend.setTelegramCollectionEnabled(!wasEnabled); telegramControl=backend.telegramCollectionControl(); notice=if(wasEnabled) "Collection paused. A current run will finish safely." else "Collection enabled." } }, modifier=Modifier.weight(1f)) { Text(if(telegramControl?.enabled == false) "Resume" else "Pause") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled=!busy && telegramGroups.any { it.active }, onClick={ selectedTelegramIds=telegramGroups.filter { it.active }.map { it.chatId }.toSet() }, modifier=Modifier.weight(1f)) { Text("Select all active") }
-                OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ selectedTelegramIds=emptySet() }, modifier=Modifier.weight(1f)) { Text("Clear selection") }
+                OutlinedButton(enabled=!busy && !workerBusy && telegramGroups.any { it.active }, onClick={ selectedTelegramIds=telegramGroups.filter { it.active }.map { it.chatId }.toSet() }, modifier=Modifier.weight(1f)) { Text("Select all active") }
+                OutlinedButton(enabled=!busy && !workerBusy && selectedTelegramIds.isNotEmpty(), onClick={ selectedTelegramIds=emptySet() }, modifier=Modifier.weight(1f)) { Text("Clear selection") }
             }
             Text("SELECTED MODULE GROUPS · ${selectedTelegramIds.size}", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text("Choose several module groups or select all active groups. Press the bulk download button below to collect their available document history in one run. Downloads are saved directly inside the main Student Module Hub Google Drive folder, organised by Telegram group and material category. Duplicates are skipped.", style=MaterialTheme.typography.bodySmall)
@@ -393,7 +398,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             telegramGroups.forEach { group ->
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.medium) {
                     Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked=selectedTelegramIds.contains(group.chatId), onCheckedChange={ checked -> selectedTelegramIds=if(checked) selectedTelegramIds+group.chatId else selectedTelegramIds-group.chatId }, enabled=!busy)
+                        Checkbox(checked=selectedTelegramIds.contains(group.chatId), onCheckedChange={ checked -> selectedTelegramIds=if(checked) selectedTelegramIds+group.chatId else selectedTelegramIds-group.chatId }, enabled=!busy && !workerBusy)
                         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(3.dp)) {
                             Text(group.title, style=MaterialTheme.typography.titleMedium)
                             Text("Membership: ${group.membershipOrigin.replace("_", " ")} · Status: ${group.scanStatus}", style=MaterialTheme.typography.bodySmall)
@@ -404,8 +409,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    enabled=!busy && telegramControl?.enabled != false && group.scanStatus !in listOf("scanning", "paused"),
-                                    onClick={ job { backend.triggerTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
+                                    enabled=!busy && !workerBusy && telegramControl?.enabled != false && group.scanStatus !in listOf("scanning", "paused"),
+                                    onClick={ job { runTelegramWorkflow("download", group.chatId); notice="Download started for ${group.title}. Other groups are not included in this individual run." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Download") }
                                 OutlinedButton(
@@ -416,8 +421,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
-                                    enabled=!busy && telegramControl?.enabled != false && group.scanStatus == "paused",
-                                    onClick={ job { backend.setTelegramGroupPaused(group.chatId, false); backend.triggerTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
+                                    enabled=!busy && !workerBusy && telegramControl?.enabled != false && group.scanStatus == "paused",
+                                    onClick={ job { backend.setTelegramGroupPaused(group.chatId, false); runTelegramWorkflow("download", group.chatId); notice="Resumed ${group.title} from its saved position." } },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Resume") }
                                 OutlinedButton(
@@ -426,7 +431,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Cancel") }
                                 OutlinedButton(
-                                    enabled=!busy,
+                                    enabled=!busy && !workerBusy,
                                     onClick={ pendingLeaveIds=setOf(group.chatId); showLeaveDialog=true },
                                     modifier=Modifier.weight(1f)
                                 ) { Text("Exit Group") }
@@ -435,10 +440,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                 }
             }
-            Button(enabled=!busy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
-            Button(enabled=!busy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); backend.triggerTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
-            OutlinedButton(enabled=!busy && telegramGroups.isNotEmpty() && telegramControl?.enabled != false, onClick={ job { val allIds=telegramGroups.map { it.chatId }.toSet(); backend.saveTelegramGroupSelection(allIds); backend.triggerTelegramWorkflow("download"); notice="Download started for all joined groups." } }, modifier=Modifier.fillMaxWidth()) { Text("Download All Joined Groups") }
-            OutlinedButton(enabled=!busy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
+            Button(enabled=!busy && !workerBusy && telegramGroups.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); telegramGroups=backend.telegramGroups(); selectedTelegramIds=telegramGroups.filter { it.selected }.map { it.chatId }.toSet(); notice="Your group selection has been saved." } }, modifier=Modifier.fillMaxWidth()) { Text("Save selected groups") }
+            Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); runTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
+            OutlinedButton(enabled=!busy && !workerBusy && telegramGroups.isNotEmpty() && telegramControl?.enabled != false, onClick={ job { val allIds=telegramGroups.map { it.chatId }.toSet(); backend.saveTelegramGroupSelection(allIds); runTelegramWorkflow("download"); notice="Download started for all joined groups." } }, modifier=Modifier.fillMaxWidth()) { Text("Download All Joined Groups") }
+            OutlinedButton(enabled=!busy && !workerBusy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
             if (telegramHistory.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
