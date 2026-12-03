@@ -563,6 +563,8 @@ async def main():
         run_rclone("mkdir", IMPORTS_REMOTE)
         STORAGE_ROUTER.activate()
         known_md5 = set(str(x).lower() for x in state.get("known_md5", []))
+        if STORAGE_ROUTER.enabled:
+            known_md5.update(STORAGE_ROUTER.existing_md5_hashes())
         known_sha256 = set(str(x).lower() for x in state.get("known_sha256", []))
         # Persisted fingerprints cover files collected by this worker.
         # Index existing Drive files only on the first run or after a state reset.
