@@ -16,11 +16,14 @@ from telethon import TelegramClient
 from telethon.errors import FloodWaitError, RpcCallFailError, ServerError, TimedOutError
 from telethon.tl.types import InputMessagesFilterDocument
 
-DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
+DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub").rstrip("/")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
-IMPORTS_REMOTE = DRIVE_ROOT
+IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", DRIVE_ROOT).rstrip("/")
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
+DOWNLOAD_CONCURRENCY = max(1, min(4, int(os.getenv("DOWNLOAD_CONCURRENCY", "3"))))
+UPLOAD_CONCURRENCY = max(1, min(3, int(os.getenv("UPLOAD_CONCURRENCY", "2"))))
+DOCUMENT_BATCH_SIZE = max(1, min(6, int(os.getenv("DOCUMENT_BATCH_SIZE", "3"))))
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
 COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
 COLLECTOR_BOT_CHAT_TEXT = os.getenv("COLLECTOR_BOT_CHAT_TEXT", "")
@@ -248,11 +251,13 @@ def load_state(path):
     return data
 
 
-def save_state(path, state):
+def save_state(path, state, upload=True):
+    """Atomically write local state; upload only at safe batch/group checkpoints."""
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
-    drive_upload(path, f"{PRIVATE_REMOTE}/{STATE_NAME}")
+    if upload:
+        drive_upload(path, f"{PRIVATE_REMOTE}/{STATE_NAME}")
 
 
 async def iter_documents_with_retry(client, entity, min_id, group_title):
@@ -349,16 +354,23 @@ def classify_study_document(filename, caption="", group_title=""):
 
 def load_existing_drive_index(remote_root):
     """Read Google Drive MD5 metadata once to detect duplicates already stored."""
-    result = run_rclone("lsjson", remote_root, "--recursive", "--hash", "--files-only", check=False)
-    if result.returncode:
-        raise RuntimeError(
-            "Could not inspect existing Drive files for duplicate detection: "
-            + result.stderr[-1500:]
-        )
+    result = None
+    for attempt in range(3):
+        result = run_rclone("lsjson", remote_root, "--recursive", "--hash", "--files-only", check=False)
+        if result.returncode == 0:
+            break
+        print(f"Drive duplicate-index listing attempt {attempt + 1}/3 failed: {result.stderr[-500:]}")
+        if attempt < 2:
+            import time
+            time.sleep(2 ** (attempt + 1))
+    if result is None or result.returncode:
+        print("WARNING: Drive duplicate index unavailable after three attempts; persisted fingerprints and per-folder checks will be used.")
+        return None
     try:
         entries = json.loads(result.stdout or "[]")
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Could not parse Google Drive file index: {exc}")
+        print(f"WARNING: Drive duplicate index could not be parsed: {exc}. Persisted fingerprints will be used.")
+        return None
 
     md5_index = set()
     for entry in entries:
@@ -372,10 +384,61 @@ def load_existing_drive_index(remote_root):
 
 
 def list_folder_files(remote_folder):
-    result = run_rclone("lsf", remote_folder, "--files-only", check=False)
-    if result.returncode:
-        raise RuntimeError(f"Could not inspect group folder {remote_folder}: {result.stderr[-1000:]}")
-    return set(line.strip() for line in result.stdout.splitlines() if line.strip())
+    """Retry folder listings; return None after failure so callers use safe unique names."""
+    for attempt in range(3):
+        result = run_rclone("lsf", remote_folder, "--files-only", check=False)
+        if result.returncode == 0:
+            return set(line.strip() for line in result.stdout.splitlines() if line.strip())
+        print(f"Drive folder listing attempt {attempt + 1}/3 failed for {remote_folder}: {result.stderr[-500:]}")
+        if attempt < 2:
+            import time
+            time.sleep(2 ** (attempt + 1))
+    print(f"WARNING: Could not list {remote_folder}; new files will use Telegram message-ID names to avoid overwriting.")
+    return None
+
+
+async def download_document_with_retry(message, local_file, semaphore, attempts=3):
+    """Download one Telegram document with bounded concurrency and retries."""
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            async with semaphore:
+                downloaded = await message.download_media(file=str(local_file))
+            if not downloaded or not local_file.is_file():
+                raise RuntimeError("Telegram returned no downloaded file.")
+            if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
+                raise RuntimeError("Downloaded file extension is not supported.")
+            return local_file, None
+        except FloodWaitError as error:
+            last_error = error
+            if attempt + 1 < attempts:
+                wait_seconds = int(error.seconds) + 2
+                print(f"Telegram rate limit for document {message.id}: waiting {wait_seconds}s (attempt {attempt + 1}/{attempts}).")
+                await asyncio.sleep(wait_seconds)
+        except Exception as error:
+            last_error = error
+            if attempt + 1 < attempts:
+                delay = min(30, 2 ** (attempt + 1))
+                print(f"Document {message.id} download attempt {attempt + 1}/{attempts} failed: {error}; retrying in {delay}s.")
+                await asyncio.sleep(delay)
+    return None, last_error
+
+
+async def upload_document_with_retry(local_file, remote, semaphore, attempts=3):
+    """Upload with bounded rclone concurrency without blocking the asyncio loop."""
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            async with semaphore:
+                await asyncio.to_thread(drive_upload, local_file, remote)
+            return None
+        except Exception as error:
+            last_error = error
+            if attempt + 1 < attempts:
+                delay = min(30, 2 ** (attempt + 1))
+                print(f"Drive upload attempt {attempt + 1}/{attempts} failed for {remote}: {error}; retrying in {delay}s.")
+                await asyncio.sleep(delay)
+    return last_error
 
 
 async def main():
