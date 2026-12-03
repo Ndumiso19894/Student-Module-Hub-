@@ -35,8 +35,6 @@ private data class GuideItem(
     val paymentGuide: String = "",
     val linkLabel: String,
     val url: String,
-    val secondaryLinkLabel: String = "",
-    val secondaryUrl: String = ""
 )
 
 private val guideItems = listOf(
@@ -77,8 +75,6 @@ private val guideItems = listOf(
             "Before pressing Submit, compare the information on the review screen with your ID and academic documents. Check the qualification code, contact details, applicant category and every uploaded file. A saved application or student-number request is not necessarily a complete application for admission."
         ),
         paymentGuide = "APPLICATION FEE (check the live UNISA fee page before paying): UNISA's current published undergraduate application instructions show a non-refundable online application fee of R160 for applicants who are required to pay it. The fee is generally a once-off fee for first-time applicants at UNISA; applicants who previously paid an application fee should check the official FAQ rather than paying again. UNISA instructs applicants to pay after receiving a student number. Use the application-fee allocation reference: your 8-digit student number, one space, then 5370810030. Example only: if the student number were 12345678, the reference would be '12345678 5370810030'. Do not use this example as your own student number. Pay by an official UNISA payment channel, retain the receipt and follow the current instruction to email proof of payment to susdepid@unisa.ac.za if required. The application fee is non-refundable and must be paid by the relevant application closing date. An application is not complete merely because a student number has been issued.",
-        secondaryLinkLabel = "View official fees and banking details",
-        secondaryUrl = "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Student-fees-and-funding-your-studies/Unisa-payment-methods-and-banking-details",
         linkLabel = "Open the official application tool",
         url = "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Apply-for-admission-to-study:-application-tool"
     ),
@@ -120,8 +116,6 @@ private val guideItems = listOf(
             "After submitting, Sipho saves the registration confirmation and proof of payment. He later checks the student portal to make sure the selected modules appear on his registration record. A bank payment alone does not prove that the online registration form was submitted or accepted."
         ),
         paymentGuide = "STUDY-FEE PAYMENT: first complete the module selection and fee quotation process. The amount payable is determined by the student's modules, fee rules, additional charges and any existing balance; do not use another student's quotation or a fixed amount from an old year. UNISA states that the minimum registration payment can include the current balance owing on the student account. After submitting the registration, pay the amount and by the deadline shown in the official quotation/instructions. Use the study-fee allocation reference: your 8-digit student number, one space, then 5400374721. Example only: 12345678 5400374721. Keep the bank receipt and check that the payment is allocated to the correct student account. UNISA indicates that correctly referenced deposits can take 2–10 working days to be allocated. Continue checking registration status; payment alone does not complete registration.\n\nOFFICIAL DOMESTIC PAYMENT DETAILS (verify on UNISA's live payment page immediately before making a deposit): FNB account name: Unisa Student Deposits; account number: 62799630382; account type: Cheque; branch code: 210554. ABSA account name: Unisa Student Deposit; account number: 4097930634; account type: Cheque. For EFT, UNISA also lists itself as a pre-approved public beneficiary with FNB and ABSA; use the official beneficiary option where available and enter the correct reference. For a cash deposit at an FNB or ABSA branch, tell the teller you are paying UNISA student fees and follow the current deposit-slip instructions. The deposit reference must contain the student's number and the correct allocation code. Do not use the bulk/employer account for an ordinary personal student payment.\n\nAPPLICATION FEE IS DIFFERENT: use allocation code 5370810030, not the study-fee code 5400374721. STUDY FEES use 5400374721. Other charges, such as library or student-card fees, have their own allocation codes. Never guess a code. Use the official UNISA payment page linked from the university website to confirm the latest account and reference details. If paying from outside South Africa, use the international payment method UNISA specifies, such as Flywire or the current international payment instructions, rather than copying domestic EFT details.",
-        secondaryLinkLabel = "View official fees and banking details",
-        secondaryUrl = "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Student-fees-and-funding-your-studies/Unisa-payment-methods-and-banking-details",
         linkLabel = "Open the official registration information",
         url = "https://registration.unisa.ac.za/info/"
     ),
@@ -417,13 +411,6 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                     onClick = { openExternalLink(item.url) },
                     variant = HubButtonVariant.Secondary
                 )
-                if (item.secondaryLinkLabel.isNotBlank() && item.secondaryUrl.isNotBlank()) {
-                    HubButton(
-                        label = item.secondaryLinkLabel,
-                        onClick = { openExternalLink(item.secondaryUrl) },
-                        variant = HubButtonVariant.Secondary
-                    )
-                }
             }
         }
         Column(
