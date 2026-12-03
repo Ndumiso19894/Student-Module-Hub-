@@ -26,8 +26,9 @@ from telethon.tl.types import ChatInviteAlready, InputUserSelf
 BOT_USERNAME = "unisagroupsbot"
 MODULE_CSV_RELATIVE = "official_undergraduate_catalogue/unisa_undergraduate_modules.csv"
 MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
-SEARCH_DELAY_SECONDS = 25
+SEARCH_DELAY_SECONDS = 8
 BOT_REPLY_TIMEOUT_SECONDS = 45
+SEARCH_BATCH_SIZE = 10
 
 
 def now_iso() -> str:
@@ -191,6 +192,11 @@ async def _lookup_one(client, bot, module_code: str):
         return [], "not_found", "The bot reported no group for this module."
     return [], "unclear", "The bot reply did not contain a recognisable Telegram group link."
 
+def _search_stop_requested(supabase_request) -> bool:
+    rows = supabase_request("GET", "telegram_collection_control", params={"id": "eq.1", "select": "stop_requested"})
+    return bool(rows and rows[0].get("stop_requested", False))
+
+
 async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
     remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
@@ -205,12 +211,11 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
         )
-        existing = supabase_request(
+        # Process only the next pending batch; later runs resume automatically.
+        targets = supabase_request(
             "GET", "telegram_module_catalogue",
-            params={"select": "module_code,search_status", "search_status": "eq.found"},
+            params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
         )
-        already_found = {str(item.get("module_code", "")).upper() for item in existing}
-        targets = [item for item in active_modules if str(item.get("module_code", "")).upper() not in already_found]
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
@@ -228,7 +233,11 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     total = len(targets)
     completed = 0
     errors = 0
+    cancelled = False
     for row in targets:
+        if _search_stop_requested(supabase_request):
+            cancelled = True
+            break
         code = str(row.get("module_code", "")).strip().upper()
         title = str(row.get("module_name", ""))
         try:
@@ -277,10 +286,13 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             errors += 1
         completed += 1
         _progress(supabase_request, "module_search", total, completed, code)
+        if _search_stop_requested(supabase_request):
+            cancelled = True
+            break
         if completed < total:
             await asyncio.sleep(SEARCH_DELAY_SECONDS)
 
-    return {"total": total, "processed": completed, "errors": errors}
+    return {"total": total, "processed": completed, "errors": errors, "batch_size": SEARCH_BATCH_SIZE, "cancelled": cancelled}
 
 
 async def _dialogs_by_id(client):
