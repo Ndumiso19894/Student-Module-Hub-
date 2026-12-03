@@ -478,11 +478,13 @@ async def main():
             if "selected" in result:
                 operation_progress["groups_total"] = result.get("selected", 0)
                 operation_progress["groups_processed"] = result.get("joined_or_existing", result.get("left", 0)) + operation_errors
+            was_cancelled = bool(result.get("cancelled", False))
             update_collection_control(
                 run_requested=False,
+                stop_requested=False,
                 last_run_finished_at=datetime.now(timezone.utc).isoformat(),
-                last_run_status="completed_with_errors" if operation_errors else "completed",
-                last_run_summary=f"{COLLECTOR_MODE} completed. {summary}",
+                last_run_status="cancelled" if was_cancelled else ("completed_with_errors" if operation_errors else "completed"),
+                last_run_summary=f"{COLLECTOR_MODE} {'stopped' if was_cancelled else 'completed'}. {summary}",
                 progress=operation_progress,
             )
             print(f"Telegram group-management operation completed: {summary}")
