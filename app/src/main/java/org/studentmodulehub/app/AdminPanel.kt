@@ -247,7 +247,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 val array = org.json.JSONObject(telegramControl?.progressJson ?: "{}").optJSONArray("active_groups")
                 if (array == null) emptySet() else (0 until array.length()).map { array.optString(it) }.toSet()
             } catch (_: Exception) { emptySet<String>() }
-            PageHeader("Telegram group manager", "Search UNISA modules, join and leave groups, and download study documents without leaving Student Module Hub.")
+            PageHeader("Telegram group manager", "Search module groups and collect documents in temporary batches. After each completed group, the app leaves it and removes its chat from your Telegram list.")
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(18.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
                     Text("COLLECTOR STATUS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
@@ -278,6 +278,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val saved = liveProgress.optInt("downloaded", 0)
                     val skipped = liveProgress.optInt("skipped", 0)
                     val failed = liveProgress.optInt("failed", 0)
+                    val groupsLeft = liveProgress.optInt("groups_left", 0)
+                    val chatsDeleted = liveProgress.optInt("chats_deleted", 0)
                     val currentGroup = liveProgress.optString("current_group")
                     val currentFile = liveProgress.optString("current_file")
                     if (phase != "waiting") {
@@ -289,6 +291,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         val modulesDone = liveProgress.optInt("modules_processed", 0)
                         if (modulesTotal > 0) Text("Modules searched: $modulesDone / $modulesTotal")
                         Text("Documents found: $found · Saved: $saved · Skipped: $skipped · Errors: $failed")
+                        if (groupsLeft > 0 || chatsDeleted > 0) Text("Groups exited: $groupsLeft · Telegram chats removed: $chatsDeleted")
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
                         if (activeTelegramGroups.isNotEmpty()) Text("Active modules: " + activeTelegramGroups.joinToString(" · "), style=MaterialTheme.typography.bodySmall)
@@ -448,7 +451,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         job {
                             backend.saveTelegramCandidateSelection(selectedCandidateIds)
                             runTelegramWorkflow("download_candidates")
-                            notice="Selected module groups are being temporarily joined for document collection. The app will automatically exit only groups it joined for this download."
+                            notice="Selected module groups are being processed in batches of 10. After each completed group, the app will leave it and remove its chat from your Telegram list. Groups you belonged to before this run will be preserved."
                         }
                     }, modifier=Modifier.fillMaxWidth()) { Text("Download Selected Module Documents") }
                 }
@@ -565,6 +568,14 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         telegramHistory.forEach { oldGroup ->
                             Text(oldGroup.title, style=MaterialTheme.typography.titleSmall)
                             Text("Membership: " + oldGroup.membershipOrigin.replace("_", " ") + " · Left: " + oldGroup.leftAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
+                            Text(when (oldGroup.lifecycleStatus) {
+                                "chat_deleted" -> "Telegram chat: removed automatically"
+                                "chat_delete_failed" -> "Telegram chat: removal failed"
+                                "exit_failed" -> "Telegram group: exit failed"
+                                "preserved_pre_existing" -> "Telegram chat: kept because membership existed before collection"
+                                "left" -> "Telegram group: exited; chat removal not yet confirmed"
+                                else -> "Telegram cleanup: " + oldGroup.lifecycleStatus.replace("_", " ")
+                            }, style=MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
