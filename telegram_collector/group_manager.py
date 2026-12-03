@@ -547,7 +547,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
         supabase_request("PATCH", "telegram_groups", {
             "is_active": True, "is_selected": keep_selected,
-            "membership_origin": origin, "last_error": "",
+            "membership_origin": origin, "lifecycle_status": "processing", "last_error": "",
         }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {
             "membership_status": "member", "membership_origin": origin,
@@ -618,7 +618,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             supabase_request("PATCH", "telegram_groups", {
                 "is_active": True, "is_selected": not leave_after,
                 "membership_origin": "joined_by_app", "joined_at": joined_at,
-                "left_at": None, "last_error": "",
+                "left_at": None, "lifecycle_status": "processing", "last_error": "",
             }, {"telegram_chat_id": f"eq.{chat_id}"})
             supabase_request("PATCH", "telegram_group_candidates", {
                 "membership_status": "member", "membership_origin": "joined_by_app",
