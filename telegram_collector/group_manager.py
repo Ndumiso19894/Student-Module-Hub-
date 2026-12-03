@@ -526,6 +526,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
     joined = 0
     existing = 0
     errors = 0
+    paused = False
 
     async def record_existing(row, entity):
         nonlocal existing, errors
@@ -577,9 +578,11 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
 
     for row in rows:
         control = supabase_request("GET", "telegram_collection_control", params={
-            "select": "stop_requested,run_requested", "id": "eq.1",
+            "select": "enabled", "id": "eq.1",
         })
-        if control and (control[0].get("stop_requested") or not control[0].get("run_requested", True)):
+        if control and not control[0].get("enabled", True):
+            paused = True
+            print("Collection is paused; no additional Telegram groups will be joined.")
             break
         candidate_id = row["id"]
         link = row["invite_link"]
@@ -683,7 +686,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, title)
     return {
         "selected": len(rows), "newly_joined": joined,
-        "pre_existing": existing, "errors": errors,
+        "pre_existing": existing, "errors": errors, "paused": paused,
         "left_immediately": joined - errors if leave_after else 0,
     }
 
