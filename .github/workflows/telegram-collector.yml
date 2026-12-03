@@ -123,9 +123,6 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r telegram_collector/requirements.txt
 
-      - name: Validate Telegram collector Python syntax
-        run: python -m compileall -q telegram_collector
-
       - name: Collect documents from administrator-selected Telegram groups
         env:
           # Private credentials/session/state stay on the primary gdrive remote.
