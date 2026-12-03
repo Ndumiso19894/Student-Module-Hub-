@@ -51,15 +51,26 @@ def supabase_request(method, table, payload=None, params=None, prefer=None):
         raise RuntimeError(f"Supabase {method} {table} failed (HTTP {error.code}): {detail}") from error
 
 
+def telegram_dialog_is_member(dialog):
+    """Return only Telegram dialogs whose entity is not marked left/kicked."""
+    entity = getattr(dialog, "entity", None)
+    if entity is None:
+        return False
+    if any(bool(getattr(entity, flag, False)) for flag in ("left", "kicked", "deactivated")):
+        return False
+    return bool(getattr(dialog, "is_group", False))
+
+
 def sync_telegram_groups(dialogs):
     now = datetime.now(timezone.utc).isoformat()
     supabase_request("PATCH", "telegram_groups", {"is_active": False}, {"is_active": "eq.true"})
+    member_dialogs = [dialog for dialog in dialogs if telegram_dialog_is_member(dialog)]
     rows = [{
         "telegram_chat_id": str(dialog.id),
         "title": dialog.name,
         "is_active": True,
         "last_seen_at": now,
-    } for dialog in dialogs]
+    } for dialog in member_dialogs]
     if rows:
         # Upsert existing rows so groups rediscovered after refresh become active again.
         # Columns omitted from the payload (including is_selected) remain unchanged.
@@ -394,7 +405,7 @@ async def main():
 
         active_groups = []
         async for dialog in client.iter_dialogs():
-            if dialog.is_group:
+            if telegram_dialog_is_member(dialog):
                 active_groups.append(dialog)
 
         totals["groups_discovered"] = len(active_groups)
@@ -426,7 +437,7 @@ async def main():
                     {"telegram_chat_id": f"eq.{candidate_chat_id}"})
             active_groups = []
             async for dialog in client.iter_dialogs():
-                if dialog.is_group:
+                if telegram_dialog_is_member(dialog):
                     active_groups.append(dialog)
             totals["groups_discovered"] = len(active_groups)
             control, selected_ids = sync_telegram_groups(active_groups)
