@@ -223,6 +223,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
         )
         if not targets:
             raise RuntimeError("No modules are selected. Select modules in the app first.")
+        targets = targets[:SEARCH_BATCH_SIZE]
 
     bot = await client.get_entity(BOT_USERNAME)
     attempt_rows = supabase_request(
