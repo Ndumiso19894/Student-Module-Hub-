@@ -393,7 +393,7 @@ async def main():
         print(f"Connected to Telegram as {me.first_name}.")
 
         active_groups = []
-        async for dialog in client.iter_dialogs(folder=0):
+        async for dialog in client.iter_dialogs():
             if dialog.is_group:
                 active_groups.append(dialog)
 
@@ -425,7 +425,7 @@ async def main():
                 supabase_request("PATCH", "telegram_groups", {"is_selected": True},
                     {"telegram_chat_id": f"eq.{candidate_chat_id}"})
             active_groups = []
-            async for dialog in client.iter_dialogs(folder=0):
+            async for dialog in client.iter_dialogs():
                 if dialog.is_group:
                     active_groups.append(dialog)
             totals["groups_discovered"] = len(active_groups)
