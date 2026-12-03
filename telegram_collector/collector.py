@@ -729,37 +729,40 @@ async def main():
             update_telegram_group(group_id, "scanning", 0)
             publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_completed"], title)
 
-            try:
-                async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
-                    if not collection_enabled():
-                        module_paused = True
-                        print("Global collection pause requested; saving cursor and stopping this group.")
-                        break
-                    if group_cancel_requested(group_id):
-                        module_cancelled = True
-                        print(f"Cancellation requested for {title}; stopping this module and continuing the remaining selected modules.")
-                        break
-                    if group_pause_requested(group_id):
-                        module_paused = True
-                        print(f"Pause requested for {title}; saving progress and continuing other modules.")
-                        break
-                    totals["documents_found"] += 1
+            state_checkpointed = False
+
+            async def poll_group_controls():
+                nonlocal module_paused, module_cancelled
+                if not await asyncio.to_thread(collection_enabled):
+                    module_paused = True
+                    print("Global collection pause requested; finishing the current safe batch and stopping.")
+                    return False
+                if await asyncio.to_thread(group_cancel_requested, group_id):
+                    module_cancelled = True
+                    print(f"Cancellation requested for {title}; stopping after the current safe batch.")
+                    return False
+                if await asyncio.to_thread(group_pause_requested, group_id):
+                    module_paused = True
+                    print(f"Pause requested for {title}; stopping after the current safe batch.")
+                    return False
+                return True
+
+            async def process_document_batch(batch):
+                nonlocal cursor, group_error, state_checkpointed
+                download_jobs = {}
+                plans = {}
+                outcomes = {}
+                upload_jobs = {}
+
+                for message in batch:
                     message_id = int(message.id)
-                    publish_progress(totals, "processing_file", len(selected_groups), totals["groups_scanned"] - 1, title, f"Telegram document {message_id}")
+                    totals["documents_found"] += 1
                     filename, extension = document_name(message)
-
                     if not extension or extension not in ALLOWED_EXTENSIONS:
-                        totals["unsupported"] += 1
-                        cursor = message_id
-                        state["last_document_message_id"][group_id] = cursor
-                        save_state(state_file, state)
+                        outcomes[message_id] = ("unsupported", None)
                         continue
-
                     if message.document.size and message.document.size > MAX_FILE_SIZE:
-                        totals["too_large"] += 1
-                        cursor = message_id
-                        state["last_document_message_id"][group_id] = cursor
-                        save_state(state_file, state)
+                        outcomes[message_id] = ("too_large", None)
                         continue
 
                     filename = re.sub(r'[\\/:*?"<>|]', "_", filename).strip()
@@ -768,55 +771,159 @@ async def main():
                     category = classify_study_document(filename, message.message or "", title)
                     if category == "Others":
                         print(f"  Retaining unclassified document in Others: {title}/{filename}")
-
-                    category_folder = f"{remote_folder}/{category}"
-                    if category not in category_file_index:
-                        run_rclone("mkdir", category_folder)
-                        category_file_index[category] = list_folder_files(category_folder)
-                    category_existing_names = category_file_index[category]
                     local_file = work / f"{group_id}_{message_id}_{filename}"
+                    plans[message_id] = {
+                        "filename": filename,
+                        "category": category,
+                        "local_file": local_file,
+                        "category_folder": f"{remote_folder}/{category}",
+                    }
+                    download_jobs[message_id] = asyncio.create_task(
+                        download_document_with_retry(message, local_file, download_semaphore)
+                    )
 
-                    for document_attempt in range(3):
-                        try:
-                            downloaded = await message.download_media(file=str(local_file))
-                            if not downloaded or not local_file.is_file():
-                                raise RuntimeError("Telegram returned no downloaded file.")
-                            if local_file.suffix.lower() not in ALLOWED_EXTENSIONS:
-                                raise RuntimeError("Downloaded file extension is not supported.")
+                if download_jobs:
+                    downloaded_results = await asyncio.gather(*download_jobs.values())
+                    for message_id, result in zip(download_jobs.keys(), downloaded_results):
+                        local_file, error = result
+                        plans[message_id]["download_error"] = error
+                        plans[message_id]["local_file"] = local_file or plans[message_id]["local_file"]
 
-                            md5_value, sha256_value = file_hashes(local_file)
-                            if md5_value in known_md5 or sha256_value in known_sha256:
-                                totals["duplicate_content_skipped"] += 1
-                                print(f"  Duplicate content skipped: {title}/{filename}")
-                            else:
-                                target_name = filename
-                                if target_name in category_existing_names:
-                                    stem, suffix = Path(filename).stem, Path(filename).suffix
-                                    target_name = f"{stem}_message_{message_id}{suffix}"
-                                    counter = 2
-                                    while target_name in category_existing_names:
-                                        target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
-                                        counter += 1
+                for message in batch:
+                    message_id = int(message.id)
+                    if message_id in outcomes:
+                        continue
+                    plan = plans[message_id]
+                    download_error = plan.get("download_error")
+                    local_file = plan["local_file"]
+                    if download_error:
+                        outcomes[message_id] = ("failed", f"Download failed after three attempts: {str(download_error)[:500]}")
+                        continue
 
-                                drive_upload(local_file, f"{category_folder}/{target_name}")
-                                category_existing_names.add(target_name)
-                                if category == "Others":
-                                    totals["saved_to_others"] += 1
-                                if category == "Needs Review":
-                                    totals["review_queued"] += 1
-                                known_md5.add(md5_value)
-                                known_sha256.add(sha256_value)
-                                totals["downloaded"] += 1
-                                print(f"  Saved: {title}/{target_name}")
-                                publish_progress(totals, "saving_to_drive", len(selected_groups), totals["groups_scanned"] - 1, title, target_name)
+                    try:
+                        md5_value, sha256_value = await asyncio.to_thread(file_hashes, local_file)
+                        if md5_value in known_md5 or sha256_value in known_sha256:
+                            outcomes[message_id] = ("duplicate", None)
+                            continue
 
-                            state["known_md5"] = sorted(known_md5)
-                            state["known_sha256"] = sorted(known_sha256)
-                            cursor = message_id
-                            state["last_document_message_id"][group_id] = cursor
-                            save_state(state_file, state)
+                        category = plan["category"]
+                        category_folder = plan["category_folder"]
+                        if category not in category_file_index:
+                            await asyncio.to_thread(run_rclone, "mkdir", category_folder)
+                            category_file_index[category] = await asyncio.to_thread(list_folder_files, category_folder)
+                        existing_files = category_file_index[category]
+                        filename = plan["filename"]
+                        stem, suffix = Path(filename).stem, Path(filename).suffix
+                        target_name = filename
+
+                        if existing_files is None:
+                            # If listing is unavailable, deterministic message IDs prevent overwrites.
+                            target_name = f"{stem}_message_{message_id}{suffix}"
+                        elif target_name in existing_files:
+                            existing_md5 = existing_files.get(target_name, "")
+                            if existing_md5 and existing_md5 == md5_value:
+                                outcomes[message_id] = ("duplicate", None)
+                                continue
+                            target_name = f"{stem}_message_{message_id}{suffix}"
+                            counter = 2
+                            while target_name in existing_files:
+                                if existing_files.get(target_name) == md5_value and existing_files.get(target_name):
+                                    outcomes[message_id] = ("duplicate", None)
+                                    break
+                                target_name = f"{stem}_message_{message_id}_{counter}{suffix}"
+                                counter += 1
+                            if message_id in outcomes:
+                                continue
+
+                        if existing_files is not None:
+                            # Reserve names before starting uploads so same-batch files cannot collide.
+                            existing_files[target_name] = md5_value
+                        remote_file = f"{category_folder}/{target_name}"
+                        upload_jobs[message_id] = {
+                            "task": asyncio.create_task(
+                                upload_document_with_retry(local_file, remote_file, upload_semaphore)
+                            ),
+                            "md5": md5_value,
+                            "sha256": sha256_value,
+                            "category": category,
+                            "target_name": target_name,
+                        }
+                    except Exception as error:
+                        outcomes[message_id] = ("failed", f"Document preparation failed: {str(error)[:500]}")
+
+                if upload_jobs:
+                    upload_results = await asyncio.gather(
+                        *(item["task"] for item in upload_jobs.values())
+                    )
+                    for message_id, error in zip(upload_jobs.keys(), upload_results):
+                        if error:
+                            outcomes[message_id] = ("failed", f"Drive upload failed after three attempts: {str(error)[:500]}")
+                        else:
+                            item = upload_jobs[message_id]
+                            outcomes[message_id] = ("uploaded", item)
+
+                # Advance the durable cursor in message order only after every file in
+                # this batch has either saved, been identified as duplicate, or failed
+                # its bounded retries. One atomic state upload checkpoints the batch.
+                for message in batch:
+                    message_id = int(message.id)
+                    status, detail = outcomes.get(message_id, ("failed", "Document batch returned no result."))
+                    if status == "unsupported":
+                        totals["unsupported"] += 1
+                    elif status == "too_large":
+                        totals["too_large"] += 1
+                    elif status == "duplicate":
+                        totals["duplicate_content_skipped"] += 1
+                        print(f"  Duplicate content skipped: {title}/Telegram message {message_id}")
+                    elif status == "uploaded":
+                        item = detail
+                        known_md5.add(item["md5"])
+                        known_sha256.add(item["sha256"])
+                        if item["category"] == "Others":
+                            totals["saved_to_others"] += 1
+                        if item["category"] == "Needs Review":
+                            totals["review_queued"] += 1
+                        totals["downloaded"] += 1
+                        print(f"  Saved: {title}/{item['target_name']}")
+                    else:
+                        totals["failed"] += 1
+                        group_error = str(detail)
+                        failed_items = state.setdefault("failed_document_messages", {}).setdefault(group_id, [])
+                        if not any(int(entry.get("message_id", -1)) == message_id for entry in failed_items):
+                            failed_items.append({"message_id": message_id, "error": str(detail)})
+                        print(f"  Skipped after retries: {title}/Telegram message {message_id}: {detail}")
+                    cursor = message_id
+
+                state["last_document_message_id"][group_id] = cursor
+                state["known_md5"] = sorted(known_md5)
+                state["known_sha256"] = sorted(known_sha256)
+                await asyncio.to_thread(save_state, state_file, state)
+                state_checkpointed = True
+                publish_progress(
+                    totals, "batch_checkpointed", len(selected_groups),
+                    totals["groups_scanned"] - 1, title,
+                    f"Through Telegram message {cursor}",
+                )
+                for plan in plans.values():
+                    plan["local_file"].unlink(missing_ok=True)
+
+            try:
+                batch = []
+                async for message in iter_documents_with_retry(client, dialog.entity, cursor, title):
+                    batch.append(message)
+                    if len(batch) >= DOCUMENT_BATCH_SIZE:
+                        if not await poll_group_controls():
                             break
-                        except FloodWaitError as error:
+                        await process_document_batch(batch)
+                        batch = []
+                if batch and await poll_group_controls():
+                    await process_document_batch(batch)
+                elif batch:
+                    # These messages were only prefetched from Telegram; the durable
+                    # cursor has not advanced, so the next run safely fetches them again.
+                    pass
+
+            except FloodWaitError as error:
                             wait_seconds = int(error.seconds) + 2
                             print(f"Telegram rate limit for document {message_id}: waiting {wait_seconds}s (attempt {document_attempt + 1}/3).")
                             if document_attempt < 2:
