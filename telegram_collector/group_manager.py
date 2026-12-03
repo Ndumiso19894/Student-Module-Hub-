@@ -152,7 +152,7 @@ async def _lookup_one(client, bot, module_code: str):
         await asyncio.sleep(3)
 
     captured = sorted(captured_by_id.values(), key=lambda item: item.id)
-    combined_text = "\\n".join((item.raw_text or "") for item in captured).lower()
+    combined_text = "\n".join((item.raw_text or "") for item in captured).lower()
     if "verif" in combined_text:
         return [], "verification_required", "The service requires Unisa email verification."
     if "approv" in combined_text:
