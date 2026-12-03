@@ -36,6 +36,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var pendingLeaveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
+    var telegramTab by remember { mutableStateOf("search") }
+    var telegramModuleQuery by remember { mutableStateOf("") }
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
@@ -268,10 +270,29 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                 }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("search" to "Module Search", "results" to "Found Groups", "joined" to "Joined Groups", "history" to "History").forEach { (key, label) ->
+                    FilterChip(
+                        selected = telegramTab == key,
+                        onClick = { telegramTab = key },
+                        label = { Text(label) },
+                        enabled = !busy
+                    )
+                }
+            }
+            if (telegramTab == "search") {
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) {
                     Text("MODULE CATALOGUE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
                     Text("The default source is the undergraduate module CSV in Google Drive. You can also import another CSV from your phone.")
+                    OutlinedTextField(
+                        value = telegramModuleQuery,
+                        onValueChange = { telegramModuleQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Find a module by code or name") },
+                        enabled = !busy && !workerBusy
+                    )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled=!busy && !workerBusy, onClick={
                             job {
@@ -299,7 +320,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     if (telegramModules.isNotEmpty()) {
                         Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
                         Text("Select modules for a targeted search. Search All Modules uses the complete Drive CSV.")
-                        telegramModules.forEach { module ->
+                        telegramModules.filter { module -> module.code.contains(telegramModuleQuery.trim(), true) || module.name.contains(telegramModuleQuery.trim(), true) }.forEach { module ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                                 Checkbox(
                                     checked=selectedModuleCodes.contains(module.code),
@@ -320,6 +341,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                 }
             }
+            }
+            if (telegramTab == "results") {
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text("DISCOVERED GROUPS", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
@@ -362,6 +385,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }, modifier=Modifier.fillMaxWidth()) { Text("Download Selected Module Documents") }
                 }
             }
+            }
+            if (telegramTab == "joined") {
             if (showLeaveDialog) {
                 val pendingGroups = telegramGroups.filter { it.chatId in pendingLeaveIds }
                 val notDownloaded = pendingGroups.filter { !it.hasDownloadedDocuments }
@@ -451,6 +476,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false && selectedTelegramIds.isNotEmpty(), onClick={ job { backend.saveTelegramGroupSelection(selectedTelegramIds); runTelegramWorkflow("download"); notice="Bulk download started for ${selectedTelegramIds.size} selected Telegram groups. Files will be saved in Google Drive; live progress will appear above." } }, modifier=Modifier.fillMaxWidth()) { Text("Download all selected files to Google Drive") }
             OutlinedButton(enabled=!busy && !workerBusy && telegramGroups.isNotEmpty() && telegramControl?.enabled != false, onClick={ job { val allIds=telegramGroups.map { it.chatId }.toSet(); backend.saveTelegramGroupSelection(allIds); runTelegramWorkflow("download"); notice="Download started for all joined groups." } }, modifier=Modifier.fillMaxWidth()) { Text("Download All Joined Groups") }
             OutlinedButton(enabled=!busy && !workerBusy && selectedTelegramIds.isNotEmpty(), onClick={ pendingLeaveIds=selectedTelegramIds; showLeaveDialog=true }, modifier=Modifier.fillMaxWidth()) { Text("Exit Selected Groups") }
+            }
+            if (telegramTab == "history") {
             if (telegramHistory.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -461,6 +488,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         }
                     }
                 }
+            }
             }
             OutlinedButton(enabled=!busy, onClick={ section="menu" }) { Text("Back to administrator tools") }
         }
