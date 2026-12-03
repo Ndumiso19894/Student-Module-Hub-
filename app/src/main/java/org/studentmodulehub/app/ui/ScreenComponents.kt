@@ -6,7 +6,11 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -699,13 +705,23 @@ internal fun HubCard(title: String, body: String, action: String, onClick: () ->
 
 @Composable
 internal fun HubCard(title: String, body: String, action: String, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(Radius.card)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.99f else 1f,
+        animationSpec = tween(140),
+        label = "hub-card-press"
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.card))
+            .graphicsLayer(scaleX = pressScale, scaleY = pressScale)
+            .shadow(if (pressed) 4.dp else 1.dp, shape)
+            .clip(shape)
             .background(Surface)
-            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
-            .clickable(onClickLabel = action, onClick = onClick)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), shape)
+            .clickable(interactionSource = interactionSource, indication = null, onClickLabel = action, onClick = onClick)
             .padding(Space.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
