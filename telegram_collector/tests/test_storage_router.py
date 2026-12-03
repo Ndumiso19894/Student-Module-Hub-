@@ -1,0 +1,82 @@
+import unittest
+
+from storage_router import StorageRouter
+
+
+class FakeResult:
+    def __init__(self, stdout="", returncode=0, stderr=""):
+        self.stdout = stdout
+        self.returncode = returncode
+        self.stderr = stderr
+
+
+class StorageRouterTests(unittest.TestCase):
+    def test_prefers_primary_when_reserve_is_available(self):
+        calls = []
+        def run(*args, check=True):
+            calls.append(args)
+            if args[0] == "about":
+                return FakeResult('{"free": 9000}')
+            return FakeResult("[]")
+        router = StorageRouter(lambda *a, **k: [], run, "gdrive:student-module-hub", reserve_bytes=1000)
+        router.enabled = True
+        chosen = router._choose_account(5000)
+        self.assertEqual(chosen["root"], "gdrive:student-module-hub")
+        self.assertEqual(len([c for c in calls if c[0] == "about"]), 1)
+
+    def test_falls_through_to_next_account_when_primary_below_reserve(self):
+        def request(method, table, payload=None, params=None, prefer=None):
+            if method == "GET" and table == "storage_accounts":
+                return [{
+                    "id": "secondary-id", "account_label": "Secondary", "folder_id": "folder",
+                    "rclone_remote_name": "gdrive2:", "priority": 2, "reserve_bytes": 100,
+                    "enabled": True, "is_primary": False, "connection_status": "connected",
+                }]
+            return []
+        def run(*args, check=True):
+            if args[0] == "about" and args[1] == "gdrive:student-module-hub":
+                return FakeResult('{"free": 100}')
+            if args[0] == "about" and args[1] == "gdrive2:":
+                return FakeResult('{"free": 5000}')
+            return FakeResult("[]")
+        router = StorageRouter(request, run, "gdrive:student-module-hub", reserve_bytes=1000)
+        router.enabled = True
+        chosen = router._choose_account(1000)
+        self.assertEqual(chosen["root"], "gdrive2:")
+
+    def test_reuses_saved_destination_on_retry(self):
+        saved = {"id": "record", "storage_account_id": "account", "remote_path": "gdrive2:/BCH2601/Assignments/a.pdf", "upload_status": "failed"}
+        requests = []
+        def request(method, table, payload=None, params=None, prefer=None):
+            requests.append((method, table, payload, params))
+            if method == "GET" and table == "telegram_document_storage":
+                return [saved]
+            return []
+        def run(*args, check=True):
+            if args[0] == "lsjson":
+                return FakeResult("[]")
+            return FakeResult()
+        router = StorageRouter(request, run, "gdrive:student-module-hub")
+        router.enabled = True
+        result = router.upload("local.pdf", "BCH2601/Assignments/a.pdf", "a.pdf", 10, "md5", "a" * 64)
+        self.assertEqual(result["remote_path"], saved["remote_path"])
+        self.assertTrue(any(call[0] == "PATCH" for call in requests))
+
+    def test_stored_hash_is_never_uploaded_again(self):
+        saved = {"id": "record", "storage_account_id": "account", "remote_path": "gdrive2:/a.pdf", "upload_status": "stored"}
+        def request(method, table, payload=None, params=None, prefer=None):
+            if method == "GET" and table == "telegram_document_storage":
+                return [saved]
+            return []
+        calls = []
+        def run(*args, check=True):
+            calls.append(args)
+            return FakeResult()
+        router = StorageRouter(request, run, "gdrive:student-module-hub")
+        result = router.upload("local.pdf", "a.pdf", "a.pdf", 10, "md5", "b" * 64)
+        self.assertTrue(result["duplicate"])
+        self.assertEqual(calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
