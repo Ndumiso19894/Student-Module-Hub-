@@ -125,6 +125,8 @@ fun SettingsScreen(
     profile: Profile?,
     onReplayOnboarding: () -> Unit,
     onClearDownloads: () -> Unit,
+    onPrivacyPolicy: () -> Unit,
+    onTermsOfService: () -> Unit,
     onSignOut: () -> Unit
 ) {
     Column(
@@ -172,6 +174,8 @@ fun SettingsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             ServiceTile("Replay the introduction", "See the onboarding screens again", Icons.Filled.Refresh, onClick = onReplayOnboarding)
             ServiceTile("Clear saved files", "Remove cached study PDFs from this device", Icons.Filled.Folder, onClick = onClearDownloads)
+            ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
+            ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
             HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
         }
         Spacer(Modifier.height(Space.xxl))
