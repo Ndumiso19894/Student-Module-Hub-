@@ -62,6 +62,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   collect:
@@ -134,7 +135,8 @@ jobs:
           UPLOAD_CONCURRENCY: "2"
           DOCUMENT_BATCH_SIZE: "3"
           COLLECTOR_MAX_RUN_MINUTES: "12"
-          COLLECTOR_MAX_DOCUMENTS_PER_RUN: "120"
+          # High emergency ceiling; the 12-minute runtime budget is the normal stop condition.
+          COLLECTOR_MAX_DOCUMENTS_PER_RUN: "1000"
           RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
           MULTI_DRIVE_STORAGE_ENABLED: "auto"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
@@ -150,3 +152,28 @@ jobs:
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python telegram_collector/collector.py
+
+      # Continue automatically only when the collector stopped because its
+      # runtime/document safety budget was reached. Admin pauses and errors do not loop.
+      - name: Queue the next collection cycle
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          state=$(curl -fsS "$SUPABASE_URL/rest/v1/telegram_collection_control?id=eq.1&select=enabled,stop_requested,progress" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
+          should_continue=$(python -c 'import json,sys; rows=json.load(sys.stdin); row=rows[0] if rows else {}; p=row.get("progress") or {}; print("true" if row.get("enabled") is True and row.get("stop_requested") is not True and p.get("auto_continue") is True else "false")' <<< "$state")
+          if [ "$should_continue" != "true" ]; then
+            echo "No automatic continuation requested; respecting pause/completion state."
+            exit 0
+          fi
+          echo "Run budget reached. Dispatching the next selected-group download cycle."
+          curl -fsS -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/telegram-collector.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"mode":"download","scope":"selected"}}'
