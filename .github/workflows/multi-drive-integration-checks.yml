@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - feature/multi-google-drive-storage
+      - feature/telegram-auto-cycle-batches
     paths:
       - "app/src/main/java/org/studentmodulehub/app/AdminPanel.kt"
       - "app/src/main/java/org/studentmodulehub/app/Backend.kt"
       - "supabase/functions/drive-account-oauth/**"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
       - ".github/workflows/multi-drive-integration-checks.yml"
   workflow_dispatch:
 
