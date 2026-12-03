@@ -1,0 +1,536 @@
+"""In-app Telegram module search, join and leave operations.
+
+This worker is invoked only by the authenticated administrator workflow.
+It reuses the existing authorised Telethon session restored by collector.py.
+"""
+from __future__ import annotations
+
+import asyncio
+import csv
+import os
+import re
+import urllib.parse
+from datetime import datetime, timezone
+from pathlib import Path
+
+from telethon import utils
+from telethon.errors import FloodWaitError
+from telethon.tl.functions.channels import JoinChannelRequest, LeaveChannelRequest
+from telethon.tl.functions.messages import (
+    CheckChatInviteRequest,
+    DeleteChatUserRequest,
+    ImportChatInviteRequest,
+)
+from telethon.tl.types import ChatInviteAlready, InputUserSelf
+
+BOT_USERNAME = "unisagroupsbot"
+MODULE_CSV_RELATIVE = "official_undergraduate_catalogue/unisa_undergraduate_modules.csv"
+MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
+SEARCH_DELAY_SECONDS = 25
+BOT_REPLY_TIMEOUT_SECONDS = 45
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _normalise_header(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", (value or "").strip().lower()).strip("_")
+
+
+def read_module_csv(path: Path) -> list[dict[str, str]]:
+    """Read the Drive catalogue, accepting the common UNISA CSV header variants."""
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames:
+            raise RuntimeError("The module CSV has no header row.")
+        columns = {_normalise_header(name): name for name in reader.fieldnames}
+        code_key = next((columns[k] for k in (
+            "module_code", "modulecode", "code", "module"
+        ) if k in columns), None)
+        name_key = next((columns[k] for k in (
+            "module_name", "module_title", "modulename", "title", "name"
+        ) if k in columns), None)
+        if not code_key:
+            raise RuntimeError(
+                "The module CSV needs a module_code or code column. "
+                f"Found headers: {', '.join(reader.fieldnames)}"
+            )
+        rows: dict[str, dict[str, str]] = {}
+        for raw in reader:
+            code = (raw.get(code_key) or "").strip().upper()
+            if not code or not re.fullmatch(r"[A-Z0-9]{4,12}", code):
+                continue
+            title = (raw.get(name_key) or "").strip() if name_key else ""
+            rows[code] = {"module_code": code, "module_name": title}
+    if not rows:
+        raise RuntimeError("No valid module codes were found in the CSV.")
+    return [rows[key] for key in sorted(rows)]
+
+
+def invite_kind(url: str) -> tuple[str, str]:
+    parsed = urllib.parse.urlparse(url)
+    path = parsed.path.strip("/")
+    if path.startswith("+"):
+        return "private_invite", path[1:].split("/")[0]
+    if path.startswith("joinchat/"):
+        return "private_invite", path.split("/", 1)[1].split("/")[0]
+    if parsed.netloc.lower().endswith("t.me") and path:
+        return "public_username", path.split("/")[0]
+    return "unknown", ""
+
+
+def _button_urls(message) -> list[str]:
+    found: list[str] = []
+    for row in (getattr(message, "buttons", None) or []):
+        for button in row:
+            url = getattr(button, "url", None)
+            if url and url.startswith(("https://t.me/", "http://t.me/")) and url not in found:
+                found.append(url)
+    for match in re.findall(r"https?://t\.me/(?:\+|joinchat/)?[A-Za-z0-9_/-]+", getattr(message, "raw_text", "") or ""):
+        clean = match.rstrip(".,);]")
+        if clean not in found:
+            found.append(clean)
+    return found
+
+
+def _candidate_title(message, index: int) -> str:
+    lines = [
+        line.strip() for line in (getattr(message, "raw_text", "") or "").splitlines()
+        if line.strip() and "telegram group" not in line.lower()
+        and not line.strip().startswith("/")
+    ]
+    return (lines[index] if index < len(lines) else (lines[0] if lines else f"Telegram group {index + 1}"))[:200]
+
+
+def _progress(supabase_request, phase: str, total: int, done: int, current: str = "", error: str = ""):
+    payload = {
+        "phase": phase,
+        "modules_total": total,
+        "modules_processed": done,
+        "current_module": current,
+        "current_group": current if phase in {"joining_groups", "leaving_groups"} else "",
+        "failed": 1 if error else 0,
+        "last_error": error[:500],
+        "updated_at": now_iso(),
+    }
+    supabase_request("PATCH", "telegram_collection_control", {"progress": payload}, {"id": "eq.1"})
+
+
+def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str):
+    supabase_request(
+        "PATCH", "telegram_module_catalogue",
+        {"is_active_source": False}, {"is_active_source": "eq.true"},
+    )
+    payload = [
+        {
+            "module_code": row["module_code"],
+            "module_name": row.get("module_name", ""),
+            "source_name": source,
+            "is_active_source": True,
+            "updated_at": now_iso(),
+        }
+        for row in rows
+    ]
+    supabase_request(
+        "POST", "telegram_module_catalogue", payload,
+        {"on_conflict": "module_code"},
+        "resolution=merge-duplicates,return=minimal",
+    )
+
+async def _lookup_one(client, bot, module_code: str):
+    sent = await client.send_message(bot, f"/search {module_code}")
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + BOT_REPLY_TIMEOUT_SECONDS
+    captured_by_id = {}
+    terminal_terms = ("not found", "no group", "no results", "verif", "approv")
+    button_seen_at = None
+    last_message_id = sent.id
+    while loop.time() < deadline:
+        messages = await client.get_messages(bot, limit=10, min_id=sent.id)
+        fresh = [message for message in messages if message.id > sent.id]
+        for message in fresh:
+            captured_by_id[message.id] = message
+        captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+        latest_id = max(captured_by_id, default=sent.id)
+        has_buttons = any(getattr(item, "buttons", None) for item in captured)
+        has_terminal_text = any(
+            term in (getattr(item, "raw_text", "") or "").lower()
+            for item in captured for term in terminal_terms
+        )
+        if has_buttons:
+            if button_seen_at is None or latest_id > last_message_id:
+                button_seen_at = loop.time()
+            elif loop.time() - button_seen_at >= 6:
+                break
+        if has_terminal_text:
+            break
+        last_message_id = latest_id
+        await asyncio.sleep(2)
+
+    captured = sorted(captured_by_id.values(), key=lambda item: item.id)
+    combined_text = "\n".join((item.raw_text or "") for item in captured).lower()
+    if "verif" in combined_text:
+        return [], "verification_required", "The service requires Unisa email verification."
+    if "approv" in combined_text:
+        return [], "requires_admin_approval", "The group requires administrator approval."
+
+    results = []
+    for message in captured:
+        for index, url in enumerate(_button_urls(message)):
+            kind, _ = invite_kind(url)
+            results.append({
+                "group_title": _candidate_title(message, index),
+                "invite_link": url,
+                "link_type": kind,
+            })
+    unique = {row["invite_link"]: row for row in results}
+    if unique:
+        return list(unique.values()), "found", ""
+    if any(term in combined_text for term in ("not found", "no group", "no results")):
+        return [], "not_found", "The bot reported no group for this module."
+    return [], "unclear", "The bot reply did not contain a recognisable Telegram group link."
+
+async def discover_modules(client, supabase_request, drive_download, drive_root: str, scope: str):
+    catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
+    remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
+    if scope == "all":
+        active_modules = supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
+        )
+        if not active_modules:
+            drive_download(remote_csv, catalogue_file, required=True)
+            modules = read_module_csv(catalogue_file)
+            _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+            active_modules = modules
+        existing = supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={"select": "module_code,search_status", "search_status": "eq.found"},
+        )
+        already_found = {str(item.get("module_code", "")).upper() for item in existing}
+        targets = [item for item in active_modules if str(item.get("module_code", "")).upper() not in already_found]
+    else:
+        targets = supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "order": "module_code.asc"},
+        )
+        if not targets:
+            raise RuntimeError("No modules are selected. Select modules in the app first.")
+
+    bot = await client.get_entity(BOT_USERNAME)
+    attempt_rows = supabase_request(
+        "GET", "telegram_module_catalogue",
+        params={"select": "module_code,search_attempts"},
+    )
+    attempts = {str(item.get("module_code", "")).upper(): int(item.get("search_attempts") or 0) for item in attempt_rows}
+    total = len(targets)
+    completed = 0
+    errors = 0
+    for row in targets:
+        code = str(row.get("module_code", "")).strip().upper()
+        title = str(row.get("module_name", ""))
+        try:
+            supabase_request("PATCH", "telegram_module_catalogue",
+                {"search_status": "searching", "last_error": ""},
+                {"module_code": f"eq.{code}"})
+            candidates, status, detail = await _lookup_one(client, bot, code)
+            if candidates:
+                records = [{
+                    "module_code": code,
+                    "module_name": title,
+                    "group_title": item["group_title"],
+                    "invite_link": item["invite_link"],
+                    "link_type": item["link_type"],
+                    "link_status": "found",
+                    "membership_status": "not_checked",
+                    "last_checked_at": now_iso(),
+                } for item in candidates]
+                supabase_request(
+                    "POST", "telegram_group_candidates", records,
+                    {"on_conflict": "module_code,invite_link"},
+                    "resolution=merge-duplicates,return=minimal",
+                )
+            supabase_request("PATCH", "telegram_module_catalogue", {
+                "search_status": status,
+                "search_attempts": attempts.get(code, 0) + 1,
+                "last_searched_at": now_iso(),
+                "last_error": detail,
+                "updated_at": now_iso(),
+            }, {"module_code": f"eq.{code}"})
+            if status == "error":
+                errors += 1
+        except FloodWaitError as error:
+            # Honour Telegram's requested wait; never shorten or bypass it.
+            await asyncio.sleep(int(error.seconds) + 2)
+            supabase_request("PATCH", "telegram_module_catalogue", {
+                "search_status": "error", "last_error": f"Telegram FloodWait: {error.seconds}s",
+                "last_searched_at": now_iso(), "updated_at": now_iso(),
+            }, {"module_code": f"eq.{code}"})
+            errors += 1
+        except Exception as error:
+            supabase_request("PATCH", "telegram_module_catalogue", {
+                "search_status": "error", "last_error": str(error)[:1000],
+                "last_searched_at": now_iso(), "updated_at": now_iso(),
+            }, {"module_code": f"eq.{code}"})
+            errors += 1
+        completed += 1
+        _progress(supabase_request, "module_search", total, completed, code)
+        if completed < total:
+            await asyncio.sleep(SEARCH_DELAY_SECONDS)
+
+    return {"total": total, "processed": completed, "errors": errors}
+
+
+async def _dialogs_by_id(client):
+    found = {}
+    async for dialog in client.iter_dialogs(folder=0):
+        if dialog.is_group or dialog.is_channel:
+            found[str(dialog.id)] = dialog
+    return found
+
+
+def _private_hash(link: str) -> str:
+    kind, value = invite_kind(link)
+    if kind != "private_invite" or not value:
+        raise ValueError("The private Telegram invite link is not valid.")
+    return value
+
+
+async def _leave_entity(client, entity):
+    if hasattr(entity, "megagroup") or hasattr(entity, "broadcast"):
+        await client(LeaveChannelRequest(entity))
+    else:
+        await client(DeleteChatUserRequest(int(entity.id), InputUserSelf()))
+
+
+async def join_selected(client, supabase_request, leave_after: bool = True):
+    statuses = "not_checked,not_member,error,left" if leave_after else "not_checked,not_member,error,left,member"
+    rows = supabase_request(
+        "GET", "telegram_group_candidates",
+        params={
+            "select": "*", "is_selected": "eq.true", "link_status": "eq.found",
+            "membership_status": f"in.({statuses})",
+            "user_confirmed_join_at": "not.is.null",
+            "order": "discovered_at.asc",
+        },
+    )
+    if not rows:
+        raise RuntimeError("No joinable groups are selected.")
+    dialogs = await _dialogs_by_id(client)
+    joined = 0
+    existing = 0
+    errors = 0
+
+    async def record_existing(row, entity):
+        nonlocal existing
+        chat_id = str(utils.get_peer_id(entity))
+        title = getattr(entity, "title", None) or row["group_title"]
+        keep_selected = not leave_after
+        supabase_request("POST", "telegram_groups", [{
+            "telegram_chat_id": chat_id, "title": title, "is_active": True,
+            "is_selected": keep_selected, "membership_origin": "pre_existing",
+        }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": True, "is_selected": keep_selected,
+            "membership_origin": "pre_existing", "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "membership_status": "member", "membership_origin": "pre_existing",
+            "telegram_chat_id": chat_id, "last_error": "",
+            "is_selected": keep_selected,
+        }, {"id": f"eq.{row['id']}"})
+        existing += 1
+
+    for row in rows:
+        candidate_id = row["id"]
+        link = row["invite_link"]
+        title = row["group_title"]
+        entity = None
+        kind, value = invite_kind(link)
+        try:
+            if row.get("membership_status") == "member" and not leave_after:
+                entity = await client.get_entity(int(row["telegram_chat_id"])) if row.get("telegram_chat_id") else None
+                if entity is not None:
+                    await record_existing(row, entity)
+                    continue
+
+            if kind == "private_invite":
+                check = await client(CheckChatInviteRequest(_private_hash(link)))
+                if isinstance(check, ChatInviteAlready):
+                    await record_existing(row, check.chat)
+                    continue
+                result = await client(ImportChatInviteRequest(_private_hash(link)))
+                chats = getattr(result, "chats", []) or []
+                entity = chats[0] if chats else None
+            elif kind == "public_username":
+                entity = await client.get_entity(value)
+                chat_id = str(utils.get_peer_id(entity))
+                if chat_id in dialogs:
+                    await record_existing(row, entity)
+                    continue
+                await client(JoinChannelRequest(entity))
+            else:
+                raise ValueError("This result does not contain a supported Telegram invite link.")
+
+            if entity is None:
+                refreshed = await _dialogs_by_id(client)
+                match = next((d for d in refreshed.values() if d.name.strip().lower() == title.strip().lower()), None)
+                if match:
+                    entity = match.entity
+            if entity is None:
+                raise RuntimeError("Telegram accepted the join but did not return a group identifier. Refresh groups to verify membership.")
+
+            chat_id = str(utils.get_peer_id(entity))
+            group_title = getattr(entity, "title", None) or title
+            joined_at = now_iso()
+            supabase_request("POST", "telegram_groups", [{
+                "telegram_chat_id": chat_id, "title": group_title,
+                "is_active": True, "is_selected": not leave_after,
+                "membership_origin": "joined_by_app", "joined_at": joined_at,
+                "left_at": None,
+            }], {"on_conflict": "telegram_chat_id"}, "resolution=merge-duplicates,return=minimal")
+            supabase_request("PATCH", "telegram_groups", {
+                "is_active": True, "is_selected": not leave_after,
+                "membership_origin": "joined_by_app", "joined_at": joined_at,
+                "left_at": None, "last_error": "",
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "member", "membership_origin": "joined_by_app",
+                "telegram_chat_id": chat_id, "joined_at": joined_at,
+                "left_at": None, "last_error": "", "is_selected": not leave_after,
+            }, {"id": f"eq.{candidate_id}"})
+            joined += 1
+
+            if leave_after:
+                try:
+                    await _leave_entity(client, entity)
+                    left_at = now_iso()
+                    supabase_request("PATCH", "telegram_groups", {
+                        "is_active": False, "is_selected": False,
+                        "left_at": left_at, "last_error": "",
+                    }, {"telegram_chat_id": f"eq.{chat_id}"})
+                    supabase_request("PATCH", "telegram_group_candidates", {
+                        "membership_status": "left", "is_selected": False,
+                        "left_at": left_at, "last_error": "",
+                    }, {"id": f"eq.{candidate_id}"})
+                except Exception as leave_error:
+                    detail = f"Joined and recorded, but automatic exit failed: {str(leave_error)[:700]}"
+                    supabase_request("PATCH", "telegram_groups", {
+                        "is_active": True, "is_selected": False, "last_error": detail,
+                    }, {"telegram_chat_id": f"eq.{chat_id}"})
+                    supabase_request("PATCH", "telegram_group_candidates", {
+                        "membership_status": "member", "is_selected": False,
+                        "last_error": detail,
+                    }, {"id": f"eq.{candidate_id}"})
+                    errors += 1
+        except Exception as error:
+            name = type(error).__name__
+            if name == "InviteRequestSentError":
+                status = "join_request_pending"
+                detail = "Join request sent; waiting for group administrator approval."
+            elif name == "UserAlreadyParticipantError":
+                status = "member"
+                detail = "Telegram reports that this account is already a member."
+                try:
+                    if entity is None and kind == "private_invite":
+                        check = await client(CheckChatInviteRequest(_private_hash(link)))
+                        if isinstance(check, ChatInviteAlready):
+                            entity = check.chat
+                    if entity is not None:
+                        await record_existing(row, entity)
+                        continue
+                except Exception:
+                    pass
+            elif name in {"InviteHashExpiredError", "InviteHashInvalidError"}:
+                status = "error"
+                detail = "The invite link is expired or invalid."
+            else:
+                status = "error"
+                detail = str(error)[:900]
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": status, "last_error": detail,
+                "is_selected": False, "last_checked_at": now_iso(),
+            }, {"id": f"eq.{candidate_id}"})
+            errors += 1
+            if isinstance(error, FloodWaitError):
+                await asyncio.sleep(int(error.seconds) + 2)
+        _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, title)
+    return {
+        "selected": len(rows), "newly_joined": joined,
+        "pre_existing": existing, "errors": errors,
+        "left_immediately": joined - errors if leave_after else 0,
+    }
+
+
+async def leave_selected(client, supabase_request, only_app_joined: bool = False):
+    group_params = {"select": "telegram_chat_id,title,membership_origin", "is_active": "eq.true", "is_selected": "eq.true"}
+    candidate_params = {"select": "id,telegram_chat_id,membership_origin", "is_selected": "eq.true", "membership_status": "eq.member"}
+    if only_app_joined:
+        group_params["membership_origin"] = "eq.joined_by_app"
+        candidate_params["membership_origin"] = "eq.joined_by_app"
+    group_rows = supabase_request("GET", "telegram_groups", params=group_params)
+    candidate_rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
+    targets = {str(row["telegram_chat_id"]): row.get("title", "") for row in group_rows}
+    for row in candidate_rows:
+        if row.get("telegram_chat_id"):
+            targets.setdefault(str(row["telegram_chat_id"]), "")
+    if not targets:
+        raise RuntimeError("No active groups are selected to leave.")
+    dialogs = await _dialogs_by_id(client)
+    done = 0
+    errors = 0
+    for chat_id, title in targets.items():
+        dialog = dialogs.get(chat_id)
+        if dialog is None:
+            supabase_request("PATCH", "telegram_groups", {
+                "is_active": False, "is_selected": False, "left_at": now_iso(),
+                "last_error": "Group was not present in the Telegram account's current dialogs.",
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            done += 1
+            continue
+        try:
+            if dialog.is_channel:
+                await client(LeaveChannelRequest(dialog.entity))
+            else:
+                await client(DeleteChatUserRequest(int(dialog.id), InputUserSelf()))
+            supabase_request("PATCH", "telegram_groups", {
+                "is_active": False, "is_selected": False, "left_at": now_iso(), "last_error": "",
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "left", "left_at": now_iso(), "is_selected": False, "last_error": "",
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            done += 1
+        except Exception as error:
+            supabase_request("PATCH", "telegram_groups", {
+                "last_error": str(error)[:1000],
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "error", "last_error": str(error)[:1000], "is_selected": False,
+            }, {"telegram_chat_id": f"eq.{chat_id}"})
+            errors += 1
+        _progress(supabase_request, "leaving_groups", len(targets), done + errors, title)
+    return {"selected": len(targets), "left": done, "errors": errors}
+
+
+async def run_group_manager(client, mode: str, supabase_request, drive_download, drive_root: str, scope: str = "all"):
+    if mode in {"catalogue", "discover_all", "discover_selected"}:
+        if mode == "catalogue":
+            path = Path("/tmp/unisa_undergraduate_modules.csv")
+            drive_download(f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}", path, required=True)
+            modules = read_module_csv(path)
+            _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+            return {"catalogue_modules": len(modules)}
+        return await discover_modules(
+            client, supabase_request, drive_download, drive_root,
+            "all" if mode == "discover_all" else "selected",
+        )
+    if mode == "join":
+        return await join_selected(client, supabase_request, leave_after=True)
+    if mode == "prepare_download":
+        return await join_selected(client, supabase_request, leave_after=False)
+    if mode == "leave_app_joined":
+        return await leave_selected(client, supabase_request, only_app_joined=True)
+    if mode == "leave":
+        return await leave_selected(client, supabase_request)
+    raise ValueError(f"Unsupported Telegram group-management mode: {mode}")
