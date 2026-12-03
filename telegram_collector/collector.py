@@ -385,6 +385,27 @@ async def main():
         authorised = True
         print(f"Connected to Telegram as {me.first_name}.")
 
+        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave"}:
+            from group_manager import run_group_manager
+            update_collection_control(
+                last_run_started_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="running",
+                last_run_summary=f"Telegram group-management operation started: {COLLECTOR_MODE}.",
+            )
+            result = await run_group_manager(
+                client, COLLECTOR_MODE, supabase_request, drive_download,
+                DRIVE_ROOT, os.getenv("COLLECTOR_SCOPE", "all").strip().lower(),
+            )
+            summary = ", ".join(f"{key}={value}" for key, value in result.items())
+            update_collection_control(
+                last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                last_run_status="completed",
+                last_run_summary=f"{COLLECTOR_MODE} completed. {summary}",
+                progress={"phase": f"{COLLECTOR_MODE}_completed", **result, "updated_at": datetime.now(timezone.utc).isoformat()},
+            )
+            print(f"Telegram group-management operation completed: {summary}")
+            return
+
         active_groups = []
         async for dialog in client.iter_dialogs(folder=0):
             if dialog.is_group:
