@@ -18,7 +18,7 @@ from telethon.tl.types import InputMessagesFilterDocument
 
 DRIVE_ROOT = os.getenv("DRIVE_ROOT_REMOTE", "gdrive:student-module-hub")
 PRIVATE_REMOTE = f"{DRIVE_ROOT}/.telegram_collector_private"
-IMPORTS_REMOTE = os.getenv("IMPORTS_REMOTE", f"{DRIVE_ROOT}/Telegram Imports")
+IMPORTS_REMOTE = DRIVE_ROOT
 STATE_NAME = "download_state_github_actions.json"
 MAX_FILE_SIZE = int(os.getenv("MAX_FILE_SIZE_MB", "500")) * 1024 * 1024
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
@@ -282,6 +282,8 @@ async def iter_documents_with_retry(client, entity, min_id, group_title):
 
 
 def group_folder_name(name):
+    # Remove bot confidence suffixes from the folder name; use a stable module/group title.
+    name = re.sub(r"\\s*\\[\\s*\\d+(?:\\.\\d+)?%\\s*match\\s*\\]\\s*$", "", name, flags=re.IGNORECASE)
     cleaned = re.sub(r"[\\/]", "_", name).strip()
     if not cleaned or cleaned in {".", ".."}:
         raise ValueError(f"Unsafe Telegram group title: {name!r}")
