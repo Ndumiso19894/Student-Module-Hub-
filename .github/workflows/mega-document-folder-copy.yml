@@ -1,0 +1,195 @@
+name: Copy Student Module Hub documents to MEGA
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_folder:
+        description: "The same Google Drive document-folder URL used for the successful audit"
+        required: true
+        type: string
+      confirm_copy:
+        description: 'Type COPY DOCUMENTS ONLY to authorize this copy'
+        required: true
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mega-document-folder-copy
+  cancel-in-progress: false
+
+jobs:
+  copy-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install current rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Validate explicit copy confirmation
+        env:
+          CONFIRM_COPY: ${{ inputs.confirm_copy }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM_COPY" != "COPY DOCUMENTS ONLY" ]; then
+            echo "::error::Confirmation did not match. No files were copied."
+            exit 1
+          fi
+
+      - name: Configure existing Google Drive connection
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RCLONE_CONFIG_B64:-}" ]; then
+            echo "::error::Missing RCLONE_CONFIG_B64."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone listremotes | grep -qx 'gdrive_imports:' || {
+            echo "::error::The existing gdrive_imports: remote is missing."
+            exit 1
+          }
+
+      - name: Configure MEGA remote
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA_EMAIL:-}" ] || [ -z "${MEGA_PASSWORD:-}" ]; then
+            echo "::error::MEGA_EMAIL and MEGA_PASSWORD repository secrets are required."
+            exit 1
+          fi
+          obscured_password="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '\n[mega]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } >> "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD obscured_password
+          rclone listremotes | grep -qx 'mega:' || {
+            echo "::error::MEGA remote could not be configured."
+            exit 1
+          }
+          rclone about mega: --json
+
+      - name: Copy approved document formats only and verify
+        env:
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # The supplied Drive folder ID is isolated as the source root.
+          if [[ ! "$SOURCE_FOLDER" =~ ^https://drive\.google\.com/drive/folders/([A-Za-z0-9_-]+)(\?.*)?$ ]]; then
+            echo "::error::Use the exact Google Drive folder URL from the successful audit."
+            exit 1
+          fi
+          FOLDER_ID="${BASH_REMATCH[1]}"
+          RCLONE_ARGS=(--drive-root-folder-id "$FOLDER_ID")
+          SOURCE="gdrive_imports:"
+          DEST="mega:student-module-hub"
+
+          # Explicit allow-list: study documents only. Exclude VPN-named paths
+          # and common VPN/certificate/key formats. No config/state files are copied.
+          FILTERS=(
+            --include '**.pdf' --include '**.doc' --include '**.docx'
+            --include '**.ppt' --include '**.pptx' --include '**.xls'
+            --include '**.xlsx' --include '**.csv' --include '**.txt'
+            --include '**.rtf' --include '**.odt' --include '**.ods'
+            --include '**.odp' --include '**.epub'
+            --exclude '**/[vV][pP][nN]/**'
+            --exclude '**/*[vV][pP][nN]*'
+            --exclude '**.ovpn' --exclude '**.conf' --exclude '**.pem'
+            --exclude '**.key' --exclude '**.crt' --exclude '**.cer'
+            --exclude '**.p12' --exclude '**.pfx' --exclude '**.mobileconfig'
+          )
+
+          mkdir -p migration-report
+          rclone "${RCLONE_ARGS[@]}" lsf "$SOURCE" --max-depth 1 >/dev/null
+          rclone mkdir "$DEST"
+
+          # Do not merge into or overwrite a non-empty MEGA destination.
+          existing="$(rclone lsf "$DEST" --recursive --files-only 2>/dev/null || true)"
+          if [ -n "$existing" ]; then
+            echo "::error::MEGA destination mega:student-module-hub is not empty. No copy was started."
+            exit 1
+          fi
+
+          rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("migration-report/source-size.json").read_text())
+          print(f"Source files selected: {int(d.get('count',0))}")
+          print(f"Source bytes selected: {int(d.get('bytes',0))}")
+          if int(d.get("count",0)) == 0:
+              raise SystemExit("No matching document files found; stopping.")
+          PY
+
+          # Enforce MEGA free-space reserve: source size + 1 GiB.
+          rclone about mega: --json > migration-report/mega-quota-before.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          source=json.loads(Path("migration-report/source-size.json").read_text())
+          quota=json.loads(Path("migration-report/mega-quota-before.json").read_text())
+          needed=int(source.get("bytes",0)) + 1073741824
+          free=int(quota.get("free",0))
+          print(f"MEGA free bytes: {free}; required including 1 GiB reserve: {needed}")
+          if free < needed:
+              raise SystemExit("Insufficient MEGA free space after preserving the 1 GiB reserve.")
+          PY
+
+          printf 'Copy started UTC: %s\nSource folder ID: %s\nDestination: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$FOLDER_ID" "$DEST" > migration-report/SUMMARY.txt
+          rclone "${RCLONE_ARGS[@]}" copy "$SOURCE" "$DEST" "${FILTERS[@]}" \
+            --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 \
+            --log-level INFO --stats 30s --stats-one-line
+
+          # Verify every included source file exists on MEGA with the same size.
+          rclone "${RCLONE_ARGS[@]}" check "$SOURCE" "$DEST" "${FILTERS[@]}" \
+            --size-only --one-way --log-level INFO
+
+          rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size-after.json
+          rclone size "$DEST" --json "${FILTERS[@]}" > migration-report/mega-size-after.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          src=json.loads(Path("migration-report/source-size-after.json").read_text())
+          dst=json.loads(Path("migration-report/mega-size-after.json").read_text())
+          sc, sb=int(src.get("count",0)), int(src.get("bytes",0))
+          dc, db=int(dst.get("count",0)), int(dst.get("bytes",0))
+          print(f"Google Drive source: {sc} files, {sb} bytes")
+          print(f"MEGA destination:    {dc} files, {db} bytes")
+          if (sc, sb) != (dc, db):
+              raise SystemExit("Verification mismatch. Original Drive folder has been left untouched.")
+          with Path("migration-report/SUMMARY.txt").open("a") as f:
+              f.write(f"Source files: {sc}\nSource bytes: {sb}\n")
+              f.write(f"MEGA files: {dc}\nMEGA bytes: {db}\n")
+              f.write("Verification: PASSED (one-way size and file-count comparison).\n")
+              f.write("Google Drive source: preserved; no source files were moved or deleted.\n")
+          PY
+
+          rclone about mega: --json > migration-report/mega-quota-after.json
+          cat migration-report/SUMMARY.txt
+
+      - name: Upload migration verification summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mega-document-copy-verification
+          path: migration-report/
+          if-no-files-found: warn
+          retention-days: 30
