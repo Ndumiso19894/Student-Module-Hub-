@@ -361,6 +361,11 @@ def should_exit_app_joined_group(module_paused, module_cancelled, scan_interrupt
     )
 
 
+def should_count_group_interruption_failure(module_paused, access_denied):
+    """Avoid counting one permanent access denial twice in the run summary."""
+    return not module_paused and not access_denied
+
+
 def group_folder_name(name):
     # Remove bot confidence suffixes from the folder name; use a stable module/group title.
     name = re.sub(r"\s*\[\s*\d+(?:\.\d+)?%\s*match\s*\]\s*$", "", name, flags=re.IGNORECASE)
@@ -1254,7 +1259,7 @@ async def main():
                 await asyncio.to_thread(save_state, state_file, state)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
-                if not module_paused:
+                if should_count_group_interruption_failure(module_paused, group_access_denied):
                     totals["failed"] += 1
                 if not group_error:
                     group_error = "Collection paused after a document or Telegram error."
