@@ -428,7 +428,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
         if completed < total:
             await asyncio.sleep(SEARCH_DELAY_SECONDS)
 
-    return {"total": total, "processed": completed, "errors": errors, "batch_size": max(1, min(int(batch_size), GROUP_JOIN_BATCH_SIZE)), "cancelled": cancelled}
+    return {"total": total, "processed": completed, "errors": errors, "batch_size": SEARCH_BATCH_SIZE, "cancelled": cancelled}
 
 
 async def _telegram_call(awaitable, operation: str, timeout_seconds: int | None = None):
@@ -552,7 +552,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
             "pre_existing": 0,
             "errors": 0,
             "skipped_lower_matches": len(lower_matches),
-            "batch_size": GROUP_JOIN_BATCH_SIZE,
+            "batch_size": max(1, min(int(batch_size), GROUP_JOIN_BATCH_SIZE)),
         }
     _progress(supabase_request, "joining_groups", len(rows), 0, "Loading Telegram group list")
     try:
