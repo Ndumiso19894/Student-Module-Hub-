@@ -823,14 +823,30 @@ async def finish_download_group(client, supabase_request, chat_id: str):
 
 async def retry_failed_group_cleanup(client, supabase_request):
     """Retry only groups whose completed scan previously failed during exit or chat removal."""
-    rows = supabase_request(
-        "GET", "telegram_groups",
-        params={
-            "select": "telegram_chat_id,title",
-            "membership_origin": "eq.joined_by_app",
-            "lifecycle_status": "in.(exit_failed,chat_delete_failed)",
+    # Recover both failed exits and groups left behind by older download runs
+    # where the collector never called the lifecycle finalizer in regular mode.
+    query_sets = (
+        {"lifecycle_status": "in.(exit_failed,chat_delete_failed)"},
+        {
+            "lifecycle_status": "eq.processing",
+            "last_scan_status": "in.(completed,completed_with_errors)",
+        },
+        {
+            "lifecycle_status": "eq.processing",
+            "last_scan_status": "eq.paused",
+            "last_error": "ilike.*private*",
         },
     )
+    unique_rows = {}
+    for extra_filters in query_sets:
+        params = {
+            "select": "telegram_chat_id,title",
+            "membership_origin": "eq.joined_by_app",
+            **extra_filters,
+        }
+        for row in supabase_request("GET", "telegram_groups", params=params):
+            unique_rows[str(row["telegram_chat_id"])] = row
+    rows = list(unique_rows.values())
     results = []
     for row in rows:
         results.append(await finish_download_group(client, supabase_request, row["telegram_chat_id"]))
