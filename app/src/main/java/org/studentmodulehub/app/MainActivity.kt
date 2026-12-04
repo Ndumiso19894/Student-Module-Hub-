@@ -150,27 +150,23 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     // --- Helpers -------------------------------------------------------------
     fun errorMessage(e: Exception): String {
-        val detail = generateSequence<Throwable>(e) { it.cause }
-            .take(3)
-            .joinToString(" → ") { cause ->
-                val type = cause::class.simpleName ?: "Error"
-                val description = cause.message?.replace(Regex("\\s+"), " ")?.take(180).orEmpty()
-                if (description.isBlank()) type else "$type: $description"
-            }
-        val summary = when (e) {
+        return when (e) {
             is BackendException -> when (e.code) {
-                400, 401 -> "The request was rejected. Check the account details and Supabase settings."
-                403 -> "Supabase denied access. Check the account permissions and database policies."
-                429 -> "Too many requests. Wait a moment and try again."
-                else -> "Supabase returned HTTP ${e.code}."
+                400, 401 -> "We couldn't sign you in. Check your email and password, then try again."
+                403 -> "You don't have permission to complete this action. Contact support if you think this is a mistake."
+                404 -> "The requested information could not be found. Refresh the screen and try again."
+                429 -> "Too many attempts. Please wait a little before trying again."
+                in 500..599 -> "The service is temporarily unavailable. Please try again shortly."
+                else -> "We couldn't complete that request. Please try again."
             }
-            is java.net.UnknownHostException -> "The phone could not find the Supabase server. Check the URL and internet connection."
-            is java.net.ConnectException -> "The phone could not connect to the Supabase server."
-            is java.net.SocketTimeoutException -> "The Supabase request timed out."
-            is java.io.IOException -> "A network request failed."
-            else -> "The operation failed."
+            is java.net.UnknownHostException, is java.net.ConnectException ->
+                "You're offline or the connection is unavailable. Check your internet and try again."
+            is java.net.SocketTimeoutException ->
+                "The connection took too long. Please try again."
+            is java.io.IOException ->
+                "We couldn't complete this action. Check your connection and try again."
+            else -> "Something went wrong. Please try again. If the problem continues, contact support."
         }
-        return "$summary\nTechnical detail: ${detail.ifBlank { "No additional error details were provided." }}"
     }
 
     fun run(action: suspend () -> Unit) {
