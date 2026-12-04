@@ -180,6 +180,9 @@ fun SettingsScreen(
     onClearDownloads: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTermsOfService: () -> Unit,
+    onStudentGuide: () -> Unit = {},
+    onContactSupport: () -> Unit = {},
+    onAboutCreator: () -> Unit = {},
     onSignOut: () -> Unit
 ) {
     Column(
@@ -229,6 +232,9 @@ fun SettingsScreen(
             ServiceTile("Clear saved files", "Remove cached study PDFs from this device", Icons.Filled.Folder, onClick = onClearDownloads)
             ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
             ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
+            ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
+            ServiceTile("Contact support", "Get help or report an app problem", Icons.Filled.Settings, onClick = onContactSupport)
+            ServiceTile("About the creator", "Learn who is behind Student Module Hub", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
             HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
         }
         Spacer(Modifier.height(Space.xxl))
