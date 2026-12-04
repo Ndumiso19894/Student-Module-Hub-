@@ -1,0 +1,22 @@
+name: MEGA materials gateway type check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/drive-materials/**"
+      - ".github/workflows/mega-materials-gateway-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the existing materials gateway with pinned MEGA SDK
+        run: deno check --config supabase/functions/drive-materials/deno.json supabase/functions/drive-materials/index.ts

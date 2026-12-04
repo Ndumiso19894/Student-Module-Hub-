@@ -2,6 +2,7 @@
 // Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
 // GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY, GOOGLE_DRIVE_FOLDER_ID.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Storage } from "megajs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -73,6 +74,113 @@ async function moduleRootForFolder(folderId: string, token: string, rootId: stri
   return null;
 }
 
+
+const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
+let megaStoragePromise: Promise<any> | null = null;
+
+function megaIsConfigured(): boolean {
+  return Boolean(Deno.env.get("MEGA_EMAIL") && Deno.env.get("MEGA_PASSWORD"));
+}
+
+async function getMegaStorage(): Promise<any> {
+  if (!megaIsConfigured()) throw new Error("MEGA materials storage is not configured.");
+  if (!megaStoragePromise) {
+    megaStoragePromise = (async () => {
+      const storage = new Storage({
+        email: Deno.env.get("MEGA_EMAIL")!,
+        password: Deno.env.get("MEGA_PASSWORD")!,
+        userAgent: "StudentModuleHub/1.0",
+      });
+      return await storage.ready;
+    })().catch((error) => {
+      megaStoragePromise = null;
+      throw error;
+    });
+  }
+  return await megaStoragePromise;
+}
+
+function megaPathId(nodeId: string): string {
+  return "mega_" + nodeId;
+}
+
+function decodeMegaPathId(value: string): string | null {
+  const match = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  return match ? match[1] : null;
+}
+
+async function getMegaLibraryRoot(): Promise<any> {
+  const storage = await getMegaStorage();
+  const root = storage.navigate(MEGA_LIBRARY_ROOT);
+  if (!root || !root.directory || !Array.isArray(root.children)) {
+    throw new Error("The MEGA study-material folder is unavailable.");
+  }
+  return { storage, root };
+}
+
+function findMegaNode(root: any, nodeId: string): any | null {
+  const stack = [root];
+  let visited = 0;
+  while (stack.length && visited < 12000) {
+    const current = stack.pop();
+    visited++;
+    if (String(current?.nodeId || "") === nodeId) return current;
+    if (current?.directory && Array.isArray(current.children)) {
+      for (const child of current.children) stack.push(child);
+    }
+  }
+  return null;
+}
+
+async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
+  const nodeId = decodeMegaPathId(fileId);
+  if (!nodeId) throw new Error("Invalid MEGA file reference.");
+  const { root } = await getMegaLibraryRoot();
+  const file = findMegaNode(root, nodeId);
+  if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
+    throw new Error("PDF not found in MEGA.");
+  }
+  if (folderId) {
+    const folderNodeId = decodeMegaPathId(folderId);
+    const folder = folderNodeId ? findMegaNode(root, folderNodeId) : null;
+    if (!folder || !folder.directory || !folder.children?.some((child: any) => child.nodeId === file.nodeId)) {
+      throw new Error("This PDF does not belong to the selected module folder.");
+    }
+  }
+  return file;
+}
+
+function megaPdfStream(file: any): ReadableStream<Uint8Array> {
+  const source = file.download() as AsyncIterable<Uint8Array> & { destroy?: () => void };
+  const iterator = source[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const item = await iterator.next();
+        if (item.done) controller.close();
+        else controller.enqueue(new Uint8Array(item.value));
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    async cancel() {
+      try { await iterator.return?.(); } catch { /* stream already closed */ }
+      try { source.destroy?.(); } catch { /* stream already closed */ }
+    },
+  });
+}
+
+function megaPdfResponse(file: any, attachment: boolean): Response {
+  const safeName = String(file.name || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
+  const headers = new Headers(cors);
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Cache-Control", "private, no-store");
+  if (attachment) headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
+  const size = Number(file.size || 0);
+  if (Number.isFinite(size) && size > 0) headers.set("Content-Length", String(size));
+  return new Response(megaPdfStream(file), { status: 200, headers });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -132,6 +240,16 @@ Deno.serve(async (req) => {
     const isAdmin = profile.role === "admin";
 
     if (action === "modules") {
+      if (megaIsConfigured()) {
+        const { root } = await getMegaLibraryRoot();
+        const folders = root.children.filter((item: any) => item.directory).map((item: any) => ({
+          id: megaPathId(String(item.nodeId || "")),
+          name: String(item.name || ""),
+          mimeType: "application/vnd.google-apps.folder",
+          modifiedTime: "",
+        })).sort((a: any, b: any) => a.name.localeCompare(b.name));
+        return json({ folders, nextPageToken: null, provider: "mega" });
+      }
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const token = await googleAccessToken();
@@ -151,6 +269,26 @@ Deno.serve(async (req) => {
     if (action === "folder_documents") {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
+      if (folderId.startsWith("mega_")) {
+        const nodeId = decodeMegaPathId(folderId);
+        if (!nodeId) return json({ error: "Invalid MEGA module folder." }, 400);
+        const { root } = await getMegaLibraryRoot();
+        const folder = findMegaNode(root, nodeId);
+        if (!folder || !folder.directory || !Array.isArray(folder.children)) return json({ error: "MEGA module folder not found." }, 404);
+        const entries = folder.children;
+        return json({
+          folder: { id: folderId, name: folder.name },
+          folders: entries.filter((item: any) => item.directory).map((item: any) => ({
+            id: megaPathId(String(item.nodeId || "")), name: item.name,
+            mimeType: "application/vnd.google-apps.folder", modifiedTime: "",
+          })),
+          files: entries.filter((item: any) => !item.directory && /\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
+            id: megaPathId(String(item.nodeId || "")), name: item.name,
+            mimeType: "application/pdf", size: String(item.size || 0), modifiedTime: "",
+          })),
+          nextPageToken: null, provider: "mega",
+        });
+      }
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -188,6 +326,10 @@ Deno.serve(async (req) => {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
+      }
+      if (fileId.startsWith("mega_")) {
+        const file = await getMegaFile(fileId, folderId);
+        return megaPdfResponse(file, false);
       }
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -234,6 +376,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
+      if (fileId.startsWith("mega_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -269,6 +412,10 @@ Deno.serve(async (req) => {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
+      }
+      if (fileId.startsWith("mega_")) {
+        const file = await getMegaFile(fileId, folderId);
+        return megaPdfResponse(file, true);
       }
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
@@ -370,7 +517,7 @@ Deno.serve(async (req) => {
         .from("qualifications").select("published").eq("id", module.qualification_id).maybeSingle();
       if (!qualification || (!isAdmin && !qualification.published)) return json({ error: "Material not available." }, 404);
       const { data: source, error: sourceError } = await admin
-         .from("document_sources").select("external_file_id,mime_type,storage_path,size_bytes").eq("document_id", documentId).maybeSingle();
+         .from("document_sources").select("provider,external_file_id,mime_type,storage_path,size_bytes").eq("document_id", documentId).maybeSingle();
       if (sourceError || !source || source.mime_type !== "application/pdf") {
         return json({ error: "PDF has not been linked to this material yet." }, 404);
       }
@@ -384,6 +531,10 @@ Deno.serve(async (req) => {
         if (storageError || !storedPdf) return json({ error: "Stored PDF could not be retrieved." }, 502);
         headers.set("Content-Length", String(storedPdf.size));
         return new Response(storedPdf.stream(), { status: 200, headers });
+      }
+      if (source.provider === "mega" || String(source.external_file_id || "").startsWith("mega_")) {
+        const megaFile = await getMegaFile(String(source.external_file_id || ""));
+        return megaPdfResponse(megaFile, true);
       }
       const token = await googleAccessToken();
       const driveResponse = await fetch(

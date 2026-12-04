@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "megajs": "npm:megajs@1.3.10"
+  }
+}
