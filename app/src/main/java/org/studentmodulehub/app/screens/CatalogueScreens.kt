@@ -373,11 +373,14 @@ private fun smartSearchScore(query: String, fields: List<String>): Int {
     if (text.isBlank()) return 0
     if (text == q) return 1000
     if (text.contains(q)) return 850
+    val compactQuery = q.replace(" ", "")
+    if (compactQuery.length >= 4 && text.replace(" ", "").contains(compactQuery)) return 820
     val tokens = q.split(" ").filter { it.length >= 2 }
     if (tokens.isEmpty()) return 0
     val aliases = mapOf(
-        "exam" to listOf("examination", "paper", "question"),
-        "examination" to listOf("exam", "paper", "question"),
+        "exam" to listOf("examination"),
+        "examination" to listOf("exam"),
+        "paper" to listOf("question"),
         "memo" to listOf("memorandum", "marking", "answers", "solutions"),
         "memorandum" to listOf("memo", "marking", "answers"),
         "past" to listOf("previous", "old"),
