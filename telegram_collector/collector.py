@@ -717,7 +717,7 @@ async def main():
                         return [], queue_state, active_groups, control, selected_ids
                 result = await run_group_manager(
                     client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
-                    os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                    "single" if COLLECTOR_MODE == "auto_pipeline" else os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
                 )
                 join_errors = int(result.get("errors", 0) or 0)
                 totals["groups_join_failed"] += join_errors
