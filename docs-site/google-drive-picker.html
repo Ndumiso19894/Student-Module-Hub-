@@ -26,8 +26,8 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
   const STATE = params.get("state") || "";
   const EXPECTED_FOLDER_ID = params.get("folder_id") || "";
   history.replaceState(null, "", window.location.pathname);
-  const API_KEY = "__PICKER_API_KEY__";
-  const APP_ID = "__GOOGLE_PROJECT_NUMBER__";
+  const API_KEY = params.get("api_key") || "";
+  const APP_ID = params.get("project_number") || "";
   const FUNCTION_URL = "https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-account-oauth";
 
   function showMessage(message, isError) {
