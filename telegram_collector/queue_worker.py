@@ -100,16 +100,16 @@ def worker_id() -> str:
     explicit = os.getenv("TELEGRAM_WORKER_ID", "").strip()
     if explicit:
         return explicit[:160]
-    run_id = os.getenv("GITHUB_RUN_ID", "local")
-    attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
-    return f"gha-{run_id}-{attempt}"[:160]
+    # The Actions workflow has a concurrency lock, so one stable worker identity
+    # avoids an unbounded worker-history table while run IDs stay in metadata.
+    return "github-actions-telegram-worker"
 
 
 def update_worker_offline(identity: str) -> None:
     url = f"{SUPABASE_URL}/rest/v1/telegram_worker_instances?worker_id=eq.{urllib.parse.quote(identity)}"
     request = urllib.request.Request(
         url,
-        data=json.dumps({"status": "offline", "current_job_id": None}).encode("utf-8"),
+        data=json.dumps({"status": "offline", "current_job_id": None, "heartbeat_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode("utf-8"),
         headers={
             "apikey": SERVICE_KEY,
             "Authorization": f"Bearer {SERVICE_KEY}",
@@ -179,13 +179,15 @@ def run_claimed_job(job: dict, identity: str) -> bool:
                 if renewed is not True:
                     raise RuntimeError("Worker lease renewal was rejected; stopping to prevent overlapping collectors.")
         final_status = "completed" if exit_code == 0 else "failed"
-        rpc("telegram_finish_worker_job", {
+        finished = rpc("telegram_finish_worker_job", {
             "p_worker_id": identity,
             "p_job_id": job_id,
             "p_status": final_status,
             "p_result": {"exit_code": exit_code},
             "p_error": "" if exit_code == 0 else f"Collector exited with status {exit_code}.",
         })
+        if finished is not True:
+            raise RuntimeError("Supabase rejected the job completion because this worker no longer owns the lease.")
         print(f"Telegram job {job_id} finished: {final_status}.")
         return exit_code == 0
     except Exception:
