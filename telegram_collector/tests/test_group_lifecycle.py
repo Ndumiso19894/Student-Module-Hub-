@@ -192,6 +192,10 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(client.calls, 3)
 
+    def test_search_and_join_batches_are_limited_to_five(self):
+        self.assertEqual(group_manager.SEARCH_BATCH_SIZE, 5)
+        self.assertEqual(group_manager.GROUP_JOIN_BATCH_SIZE, 5)
+
     async def test_join_selection_is_limited_to_five_candidates(self):
         class EmptyClient:
             pass
