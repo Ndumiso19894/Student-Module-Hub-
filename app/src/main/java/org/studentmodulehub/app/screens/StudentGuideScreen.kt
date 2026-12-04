@@ -362,12 +362,12 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
         Text("Quick links", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             HubButton("Application", { openExternalLink(guideItems[0].url) })
-            HubButton("Registration", { openExternalLink(guideItems[1].url) }, HubButtonVariant.Secondary)
+            HubButton("Registration", { openExternalLink(guideItems[1].url) }, variant = HubButtonVariant.Secondary)
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            HubButton("myUnisa", { openExternalLink(guideItems[2].url) }, HubButtonVariant.Secondary)
-            HubButton("myModules", { openExternalLink(guideItems[3].url) }, HubButtonVariant.Secondary)
-            HubButton("myExams", { openExternalLink(guideItems[5].url) }, HubButtonVariant.Secondary)
+            HubButton("myUnisa", { openExternalLink(guideItems[2].url) }, variant = HubButtonVariant.Secondary)
+            HubButton("myModules", { openExternalLink(guideItems[3].url) }, variant = HubButtonVariant.Secondary)
+            HubButton("myExams", { openExternalLink(guideItems[5].url) }, variant = HubButtonVariant.Secondary)
         }
         OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search student topics") }, placeholder = { Text("e.g. fees, RPL, results, re-admission") }, singleLine = true)
         Text(visibleGuideItems.size.toString() + " student topics", color = Muted, style = MaterialTheme.typography.labelMedium)
