@@ -951,6 +951,18 @@ class Backend(private val context: Context) {
         if (enabled) triggerTelegramWorkflow("wake")
     }
 
+    suspend fun resumeTelegramCollection() {
+        val result = client.from("telegram_collection_control").update({
+            set("enabled", true)
+            set("run_requested", true)
+            set("stop_requested", false)
+            set("last_run_status", "queued")
+            set("last_run_summary", "Collection resumed by administrator app. Existing group cursors and duplicate indexes will be reused.")
+        }) { filter { eq("id", 1) }; select() }
+        check(JSONArray(result.data).length() == 1) { "The collection could not be resumed." }
+        triggerTelegramWorkflow("download", scope = "all")
+    }
+
     suspend fun submitModuleRequest(requesterId: String, moduleCode: String, moduleName: String, qualification: String, notes: String) {
         require(requesterId.matches(Regex("[0-9a-fA-F-]{36}")))
         require(moduleCode.isNotBlank() && moduleName.isNotBlank())
