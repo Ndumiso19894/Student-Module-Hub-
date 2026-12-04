@@ -927,6 +927,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onSignOut = { signOut() }
                         )
 
+                        Routes.FOUNDER -> FounderProfileScreen()
+
                         Routes.PRIVACY -> PrivacyPolicyScreen()
 
                         Routes.TERMS -> TermsOfServiceScreen()
