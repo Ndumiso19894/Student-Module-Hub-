@@ -36,7 +36,7 @@ val AccentText = Color(0xFF167D8D)   // restrained teal accent
 
 // ---- Action ---------------------------------------------------------------
 val Blue = Navy
-val BlueBright = Teal
+val BlueBright = Color(0xFF167D8D)
 val BlueMist = NavyMist
 
 // ---- Interactive highlight -------------------------------------------------
