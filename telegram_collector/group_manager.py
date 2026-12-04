@@ -632,7 +632,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         kind, value = invite_kind(link)
         try:
             if row.get("membership_status") == "member" and not leave_after:
-                entity = await client.get_entity(int(row["telegram_chat_id"])) if row.get("telegram_chat_id") else None
+                entity = await _telegram_call(client.get_entity(int(row["telegram_chat_id"])), "Resolving existing Telegram group") if row.get("telegram_chat_id") else None
                 if entity is not None:
                     await record_existing(row, entity)
                     continue
