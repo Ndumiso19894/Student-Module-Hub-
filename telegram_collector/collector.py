@@ -594,7 +594,7 @@ async def main():
                 row for row in rows
                 if str(row.get("id")) not in auto_pipeline_attempted
                 and row.get("link_status") == "found"
-                and re.search(r"\[\\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                    and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
             ]
             discovery = {"total": 0, "processed": 0, "errors": 0}
             if not eligible:
@@ -606,7 +606,7 @@ async def main():
                     row for row in rows
                     if str(row.get("id")) not in auto_pipeline_attempted
                     and row.get("link_status") == "found"
-                    and re.search(r"\[\\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                    and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
                 ]
             if not eligible:
                 # A non-empty search page means there may be more catalogue pages.
@@ -721,7 +721,7 @@ async def main():
             )
             totals["groups_total_planned"] = sum(
                 1 for row in selected_candidates
-                if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                    and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
             )
             if not control.get("enabled", True):
                 update_collection_control(
