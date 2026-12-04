@@ -192,7 +192,7 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(client.calls, 3)
 
-    async def test_join_selection_is_limited_to_five_candidates(self):
+    async def test_join_selection_is_limited_to_ten_candidates(self):
         class EmptyClient:
             pass
 
@@ -202,7 +202,7 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["selected"], 0)
         candidate_queries = [params for table, params in db.gets if table == "telegram_group_candidates"]
-        self.assertEqual(candidate_queries[0].get("limit"), "5")
+        self.assertEqual(candidate_queries[0].get("limit"), "10")
 
 
     def test_private_invite_hash_accepts_full_plus_link(self):
