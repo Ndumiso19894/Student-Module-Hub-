@@ -84,7 +84,7 @@ class StorageRouterPriorityTests(unittest.TestCase):
         self.assertEqual(selected["root"], "gdrive_imports:")
         self.assertEqual([call[0] for call in self.calls], ["about", "about", "about"])
 
-    def test_mega_below_reserve_falls_back_to_primary_drive(self):
+    def test_mega_below_reserve_falls_back_to_second_mega(self):
         self.quota["mega:"] = {
             "free": GIB,
             "total": 20 * GIB,
