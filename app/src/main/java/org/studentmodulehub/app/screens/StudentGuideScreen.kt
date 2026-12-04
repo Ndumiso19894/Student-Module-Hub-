@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -279,11 +280,26 @@ private val guideItems = listOf(
         linkLabel = "Open the official myExams portal",
         url = "https://myexams.unisa.ac.za/"
     )
+
+    GuideItem("7. Fees and payments","Understand your fee account, payment methods and how to follow up an unallocated payment.","Have your student number and latest fee statement ready. Confirm current amounts and bank details on UNISA's official website.",listOf("Open the official fee-payment page and read the instructions for your student category.","Check your fee quotation or account statement and confirm the amount due.","Use only payment methods and bank details currently published by UNISA.","Enter the exact student number or payment reference required.","Keep proof of payment and allow the stated processing time.","If payment is still missing, contact Student Finance with your proof."),listOf("Never pay into bank details supplied by an unofficial person.","Application fees and tuition fees are different; confirm which applies."),linkLabel="Open UNISA fee payment information",url="https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Pay-your-study-fees"),
+    GuideItem("8. Examination results","Find where UNISA publishes results and what to do if a result is missing or unclear.","Keep your student number and module code available. Check myLife email for official notices.",listOf("Open the official examination-results page.","Follow the current instructions to sign in through myUnisa or the UNISA mobile app.","Select the examination period and module code.","Read remarks and save a copy where permitted.","If a result is missing, confirm that results for the period have been released.","If it remains missing or appears incorrect, contact examination support with your details."),listOf("Use official UNISA channels; do not rely on unofficial messages."),linkLabel="Open official examination results",url="https://www.unisa.ac.za/sites/myunisa/default/Assignments-%26-Examination/Examinations/Examination-results"),
+    GuideItem("9. Recognition of Prior Learning (RPL)","RPL assesses relevant prior learning for a specific admission or credit purpose. Approval is not automatic.","Decide whether you seek admission to a qualification or credit for particular modules. These are different routes.",listOf("Read UNISA's official RPL information and FAQs.","Confirm eligibility for the RPL route you need.","Collect evidence such as academic records, workplace evidence, certificates or a portfolio, as required.","Follow the current application instructions and use the correct process.","Explain how your prior learning matches the required outcomes.","Submit the evidence and monitor your official email for the outcome."),listOf("Work experience alone does not guarantee admission or credits.","An RPL decision for one qualification does not automatically apply to another."),linkLabel="Open UNISA RPL information and FAQs",url="https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Recognition-of-Prior-Learning-%28RPL%29/RPL-FAQs"),
+    GuideItem("10. Academic records and exemptions","Request academic records or enquire about credit recognition and exemptions through the correct official process.","Prepare your student number and identify the record or exemption decision you need.",listOf("Open UNISA's official forms and codes page.","Find the current form or service and read its requirements.","Complete it accurately using your student details.","Attach the official academic documents requested.","Submit through the stated channel and keep confirmation.","Monitor myLife email for follow-up questions.","For exemptions, confirm approved credits in writing."),listOf("An academic record is not an exemption decision.","Similar module names do not guarantee credits."),linkLabel="Open official UNISA forms and codes",url="https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Forms-%26-codes"),
+    GuideItem("11. Re-admission and academic exclusion","If you were excluded, did not meet progression requirements or are returning after a break, check current rules before registering.","Have your latest academic record and student number available.",listOf("Read UNISA's current academic progression and re-admission rules.","Review your academic record and identify outstanding modules or conditions.","Confirm whether you may continue, must apply for re-admission or may appeal.","Use the official process and submit before the deadline.","If an appeal is allowed, follow the instructions and provide supporting evidence.","Monitor myLife email for the decision."),listOf("Registration does not automatically reopen after exclusion or a break.","Only current UNISA rules and a written decision confirm your status."),linkLabel="Read UNISA registration and re-admission FAQs",url="https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Registration-FAQs"),
+    GuideItem("12. Deferment and cancellation","If you need to pause or end your studies, check the official process and possible academic and financial consequences.","Identify whether you want to cancel a module, cancel registration or request deferment.",listOf("Open UNISA's official forms and codes page.","Locate the current cancellation or deferment instructions.","Read conditions, deadlines and possible fee implications.","Complete the correct form with your student details.","Submit through the official channel and keep confirmation.","Check your account and registration status after processing."),listOf("Cancellation dates can affect refunds and outstanding fees.","Wait for confirmation; do not assume a request has been processed."),linkLabel="Open official UNISA forms and codes",url="https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Forms-%26-codes"),
+    GuideItem("13. Graduation and qualification completion","Confirm that every qualification requirement has been met and formally recorded before expecting to graduate.","Review your academic record, outstanding modules and qualification-specific requirements.",listOf("Compare your academic record with the official curriculum.","Check for outstanding modules or practical requirements.","Resolve missing marks or credit queries through official support.","Follow current UNISA completion and graduation notices.","Check myLife email and your student portal for confirmation.","Follow instructions for graduation arrangements and certificates."),listOf("Completing your final examination does not itself confirm that a qualification has been conferred.","Graduation arrangements can change."),linkLabel="Open UNISA student information",url="https://www.unisa.ac.za/sites/myunisa/default/"),
+    GuideItem("14. Student support and contacting UNISA","Use official support channels for application, registration, fees, academic, technical and examination queries.","Prepare your student number or application reference, module code and a short explanation.",listOf("Open the official UNISA website and choose the contact route for your query.","Select the correct category, such as applications, registration, fees, myUnisa or examinations.","Explain the issue clearly and include your student number or reference.","Attach only documents needed to resolve the query.","Keep the case number or email confirmation.","When following up, quote the existing case number."),listOf("Use contact details published on official UNISA pages.","Never share your password or one-time PIN."),linkLabel="Open official UNISA website",url="https://www.unisa.ac.za/")
+
 )
 
 @Composable
 fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
     var expandedGuideIndex by remember { mutableStateOf<Int?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleGuideItems = guideItems.filter { item ->
+        val q = searchQuery.trim()
+        q.isEmpty() || item.title.contains(q, true) || item.introduction.contains(q, true) || item.steps.any { it.contains(q, true) }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -344,7 +360,20 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        guideItems.forEachIndexed { index, item ->
+        Text("Quick links", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            HubButton("Application", { openExternalLink(guideItems[0].url) }, HubButtonVariant.Secondary)
+            HubButton("Registration", { openExternalLink(guideItems[1].url) }, HubButtonVariant.Secondary)
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            HubButton("myUnisa", { openExternalLink(guideItems[2].url) }, HubButtonVariant.Secondary)
+            HubButton("myModules", { openExternalLink(guideItems[3].url) }, HubButtonVariant.Secondary)
+            HubButton("myExams", { openExternalLink(guideItems[5].url) }, HubButtonVariant.Secondary)
+        }
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search student topics") }, placeholder = { Text("e.g. fees, RPL, results, re-admission") }, singleLine = true)
+        Text(visibleGuideItems.size.toString() + " student topics", color = Muted, style = MaterialTheme.typography.labelMedium)
+        visibleGuideItems.forEach { item ->
+            val index = guideItems.indexOf(item)
             val isExpanded = expandedGuideIndex == index
             Column(
                 Modifier
