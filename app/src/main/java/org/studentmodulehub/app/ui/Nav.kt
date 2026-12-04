@@ -39,6 +39,7 @@ object Routes {
     const val STUDENT_GUIDE = "studentGuide"
     const val PRIVACY = "privacyPolicy"
     const val TERMS = "termsOfService"
+    const val FOUNDER = "founderProfile"
 }
 
 /** The five primary destinations shown in the bottom bar. */
