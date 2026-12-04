@@ -1,0 +1,107 @@
+name: MEGA document migration - read-only Drive audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_folder:
+        description: "Exact document folder path under gdrive_imports: (do not enter a credentials or system folder)"
+        required: true
+        type: string
+      report_label:
+        description: "Short label for this audit report"
+        required: false
+        type: string
+        default: "Student Module Hub documents"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mega-document-folder-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install current rclone
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Configure existing Google Drive connection
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RCLONE_CONFIG_B64:-}" ]; then
+            echo "::error::Missing RCLONE_CONFIG_B64. No Drive access was attempted."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone listremotes | grep -qx 'gdrive_imports:' || {
+            echo "::error::The configured Drive remote gdrive_imports: was not found."
+            exit 1
+          }
+
+      - name: Audit document files only (read-only)
+        env:
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
+          REPORT_LABEL: ${{ inputs.report_label }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Restrict the input to a relative folder under the existing imports remote.
+          case "$SOURCE_FOLDER" in
+            ""|/*|..|../*|*/../*|*/..)
+              echo "::error::Provide a valid relative folder path under gdrive_imports:."
+              exit 1
+              ;;
+          esac
+          REMOTE="gdrive_imports:$SOURCE_FOLDER"
+          rclone lsf "$REMOTE" --dirs-only >/dev/null
+
+          mkdir -p audit
+          printf 'Student Module Hub document-folder audit\nLabel: %s\nSource: %s\nAudit UTC: %s\n' "$REPORT_LABEL" "$REMOTE" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" > audit/README.txt
+
+          # Only common study-document formats are counted. This intentionally
+          # excludes credential/session/config/state files and all non-document files.
+          INCLUDES=(
+            --include '**.pdf' --include '**.doc' --include '**.docx'
+            --include '**.ppt' --include '**.pptx' --include '**.xls'
+            --include '**.xlsx' --include '**.csv' --include '**.txt'
+            --include '**.rtf' --include '**.odt' --include '**.ods'
+            --include '**.odp' --include '**.epub'
+          )
+          rclone lsf "$REMOTE" --recursive --files-only --format 'sp' "${INCLUDES[@]}" | sort > audit/document-files.txt
+          rclone size "$REMOTE" --json "${INCLUDES[@]}" > audit/size.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path("audit/size.json").read_text())
+          files=Path("audit/document-files.txt").read_text().splitlines()
+          size=int(data.get("bytes",0))
+          count=int(data.get("count",len(files)))
+          gib=size/(1024**3)
+          with Path("audit/SUMMARY.txt").open("a") as f:
+              f.write(f"Document file count: {count}\n")
+              f.write(f"Document size bytes: {size}\n")
+              f.write(f"Document size GiB: {gib:.3f}\n")
+              f.write("Read-only audit: no files were copied, changed, moved, or deleted.\n")
+              f.write("Only the listed study-document extensions were included.\n")
+          print(f"Document files: {count}")
+          print(f"Document size: {size} bytes ({gib:.3f} GiB)")
+          PY
+          cat audit/README.txt audit/SUMMARY.txt 2>/dev/null || true
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mega-document-folder-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 30
