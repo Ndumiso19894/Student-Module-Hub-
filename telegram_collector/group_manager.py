@@ -834,7 +834,7 @@ async def retry_failed_group_cleanup(client, supabase_request):
         {"lifecycle_status": "in.(exit_failed,chat_delete_failed)"},
         {
             "lifecycle_status": "eq.processing",
-            "last_scan_status": "in.(completed,completed_with_errors)",
+            "last_scan_status": "in.(completed,completed_with_errors,cancelled)",
         },
         {
             "lifecycle_status": "eq.processing",
