@@ -176,7 +176,7 @@ def collector_environment(job: dict, identity: str) -> dict:
     job_type = str(job.get("job_type") or "")
     allowed = {
         "refresh", "download", "backfill", "catalogue", "discover_all",
-        "discover_selected", "join", "leave", "download_candidates",
+        "discover_selected", "join", "leave", "leave_app_joined", "download_candidates",
         "bot_chat_send", "bot_chat_click", "auto_pipeline",
     }
     if job_type not in allowed:
