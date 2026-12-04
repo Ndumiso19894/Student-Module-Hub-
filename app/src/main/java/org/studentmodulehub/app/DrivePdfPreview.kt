@@ -31,8 +31,9 @@ fun DrivePdfPreviewScreen(
     var loading by remember(pdf.id, folderId) { mutableStateOf(true) }
     var accessReady by remember(pdf.id) { mutableStateOf(false) }
     var loadError by remember(pdf.id, folderId) { mutableStateOf("") }
+    var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
 
-    LaunchedEffect(pdf.id, folderId) {
+    LaunchedEffect(pdf.id, folderId, retryCount) {
         loading = true
         loadError = ""
         pages = emptyList()
@@ -56,9 +57,9 @@ fun DrivePdfPreviewScreen(
                         for (index in 0 until pageCount) {
                             val page = renderer.openPage(index)
                             try {
-                                val targetWidth = 1100
+                                val targetWidth = 900
                                 val targetHeight = (targetWidth.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                                val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+                                val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.RGB_565)
                                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 rendered.add(bitmap)
                             } finally {
@@ -91,12 +92,10 @@ fun DrivePdfPreviewScreen(
                 )
             }
             loadError.isNotBlank() -> {
-                Text(
-                    loadError,
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(loadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { retryCount++ }) { Text("Retry preview") }
+                }
             }
             else -> {
                 Text(
