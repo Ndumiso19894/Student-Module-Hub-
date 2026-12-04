@@ -1,14 +1,14 @@
-name: Copy Student Module Hub documents to MEGA
+name: Move Student Module Hub documents to MEGA
 
 on:
   workflow_dispatch:
     inputs:
       source_folder:
-        description: "The same Google Drive document-folder URL used for the successful audit"
+        description: "The exact Google Drive document-folder URL used for the successful audit"
         required: true
         type: string
-      confirm_copy:
-        description: 'Type COPY DOCUMENTS ONLY to authorize this copy'
+      confirm_move:
+        description: 'Type MOVE DOCUMENTS ONLY to authorize removing the transferred documents from Google Drive'
         required: true
         type: string
         default: ""
@@ -17,11 +17,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: mega-document-folder-copy
+  group: mega-document-folder-move
   cancel-in-progress: false
 
 jobs:
-  copy-and-verify:
+  move-and-verify:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -32,13 +32,13 @@ jobs:
           curl -fsSL https://rclone.org/install.sh | sudo bash
           rclone version
 
-      - name: Validate explicit copy confirmation
+      - name: Validate explicit move confirmation
         env:
-          CONFIRM_COPY: ${{ inputs.confirm_copy }}
+          CONFIRM_MOVE: ${{ inputs.confirm_move }}
         run: |
           set -euo pipefail
-          if [ "$CONFIRM_COPY" != "COPY DOCUMENTS ONLY" ]; then
-            echo "::error::Confirmation did not match. No files were copied."
+          if [ "$CONFIRM_MOVE" != "MOVE DOCUMENTS ONLY" ]; then
+            echo "::error::Confirmation did not match. No files were moved or deleted."
             exit 1
           fi
 
@@ -85,14 +85,14 @@ jobs:
           }
           rclone about mega: --json
 
-      - name: Copy approved document formats only and verify
+      - name: Transfer, verify, then remove transferred Drive documents
         env:
           SOURCE_FOLDER: ${{ inputs.source_folder }}
         shell: bash
         run: |
           set -euo pipefail
 
-          # The supplied Drive folder ID is isolated as the source root.
+          # Isolate the exact audited Drive folder as the source root.
           if [[ ! "$SOURCE_FOLDER" =~ ^https://drive\.google\.com/drive/folders/([A-Za-z0-9_-]+)(\?.*)?$ ]]; then
             echo "::error::Use the exact Google Drive folder URL from the successful audit."
             exit 1
@@ -102,94 +102,128 @@ jobs:
           SOURCE="gdrive_imports:"
           DEST="mega:student-module-hub"
 
-          # Explicit allow-list: study documents only. Exclude VPN-named paths
-          # and common VPN/certificate/key formats. No config/state files are copied.
+          # Exclusions come FIRST so VPN/config/secret paths cannot be re-included.
+          # VPN files are excluded by path/name and known VPN/certificate extensions.
           FILTERS=(
+            --exclude '**/*[vV][pP][nN]*/**'
+            --exclude '**/*[vV][pP][nN]*'
+            --exclude '**/*[sS][eE][cC][rR][eE][tT]*'
+            --exclude '**/*[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]*'
+            --exclude '**/*[tT][oO][kK][eE][nN]*'
+            --exclude '**/*[sS][eE][sS][sS][iI][oO][nN]*'
+            --exclude '**/*[aA][uU][tT][hH]*'
+            --exclude '**/*[cC][oO][nN][fF][iI][gG]*'
+            --exclude '**.ovpn' --exclude '**.conf' --exclude '**.pem'
+            --exclude '**.key' --exclude '**.crt' --exclude '**.cer'
+            --exclude '**.p12' --exclude '**.pfx' --exclude '**.mobileconfig'
+            --exclude '**.env' --exclude '**.ini' --exclude '**.toml'
+            --exclude '**.yaml' --exclude '**.yml' --exclude '**.json'
+            --exclude '**.db' --exclude '**.sqlite' --exclude '**.session'
+            --exclude '**.token'
             --include '**.pdf' --include '**.doc' --include '**.docx'
             --include '**.ppt' --include '**.pptx' --include '**.xls'
             --include '**.xlsx' --include '**.csv' --include '**.txt'
             --include '**.rtf' --include '**.odt' --include '**.ods'
             --include '**.odp' --include '**.epub'
-            --exclude '**/[vV][pP][nN]/**'
-            --exclude '**/*[vV][pP][nN]*'
-            --exclude '**.ovpn' --exclude '**.conf' --exclude '**.pem'
-            --exclude '**.key' --exclude '**.crt' --exclude '**.cer'
-            --exclude '**.p12' --exclude '**.pfx' --exclude '**.mobileconfig'
           )
 
           mkdir -p migration-report
           rclone "${RCLONE_ARGS[@]}" lsf "$SOURCE" --max-depth 1 >/dev/null
-          rclone mkdir "$DEST"
 
-          # Do not merge into or overwrite a non-empty MEGA destination.
+          # Never merge with or overwrite an existing MEGA folder.
+          rclone mkdir "$DEST"
           existing="$(rclone lsf "$DEST" --recursive --files-only 2>/dev/null || true)"
           if [ -n "$existing" ]; then
-            echo "::error::MEGA destination mega:student-module-hub is not empty. No copy was started."
+            echo "::error::MEGA destination mega:student-module-hub is not empty. No source documents were removed."
             exit 1
           fi
 
-          rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size.json
+          # Capture a manifest of selected files and sizes without reading contents.
+          rclone "${RCLONE_ARGS[@]}" lsjson "$SOURCE" --recursive --files-only "${FILTERS[@]}" > migration-report/source-manifest.json
+          rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size-before.json
           python - <<'PY'
           import json
           from pathlib import Path
-          d=json.loads(Path("migration-report/source-size.json").read_text())
-          print(f"Source files selected: {int(d.get('count',0))}")
-          print(f"Source bytes selected: {int(d.get('bytes',0))}")
-          if int(d.get("count",0)) == 0:
-              raise SystemExit("No matching document files found; stopping.")
+          items=json.loads(Path("migration-report/source-manifest.json").read_text())
+          summary=json.loads(Path("migration-report/source-size-before.json").read_text())
+          count=int(summary.get("count",0))
+          size=int(summary.get("bytes",0))
+          print(f"Selected study documents: {count}")
+          print(f"Selected bytes: {size}")
+          if count == 0 or len(items) != count:
+              raise SystemExit("Manifest/count mismatch or no matching documents. Stopping before transfer.")
           PY
 
-          # Enforce MEGA free-space reserve: source size + 1 GiB.
+          # Require enough live quota for the transfer plus the 1 GiB reserve.
           rclone about mega: --json > migration-report/mega-quota-before.json
           python - <<'PY'
           import json
           from pathlib import Path
-          source=json.loads(Path("migration-report/source-size.json").read_text())
+          source=json.loads(Path("migration-report/source-size-before.json").read_text())
           quota=json.loads(Path("migration-report/mega-quota-before.json").read_text())
-          needed=int(source.get("bytes",0)) + 1073741824
+          needed=int(source.get("bytes",0))+1073741824
           free=int(quota.get("free",0))
           print(f"MEGA free bytes: {free}; required including 1 GiB reserve: {needed}")
           if free < needed:
-              raise SystemExit("Insufficient MEGA free space after preserving the 1 GiB reserve.")
+              raise SystemExit("Insufficient MEGA free space. No source documents were removed.")
           PY
 
-          printf 'Copy started UTC: %s\nSource folder ID: %s\nDestination: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$FOLDER_ID" "$DEST" > migration-report/SUMMARY.txt
+          printf 'Move started UTC: %s\nSource folder ID: %s\nDestination: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$FOLDER_ID" "$DEST" > migration-report/SUMMARY.txt
+
+          # Stage 1: copy only the allow-listed study documents.
           rclone "${RCLONE_ARGS[@]}" copy "$SOURCE" "$DEST" "${FILTERS[@]}" \
             --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 \
             --log-level INFO --stats 30s --stats-one-line
 
-          # Verify every included source file exists on MEGA with the same size.
+          # Stage 2: verify every selected source file is present at destination.
           rclone "${RCLONE_ARGS[@]}" check "$SOURCE" "$DEST" "${FILTERS[@]}" \
             --size-only --one-way --log-level INFO
 
+          # Only after the complete verification succeeds, delete selected source documents.
+          rclone "${RCLONE_ARGS[@]}" delete "$SOURCE" "${FILTERS[@]}" \
+            --log-level INFO --stats 30s --stats-one-line
+
+          # Final verification: destination must match the original manifest exactly.
+          rclone lsjson "$DEST" --recursive --files-only "${FILTERS[@]}" > migration-report/mega-manifest-after.json
           rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size-after.json
           rclone size "$DEST" --json "${FILTERS[@]}" > migration-report/mega-size-after.json
           python - <<'PY'
           import json
           from pathlib import Path
-          src=json.loads(Path("migration-report/source-size-after.json").read_text())
-          dst=json.loads(Path("migration-report/mega-size-after.json").read_text())
-          sc, sb=int(src.get("count",0)), int(src.get("bytes",0))
-          dc, db=int(dst.get("count",0)), int(dst.get("bytes",0))
-          print(f"Google Drive source: {sc} files, {sb} bytes")
-          print(f"MEGA destination:    {dc} files, {db} bytes")
-          if (sc, sb) != (dc, db):
-              raise SystemExit("Verification mismatch. Original Drive folder has been left untouched.")
+          def mapping(path):
+              rows=json.loads(Path(path).read_text())
+              return {x["Path"]: int(x["Size"]) for x in rows if not x.get("IsDir")}
+          before=mapping("migration-report/source-manifest.json")
+          after=mapping("migration-report/mega-manifest-after.json")
+          source=json.loads(Path("migration-report/source-size-after.json").read_text())
+          dest=json.loads(Path("migration-report/mega-size-after.json").read_text())
+          source_count=int(source.get("count",0))
+          source_bytes=int(source.get("bytes",0))
+          dest_count=int(dest.get("count",0))
+          dest_bytes=int(dest.get("bytes",0))
+          missing=sorted(set(before)-set(after))
+          changed=sorted(k for k in set(before)&set(after) if before[k] != after[k])
+          extra=sorted(set(after)-set(before))
+          print(f"Original selected documents: {len(before)} files, {sum(before.values())} bytes")
+          print(f"MEGA destination: {dest_count} files, {dest_bytes} bytes")
+          print(f"Remaining selected files in Drive source: {source_count}")
+          if missing or changed or extra or source_count != 0 or source_bytes != 0 or dest_count != len(before) or dest_bytes != sum(before.values()):
+              raise SystemExit("Final verification failed. Check the report; no further source deletion was attempted.")
           with Path("migration-report/SUMMARY.txt").open("a") as f:
-              f.write(f"Source files: {sc}\nSource bytes: {sb}\n")
-              f.write(f"MEGA files: {dc}\nMEGA bytes: {db}\n")
-              f.write("Verification: PASSED (one-way size and file-count comparison).\n")
-              f.write("Google Drive source: preserved; no source files were moved or deleted.\n")
+              f.write(f"Moved and verified files: {dest_count}\n")
+              f.write(f"Moved and verified bytes: {dest_bytes}\n")
+              f.write("Final verification: PASSED. Selected documents are in MEGA and absent from the Drive source.\n")
+              f.write("Excluded files and all files outside the selected document folder were left untouched.\n")
           PY
 
           rclone about mega: --json > migration-report/mega-quota-after.json
           cat migration-report/SUMMARY.txt
 
-      - name: Upload migration verification summary
+      - name: Upload migration report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mega-document-copy-verification
+          name: mega-document-move-verification
           path: migration-report/
           if-no-files-found: warn
           retention-days: 30
