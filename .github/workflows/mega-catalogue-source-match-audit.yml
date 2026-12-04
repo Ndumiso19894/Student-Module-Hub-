@@ -59,6 +59,8 @@ jobs:
                   reasons.append("CIC Textbook 7th Edition title match")
               if "study guide" in norm:
                   reasons.append("Study Guide title match")
+              if "cic2601" in path.lower():
+                  reasons.append("CIC2601 module-folder path match")
               if size in {3758325, 6993708, 3764114}:
                   reasons.append("catalogue source-size match")
               if reasons:
