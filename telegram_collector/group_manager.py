@@ -480,10 +480,6 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
 
                 # Last fallback: refresh dialogs after import. The caller performs
                 # a title-normalised match against the bot's candidate title.
-                refreshed = await _dialogs_by_id(client)
-                for dialog in refreshed.values():
-                    if str(dialog.id) not in dialogs:
-                        return dialog.entity, False
                 return None, False
             if kind == "public_username":
                 entity = await client.get_entity(value)
@@ -563,7 +559,12 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         # If Telegram shows membership now but the candidate was previously marked
         # left/not-a-member, assume the user rejoined manually outside this run.
         # Such a group is pre-existing for this run and must never be auto-exited.
-        if row.get("membership_status") in {"left", "not_member", "not_checked"}:
+        previous_error = str(row.get("last_error") or "").lower()
+        if row.get("membership_status") == "error" and "accepted the join but did not return a group identifier" in previous_error:
+            # A prior import was accepted; the account is now a member, so retain
+            # app ownership and allow the normal post-download exit.
+            origin = "joined_by_app"
+        elif row.get("membership_status") in {"left", "not_member", "not_checked"}:
             origin = "pre_existing"
         else:
             origin = (
