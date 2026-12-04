@@ -69,16 +69,23 @@ class StorageRouter:
             root = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
             if not root:
                 continue
+            provider = row.get("provider") or "google_drive"
+            # Keep the registered rclone remote as "mega:" while placing new
+            # study documents inside the migrated library root.
+            if provider == "mega" and root == "mega:":
+                root = "mega:student-module-hub"
             accounts.append({
                 "id": row.get("id"),
-                "label": row.get("account_label") or ("MEGA" if row.get("provider") == "mega" else "Google Drive"),
-                "provider": row.get("provider") or "google_drive",
+                "label": row.get("account_label") or ("MEGA" if provider == "mega" else "Google Drive"),
+                "provider": provider,
                 "root": root,
                 "priority": int(row.get("priority") or 100),
                 "reserve": max(0, int(row.get("reserve_bytes") or 0)),
                 "is_primary": bool(row.get("is_primary")),
             })
-        accounts.sort(key=lambda item: (not item["is_primary"], item["priority"]))
+        # New document uploads go to MEGA first. The existing primary Google Drive
+        # remains the first fallback; its primary identity is not changed.
+        accounts.sort(key=lambda item: (item["provider"] != "mega", not item["is_primary"], item["priority"]))
         if not any(item["is_primary"] for item in accounts):
             accounts.insert(0, {
                 "id": None,
@@ -144,11 +151,14 @@ class StorageRouter:
             )
         try:
             usage = json.loads(result.stdout or "{}")
-            free = max(0, int(usage.get("free", 0)))
+            free = int(usage.get("free", 0))
             total = int(usage.get("total", 0) or 0)
             used = int(usage.get("used", 0) or 0)
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             raise RuntimeError(f"Storage provider returned invalid quota information for {account['label']}.") from error
+        # Reject missing, zero, contradictory, or malformed quota data.
+        if total <= 0 or free <= 0 or free > total or used < 0 or used > total:
+            raise RuntimeError(f"Storage provider returned unverifiable quota information for {account['label']}.")
         self._usage_cache[usage_remote] = {
             "free": free, "total": total, "used": used, "checked_at": now,
         }
