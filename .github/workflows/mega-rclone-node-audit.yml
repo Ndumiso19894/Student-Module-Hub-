@@ -1,0 +1,45 @@
+name: Read-only MEGA rclone ID audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mega-rclone-node-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install current rclone
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+      - name: Configure MEGA using existing repository secrets
+        env:
+          MEGA_EMAIL: \${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: \${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$MEGA_EMAIL" && test -n "$MEGA_PASSWORD"
+          obscured="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '[mega]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA_EMAIL"
+            printf 'pass = %s\n' "$obscured"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD obscured
+          rclone about mega: --json
+      - name: Read only MEGA node identifiers
+        run: bash .github/scripts/mega-rclone-node-audit.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mega-rclone-node-candidates
+          path: audit/mega-rclone-node-candidates.json
+          retention-days: 14
