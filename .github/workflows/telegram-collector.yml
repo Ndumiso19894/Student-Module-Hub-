@@ -122,6 +122,35 @@ jobs:
           fi
           rclone listremotes
 
+      - name: Configure optional MEGA storage remote
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -z "$MEGA_EMAIL" ] && [ -z "$MEGA_PASSWORD" ]; then
+            echo "MEGA credentials are not configured; retaining the existing Drive-only route."
+            exit 0
+          fi
+          if [ -z "$MEGA_EMAIL" ] || [ -z "$MEGA_PASSWORD" ]; then
+            echo "Both MEGA_EMAIL and MEGA_PASSWORD repository secrets are required."
+            exit 1
+          fi
+          # Obscure the password in-process; never print it or write it to logs.
+          obscured_password="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '\n[mega]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } >> "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD obscured_password
+          rclone listremotes | grep -qx 'mega:' || {
+            echo "MEGA remote configuration could not be verified."
+            exit 1
+          }
+
       - name: Install Python dependencies
         run: python -m pip install -r telegram_collector/requirements.txt
 
