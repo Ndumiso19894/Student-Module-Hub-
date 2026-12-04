@@ -190,7 +190,7 @@ jobs:
 
             local quota
             quota="$(rclone about "$remote:" --json)"
-            python -c 'import json,sys; q=json.load(sys.stdin); total=int(q.get("total") or 0); free=int(q.get("free") or 0); used=int(q.get("used") or 0); assert total > 0 and 0 < free <= total and 0 <= used <= total, "MEGA returned invalid quota values"; print(f"Verified {total} total bytes, {free} free bytes.")' <<< "$quota"
+            python -c 'import json,sys; q=json.load(sys.stdin); total=int(q.get("total") or 0); free=int(q.get("free") or 0); used=int(q.get("used") or 0); assert total > 0 and 0 <= free <= total and 0 <= used <= total, "MEGA returned invalid quota values"; print(f"Verified {total} total bytes, {free} free bytes.")' <<< "$quota"
             echo "Verified MEGA remote $remote without displaying credentials."
 
             if [ "$remote" = "mega2" ]; then
