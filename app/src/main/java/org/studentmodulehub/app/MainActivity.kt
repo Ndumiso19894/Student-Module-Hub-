@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -627,6 +630,28 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     val authScreen = current.route in setOf(
         Routes.ONBOARDING, Routes.WELCOME, Routes.LOGIN, Routes.REGISTER, Routes.FORGOT, Routes.RESET
     )
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = !authScreen && !isImmersive(current.route),
+        drawerContent = {
+            HubNavigationDrawer(currentRoute = current.route) { action ->
+                scope.launch { drawerState.close() }
+                when (action) {
+                    "home" -> switchTab(HubTab.Home)
+                    "modules" -> openModulesTab()
+                    "favorites" -> openFavorites()
+                    "downloads" -> openDownloadsTab()
+                    "guide" -> openStudentGuide()
+                    "services" -> openServices()
+                    "contact" -> openContact()
+                    "profile" -> openProfile()
+                    "settings" -> openSettings()
+                    "founder" -> push(Screen(Routes.FOUNDER, label = "About the founder"))
+                }
+            }
+        }
+    ) {
     Scaffold(
         containerColor = if (authScreen) Navy else Pale,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -654,21 +679,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
         },
-        bottomBar = {
-            if (!authScreen && !isImmersive(current.route)) {
-                Column(Modifier.fillMaxWidth().background(Navy).navigationBarsPadding()) {
-                    HubLegalFooter(
-                        onPrivacy = { openPrivacyPolicy() },
-                        onTerms = { openTermsOfService() }
-                    )
-                    if (showsBottomBar(current.route)) {
-                        HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
-                    }
-                }
-            } else if (showsBottomBar(current.route)) {
-                HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
-            }
-        }
+
     ) { padding ->
         val pageModifier = Modifier.fillMaxSize().padding(padding)
         Box(pageModifier) {
@@ -706,6 +717,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     message.contains("denied", ignoreCase = true))
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blue)
 
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                 stateHolder.SaveableStateProvider(current.key) {
                     when (current.route) {
                         Routes.ONBOARDING -> OnboardingScreen(onFinish = { completeOnboarding() })
@@ -1028,6 +1040,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     }
                 }
+                }
+                if (!authScreen && !isImmersive(current.route)) {
+                    HubLegalFooter(
+                        onPrivacy = { openPrivacyPolicy() },
+                        onTerms = { openTermsOfService() }
+                    )
+                }
             }
             if (!authScreen && !isImmersive(current.route)) {
                 HubFloatingContact(
@@ -1036,6 +1055,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
         }
+    }
     }
 }
 
