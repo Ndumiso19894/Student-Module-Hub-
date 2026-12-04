@@ -7,6 +7,7 @@ on:
       - main
       - feature/dec-2026-ui-refresh
       - feature/classy-ui-admin-cancellation
+      - feature/professional-ui-2.2.4
 
 concurrency:
   group: student-module-hub-release-build-v2-v2
