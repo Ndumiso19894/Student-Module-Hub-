@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /* ------------------------------------------------------------------------- */
 /* Colleges                                                                   */
@@ -358,6 +360,69 @@ private fun DocumentRecordRow(
 /* Global search                                                              */
 /* ------------------------------------------------------------------------- */
 
+private fun normaliseSearchText(value: String): String =
+    value.lowercase(java.util.Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+        .replace(Regex("\\s+"), " ")
+
+private fun smartSearchScore(query: String, fields: List<String>): Int {
+    val q = normaliseSearchText(query)
+    if (q.isBlank()) return 0
+    val text = normaliseSearchText(fields.joinToString(" "))
+    if (text.isBlank()) return 0
+    if (text == q) return 1000
+    if (text.contains(q)) return 850
+    val compactQuery = q.replace(" ", "")
+    if (compactQuery.length >= 4 && text.replace(" ", "").contains(compactQuery)) return 820
+    val tokens = q.split(" ").filter { it.length >= 2 }
+    if (tokens.isEmpty()) return 0
+    val aliases = mapOf(
+        "exam" to listOf("examination"),
+        "examination" to listOf("exam"),
+        "paper" to listOf("question"),
+        "memo" to listOf("memorandum", "marking", "answers", "solutions"),
+        "memorandum" to listOf("memo", "marking", "answers"),
+        "past" to listOf("previous", "old"),
+        "assignment" to listOf("task", "assessment"),
+        "guide" to listOf("manual", "tutorial", "learning"),
+        "notes" to listOf("lecture", "study")
+    )
+    val expanded = (tokens + tokens.flatMap { aliases[it].orEmpty() }).distinct()
+    val words = text.split(" ").filter { it.isNotBlank() }
+    val matched = expanded.count { token -> words.any { it == token || it.startsWith(token) } }
+    val originalMatched = tokens.count { token -> words.any { it == token || it.startsWith(token) } }
+    if (originalMatched == tokens.size) return 700 + originalMatched * 10
+    if (matched > 0) return 420 + matched * 12
+    val fuzzy = tokens.count { token ->
+        words.any { word ->
+            val maxDistance = if (token.length >= 7) 2 else 1
+            kotlin.math.abs(word.length - token.length) <= maxDistance &&
+                editDistanceAtMostOneOrTwo(token, word, maxDistance)
+        }
+    }
+    return if (fuzzy > 0) 250 + fuzzy * 15 else 0
+}
+
+private fun editDistanceAtMostOneOrTwo(a: String, b: String, limit: Int): Boolean {
+    if (a == b) return true
+    if (kotlin.math.abs(a.length - b.length) > limit) return false
+    val previous = IntArray(b.length + 1) { it }
+    val current = IntArray(b.length + 1)
+    for (i in 1..a.length) {
+        current[0] = i
+        var rowMin = current[0]
+        for (j in 1..b.length) {
+            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+            current[j] = minOf(current[j - 1] + 1, previous[j] + 1, previous[j - 1] + cost)
+            rowMin = minOf(rowMin, current[j])
+        }
+        if (rowMin > limit) return false
+        for (j in previous.indices) previous[j] = current[j]
+    }
+    return previous[b.length] <= limit
+}
+
 @Composable
 fun SearchScreen(
     colleges: List<College>,
@@ -371,19 +436,45 @@ fun SearchScreen(
     onOpenQualification: (Qualification) -> Unit,
     onOpenModule: (Module) -> Unit,
     onOpenDriveFolder: (DriveModuleFolder) -> Unit,
+    onSearchDocuments: suspend (String) -> List<DocumentSearchResult>,
     onRetry: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var documentResults by androidx.compose.runtime.remember { mutableStateOf<List<DocumentSearchResult>>(emptyList()) }
+    var documentsLoading by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var documentError by androidx.compose.runtime.remember { mutableStateOf("") }
     val term = query.trim()
+
+    LaunchedEffect(term, loaded, online) {
+        documentResults = emptyList()
+        documentError = ""
+        if (term.length < 2 || !loaded) {
+            documentsLoading = false
+        } else if (!online) {
+            documentsLoading = false
+            documentError = "Connect to the internet to search study-document titles."
+        } else {
+            documentsLoading = true
+            delay(350)
+            try {
+                documentResults = onSearchDocuments(term)
+            } catch (error: Exception) {
+                documentError = error.message?.take(180).orEmpty().ifBlank { "Study documents could not be searched. Try again." }
+            } finally {
+                documentsLoading = false
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, top = Space.md, bottom = Space.xxl),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
-            ScreenLead("Search", "Modules, codes, qualifications, colleges and study folders.")
+            ScreenLead("Search", "Find modules, qualifications, colleges, study folders and individual documents.")
             Spacer(Modifier.height(Space.md))
-            HubSearchField(query = query, onQueryChange = { query = it }, placeholder = "What are you looking for?", onClear = { query = "" })
+            HubSearchField(query = query, onQueryChange = { query = it }, placeholder = "Search by topic, title, code or document type", onClear = { query = "" })
             Spacer(Modifier.height(Space.md))
         }
         if (term.isBlank()) {
@@ -391,7 +482,7 @@ fun SearchScreen(
                 HubStatePanel(
                     kind = HubStateKind.Empty,
                     title = "Start typing to search",
-                    message = "Search module codes (for example FOR3701), module names, qualifications, colleges and Drive study folders.",
+                    message = "Try a module code, a topic, “past exam paper”, “memorandum”, “assignment” or part of a document title.",
                     compact = true
                 )
             }
@@ -400,38 +491,68 @@ fun SearchScreen(
                 HubStatePanel(
                     kind = if (!online) HubStateKind.Offline else HubStateKind.Loading,
                     title = if (!online) "You appear to be offline" else "Loading the catalogue",
-                    message = if (!online) "Search needs the catalogue on your device. Reconnect and try again." else "Preparing the searchable catalogue…",
+                    message = if (!online) "Reconnect to search the catalogue and study documents." else "Preparing the searchable catalogue…",
                     actionLabel = if (!online) "Try again" else null,
                     onAction = if (!online) onRetry else null,
                     compact = true
                 )
             }
         } else {
-            val foundColleges = colleges.filter { it.name.contains(term, true) }
-            val foundQualifications = qualifications.filter { it.title.contains(term, true) || it.qualificationCode.contains(term, true) }
-            val foundModules = modules.filter { it.title.contains(term, true) || it.code.contains(term, true) }.take(30)
-            val foundFolders = driveFolders.filter { it.name.contains(term, true) }.take(20)
+            val foundColleges = colleges.map { it to smartSearchScore(term, listOf(it.name)) }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+            val foundQualifications = qualifications.map { it to smartSearchScore(term, listOf(it.title, it.qualificationCode, it.description)) }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(25)
+            val foundModules = modules.map { module ->
+                val parent = qualifications.firstOrNull { it.id == module.qualificationId }
+                module to smartSearchScore(term, listOf(module.title, module.code, module.description, parent?.title.orEmpty()))
+            }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(30)
+            val foundFolders = driveFolders.map { it to smartSearchScore(term, listOf(it.name)) }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(20)
 
-            if (foundColleges.isEmpty() && foundQualifications.isEmpty() && foundModules.isEmpty() && foundFolders.isEmpty() && !busy) {
+            if (foundModules.isNotEmpty()) {
+                item { SearchGroupTitle("MODULES") }
+                items(foundModules, key = { "m-" + it.id }) { module ->
+                    val parent = qualifications.firstOrNull { it.id == module.qualificationId }
+                    CatalogueRow(
+                        title = module.title,
+                        subtitle = listOf(module.code, parent?.title.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                        icon = Icons.Filled.MenuBook,
+                        actionLabel = "Open module ${module.title}",
+                        onClick = { onOpenModule(module) }
+                    )
+                }
+            }
+            if (documentsLoading) {
+                item {
+                    HubStatePanel(kind = HubStateKind.Loading, title = "Searching study documents", message = "Checking document titles, descriptions, module codes and related terms.", compact = true)
+                }
+            }
+            if (documentError.isNotBlank()) {
                 item {
                     HubStatePanel(
-                        kind = HubStateKind.Empty,
-                        title = "No results for “$term”",
-                        message = "Try a shorter search term, a module code, or check the spelling.",
+                        kind = if (!online) HubStateKind.Offline else HubStateKind.Empty,
+                        title = if (!online) "Study-document search needs a connection" else "Study-document search unavailable",
+                        message = documentError,
                         compact = true
                     )
                 }
             }
-            if (foundModules.isNotEmpty()) {
-                item { SearchGroupTitle("MODULES") }
-                items(foundModules, key = { "m-" + it.id }) { m ->
-                    val parent = qualifications.firstOrNull { it.id == m.qualificationId }
+            if (documentResults.isNotEmpty()) {
+                item { SearchGroupTitle("STUDY DOCUMENTS") }
+                items(documentResults.take(40), key = { "d-" + it.id }) { document ->
+                    val module = modules.firstOrNull { it.id == document.moduleId }
                     CatalogueRow(
-                        title = m.title,
-                        subtitle = listOf(m.code, parent?.title.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
-                        icon = Icons.Filled.MenuBook,
-                        actionLabel = "Open module ${m.title}",
-                        onClick = { onOpenModule(m) }
+                        title = document.title,
+                        subtitle = listOf(
+                            document.moduleCode,
+                            document.moduleTitle,
+                            document.category,
+                            document.academicYear?.toString().orEmpty(),
+                            document.semester.takeIf { it.isNotBlank() }?.let { "Semester $it" }.orEmpty()
+                        ).filter { it.isNotBlank() }.joinToString(" · "),
+                        icon = Icons.Filled.Description,
+                        actionLabel = if (module != null) "Open ${document.title} in ${document.moduleCode}" else document.title,
+                        onClick = { if (module != null) onOpenModule(module) }
                     )
                 }
             }
@@ -449,25 +570,37 @@ fun SearchScreen(
             }
             if (foundQualifications.isNotEmpty()) {
                 item { SearchGroupTitle("QUALIFICATIONS") }
-                items(foundQualifications.take(25), key = { "q-" + it.id }) { q ->
+                items(foundQualifications, key = { "q-" + it.id }) { qualification ->
                     CatalogueRow(
-                        title = q.title,
-                        subtitle = listOf(q.qualificationCode, q.level).filter { it.isNotBlank() }.joinToString(" · "),
+                        title = qualification.title,
+                        subtitle = listOf(qualification.qualificationCode, qualification.level).filter { it.isNotBlank() }.joinToString(" · "),
                         icon = Icons.Filled.MenuBook,
-                        actionLabel = "View modules of ${q.title}",
-                        onClick = { onOpenQualification(q) }
+                        actionLabel = "View modules of ${qualification.title}",
+                        onClick = { onOpenQualification(qualification) }
                     )
                 }
             }
             if (foundColleges.isNotEmpty()) {
                 item { SearchGroupTitle("COLLEGES") }
-                items(foundColleges, key = { "c-" + it.id }) { c ->
+                items(foundColleges, key = { "c-" + it.id }) { college ->
                     CatalogueRow(
-                        title = c.name,
+                        title = college.name,
                         subtitle = "Browse qualifications in this college.",
                         icon = Icons.Filled.School,
-                        actionLabel = "Open college ${c.name}",
-                        onClick = { onOpenCollege(c) }
+                        actionLabel = "Open college ${college.name}",
+                        onClick = { onOpenCollege(college) }
+                    )
+                }
+            }
+            if (foundColleges.isEmpty() && foundQualifications.isEmpty() && foundModules.isEmpty() &&
+                foundFolders.isEmpty() && documentResults.isEmpty() && !documentsLoading && documentError.isBlank() && !busy
+            ) {
+                item {
+                    HubStatePanel(
+                        kind = HubStateKind.Empty,
+                        title = "No results yet",
+                        message = "We could not find a close match for “$term”. Try fewer words, a module code, or a different description.",
+                        compact = true
                     )
                 }
             }

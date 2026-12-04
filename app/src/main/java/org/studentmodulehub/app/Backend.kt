@@ -129,6 +129,56 @@ class Backend(private val context: Context) {
         return (0 until rows.length()).map { rows.getJSONObject(it).let { o -> Document(o.getString("id"), o.getString("title"), o.optString("description"), o.optBoolean("published"), o.optString("category", "Other Study Materials"),
             if (o.isNull("academic_year")) null else o.optInt("academic_year"), o.optString("semester")) } }.sortedBy { it.title }
     }
+    suspend fun searchStudyDocuments(query: String, limit: Int = 40): List<DocumentSearchResult> {
+        val clean = query.trim()
+        if (clean.length < 2) return emptyList()
+        require(limit in 1..100)
+        val accessToken = currentAccessToken()
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/search_study_documents")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                val payload = org.json.JSONObject()
+                    .put("search_text", clean)
+                    .put("result_limit", limit)
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = try { org.json.JSONObject(body).optString("message") } catch (_: Exception) { "" }
+                    throw java.io.IOException(detail.ifBlank { "Smart document search failed (HTTP $status)." })
+                }
+                val rows = JSONArray(body)
+                (0 until rows.length()).map { index ->
+                    val row = rows.getJSONObject(index)
+                    DocumentSearchResult(
+                        id = row.getString("document_id"),
+                        title = row.optString("document_title"),
+                        description = row.optString("document_description"),
+                        category = row.optString("document_category", "Other Study Materials"),
+                        academicYear = if (row.isNull("academic_year")) null else row.optInt("academic_year"),
+                        semester = row.optString("semester"),
+                        moduleId = row.optString("module_id"),
+                        moduleTitle = row.optString("module_title"),
+                        moduleCode = row.optString("module_code"),
+                        qualificationTitle = row.optString("qualification_title"),
+                        relevance = row.optDouble("relevance", 0.0)
+                    )
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
     suspend fun driveModuleFolders(): List<DriveModuleFolder> {
         val response = driveRequest(org.json.JSONObject().put("action", "modules"))
         val rows = response.optJSONArray("folders") ?: JSONArray()
@@ -961,6 +1011,11 @@ private fun parseModuleCsv(csvText: String): List<Pair<String, String>> {
 
 data class College(val id: String, val name: String)
 data class Document(val id: String, val title: String, val description: String, val published: Boolean, val category: String = "Other Study Materials", val academicYear: Int? = null, val semester: String = "")
+data class DocumentSearchResult(
+    val id: String, val title: String, val description: String, val category: String,
+    val academicYear: Int?, val semester: String, val moduleId: String, val moduleTitle: String,
+    val moduleCode: String, val qualificationTitle: String, val relevance: Double
+)
 data class DrivePdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
 data class DriveModuleFolder(val id: String, val name: String, val modifiedAt: String = "")
 data class DriveFolderPdf(val id: String, val name: String, val sizeBytes: String, val modifiedAt: String)
