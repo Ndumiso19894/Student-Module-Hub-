@@ -80,6 +80,25 @@ class StorageRouterTests(unittest.TestCase):
         router.enabled = True
         self.assertIn("0123456789abcdef0123456789abcdef", router.existing_md5_hashes())
 
+
+    def test_mega_hash_index_is_skipped_without_marking_index_complete(self):
+        mega = {
+            "id": "mega-id", "account_label": "MEGA", "provider": "mega",
+            "mega_email": "msanindumiso27@gmail.com", "rclone_remote_name": "mega:",
+            "priority": 2, "reserve_bytes": 100, "enabled": True,
+            "is_primary": False, "connection_status": "connected",
+        }
+        calls = []
+        def run(*args, check=True):
+            calls.append(args)
+            return FakeResult("[]")
+        router = StorageRouter(lambda *a, **k: [], run, "gdrive_imports:")
+        router.enabled = True
+        router._accounts_cache = [mega]
+        self.assertEqual(router.existing_md5_hashes(), set())
+        self.assertFalse(router.index_complete)
+        self.assertFalse(any(call[0] == "lsjson" for call in calls))
+
     def test_secondary_hash_index_retries_and_remains_incomplete(self):
         account = {
             "id": "secondary-id", "account_label": "Secondary", "folder_id": "folder",
