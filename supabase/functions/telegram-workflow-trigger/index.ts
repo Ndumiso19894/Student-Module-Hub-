@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     const botChatMessageId = String(payload?.bot_chat_message_id ?? "0").trim();
     const botChatButtonRow = String(payload?.bot_chat_button_row ?? "-1").trim();
     const botChatButtonCol = String(payload?.bot_chat_button_col ?? "-1").trim();
-    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
+    const allowedModes = ["wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
@@ -78,46 +78,49 @@ Deno.serve(async (req: Request) => {
       return Response.json({ error: "A Telegram operation is already running. Wait for it to finish." }, { status: 409, headers: corsHeaders });
     }
 
-    const requestKey = String(payload?.request_id ?? crypto.randomUUID()).slice(0, 160);
-    const queuedJob = await fetch(`${baseUrl}/rest/v1/rpc/telegram_enqueue_worker_job`, {
-      method: "POST",
-      headers: {
-        apikey: apiKey,
-        Authorization: authorization,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        p_job_type: mode,
-        p_payload: {
-          scope,
-          group_id: groupId,
-          bot_chat_text: botChatText,
-          bot_chat_message_id: botChatMessageId,
-          bot_chat_button_row: botChatButtonRow,
-          bot_chat_button_col: botChatButtonCol,
+    let job: { id?: string } | null = null;
+    if (mode !== "wake") {
+      const requestKey = String(payload?.request_id ?? crypto.randomUUID()).slice(0, 160);
+      const queuedJob = await fetch(`${baseUrl}/rest/v1/rpc/telegram_enqueue_worker_job`, {
+        method: "POST",
+        headers: {
+          apikey: apiKey,
+          Authorization: authorization,
+          "Content-Type": "application/json",
         },
-        p_priority: 100,
-        p_idempotency_key: requestKey,
-      }),
-    });
-    if (!queuedJob.ok) {
-      const detail = (await queuedJob.text()).slice(0, 500);
-      return Response.json({ error: `Could not add the operation to the Supabase queue. ${detail}` }, { status: 503, headers: corsHeaders });
-    }
-    const job = await queuedJob.json();
+        body: JSON.stringify({
+          p_job_type: mode,
+          p_payload: {
+            scope,
+            group_id: groupId,
+            bot_chat_text: botChatText,
+            bot_chat_message_id: botChatMessageId,
+            bot_chat_button_row: botChatButtonRow,
+            bot_chat_button_col: botChatButtonCol,
+          },
+          p_priority: 100,
+          p_idempotency_key: requestKey,
+        }),
+      });
+      if (!queuedJob.ok) {
+        const detail = (await queuedJob.text()).slice(0, 500);
+        return Response.json({ error: `Could not add the operation to the Supabase queue. ${detail}` }, { status: 503, headers: corsHeaders });
+      }
+      job = await queuedJob.json();
 
-    const queuedAt = new Date().toISOString();
-    await fetch(controlUrl, {
-      method: "PATCH",
-      headers: controlHeaders,
-      body: JSON.stringify({
-        run_requested: true,
-        last_run_status: "queued",
-        last_run_summary: `Queued Telegram ${mode} operation in Supabase.`,
-        updated_at: queuedAt,
-        progress: { phase: "queued", mode, job_id: job?.id ?? null, updated_at: queuedAt },
-      }),
-    });
+      const queuedAt = new Date().toISOString();
+      await fetch(controlUrl, {
+        method: "PATCH",
+        headers: controlHeaders,
+        body: JSON.stringify({
+          run_requested: true,
+          last_run_status: "queued",
+          last_run_summary: `Queued Telegram ${mode} operation in Supabase.`,
+          updated_at: queuedAt,
+          progress: { phase: "queued", mode, job_id: job?.id ?? null, updated_at: queuedAt },
+        }),
+      });
+    }
 
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
@@ -132,11 +135,11 @@ Deno.serve(async (req: Request) => {
     const dispatched = dispatch.status === 204;
     if (!dispatched) {
       const detail = (await dispatch.text()).slice(0, 500);
-      console.warn(`Queue job saved but immediate worker dispatch failed: HTTP ${dispatch.status}. ${detail}`);
+      console.warn(`Supabase queue wake-up failed: HTTP ${dispatch.status}. ${detail}`);
     }
 
     return Response.json(
-      { queued: true, dispatched, job_id: job?.id ?? null, mode, scope },
+      { queued: mode !== "wake", dispatched, job_id: job?.id ?? null, mode, scope },
       { status: dispatched ? 200 : 202, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
