@@ -1,25 +1,30 @@
 # Supabase Telegram worker migration
 
-## Status
-This branch adds the durable control-plane schema only. It does not switch the production collector, start collection, move Telegram credentials, or change the existing Telegram session backup.
+## Current implementation
+- Supabase owns the durable Telegram job queue, job leases, worker heartbeat, administrator visibility and queue scheduling.
+- A Supabase Cron job checks every two minutes and securely dispatches a worker only when collection is enabled and queued work exists.
+- The scheduler secret is stored in Supabase Vault; the reservation RPC uses a short dispatch lease to prevent duplicate workflow dispatches.
+- The Android administrator app can enqueue work, pause, resume, stop, and monitor the queue and worker.
+- GitHub Actions is the short-lived Python execution environment. It is no longer the periodic scheduler.
+- The existing Telegram session file remains in the existing private Google Drive location. It is never stored in Supabase.
 
-## Design
-- Supabase owns the durable job queue, job leases, worker heartbeat and administrator visibility.
-- The Python Telegram worker remains responsible for Telethon, Telegram group operations, downloading and rclone uploads.
-- The existing `telegram_account.session` file remains encrypted/controlled by the existing private Drive credential workflow. It is never stored in Supabase.
-- Existing `telegram_collection_control`, group records, message cursors, content hashes and storage routing remain authoritative during migration.
-- A worker must register, claim jobs atomically, heartbeat its lease, and finish each job. Expired leases are requeued without resetting collection progress.
+## Worker lifecycle
+1. Supabase Cron calls the protected scheduler Edge Function.
+2. The scheduler reserves a dispatch lease and starts the GitHub Actions queue consumer.
+3. The Python worker registers, claims one job atomically, and renews its lease while the collector runs.
+4. The existing collector downloads the saved Telegram session from private Drive, verifies authorisation, processes the requested operation, and saves the session back through the existing workflow.
+5. The worker reports the final job status and goes offline. The authenticated session file remains available for the next run.
+6. Pending jobs are dispatched in sequence. Expired leases are recovered without resetting message cursors, content hashes or document history.
 
 ## Runtime constraint
-Supabase Database and Edge Functions are not a persistent Python/Telethon process host. Edge Functions have bounded execution and are not suitable for holding a long-lived Telegram client. The queue therefore needs a separate Python worker runtime. The current GitHub Actions runner is ephemeral and starts only on schedule/dispatch; it can be used as a transitional queue consumer, but it does not provide a permanently connected process. A genuinely always-running worker needs an always-on host (self-hosted machine or an appropriate worker service). No paid host is assumed or provisioned by this change.
+Supabase Database and Edge Functions do not host a persistent Python/Telethon process. The current GitHub Actions worker is ephemeral and connects to Telegram only while processing a job. The saved session remains authenticated between runs, but the Telegram client is not held continuously online. A genuinely always-running Telegram connection would require an always-on Python host (self-hosted machine or an appropriate worker service). No paid host is assumed or provisioned.
 
-## Safe rollout
-1. Apply this additive migration and verify queue RPC permissions.
-2. Implement and test the Python queue adapter behind a disabled feature flag.
-3. Add a worker runtime deployment target and persistent session-file mount/restore.
-4. Add Android enqueue/status controls while retaining existing workflow triggers as fallback.
-5. Test pause, stop, lease expiry, retry, deduplication and Telegram session recovery.
-6. Cut over only after tests pass; leave collection disabled until the administrator explicitly resumes it.
+## Safety and preservation
+- Collection remains disabled until the administrator resumes it from the app.
+- Pause preserves queued work; resume wakes the worker immediately.
+- Stop cancels queued jobs and asks the active collector to stop at a safe checkpoint.
+- Existing Telegram session, private Drive credential locations, collection cursors, document hashes, group records and storage routing remain unchanged.
+- MEGA2 is optional. Its authentication failure does not block verified MEGA1 or Google Drive fallback.
 
 ## Security
-Worker RPCs require the Supabase service role. The app-facing enqueue RPC requires an authenticated administrator. Worker metadata must never contain API hashes, Telegram login codes, session strings, passwords or storage tokens.
+Worker RPCs require the Supabase service role. The app-facing enqueue RPC requires an authenticated administrator. The scheduler endpoint checks a Vault-backed secret before reserving a dispatch. Worker metadata must never contain API hashes, Telegram login codes, session strings, passwords or storage tokens.
