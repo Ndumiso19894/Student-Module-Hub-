@@ -21,7 +21,7 @@ on:
           - download_candidates
           - bot_chat_send
           - bot_chat_click
-        default: download
+        default: download_candidates
       scope:
         description: "Module search scope"
         required: false
