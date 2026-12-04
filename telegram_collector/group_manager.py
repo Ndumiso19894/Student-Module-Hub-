@@ -26,6 +26,8 @@ SEARCH_DELAY_SECONDS = 8
 BOT_REPLY_TIMEOUT_SECONDS = 45
 SEARCH_BATCH_SIZE = 10
 GROUP_JOIN_BATCH_SIZE = 10
+TELEGRAM_REQUEST_TIMEOUT_SECONDS = max(15, min(180, int(os.getenv("TELEGRAM_REQUEST_TIMEOUT_SECONDS", "60"))))
+TELEGRAM_DIALOG_TIMEOUT_SECONDS = max(30, min(300, int(os.getenv("TELEGRAM_DIALOG_TIMEOUT_SECONDS", "180"))))
 
 
 def now_iso() -> str:
@@ -155,6 +157,9 @@ def _progress(supabase_request, phase: str, total: int, done: int, current: str 
         "last_error": error[:500],
         "updated_at": now_iso(),
     }
+    if phase in {"joining_groups", "leaving_groups"}:
+        payload["groups_total"] = total
+        payload["groups_processed"] = done
     supabase_request("PATCH", "telegram_collection_control", {"progress": payload}, {"id": "eq.1"})
 
 
@@ -426,6 +431,15 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     return {"total": total, "processed": completed, "errors": errors, "batch_size": GROUP_JOIN_BATCH_SIZE, "cancelled": cancelled}
 
 
+async def _telegram_call(awaitable, operation: str, timeout_seconds: int | None = None):
+    """Bound a Telegram network request so a stalled RPC cannot freeze the workflow."""
+    timeout = timeout_seconds or TELEGRAM_REQUEST_TIMEOUT_SECONDS
+    try:
+        return await asyncio.wait_for(awaitable, timeout=timeout)
+    except asyncio.TimeoutError as error:
+        raise TimeoutError(f"{operation} timed out after {timeout} seconds.") from error
+
+
 async def _dialogs_by_id(client):
     found = {}
     async for dialog in client.iter_dialogs():
@@ -462,10 +476,10 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
     for attempt in range(3):
         try:
             if kind == "private_invite":
-                check = await client(CheckChatInviteRequest(_private_hash(value)))
+                check = await _telegram_call(client(CheckChatInviteRequest(_private_hash(value))), "Checking Telegram invite")
                 if isinstance(check, ChatInviteAlready):
                     return check.chat, True
-                result = await client(ImportChatInviteRequest(_private_hash(value)))
+                result = await _telegram_call(client(ImportChatInviteRequest(_private_hash(value))), "Joining private Telegram invite")
                 chats = getattr(result, "chats", []) or []
                 entity = chats[0] if chats else None
                 if entity is not None:
@@ -474,7 +488,7 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
                 # Some Telegram update variants acknowledge the import without
                 # including the Chat object in Updates.chats. Verify the invite
                 # again; a successful import is then returned as ChatInviteAlready.
-                verified = await client(CheckChatInviteRequest(_private_hash(value)))
+                verified = await _telegram_call(client(CheckChatInviteRequest(_private_hash(value))), "Verifying private Telegram invite")
                 if isinstance(verified, ChatInviteAlready):
                     return verified.chat, False
 
@@ -482,11 +496,11 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
                 # a title-normalised match against the bot's candidate title.
                 return None, False
             if kind == "public_username":
-                entity = await client.get_entity(value)
+                entity = await _telegram_call(client.get_entity(value), "Resolving Telegram group")
                 chat_id = str(utils.get_peer_id(entity))
                 if chat_id in dialogs:
                     return entity, True
-                await client(JoinChannelRequest(entity))
+                await _telegram_call(client(JoinChannelRequest(entity)), "Joining public Telegram group")
                 return entity, False
             raise ValueError("This result does not contain a supported Telegram invite link.")
         except FloodWaitError as error:
@@ -540,7 +554,14 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "skipped_lower_matches": len(lower_matches),
             "batch_size": GROUP_JOIN_BATCH_SIZE,
         }
-    dialogs = await _dialogs_by_id(client)
+    _progress(supabase_request, "joining_groups", len(rows), 0, "Loading Telegram group list")
+    try:
+        dialogs = await asyncio.wait_for(_dialogs_by_id(client), timeout=TELEGRAM_DIALOG_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError as error:
+        detail = f"Telegram group-list loading timed out after {TELEGRAM_DIALOG_TIMEOUT_SECONDS} seconds; no candidates were processed."
+        _progress(supabase_request, "joining_groups", len(rows), 0, "Loading Telegram group list", detail)
+        raise TimeoutError(detail) from error
+    _progress(supabase_request, "joining_groups", len(rows), 0, "Telegram group list loaded")
     joined = 0
     existing = 0
     errors = 0
@@ -592,6 +613,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         existing += 1
 
     for row in rows:
+        _progress(supabase_request, "joining_groups", len(rows), joined + existing + errors, str(row.get("group_title") or "Preparing group"))
         if _search_stop_requested(supabase_request):
             cancelled = True
             print("Administrator cancellation received; no additional module groups will be joined.")
@@ -610,7 +632,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         kind, value = invite_kind(link)
         try:
             if row.get("membership_status") == "member" and not leave_after:
-                entity = await client.get_entity(int(row["telegram_chat_id"])) if row.get("telegram_chat_id") else None
+                entity = await _telegram_call(client.get_entity(int(row["telegram_chat_id"])), "Resolving existing Telegram group") if row.get("telegram_chat_id") else None
                 if entity is not None:
                     await record_existing(row, entity)
                     continue
@@ -621,7 +643,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
                 continue
 
             if entity is None:
-                refreshed = await _dialogs_by_id(client)
+                refreshed = await asyncio.wait_for(_dialogs_by_id(client), timeout=TELEGRAM_DIALOG_TIMEOUT_SECONDS)
                 def normalise_group_title(value):
                     value = re.sub(r"\s*\[\s*100(?:\.0+)?\s*%\s*match\s*\]\s*$", "", str(value or ""), flags=re.IGNORECASE)
                     return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
@@ -672,7 +694,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
                 detail = "Telegram reports that this account is already a member."
                 try:
                     if entity is None and kind == "private_invite":
-                        check = await client(CheckChatInviteRequest(_private_hash(link)))
+                        check = await _telegram_call(client(CheckChatInviteRequest(_private_hash(link))), "Verifying existing Telegram membership")
                         if isinstance(check, ChatInviteAlready):
                             entity = check.chat
                     if entity is not None:
