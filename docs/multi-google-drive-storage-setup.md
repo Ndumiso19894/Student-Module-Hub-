@@ -2,7 +2,7 @@
 
 This feature is staged on `feature/telegram-auto-cycle-batches` and remains inactive until its PR is merged, the Supabase migration/function are deployed, and the user completes Google OAuth. The existing primary Drive remains the first document destination.
 
-## The three document destinations and the private Drive
+## Document destinations and the private Drive
 
 The collector keeps private credentials/session/state on the existing `gdrive:student-module-hub` remote. Telegram documents use a separate primary document root, with optional overflow destinations:
 
@@ -74,12 +74,13 @@ Google OAuth projects left in **Testing** issue refresh tokens that expire after
 
 ## Activation sequence
 
-1. Apply `supabase/migrations/20261203090000_multi_google_drive_storage_foundation.sql` to Supabase (the matching copy is kept under `backend/migrations/`).
-2. Deploy `supabase/functions/drive-account-oauth/index.ts` with JWT verification disabled at the gateway. The function performs its own administrator JWT checks for account connection and requires the service-role key for worker configuration.
-3. Add the two supplied folder IDs from the app's **Administrator → Google Drive storage** screen. Connect each Google account and select the exact folder in Google Picker.
-4. Refresh Storage Management and confirm both accounts show as connected.
-5. The collector workflow runs in `auto` mode. It only activates multi-Drive routing after at least one secondary account is connected and its runtime rclone config is available. If the migration or OAuth function is unavailable, it continues using the primary Drive.
-6. The existing primary Drive remains priority 1. Additional accounts are selected by priority when available storage would fall below the configured reserve plus the incoming file size.
+1. Ensure the existing multi-account foundation migration `20261203090000_multi_google_drive_storage_foundation.sql` is applied (the matching copy is kept under `backend/migrations/`).
+2. Apply the MEGA provider extension `supabase/migrations/20261204120000_mega_storage_provider.sql` (matching copy under `backend/migrations/`).
+3. Deploy `supabase/functions/drive-account-oauth/index.ts` with JWT verification disabled at the gateway. The function performs its own administrator JWT checks for account connection and requires the service-role key for worker configuration.
+4. Add the two supplied folder IDs from the app's **Administrator → Google Drive storage** screen. Connect each Google account and select the exact folder in Google Picker.
+5. Refresh Storage Management and confirm both accounts show as connected.
+6. The collector workflow runs in `auto` mode. It only activates multi-Drive routing after at least one secondary account is connected and its runtime rclone config is available. If the migration or OAuth function is unavailable, it continues using the primary Drive.
+7. The existing primary Drive remains priority 1. Additional accounts are selected by priority when available storage would fall below the configured reserve plus the incoming file size.
 
 ## Data handling
 
