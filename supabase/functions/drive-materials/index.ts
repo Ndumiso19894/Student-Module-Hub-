@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
         for (const path of targets) {
           const { storage } = await getMegaLibraryRoot();
           const file = storage.navigate(MEGA_LIBRARY_ROOT + "/" + path);
-          if (!file || file.directory || !/\\.pdf$/i.test(String(file.name || ""))) {
+          if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
             checks.push(false);
             continue;
           }
