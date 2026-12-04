@@ -7,9 +7,13 @@ on:
         description: "Also run instrumented emulator tests"
         type: boolean
         default: false
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - arena/0e6a916d-student-module-hub
+      - feature/professional-ui-2.2.4
 
 permissions:
   contents: read
