@@ -4,7 +4,7 @@ const email = Deno.env.get("MEGA_EMAIL")!;
 const password = Deno.env.get("MEGA_PASSWORD")!;
 if (!email || !password) throw new Error("MEGA repository secrets are not configured.");
 
-const storage = await new Storage({ email, password, userAgent: "StudentModuleHub/1.0 read-only audit" }).ready;
+const storage = await new Storage({ email, password, userAgent: "StudentModuleHub/1.0" }).ready;
 const root = storage.navigate("student-module-hub");
 if (!root || !root.directory || !Array.isArray(root.children)) throw new Error("student-module-hub folder not found.");
 
