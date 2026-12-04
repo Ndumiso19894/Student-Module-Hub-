@@ -409,6 +409,19 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Text(if (telegramControl?.enabled == false) "Collection is paused. Pending jobs remain safely queued." else "Supabase manages the job queue; scheduled checks recover any pending work.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                    if (telegramControl?.enabled == false) {
+                        Button(
+                            enabled = !busy && !workerBusy,
+                            onClick = {
+                                job {
+                                    backend.resumeTelegramCollection()
+                                    telegramControl = backend.telegramCollectionControl()
+                                    notice = "Collection resume requested. The worker will continue from saved group cursors and skip files already recorded."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Resume document collection") }
+                    }
                     telegramWorkerOverview?.let { worker ->
                         Text("Supabase queue: ${worker.queuedJobs} waiting · ${worker.runningJobs} running", style=MaterialTheme.typography.bodySmall)
                         Text("Worker: ${worker.workerStatus.ifBlank { "not registered" }} · Telegram session: ${worker.sessionStatus.ifBlank { "unknown" }}", style=MaterialTheme.typography.bodySmall)
