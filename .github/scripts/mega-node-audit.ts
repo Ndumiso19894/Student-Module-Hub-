@@ -14,7 +14,7 @@ function walk(folder: any, prefix: string, depth = 0) {
   for (const item of folder.children ?? []) {
     const path = prefix ? prefix + "/" + item.name : String(item.name || "");
     if (item.directory) { walk(item, path, depth + 1); continue; }
-    if (!/\\.pdf$/i.test(String(item.name || ""))) continue;
+    if (!/\.pdf$/i.test(String(item.name || ""))) continue;
     const size = Number(item.size || 0);
     const name = String(item.name || "").toLowerCase();
     const reasons: string[] = [];
@@ -28,6 +28,6 @@ function walk(folder: any, prefix: string, depth = 0) {
 walk(root, "");
 results.sort((a,b)=>String(a.path).localeCompare(String(b.path)));
 Deno.mkdir("audit",{recursive:true});
-await Deno.writeTextFile("audit/mega-node-candidates.json",JSON.stringify(results,null,2)+"\\n");
+await Deno.writeTextFile("audit/mega-node-candidates.json",JSON.stringify(results,null,2)+"\n");
 console.log("MEGAJS node-ID audit complete. Candidate files: "+results.length);
 for (const item of results) console.log(JSON.stringify(item));
