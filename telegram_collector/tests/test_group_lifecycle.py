@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 import group_manager
+from collector import is_permanent_group_access_error, should_exit_app_joined_group
 from group_manager import finish_download_group, join_selected
 
 
@@ -80,6 +81,28 @@ class FakeSupabase:
 
 
 class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    def test_private_channel_access_error_is_permanent(self):
+        class ChannelPrivateError(Exception):
+            pass
+
+        self.assertTrue(is_permanent_group_access_error(
+            ChannelPrivateError("The channel specified is private and you lack permission to access it")
+        ))
+
+    def test_temporary_scan_error_does_not_trigger_permanent_exit(self):
+        self.assertFalse(is_permanent_group_access_error(RuntimeError("temporary network timeout")))
+
+    def test_completed_scan_exits_app_joined_group_in_regular_download_mode(self):
+        self.assertTrue(should_exit_app_joined_group(False, False, False, False))
+
+    def test_permanent_access_denial_exits_app_joined_group(self):
+        self.assertTrue(should_exit_app_joined_group(False, False, True, True))
+
+    def test_pause_cancel_and_temporary_failure_preserve_membership(self):
+        self.assertFalse(should_exit_app_joined_group(True, False, False, False))
+        self.assertFalse(should_exit_app_joined_group(False, True, False, False))
+        self.assertFalse(should_exit_app_joined_group(False, False, True, False))
+
     async def test_pre_existing_group_is_preserved(self):
         client = FakeClient()
         db = FakeSupabase(origin="pre_existing")
