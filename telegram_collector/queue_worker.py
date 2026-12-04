@@ -103,7 +103,7 @@ def settle_idle_control_state() -> None:
         "telegram_collection_control?select=enabled,stop_requested,last_run_status&id=eq.1",
     )
     row = state[0] if isinstance(state, list) and state else {}
-    if row.get("last_run_status") != "queued":
+    if row.get("last_run_status") not in ("queued", "running"):
         return
     queued = rest_json("GET", "telegram_worker_jobs?select=id&status=eq.queued&limit=1")
     running = rest_json("GET", "telegram_worker_jobs?select=id&status=eq.running&limit=1")
