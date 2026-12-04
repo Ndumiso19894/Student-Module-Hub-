@@ -192,6 +192,28 @@ Deno.serve(async (req) => {
     const incoming = req.method === "POST"
       ? await req.clone().json().catch(() => null)
       : null;
+    const megaDiagnosticRequested =
+      req.method === "GET" && new URL(req.url).searchParams.get("action") === "mega_diagnostic";
+
+    if (megaDiagnosticRequested) {
+      if (!megaIsConfigured()) {
+        return json({ connected: false, stage: "configuration", error: "MEGA credentials are not configured." }, 503);
+      }
+      try {
+        const { root } = await getMegaLibraryRoot();
+        const children = root.children;
+        return json({
+          connected: true,
+          provider: "mega",
+          authentication: "ok",
+          library_root: "ok",
+          module_folders: children.filter((item: any) => item.directory).length,
+          root_files: children.filter((item: any) => !item.directory).length,
+        });
+      } catch (_error) {
+        return json({ connected: false, stage: "mega_login_or_root", error: "MEGA authentication or library access failed." }, 502);
+      }
+    }
 
     if (diagnosticRequested || incoming?.action === "diagnostic") {
         const folderId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
