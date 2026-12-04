@@ -932,6 +932,7 @@ class Backend(private val context: Context) {
             set("last_run_summary", "Stop requested by administrator. The current safe processing batch will finish, then the active Telegram workflow will stop.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The stop request could not be saved." }
+        triggerTelegramWorkflow("wake")
     }
 
     suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
