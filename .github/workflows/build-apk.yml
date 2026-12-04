@@ -10,7 +10,7 @@ on:
       - feature/professional-ui-2.2.4
 
 concurrency:
-  group: student-module-hub-release-build-v2-v2
+  group: student-module-hub-release-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
