@@ -406,7 +406,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             background = if (workerBusy) TealMist else NavyMist
                         )
                     }
-                    Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
+                    Text(if (telegramControl?.enabled == false) "Collection is paused. Pending jobs remain safely queued." else "Supabase manages the job queue; scheduled checks recover any pending work.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
                     telegramWorkerOverview?.let { worker ->
