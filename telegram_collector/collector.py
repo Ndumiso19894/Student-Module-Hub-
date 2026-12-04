@@ -553,6 +553,22 @@ async def main():
             raise RuntimeError("Saved Telegram session is not authorised; no login code will be requested.")
         me = await client.get_me()
         authorised = True
+        worker_id = os.getenv("TELEGRAM_WORKER_ID", "").strip()
+        worker_job_id = os.getenv("TELEGRAM_WORKER_JOB_ID", "").strip()
+        if worker_id:
+            try:
+                supabase_request(
+                    "POST",
+                    "rpc/telegram_worker_heartbeat",
+                    {
+                        "p_worker_id": worker_id,
+                        "p_job_id": worker_job_id or None,
+                        "p_lease_seconds": 120,
+                        "p_session_status": "authorised",
+                    },
+                )
+            except Exception as worker_status_error:
+                print(f"WARNING: Could not publish Telegram session status to Supabase: {worker_status_error}")
         print(f"Connected to Telegram as {me.first_name}.")
 
         active_groups = []
