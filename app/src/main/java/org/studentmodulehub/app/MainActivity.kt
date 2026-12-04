@@ -669,6 +669,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     onSearch = { openSearch() },
                     onMenuSelect = { action ->
                         when (action) {
+                            "drawer" -> scope.launch { drawerState.open() }
                             "services" -> openServices()
                             "contact" -> openContact()
                             "profile" -> openProfile()
