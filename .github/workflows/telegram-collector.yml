@@ -255,7 +255,7 @@ jobs:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
           # Set the repository variable IMPORTS_REMOTE to gdrive_imports: after
           # adding that second remote to the RCLONE_CONFIG_B64 Actions secret.
-          IMPORTS_REMOTE: ${{ vars.IMPORTS_REMOTE || 'gdrive_imports:' }}
+          IMPORTS_REMOTE: "gdrive:student-module-hub"
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
           DOCUMENT_BATCH_SIZE: "3"
@@ -281,7 +281,7 @@ jobs:
         if: ${{ (inputs.mode || 'queue') == 'queue' }}
         env:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
-          IMPORTS_REMOTE: ${{ vars.IMPORTS_REMOTE || 'gdrive_imports:' }}
+          IMPORTS_REMOTE: "gdrive:student-module-hub"
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
           DOCUMENT_BATCH_SIZE: "3"
