@@ -16,6 +16,7 @@ on:
       - feature/classy-ui-admin-cancellation
     paths:
       - "telegram_collector/**"
+      - ".github/workflows/telegram-collector.yml"
       - ".github/workflows/telegram-collector-syntax.yml"
   workflow_dispatch:
 
