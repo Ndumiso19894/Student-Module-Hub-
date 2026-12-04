@@ -52,7 +52,7 @@ class StorageRouter:
             "GET",
             "storage_accounts",
             params={
-                "select": "id,account_label,folder_id,rclone_remote_name,priority,reserve_bytes,quota_bytes,enabled,is_primary,connection_status",
+                "select": "id,provider,account_label,folder_id,rclone_remote_name,priority,reserve_bytes,quota_bytes,enabled,is_primary,connection_status",
                 "enabled": "eq.true",
                 "connection_status": "eq.connected",
                 "order": "priority.asc,created_at.asc",
