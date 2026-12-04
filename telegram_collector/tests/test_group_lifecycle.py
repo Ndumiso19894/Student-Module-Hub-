@@ -26,10 +26,11 @@ class FakeDialog:
 
 
 class FakeClient:
-    def __init__(self, entity=None, visible=True, fail_delete=False):
+    def __init__(self, entity=None, visible=True, fail_delete=False, unresolvable=False):
         self.entity = entity or FakeEntity()
         self.dialogs = [FakeDialog(self.entity)] if visible else []
         self.fail_delete = fail_delete
+        self.unresolvable = unresolvable
         self.delete_calls = 0
 
     async def iter_dialogs(self):
@@ -37,6 +38,8 @@ class FakeClient:
             yield dialog
 
     async def get_entity(self, _chat_id):
+        if self.unresolvable:
+            raise ValueError("Telegram peer is not accessible in this account.")
         return self.entity
 
     async def delete_dialog(self, _entity):
@@ -147,6 +150,23 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.delete_calls, 3)
         self.assertTrue(any(
             table == "telegram_groups" and payload.get("lifecycle_status") == "exit_failed"
+            for table, payload, _ in db.patches
+        ))
+
+    async def test_missing_private_peer_is_reconciled_as_already_left(self):
+        client = FakeClient(visible=False, unresolvable=True)
+        db = FakeSupabase()
+        result = await finish_download_group(client, db, "123")
+        self.assertTrue(result["left"])
+        self.assertTrue(result["already_absent"])
+        self.assertEqual(client.delete_calls, 0)
+        self.assertTrue(any(
+            table == "telegram_groups" and payload.get("lifecycle_status") == "chat_deleted"
+            and payload.get("left_at")
+            for table, payload, _ in db.patches
+        ))
+        self.assertTrue(any(
+            table == "telegram_group_candidates" and payload.get("membership_status") == "left"
             for table, payload, _ in db.patches
         ))
 
