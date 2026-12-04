@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -166,13 +169,20 @@ fun ModulesScreen(
                     message = "No module matches “${query.trim()}”. Try a different module code or name."
                 )
             }
-            else -> LazyColumn(
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 156.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = Space.xxl),
+                contentPadding = PaddingValues(
+                    start = Space.gutter,
+                    end = Space.gutter,
+                    top = Space.xs,
+                    bottom = Space.xxl
+                ),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
                 verticalArrangement = Arrangement.spacedBy(Space.md)
             ) {
-                items(visible, key = { it.id }) { folder ->
-                    ModuleRow(
+                gridItems(visible, key = { it.id }) { folder ->
+                    ModuleGridCard(
                         folder = folder,
                         favorite = folder.id in favorites,
                         onOpen = { onOpenFolder(folder) },
