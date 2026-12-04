@@ -51,18 +51,21 @@ jobs:
           echo "MEGA authentication and root listing succeeded."
 
       - name: Verify MEGA quota
+        env:
+          QUOTA_FILE: ${{ runner.temp }}/mega-quota.json
         shell: bash
         run: |
           set +x
-          if ! rclone about mega: --json > "$RUNNER_TEMP/mega-quota.json"; then
+          if ! rclone about mega: --json > "$QUOTA_FILE"; then
             echo "::error::MEGA quota query failed. Storage remains disabled."
             exit 1
           fi
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
-          data = json.loads(Path("$RUNNER_TEMP/mega-quota.json").read_text())
+          data = json.loads(Path(os.environ["QUOTA_FILE"]).read_text())
           free = data.get("free")
           total = data.get("total")
           used = data.get("used")
