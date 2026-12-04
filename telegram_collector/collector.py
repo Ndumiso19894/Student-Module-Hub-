@@ -30,6 +30,7 @@ MAX_RUN_MINUTES = max(30, min(330, int(os.getenv("COLLECTOR_MAX_RUN_MINUTES", "3
 
 RCLONE_COMMAND_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("RCLONE_COMMAND_TIMEOUT_SECONDS", "180"))))
 COLLECTOR_MODE = os.getenv("COLLECTOR_MODE", "download").lower()
+CANDIDATE_MODE = COLLECTOR_MODE in {"download_candidates", "auto_pipeline"}
 COLLECTOR_GROUP_ID = os.getenv("COLLECTOR_GROUP_ID", "").strip()
 COLLECTOR_BOT_CHAT_TEXT = os.getenv("COLLECTOR_BOT_CHAT_TEXT", "")
 COLLECTOR_BOT_CHAT_MESSAGE_ID = os.getenv("COLLECTOR_BOT_CHAT_MESSAGE_ID", "0")
@@ -563,9 +564,79 @@ async def main():
         control, selected_ids = sync_telegram_groups(active_groups)
         publish_progress(totals, "groups_refreshed", len(active_groups), 0)
 
+        auto_pipeline_attempted = set()
+        pipeline_continue = False
+
+        async def fill_auto_pipeline_queue():
+            """Search the next catalogue page and queue only exact 100% module matches."""
+            nonlocal pipeline_continue
+            from group_manager import run_group_manager
+            params = {
+                "select": "id,module_code,group_title,membership_status,user_confirmed_join_at,link_status",
+                "link_status": "eq.found",
+                "membership_status": "in.(not_checked,error,not_member)",
+                "order": "discovered_at.asc",
+                "limit": "100",
+            }
+            rows = supabase_request("GET", "telegram_group_candidates", params=params)
+            eligible = [
+                row for row in rows
+                if str(row.get("id")) not in auto_pipeline_attempted
+                and row.get("link_status") == "found"
+                and re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
+            ]
+            discovery = {"total": 0, "processed": 0, "errors": 0}
+            if not eligible:
+                discovery = await run_group_manager(
+                    client, "discover_all", supabase_request, drive_download, DRIVE_ROOT, "all"
+                )
+                rows = supabase_request("GET", "telegram_group_candidates", params=params)
+                eligible = [
+                    row for row in rows
+                    if str(row.get("id")) not in auto_pipeline_attempted
+                    and row.get("link_status") == "found"
+                    and re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                ]
+            if not eligible:
+                # A non-empty search page means there may be more catalogue pages.
+                # Continue in a fresh Actions run rather than monopolising this runner.
+                pipeline_continue = int(discovery.get("processed", 0) or 0) > 0
+                return {
+                    "queued": 0,
+                    "discovery": discovery,
+                    "exhausted": not pipeline_continue,
+                    "continue_pipeline": pipeline_continue,
+                }
+
+            confirmed_at = datetime.now(timezone.utc).isoformat()
+            for row in eligible:
+                candidate_id = str(row["id"])
+                auto_pipeline_attempted.add(candidate_id)
+                payload = {"is_selected": True}
+                if not row.get("user_confirmed_join_at"):
+                    payload["user_confirmed_join_at"] = confirmed_at
+                supabase_request(
+                    "PATCH", "telegram_group_candidates", payload,
+                    {"id": f"eq.{candidate_id}"},
+                )
+            print(
+                f"Automatic pipeline queued {len(eligible)} exact 100% matches "
+                f"from the catalogue; lower-confidence suggestions remain untouched."
+            )
+            return {
+                "queued": len(eligible),
+                "discovery": discovery,
+                "exhausted": False,
+                "continue_pipeline": False,
+            }
+
         async def prepare_candidate_batch():
             from group_manager import run_group_manager
             while True:
+                if COLLECTOR_MODE == "auto_pipeline":
+                    queue_state = await fill_auto_pipeline_queue()
+                    if not queue_state.get("queued"):
+                        return [], queue_state, active_groups, control, selected_ids
                 result = await run_group_manager(
                     client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
                     os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
@@ -607,10 +678,12 @@ async def main():
                         "membership_status": "error", "is_selected": False, "last_error": detail,
                     }, {"telegram_chat_id": "in.(" + ",".join(candidate_chat_ids) + ")"})
                 if int(result.get("selected", 0) or 0) == 0:
+                    if COLLECTOR_MODE == "auto_pipeline":
+                        continue
                     return [], result, refreshed_groups, refreshed_control, refreshed_ids
                 print("This batch produced no active group dialogs; continuing to the next selected batch.")
 
-        if COLLECTOR_MODE == "download_candidates":
+        if CANDIDATE_MODE:
             selected_candidates = supabase_request(
                 "GET", "telegram_group_candidates",
                 params={
@@ -641,6 +714,23 @@ async def main():
                         last_run_finished_at=datetime.now(timezone.utc).isoformat(),
                         last_run_status="paused",
                         last_run_summary="Collection was paused while preparing the next Telegram group batch.",
+                    )
+                    return
+                if COLLECTOR_MODE == "auto_pipeline":
+                    continue_pipeline = bool(prepare_result.get("continue_pipeline"))
+                    publish_progress(
+                        totals, "pipeline_search_checkpoint" if continue_pipeline else "pipeline_exhausted",
+                        auto_continue=continue_pipeline,
+                    )
+                    update_collection_control(
+                        run_requested=False,
+                        last_run_finished_at=datetime.now(timezone.utc).isoformat(),
+                        last_run_status="completed",
+                        last_run_summary=(
+                            "Searched the next catalogue batch; continuing automatically."
+                            if continue_pipeline else
+                            "Automatic Telegram module pipeline completed; no pending catalogue modules or exact matches remain."
+                        ),
                     )
                     return
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
@@ -1091,19 +1181,19 @@ async def main():
             if not module_paused:
                 supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
-            if COLLECTOR_MODE == "download_candidates" and module_cancelled:
+            if CANDIDATE_MODE and module_cancelled:
                 supabase_request("PATCH", "telegram_groups", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
                 supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
-            if COLLECTOR_MODE == "download_candidates" and scan_interrupted and not module_paused:
+            if CANDIDATE_MODE and scan_interrupted and not module_paused:
                 # A group-history failure must not block the remaining module batches.
                 # Keep membership for a safe manual resume, but remove it from this run's queue.
                 supabase_request("PATCH", "telegram_groups", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
                 supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
-            if COLLECTOR_MODE == "download_candidates" and not module_paused and not module_cancelled and not scan_interrupted:
+            if CANDIDATE_MODE and not module_paused and not module_cancelled and not scan_interrupted:
                 from group_manager import finish_download_group
                 lifecycle = await finish_download_group(client, supabase_request, group_id)
                 if lifecycle.get("left"):
@@ -1137,7 +1227,7 @@ async def main():
 
             if run_cancelled:
                 break
-            if COLLECTOR_MODE != "download_candidates" or not collection_enabled():
+            if not CANDIDATE_MODE or not collection_enabled():
                 if not collection_enabled():
                     run_paused = True
                 break
@@ -1168,7 +1258,7 @@ async def main():
                 raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
             print(f"Next batch prepared: {len(selected_groups)} groups.")
 
-        if COLLECTOR_MODE == "download_candidates":
+        if CANDIDATE_MODE:
             from group_manager import run_group_manager
             cleanup = await run_group_manager(
                 client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
@@ -1184,7 +1274,7 @@ async def main():
         final_status = "cancelled" if run_cancelled else ("completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed"))
         publish_progress(
             totals, final_status, len(selected_groups), totals["groups_completed"],
-            auto_continue=run_budget_reached and not run_cancelled,
+            auto_continue=(run_budget_reached or pipeline_continue) and not run_cancelled,
         )
         update_collection_control(
             run_requested=False,
@@ -1210,7 +1300,7 @@ async def main():
             print(f"WARNING: Could not update failed workflow status: {status_error}")
         raise
     finally:
-        if COLLECTOR_MODE == "download_candidates" and authorised and client.is_connected() and not cleanup_finalized:
+        if CANDIDATE_MODE and authorised and client.is_connected() and not cleanup_finalized:
             try:
                 from group_manager import run_group_manager
                 cleanup = await run_group_manager(
