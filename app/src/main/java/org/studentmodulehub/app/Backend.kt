@@ -937,10 +937,17 @@ class Backend(private val context: Context) {
     suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
         val result = client.from("telegram_collection_control").update({
             set("enabled", enabled)
-            if (!enabled) set("run_requested", false)
-            set("last_run_summary", if (enabled) "Collection enabled by administrator." else "Collection paused by administrator.")
+            set("run_requested", enabled)
+            if (enabled) {
+                set("stop_requested", false)
+                set("last_run_status", "queued")
+            } else {
+                set("last_run_status", "paused")
+            }
+            set("last_run_summary", if (enabled) "Collection enabled; pending Supabase jobs will be processed." else "Collection paused by administrator.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The collection setting could not be updated." }
+        if (enabled) triggerTelegramWorkflow("wake")
     }
 
     suspend fun submitModuleRequest(requesterId: String, moduleCode: String, moduleName: String, qualification: String, notes: String) {
