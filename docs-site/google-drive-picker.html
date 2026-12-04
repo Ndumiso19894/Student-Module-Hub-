@@ -88,11 +88,18 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
     if (!window.gapi || typeof window.gapi.load !== "function") {
       showMessage("Google API library unavailable.", true); return;
     }
-    window.gapi.load("picker", {
-      callback: loadPicker,
-      onerror: () => showMessage("Google Picker failed to initialise. Check Google Picker API access and the network connection.", true),
-      ontimeout: () => showMessage("Google Picker did not initialise within 60 seconds. Check that the Google Picker API is enabled and that the API key allows this site as an HTTP referrer (https://ndumiso19894.github.io/*).", true),
-      timeout: 60000
+    let pickerModuleLoaded = false;
+    const pickerLoadWatchdog = window.setTimeout(() => {
+      if (!pickerModuleLoaded) {
+        showMessage("Google's API loader loaded, but its Picker module did not respond. This is a Google-side module/network failure, not a folder-permission problem. Check whether apis.google.com and gstatic.com are being blocked on this connection.", true);
+      }
+    }, 60000);
+    // Use Google's documented callback form. It is more compatible with
+    // mobile WebViews than the optional loader-options object.
+    window.gapi.load("picker", () => {
+      pickerModuleLoaded = true;
+      window.clearTimeout(pickerLoadWatchdog);
+      loadPicker();
     });
   };
   script.onerror = () => showMessage("Google API library could not load. Check your connection.", true);
