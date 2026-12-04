@@ -178,7 +178,13 @@ def run_claimed_job(job: dict, identity: str) -> bool:
                 })
                 if renewed is not True:
                     raise RuntimeError("Worker lease renewal was rejected; stopping to prevent overlapping collectors.")
-        final_status = "completed" if exit_code == 0 else "failed"
+        control = rest_json(
+            "GET",
+            "telegram_collection_control?select=last_run_status&id=eq.1",
+        )
+        control_row = control[0] if isinstance(control, list) and control else {}
+        was_cancelled = control_row.get("last_run_status") == "cancelled"
+        final_status = "cancelled" if was_cancelled and exit_code == 0 else ("completed" if exit_code == 0 else "failed")
         finished = rpc("telegram_finish_worker_job", {
             "p_worker_id": identity,
             "p_job_id": job_id,
