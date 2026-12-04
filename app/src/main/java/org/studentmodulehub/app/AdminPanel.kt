@@ -84,7 +84,6 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             while (true) {
                 try {
                     telegramControl = backend.telegramCollectionControl()
-                    telegramWorkerOverview = backend.telegramWorkerOverview()
                     val phase = try { org.json.JSONObject(telegramControl?.progressJson ?: "{}").optString("phase") } catch (_: Exception) { "" }
                     val syncChanged = phase == "groups_refreshed" && !telegramControl?.lastGroupSyncAt.isNullOrBlank() && telegramControl?.lastGroupSyncAt != lastAppliedTelegramSync
                     telegramGroups = backend.telegramGroups()
@@ -94,6 +93,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                     if (telegramTab == "bot_chat") telegramBotMessages = backend.telegramBotChatMessages()
                     if (pollCycle % 6 == 0) {
+                        telegramWorkerOverview = backend.telegramWorkerOverview()
                         telegramHistory = backend.telegramGroupHistory()
                         telegramModules = backend.telegramModuleCatalogue()
                         if (phase.startsWith("discover_") && phase.endsWith("_completed")) {
