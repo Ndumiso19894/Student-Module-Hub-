@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     const botChatMessageId = String(payload?.bot_chat_message_id ?? "0").trim();
     const botChatButtonRow = String(payload?.bot_chat_button_row ?? "-1").trim();
     const botChatButtonCol = String(payload?.bot_chat_button_col ?? "-1").trim();
-    const allowedModes = ["wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
+    const allowedModes = ["wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "auto_pipeline", "bot_chat_send", "bot_chat_click"];
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }

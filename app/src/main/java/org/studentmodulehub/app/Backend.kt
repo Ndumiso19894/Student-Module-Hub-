@@ -898,7 +898,7 @@ class Backend(private val context: Context) {
     }
 
     suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", botChatText: String = "", botChatMessageId: Long = 0L, botChatButtonRow: Int = -1, botChatButtonCol: Int = -1) {
-        require(mode in listOf("wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"))
+        require(mode in listOf("wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "auto_pipeline", "bot_chat_send", "bot_chat_click"))
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -960,7 +960,7 @@ class Backend(private val context: Context) {
             set("last_run_summary", "Collection resumed by administrator app. Existing group cursors and duplicate indexes will be reused.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The collection could not be resumed." }
-        triggerTelegramWorkflow("download", scope = "all")
+        triggerTelegramWorkflow("auto_pipeline", scope = "all")
     }
 
     suspend fun submitModuleRequest(requesterId: String, moduleCode: String, moduleName: String, qualification: String, notes: String) {

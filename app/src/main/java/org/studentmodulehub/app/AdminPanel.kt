@@ -619,6 +619,12 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                         }, modifier=Modifier.weight(1f)) { Text("Search Selected") }
                     }
+                    Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false, onClick={
+                        job {
+                            runTelegramWorkflow("auto_pipeline", scope="all")
+                            notice="Automatic module pipeline started. It will search the Drive CSV in batches, process exact 100% matches, download eligible documents, and exit groups joined by the app."
+                        }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Start Automatic Module Pipeline") }
                     if (telegramModules.isNotEmpty()) {
                         Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
                         Text("CSV module codes are processed automatically in batches of 10. Each batch resumes from the remaining pending modules; you do not need to enter module codes.")

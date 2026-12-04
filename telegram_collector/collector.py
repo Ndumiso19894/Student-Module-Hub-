@@ -203,9 +203,9 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
 
 
 ALLOWED_EXTENSIONS = {
+    # Study documents only. Images, archives, video and audio are deliberately excluded.
     ".pdf", ".doc", ".docx", ".docm", ".ppt", ".pptx", ".pptm", ".xls", ".xlsx", ".xlsm",
     ".odt", ".ods", ".odp", ".rtf", ".txt", ".csv", ".epub",
-    ".zip", ".rar", ".7z", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff",
 }
 MIME_EXTENSIONS = {
     "application/pdf": ".pdf",
@@ -224,15 +224,6 @@ MIME_EXTENSIONS = {
     "text/plain": ".txt",
     "text/csv": ".csv",
     "application/epub+zip": ".epub",
-    "application/zip": ".zip",
-    "application/x-zip-compressed": ".zip",
-    "application/vnd.rar": ".rar",
-    "application/x-rar-compressed": ".rar",
-    "application/x-7z-compressed": ".7z",
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-    "image/tiff": ".tiff",
 }
 
 
@@ -884,6 +875,13 @@ async def main():
                 raise RuntimeError("The requested Telegram group is no longer active.")
         else:
             selected_groups = [dialog for dialog in active_groups if str(dialog.id) in selected_ids]
+
+        if COLLECTOR_MODE in {"download", "backfill"} and not CANDIDATE_MODE and not selected_groups:
+            raise RuntimeError(
+                "No joined Telegram groups are selected for scanning. "
+                "Use Start Automatic Module Pipeline to search the module CSV, "
+                "process confirmed exact matches, and manage temporary group membership."
+            )
 
         if COLLECTOR_MODE == "backfill":
             # Revisit the complete document history without deleting hashes or Drive files.

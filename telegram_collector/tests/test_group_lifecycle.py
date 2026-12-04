@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import group_manager
 from collector import (
+    ALLOWED_EXTENSIONS,
     is_permanent_group_access_error,
     should_exit_app_joined_group,
     should_count_group_interruption_failure,
@@ -88,6 +89,12 @@ class FakeSupabase:
 
 
 class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    def test_only_study_document_formats_are_allowed(self):
+        for extension in (".pdf", ".docx", ".pptx", ".xlsx", ".odt", ".rtf", ".txt", ".csv", ".epub"):
+            self.assertIn(extension, ALLOWED_EXTENSIONS)
+        for extension in (".jpg", ".png", ".gif", ".zip", ".rar", ".7z", ".mp4", ".mp3"):
+            self.assertNotIn(extension, ALLOWED_EXTENSIONS)
+
     def test_private_channel_access_error_is_permanent(self):
         class ChannelPrivateError(Exception):
             pass
