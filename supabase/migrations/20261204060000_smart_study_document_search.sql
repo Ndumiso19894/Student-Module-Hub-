@@ -25,25 +25,7 @@ security invoker
 set search_path = public, extensions
 as $function$
   with input as (
-    select
-      lower(regexp_replace(trim(coalesce(search_text, '')), '[^a-zA-Z0-9]+', ' ', 'g')) as clean_query,
-      lower(trim(coalesce(search_text, ''))) as raw_query
-  ),
-  expanded as (
-    select clean_query,
-      trim(
-        replace(replace(replace(replace(replace(replace(replace(
-          clean_query,
-          'exam', 'examination exam question paper past paper'),
-          'examination', 'examination exam question paper past paper'),
-          'past paper', 'past paper previous examination exam question paper'),
-          'memo', 'memo memorandum marking guideline answers solutions'),
-          'assignment', 'assignment task assessment question'),
-          'study guide', 'study guide learning guide tutorial letter'),
-          'tutorial letter', 'tutorial letter study guide learning guide')
-      ) as expanded_query
-    from input
-    where length(clean_query) >= 2
+    select lower(regexp_replace(trim(coalesce(search_text, '')), '[^a-zA-Z0-9]+', ' ', 'g')) as clean_query
   ),
   candidates as (
     select
@@ -61,49 +43,75 @@ as $function$
         d.title, d.description, d.category, d.academic_year::text, d.semester,
         m.title, m.code, q.title
       ), '[^a-zA-Z0-9]+', ' ', 'g')) as searchable_text,
-      e.clean_query,
-      e.expanded_query
+      i.clean_query
     from public.documents d
     join public.modules m on m.id = d.module_id
     left join public.qualifications q on q.id::text = m.qualification_id::text
-    cross join expanded e
-    where d.published = true
+    cross join input i
+    where d.published = true and length(i.clean_query) >= 2
   ),
   scored as (
     select c.*,
-      case
-        when c.searchable_text = c.clean_query then 120
-        when lower(c.document_title) = c.clean_query or lower(c.module_code) = replace(c.clean_query, ' ', '') then 110
-        when c.searchable_text like c.clean_query || '%' then 95
-        when lower(c.document_title) like '%' || c.clean_query || '%' then 90
-        when lower(c.module_title) like '%' || c.clean_query || '%' then 85
-        when to_tsvector('simple', c.searchable_text) @@ websearch_to_tsquery('simple', c.expanded_query) then 70
-        else 0
-      end::real
-      + greatest(
-          extensions.similarity(lower(c.document_title), c.clean_query),
-          extensions.similarity(lower(c.module_title), c.clean_query),
-          extensions.similarity(lower(c.module_code), replace(c.clean_query, ' ', ''))
-        ) * 25
-      + (
-          select count(*)::real * 2
-          from unnest(string_to_array(c.expanded_query, ' ')) token
-          where length(token) >= 3 and c.searchable_text like '%' || token || '%'
-        ) as relevance_score,
+      stats.matched_tokens,
+      stats.required_tokens,
       (
-        to_tsvector('simple', c.searchable_text)
-          @@ websearch_to_tsquery('simple', c.expanded_query)
+        case
+          when c.searchable_text = c.clean_query then 120
+          when lower(c.document_title) = c.clean_query or lower(c.module_code) = replace(c.clean_query, ' ', '') then 110
+          when c.searchable_text like c.clean_query || '%' then 95
+          when lower(c.document_title) like '%' || c.clean_query || '%' then 90
+          when lower(c.module_title) like '%' || c.clean_query || '%' then 85
+          when to_tsvector('simple', c.searchable_text) @@ websearch_to_tsquery('simple', c.clean_query) then 70
+          else 0
+        end::real
+        + greatest(
+            extensions.similarity(lower(c.document_title), c.clean_query),
+            extensions.similarity(lower(c.module_title), c.clean_query),
+            extensions.similarity(lower(c.module_code), replace(c.clean_query, ' ', ''))
+          ) * 25
+        + stats.matched_tokens * 2
+      ) as relevance_score,
+      (
+        to_tsvector('simple', c.searchable_text) @@ websearch_to_tsquery('simple', c.clean_query)
         or c.searchable_text like '%' || c.clean_query || '%'
         or extensions.similarity(lower(c.document_title), c.clean_query) >= 0.12
         or extensions.similarity(lower(c.module_title), c.clean_query) >= 0.16
         or extensions.similarity(lower(c.module_code), replace(c.clean_query, ' ', '')) >= 0.20
-        or exists (
-          select 1
-          from unnest(string_to_array(c.expanded_query, ' ')) token
-          where length(token) >= 3 and c.searchable_text like '%' || token || '%'
-        )
+        or (stats.required_tokens > 0 and stats.matched_tokens = stats.required_tokens)
       ) as is_match
     from candidates c
+    cross join lateral (
+      select
+        count(*) filter (
+          where length(token) >= 3
+            and token not in ('past', 'previous', 'old', 'latest', 'recent', 'pdf', 'document', 'documents', 'study', 'material', 'materials')
+            and case
+              when token in ('exam', 'examination') then
+                c.searchable_text like '%exam%' or c.searchable_text like '%examination%'
+              when token = 'paper' then
+                c.searchable_text like '%paper%' or c.searchable_text like '%question%'
+              when token in ('memo', 'memorandum') then
+                c.searchable_text like '%memo%' or c.searchable_text like '%memorandum%'
+                or c.searchable_text like '%marking%' or c.searchable_text like '%answer%'
+                or c.searchable_text like '%solution%'
+              when token = 'assignment' then
+                c.searchable_text like '%assignment%' or c.searchable_text like '%task%'
+                or c.searchable_text like '%assessment%'
+              when token in ('guide', 'guides') then
+                c.searchable_text like '%guide%' or c.searchable_text like '%manual%'
+                or c.searchable_text like '%tutorial%' or c.searchable_text like '%learning%'
+              when token = 'notes' then
+                c.searchable_text like '%note%' or c.searchable_text like '%lecture%'
+                or c.searchable_text like '%study%'
+              else c.searchable_text like '%' || token || '%'
+            end
+        )::real as matched_tokens,
+        count(*) filter (
+          where length(token) >= 3
+            and token not in ('past', 'previous', 'old', 'latest', 'recent', 'pdf', 'document', 'documents', 'study', 'material', 'materials')
+        )::real as required_tokens
+      from unnest(string_to_array(c.clean_query, ' ')) as terms(token)
+    ) stats
   )
   select
     s.document_id, s.document_title, s.document_description,
