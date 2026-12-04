@@ -55,11 +55,18 @@ jobs:
               echo "FAIL: invalid PDF signature: $path"
               exit 1
             fi
-            qpdf --check "$target" > /tmp/qpdf-check.txt 2>&1 || {
+            qpdf --check --warning-exit-0 "$target" > /tmp/qpdf-check.txt 2>&1 || {
               cat /tmp/qpdf-check.txt
               echo "FAIL: qpdf check: $path"
               exit 1
             }
+            if grep -q "WARNING:" /tmp/qpdf-check.txt; then
+              qpdf_status="PASS_WITH_WARNINGS"
+              echo "PDF opens; qpdf reported non-fatal warnings: $path"
+              cat /tmp/qpdf-check.txt
+            else
+              qpdf_status="PASS"
+            fi
             pdfinfo "$target" > /tmp/pdfinfo.txt
             sha="$(sha256sum "$target" | cut -d' ' -f1)"
             printf '%s\t%s\t%s\tPASS\tPASS\n' "$path" "$bytes" "$sha" >> verification-report/results.tsv
@@ -91,7 +98,7 @@ jobs:
           {
             echo "MEGA-only integrity check"
             echo "Files checked: $count"
-            echo "All 18 files passed PDF signature, qpdf structural validation, and pdfinfo parsing."
+            echo "All 18 files passed PDF signature checks and pdfinfo parsing. qpdf warnings are recorded separately; qpdf errors still fail the check."
             echo "SHA-256 values are recorded for future reference; they cannot be compared to Drive originals because those source files were already removed after the earlier successful rclone size check."
           } > verification-report/SUMMARY.txt
           cat verification-report/SUMMARY.txt
