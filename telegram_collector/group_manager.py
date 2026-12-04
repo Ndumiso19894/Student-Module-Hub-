@@ -754,14 +754,19 @@ async def finish_download_group(client, supabase_request, chat_id: str):
             entity = None
 
     if entity is None:
-        detail = "Could not resolve the Telegram group; automatic leave/chat removal was not attempted."
+        # The authenticated session's full dialog list is authoritative here.
+        # If the chat is absent and Telegram cannot resolve its private peer,
+        # there is no active membership left to exit; reconcile the stale DB row.
+        completed_at = now_iso()
         supabase_request("PATCH", "telegram_groups", {
-            "is_active": True, "is_selected": False, "lifecycle_status": "exit_failed", "last_error": detail,
+            "is_active": False, "is_selected": False, "left_at": completed_at,
+            "chat_deleted_at": completed_at, "lifecycle_status": "chat_deleted", "last_error": "",
         }, {"telegram_chat_id": f"eq.{chat_id}"})
         supabase_request("PATCH", "telegram_group_candidates", {
-            "membership_status": "member", "is_selected": False, "last_error": detail,
+            "membership_status": "left", "is_selected": False,
+            "left_at": completed_at, "last_error": "",
         }, {"telegram_chat_id": f"eq.{chat_id}"})
-        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "error": detail}
+        return {"chat_id": chat_id, "left": True, "chat_deleted": True, "already_absent": True}
 
     last_error = None
     delete_succeeded = False
