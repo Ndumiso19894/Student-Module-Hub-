@@ -190,7 +190,7 @@ internal fun HubTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy)
+            .background(Surface)
             .statusBarsPadding()
             .height(56.dp)
             .padding(horizontal = Space.xs),
@@ -198,7 +198,7 @@ internal fun HubTopBar(
     ) {
         if (canBack) {
             IconButton(onClick = onBack, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Color.White)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Navy)
             }
         } else {
             Image(
@@ -216,7 +216,7 @@ internal fun HubTopBar(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = Navy,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).clickable(
@@ -226,12 +226,12 @@ internal fun HubTopBar(
         )
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Gold)
+                Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Teal)
             }
         }
         Box {
             IconButton(onClick = { onMenuSelect("drawer") }, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Color.White)
+                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Navy)
             }
 
         }
