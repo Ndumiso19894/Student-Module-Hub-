@@ -180,6 +180,7 @@ internal fun HubTopBar(
     title: String,
     canBack: Boolean,
     onBack: () -> Unit,
+    onTitleClick: () -> Unit,
     showSearch: Boolean,
     onSearch: () -> Unit,
     onMenuSelect: (String) -> Unit
@@ -199,7 +200,16 @@ internal fun HubTopBar(
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Color.White)
             }
         } else {
-            Spacer(Modifier.width(Space.md))
+            Image(
+                painter = painterResource(R.mipmap.ic_hub),
+                contentDescription = "Student Module Hub home",
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .clickable(onClickLabel = "Go to home", onClick = onTitleClick),
+                contentScale = ContentScale.Crop
+            )
+            Spacer(Modifier.width(Space.sm))
         }
         Text(
             title,
@@ -208,7 +218,10 @@ internal fun HubTopBar(
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).clickable(
+                onClickLabel = "Go to home",
+                onClick = onTitleClick
+            )
         )
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
@@ -251,7 +264,6 @@ internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Navy)
-            .navigationBarsPadding()
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Gold.copy(alpha = 0.55f)))
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
@@ -366,6 +378,118 @@ internal fun ModuleRow(
                 .clickable(onClickLabel = "Toggle favourite", onClick = onToggleFavorite)
                 .padding(12.dp)
         )
+    }
+}
+
+@Composable
+internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Navy)
+            .padding(horizontal = Space.sm, vertical = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                "Privacy Policy",
+                color = SoftGold,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClickLabel = "Open Privacy Policy", onClick = onPrivacy)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
+            )
+            Text("•", color = Gold, style = MaterialTheme.typography.labelSmall)
+            Text(
+                "Terms & Conditions",
+                color = SoftGold,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClickLabel = "Open Terms and Conditions", onClick = onTerms)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
+            )
+        }
+        Text(
+            "Established 2026  ·  © 2026 Student Module Hub",
+            color = Color.White.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+internal fun ModuleGridCard(
+    folder: DriveModuleFolder,
+    favorite: Boolean,
+    modifier: Modifier = Modifier,
+    onOpen: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(Radius.card))
+            .background(Surface)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
+            .clickable(onClickLabel = "Open module ${folder.name}", onClick = onOpen)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(NavyMist),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Navy, modifier = Modifier.size(21.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Icon(
+                if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                contentDescription = if (favorite) "Remove ${folder.name} from favourites" else "Save ${folder.name} to favourites",
+                tint = if (favorite) Gold else Muted,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = "Toggle favourite", onClick = onToggleFavorite)
+                    .padding(8.dp)
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("STUDY MODULE", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+            Text(
+                folder.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Navy,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                minLines = 2
+            )
+            Text(
+                if (folder.modifiedAt.isNotBlank()) "Updated ${folder.modifiedAt.take(10)}" else "Learning materials",
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                maxLines = 1
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Open module", color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

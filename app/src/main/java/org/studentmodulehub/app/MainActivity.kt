@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
@@ -640,6 +641,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     title = current.label.ifBlank { defaultTitle(current.route) },
                     canBack = stack.canGoBack(),
                     onBack = { pop() },
+                    onTitleClick = { switchTab(HubTab.Home) },
                     showSearch = current.route in setOf(
                         Routes.HOME, Routes.MODULES, Routes.COLLEGES, Routes.QUALIFICATIONS, Routes.MODULE_LIST
                     ),
@@ -657,7 +659,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         },
         bottomBar = {
-            if (showsBottomBar(current.route)) {
+            if (!authScreen && !isImmersive(current.route)) {
+                Column(Modifier.fillMaxWidth().background(Navy).navigationBarsPadding()) {
+                    HubLegalFooter(
+                        onPrivacy = { openPrivacyPolicy() },
+                        onTerms = { openTermsOfService() }
+                    )
+                    if (showsBottomBar(current.route)) {
+                        HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
+                    }
+                }
+            } else if (showsBottomBar(current.route)) {
                 HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
             }
         }

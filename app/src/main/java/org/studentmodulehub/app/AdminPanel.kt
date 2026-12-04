@@ -423,6 +423,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val phase = liveProgress.optString("phase", "waiting")
                     val groupsTotal = liveProgress.optInt("groups_total", 0)
                     val groupsDone = liveProgress.optInt("groups_processed", 0)
+                    val modulesTotal = liveProgress.optInt("modules_total", 0)
+                    val modulesDone = liveProgress.optInt("modules_processed", 0)
                     val found = liveProgress.optInt("documents_found", 0)
                     val saved = liveProgress.optInt("downloaded", 0)
                     val skipped = liveProgress.optInt("skipped", 0)
@@ -431,38 +433,63 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val chatsDeleted = liveProgress.optInt("chats_deleted", 0)
                     val currentGroup = liveProgress.optString("current_group")
                     val currentFile = liveProgress.optString("current_file")
+                    val isModuleSearch = phase == "module_search"
+                    val isGroupAccess = phase == "joining_groups" || phase == "leaving_groups"
+                    val stageTitle = when {
+                        isModuleSearch -> "Module discovery"
+                        isGroupAccess && phase == "joining_groups" -> "Joining selected groups"
+                        isGroupAccess -> "Exiting selected groups"
+                        phase in setOf("starting", "scanning_group", "batch_checkpointed", "group_completed", "group_error", "group_paused") -> "Document collection"
+                        phase == "pipeline_search_checkpoint" -> "Discovery checkpoint"
+                        phase == "pipeline_exhausted" -> "Discovery complete"
+                        phase.endsWith("_completed") -> phase.removeSuffix("_completed").replace("_", " ").replaceFirstChar { it.uppercase() }
+                        else -> phase.replace("_", " ").replaceFirstChar { it.uppercase() }
+                    }
+                    val hasStageCounter = phase != "pipeline_search_checkpoint" && phase != "pipeline_exhausted"
+                    val staleCompletedBatch = !isModuleSearch && !isGroupAccess &&
+                        groupsTotal > 0 && groupsDone >= groupsTotal &&
+                        currentGroup.isNotBlank() && phase in setOf("scanning_group", "batch_checkpointed")
+                    val stageTotal = if (!hasStageCounter || staleCompletedBatch) 0 else if (isModuleSearch || isGroupAccess) modulesTotal else groupsTotal
+                    val stageDone = if (isModuleSearch || isGroupAccess) modulesDone else groupsDone
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
-                        Text(phase.replace("_", " ").replaceFirstChar { it.uppercase() }, style=MaterialTheme.typography.titleMedium)
-                        val modulesTotal = liveProgress.optInt("modules_total", 0)
-                        val modulesDone = liveProgress.optInt("modules_processed", 0)
-                        val targetProgress = when {
-                            groupsTotal > 0 -> (groupsDone.toFloat() / groupsTotal).coerceIn(0f, 1f)
-                            modulesTotal > 0 -> (modulesDone.toFloat() / modulesTotal).coerceIn(0f, 1f)
-                            else -> 0f
-                        }
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = targetProgress,
-                            animationSpec = tween(durationMillis = 650),
-                            label = "telegram-collection-progress"
-                        )
-                        val percent = (animatedProgress * 100f).toInt()
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier.fillMaxWidth().height(9.dp),
-                            color = Teal,
-                            trackColor = TealMist
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
-                                if (groupsTotal > 0) "Groups processed: $groupsDone / $groupsTotal" else "Modules searched: $modulesDone / $modulesTotal",
-                                style = MaterialTheme.typography.labelMedium
+                        Text(stageTitle, style=MaterialTheme.typography.titleMedium)
+                        Text("Current stage progress", style=MaterialTheme.typography.labelSmall, color=Muted)
+                        if (stageTotal > 0) {
+                            val targetProgress = (stageDone.toFloat() / stageTotal).coerceIn(0f, 1f)
+                            val animatedProgress by animateFloatAsState(
+                                targetValue = targetProgress,
+                                animationSpec = tween(durationMillis = 450),
+                                label = "telegram-stage-progress"
                             )
-                            Text("$percent%", style = MaterialTheme.typography.labelLarge, color = Teal)
-                        }
-                        if (modulesTotal > 0) {
-                            val moduleProgress = (modulesDone.toFloat() / modulesTotal).coerceIn(0f, 1f)
-                            Text("Module search: $modulesDone / $modulesTotal (${(moduleProgress * 100).toInt()}%)", style = MaterialTheme.typography.bodySmall)
+                            val percent = (animatedProgress * 100f).toInt()
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.fillMaxWidth().height(9.dp),
+                                color = Teal,
+                                trackColor = TealMist
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    if (isModuleSearch) "Modules searched: $stageDone / $stageTotal"
+                                    else if (isGroupAccess) "Groups processed: $stageDone / $stageTotal"
+                                    else "Groups completed: $stageDone / $stageTotal",
+                                    style=MaterialTheme.typography.labelMedium
+                                )
+                                Text("$percent%", style=MaterialTheme.typography.labelLarge, color=Teal)
+                            }
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(7.dp),
+                                color = Teal,
+                                trackColor = TealMist
+                            )
+                            Text(
+                                if (staleCompletedBatch) "The previous batch is complete. A newly discovered group is now being processed."
+                                else "This stage is running. The next measurable batch will appear here.",
+                                style=MaterialTheme.typography.bodySmall,
+                                color=Muted
+                            )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AdminMetric("FOUND", found.toString(), Modifier.weight(1f))
@@ -476,6 +503,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         if (currentGroup.isNotBlank()) Text("Current group: $currentGroup")
                         if (currentFile.isNotBlank()) Text("Current file: $currentFile", style=MaterialTheme.typography.bodySmall)
                         if (activeTelegramGroups.isNotEmpty()) Text("Active modules: " + activeTelegramGroups.joinToString(" · "), style=MaterialTheme.typography.bodySmall)
+                        val progressUpdated = liveProgress.optString("updated_at")
+                        if (progressUpdated.isNotBlank()) Text("Last activity: " + progressUpdated.take(16).replace("T", " "), style=MaterialTheme.typography.labelSmall, color=Muted)
+                        if (telegramControl?.lastRunStartedAt?.isNotBlank() == true) Text("Run started: " + telegramControl!!.lastRunStartedAt.take(16).replace("T", " "), style=MaterialTheme.typography.labelSmall, color=Muted)
                     }
                 }
             }

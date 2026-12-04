@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -214,13 +215,21 @@ fun HomeScreen(
                     )
                 }
             } else {
-                items(recentFolders.take(5), key = { it.id }) { folder ->
-                    ModuleRow(
-                        folder = folder,
-                        favorite = false,
-                        onOpen = { onOpenFolder(folder) },
-                        onToggleFavorite = { }
-                    )
+                item {
+                    LazyRow(
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.md)
+                    ) {
+                        items(recentFolders.take(5), key = { it.id }) { folder ->
+                            ModuleGridCard(
+                                folder = folder,
+                                favorite = false,
+                                modifier = Modifier.width(238.dp),
+                                onOpen = { onOpenFolder(folder) },
+                                onToggleFavorite = { }
+                            )
+                        }
+                    }
                 }
             }
             item {
