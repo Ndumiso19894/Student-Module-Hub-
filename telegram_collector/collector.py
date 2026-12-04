@@ -643,6 +643,21 @@ async def main():
 
         async def prepare_candidate_batch():
             from group_manager import run_group_manager
+            if COLLECTOR_MODE == "auto_pipeline":
+                resume_rows = supabase_request(
+                    "GET", "telegram_groups",
+                    params={
+                        "select": "telegram_chat_id",
+                        "is_selected": "eq.true",
+                        "membership_origin": "eq.joined_by_app",
+                        "last_scan_status": "in.(scanning,paused)",
+                    },
+                )
+                resume_ids = {str(row.get("telegram_chat_id")) for row in resume_rows}
+                resume_groups = [dialog for dialog in active_groups if str(dialog.id) in resume_ids]
+                if resume_groups:
+                    print(f"Resuming {len(resume_groups)} unfinished app-joined Telegram group scan(s) before discovering new modules.")
+                    return resume_groups, {"selected": len(resume_groups), "resumed": True}, active_groups, control, selected_ids
             while True:
                 if COLLECTOR_MODE == "auto_pipeline":
                     queue_state = await fill_auto_pipeline_queue()
