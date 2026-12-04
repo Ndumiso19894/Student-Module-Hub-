@@ -71,7 +71,7 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
   }
   function loadPicker() {
     if (!window.google || !google.picker) {
-      showMessage("Google Picker module is unavailable.", true); return;
+      showMessage("Google Picker module is unavailable. Check that apis.google.com and gstatic.com are reachable on this connection.", true); return;
     }
     try { openPicker(); }
     catch (error) { console.error(error); showMessage("Google Picker could not open. Check the Google Cloud Picker configuration.", true); }
@@ -89,9 +89,9 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
     }
     window.gapi.load("picker", {
       callback: loadPicker,
-      onerror: () => showMessage("Google Picker failed to initialise.", true),
-      ontimeout: () => showMessage("Google Picker timed out.", true),
-      timeout: 15000
+      onerror: () => showMessage("Google Picker failed to initialise. Check Google Picker API access and the network connection.", true),
+      ontimeout: () => showMessage("Google Picker library is still loading. The network may be delaying Google services; return to the app and retry when the connection is stable.", true),
+      timeout: 60000
     });
   };
   script.onerror = () => showMessage("Google API library could not load. Check your connection.", true);
