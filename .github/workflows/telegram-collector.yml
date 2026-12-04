@@ -72,6 +72,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Synchronise app status when a collector run starts
+        env:
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RUN_MODE: ${{ inputs.mode || 'scheduled_download' }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing; app status cannot be synchronised."
+            exit 1
+          fi
+          control_url="$SUPABASE_URL/rest/v1/telegram_collection_control?id=eq.1"
+          headers=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json")
+          current=$(curl --fail --silent --show-error "$control_url&select=progress" "${headers[@]}")
+          payload=$(python -c 'import json,sys,datetime; rows=json.load(sys.stdin); p=(rows[0].get("progress") or {}) if rows else {}; p.update({"phase":"workflow_starting","mode":sys.argv[1],"github_run_id":sys.argv[2],"updated_at":datetime.datetime.now(datetime.timezone.utc).isoformat()}); print(json.dumps({"last_run_status":"running","last_run_started_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"last_run_summary":"Telegram collector run #"+sys.argv[2]+" has started.","progress":p}))' "$RUN_MODE" "$RUN_ID" <<< "$current")
+          curl --fail --silent --show-error -X PATCH "$control_url" "${headers[@]}" -H "Prefer: return=minimal" -d "$payload"
+          echo "App status synchronised: run #$RUN_ID is running."
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
