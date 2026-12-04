@@ -1,0 +1,79 @@
+name: Read-only MEGA catalogue source match audit
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/mega-catalogue-source-match-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install current rclone
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+      - name: Configure MEGA from existing repository secrets
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$MEGA_EMAIL" && test -n "$MEGA_PASSWORD"
+          obscured="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '[mega]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA_EMAIL"
+            printf 'pass = %s\n' "$obscured"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD obscured
+          rclone about mega: --json
+      - name: Find only the three catalogue PDFs by title and size
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          rclone lsjson mega:student-module-hub --recursive --files-only > audit/mega-files.json
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          rows = json.loads(Path("audit/mega-files.json").read_text())
+          wanted = []
+          for row in rows:
+              name = str(row.get("Name") or "")
+              path = str(row.get("Path") or name)
+              size = int(row.get("Size") or 0)
+              if not name.lower().endswith(".pdf"):
+                  continue
+              norm = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
+              reasons = []
+              if "cic study guide" in norm:
+                  reasons.append("CIC Study Guide title match")
+              if "cic textbook 7th edition" in norm:
+                  reasons.append("CIC Textbook 7th Edition title match")
+              if "study guide" in norm:
+                  reasons.append("Study Guide title match")
+              if size in {3758325, 6993708, 3764114}:
+                  reasons.append("catalogue source-size match")
+              if reasons:
+                  wanted.append({"path": path, "name": name, "size_bytes": size, "match_reasons": reasons})
+          wanted.sort(key=lambda x: (x["name"].lower(), x["path"].lower()))
+          Path("audit/catalogue-matches.json").write_text(json.dumps(wanted, indent=2) + "\n")
+          with Path("audit/SUMMARY.txt").open("w") as out:
+              out.write(f"Total MEGA files scanned: {len(rows)}\n")
+              out.write(f"Relevant PDF candidates: {len(wanted)}\n\n")
+              for item in wanted:
+                  out.write(f"{item['size_bytes']} bytes | {item['path']} | {', '.join(item['match_reasons'])}\n")
+          print(Path("audit/SUMMARY.txt").read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mega-catalogue-source-matches
+          path: audit/catalogue-matches.json
+          retention-days: 14
