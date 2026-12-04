@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connect Google Drive — Student Module Hub</title>
+<style>
+:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#172b42;background:#f4f6f9}
+main{max-width:720px;margin:7vh auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 8px 30px #10243b12}
+h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
+</style>
+</head>
+<body>
+<main>
+<h1>Choose the registered Google Drive folder</h1>
+<p>Student Module Hub will verify the folder registered in the app before completing the connection.</p>
+<p id="message">Loading Google Picker…</p>
+<div id="picker"></div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const ACCESS_TOKEN = params.get("access_token") || "";
+  const STATE = params.get("state") || "";
+  const EXPECTED_FOLDER_ID = params.get("folder_id") || "";
+  history.replaceState(null, "", window.location.pathname);
+  const API_KEY = "__PICKER_API_KEY__";
+  const APP_ID = "__GOOGLE_PROJECT_NUMBER__";
+  const FUNCTION_URL = "https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-account-oauth";
+
+  function showMessage(message, isError) {
+    const node = document.getElementById("message");
+    node.textContent = message;
+    node.style.color = isError ? "#b42318" : "#176b3a";
+  }
+  function openPicker() {
+    const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+      .setIncludeFolders(true).setSelectFolderEnabled(true)
+      .setMimeTypes("application/vnd.google-apps.folder");
+    const picker = new google.picker.PickerBuilder()
+      .addView(view).setOAuthToken(ACCESS_TOKEN).setDeveloperKey(API_KEY)
+      .setAppId(APP_ID).setOrigin(window.location.protocol + "//" + window.location.host)
+      .setCallback(async (data) => {
+        if (data.action === google.picker.Action.CANCEL) {
+          showMessage("Folder selection cancelled. Return to the app to try again.", true);
+          return;
+        }
+        if (data.action !== google.picker.Action.PICKED || !data.docs?.length) return;
+        const selected = data.docs[0];
+        if (selected.id !== EXPECTED_FOLDER_ID) {
+          showMessage("Select the exact folder registered in Student Module Hub.", true);
+          return;
+        }
+        showMessage("Verifying folder and saving connection…", false);
+        try {
+          const response = await fetch(FUNCTION_URL, {
+            method: "POST", headers: {"content-type":"application/json"},
+            body: JSON.stringify({action:"complete_picker", state:STATE, folder_id:selected.id})
+          });
+          const result = await response.json();
+          if (!response.ok || !result.connected) throw new Error(result.error || "Folder connection failed.");
+          document.getElementById("picker").style.display = "none";
+          showMessage("Connected: " + result.account_label + " (" + result.email + "). Return to Student Module Hub and refresh Storage Management.", false);
+        } catch (error) {
+          showMessage(error instanceof Error ? error.message : "Folder verification failed.", true);
+        }
+      }).build();
+    picker.setVisible(true);
+  }
+  function loadPicker() {
+    if (!window.google || !google.picker) {
+      showMessage("Google Picker module is unavailable.", true); return;
+    }
+    try { openPicker(); }
+    catch (error) { console.error(error); showMessage("Google Picker could not open. Check the Google Cloud Picker configuration.", true); }
+  }
+  if (!ACCESS_TOKEN || !STATE || !EXPECTED_FOLDER_ID) {
+    showMessage("Authorisation session is incomplete. Return to the app and restart the connection.", true);
+    return;
+  }
+  const script = document.createElement("script");
+  script.src = "https://apis.google.com/js/api.js";
+  script.referrerPolicy = "strict-origin-when-cross-origin";
+  script.onload = () => {
+    if (!window.gapi || typeof window.gapi.load !== "function") {
+      showMessage("Google API library unavailable.", true); return;
+    }
+    window.gapi.load("picker", {
+      callback: loadPicker,
+      onerror: () => showMessage("Google Picker failed to initialise.", true),
+      ontimeout: () => showMessage("Google Picker timed out.", true),
+      timeout: 15000
+    });
+  };
+  script.onerror = () => showMessage("Google API library could not load. Check your connection.", true);
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
