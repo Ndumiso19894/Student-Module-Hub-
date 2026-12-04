@@ -999,7 +999,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onOpenQualification = { openQualification(it) },
                             onOpenModule = { openModuleRecord(it) },
                             onOpenDriveFolder = { openFolder(it) },
-                            onSearchDocuments = { backend.searchStudyDocuments(it) },
+                            onSearchDocuments = { if (demo) emptyList() else backend.searchStudyDocuments(it) },
                             onRetry = { ensureCatalogue(force = true); ensureDriveModules(force = true) }
                         )
 
