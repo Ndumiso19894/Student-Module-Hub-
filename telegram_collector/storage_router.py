@@ -156,9 +156,15 @@ class StorageRouter:
             used = int(usage.get("used", 0) or 0)
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             raise RuntimeError(f"Storage provider returned invalid quota information for {account['label']}.") from error
-        # Reject missing, zero, contradictory, or malformed quota data.
-        if total <= 0 or free <= 0 or free > total or used < 0 or used > total:
-            raise RuntimeError(f"Storage provider returned unverifiable quota information for {account['label']}.")
+        if account.get("provider") == "mega":
+            # MEGA must report a positive, internally consistent quota before
+            # it can be selected. Unknown quota always falls back to Drive.
+            if total <= 0 or free <= 0 or free > total or used < 0 or used > total:
+                raise RuntimeError(f"Storage provider returned unverifiable quota information for {account['label']}.")
+        else:
+            # Preserve the legacy Google Drive behavior: some remotes report
+            # free space without a total quota value.
+            free = max(0, free)
         self._usage_cache[usage_remote] = {
             "free": free, "total": total, "used": used, "checked_at": now,
         }
