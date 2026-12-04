@@ -817,7 +817,7 @@ async def main():
                     return
                 raise RuntimeError("No selected module groups could be joined for document downloads.")
 
-        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave", "bot_chat_send", "bot_chat_click"}:
+        if COLLECTOR_MODE in {"catalogue", "discover_all", "discover_selected", "join", "leave", "leave_app_joined", "bot_chat_send", "bot_chat_click"}:
             from group_manager import run_group_manager
             update_collection_control(
                 last_run_started_at=datetime.now(timezone.utc).isoformat(),
