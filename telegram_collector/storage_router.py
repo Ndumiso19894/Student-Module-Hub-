@@ -1,4 +1,4 @@
-"""Safe, opt-in routing for Telegram documents across configured Google Drive accounts.
+"""Safe, opt-in routing for Telegram documents across configured cloud storage accounts.
 
 This module is deliberately dormant unless MULTI_DRIVE_STORAGE_ENABLED=true.
 The legacy primary Drive path remains the fallback until every account is
@@ -71,7 +71,8 @@ class StorageRouter:
                 continue
             accounts.append({
                 "id": row.get("id"),
-                "label": row.get("account_label") or "Google Drive",
+                "label": row.get("account_label") or ("MEGA" if row.get("provider") == "mega" else "Google Drive"),
+                "provider": row.get("provider") or "google_drive",
                 "root": root,
                 "priority": int(row.get("priority") or 100),
                 "reserve": max(0, int(row.get("reserve_bytes") or 0)),
@@ -95,6 +96,11 @@ class StorageRouter:
         self.index_complete = True
         for account in self._accounts():
             if account["is_primary"]:
+                continue
+            if account.get("provider") == "mega":
+                # MEGA does not expose rclone content hashes. SHA-256 records in
+                # telegram_document_storage remain authoritative for app uploads.
+                self.index_complete = False
                 continue
             entries = None
             for attempt in range(3):
@@ -142,7 +148,7 @@ class StorageRouter:
             total = int(usage.get("total", 0) or 0)
             used = int(usage.get("used", 0) or 0)
         except (TypeError, ValueError, json.JSONDecodeError) as error:
-            raise RuntimeError(f"Google Drive returned invalid storage information for {account['label']}.") from error
+            raise RuntimeError(f"Storage provider returned invalid quota information for {account['label']}.") from error
         self._usage_cache[usage_remote] = {
             "free": free, "total": total, "used": used, "checked_at": now,
         }
@@ -164,7 +170,7 @@ class StorageRouter:
     def _choose_account(self, file_size):
         accounts = self._accounts()
         if not accounts:
-            raise RuntimeError("Multi-Drive storage is enabled but no usable Google Drive accounts are configured.")
+            raise RuntimeError("Multi-Drive storage is enabled but no usable storage accounts are configured.")
         checked = []
         for account in accounts:
             try:
@@ -182,7 +188,7 @@ class StorageRouter:
             checked.append(
                 f"{account['label']}: {free} bytes free, {required} required including reserve"
             )
-        raise RuntimeError("No connected Google Drive has enough available space. " + "; ".join(checked))
+        raise RuntimeError("No connected storage provider has enough available space. " + "; ".join(checked))
 
     def _existing_record(self, sha256):
         rows = self.supabase_request(
