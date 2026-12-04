@@ -11,10 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Install rclone
+      - name: Install current official rclone release
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y rclone
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone version
+          rclone help backends | grep -qi mega || {
+            echo "::error::Installed rclone build does not include the MEGA backend."
+            exit 1
+          }
 
       - name: Configure MEGA remote
         env:
