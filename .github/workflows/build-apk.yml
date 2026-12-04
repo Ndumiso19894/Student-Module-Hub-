@@ -9,6 +9,7 @@ on:
       - feature/classy-ui-admin-cancellation
       - feature/professional-ui-2.2.4
       - feature/white-ui-profile-pdf-preview
+      - fix/pdf-preview-thumbnails-safe-controls
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
