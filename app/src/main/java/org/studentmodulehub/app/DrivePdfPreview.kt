@@ -99,7 +99,7 @@ fun DrivePdfPreviewScreen(
             }
             else -> {
                 Text(
-                    "Previewing \${pages.size} \${if (pages.size == 1) "page" else "pages"} · Scroll to read",
+                    "Preview pages: ${pages.size}. Scroll to read",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
