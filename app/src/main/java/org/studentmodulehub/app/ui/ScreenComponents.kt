@@ -48,6 +48,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -185,7 +187,6 @@ internal fun HubTopBar(
     onSearch: () -> Unit,
     onMenuSelect: (String) -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,37 +230,17 @@ internal fun HubTopBar(
             }
         }
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(TouchTarget)) {
+            IconButton(onClick = { onMenuSelect("drawer") }, modifier = Modifier.size(TouchTarget)) {
                 Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Color.White)
             }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                listOf(
-                    "UNISA Student Guide" to "guide",
-                    "Student services" to "services",
-                    "Contact & support" to "contact",
-                    "My profile" to "profile",
-                    "Settings" to "settings"
-                ).forEach { (label, action) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            menuExpanded = false
-                            onMenuSelect(action)
-                        }
-                    )
-                }
-            }
+
         }
     }
 }
 
 @Composable
 internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
-    // Persistent five-destination footer navigation. Keep it visually distinct
-    // from scrolling page content and aligned with the navy-and-gold identity.
+    // Retained for compatibility with older screen previews; primary navigation now uses the drawer.
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -386,7 +367,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy)
+            .background(Surface)
             .padding(horizontal = Space.sm, vertical = Space.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -397,7 +378,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
         ) {
             Text(
                 "Privacy Policy",
-                color = SoftGold,
+                color = Navy,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -405,7 +386,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
                     .clickable(onClickLabel = "Open Privacy Policy", onClick = onPrivacy)
                     .padding(horizontal = 9.dp, vertical = 5.dp)
             )
-            Text("•", color = Gold, style = MaterialTheme.typography.labelSmall)
+            Text("•", color = Teal, style = MaterialTheme.typography.labelSmall)
             Text(
                 "Terms & Conditions",
                 color = SoftGold,
@@ -419,7 +400,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
         }
         Text(
             "Established 2026  ·  © 2026 Student Module Hub",
-            color = Color.White.copy(alpha = 0.72f),
+            color = Muted,
             style = MaterialTheme.typography.labelSmall
         )
     }
@@ -934,5 +915,40 @@ private fun ContactActionRow(
         ) {
             Icon(icon, contentDescription = label)
         }
+    }
+}
+
+@Composable
+internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
+    ModalDrawerSheet(drawerContainerColor = Surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
+            Text("STUDENT MODULE HUB", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        androidx.compose.material3.HorizontalDivider(color = Hairline)
+        val destinations = listOf(
+            "Home" to "home", "Modules" to "modules", "Favourites" to "favorites",
+            "Downloads" to "downloads", "Student Guide" to "guide", "Student services" to "services",
+            "Contact & support" to "contact", "My profile" to "profile", "Settings" to "settings",
+            "About the founder" to "founder"
+        )
+        destinations.forEach { (label, action) ->
+            val route = when (action) {
+                "home" -> Routes.HOME; "modules" -> Routes.MODULES; "favorites" -> Routes.FAVORITES
+                "downloads" -> Routes.DOWNLOADS; "guide" -> Routes.STUDENT_GUIDE; "services" -> Routes.SERVICES
+                "contact" -> Routes.CONTACT; "profile" -> Routes.PROFILE; "settings" -> Routes.SETTINGS
+                else -> "founder"
+            }
+            NavigationDrawerItem(
+                label = { Text(label) },
+                selected = currentRoute == route,
+                onClick = { onSelect(action) },
+                modifier = Modifier.padding(horizontal = Space.sm, vertical = 1.dp)
+            )
+        }
+        Spacer(Modifier.height(Space.md))
+        androidx.compose.material3.HorizontalDivider(color = Hairline)
+        Text("Independent student-support resource · Not affiliated with UNISA", color = Muted,
+            style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(Space.lg))
     }
 }
