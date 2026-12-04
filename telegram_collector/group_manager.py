@@ -468,7 +468,19 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
                 result = await client(ImportChatInviteRequest(_private_hash(value)))
                 chats = getattr(result, "chats", []) or []
                 entity = chats[0] if chats else None
-                return entity, False
+                if entity is not None:
+                    return entity, False
+
+                # Some Telegram update variants acknowledge the import without
+                # including the Chat object in Updates.chats. Verify the invite
+                # again; a successful import is then returned as ChatInviteAlready.
+                verified = await client(CheckChatInviteRequest(_private_hash(value)))
+                if isinstance(verified, ChatInviteAlready):
+                    return verified.chat, False
+
+                # Last fallback: refresh dialogs after import. The caller performs
+                # a title-normalised match against the bot's candidate title.
+                return None, False
             if kind == "public_username":
                 entity = await client.get_entity(value)
                 chat_id = str(utils.get_peer_id(entity))
@@ -547,7 +559,12 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
         # If Telegram shows membership now but the candidate was previously marked
         # left/not-a-member, assume the user rejoined manually outside this run.
         # Such a group is pre-existing for this run and must never be auto-exited.
-        if row.get("membership_status") in {"left", "not_member", "not_checked"}:
+        previous_error = str(row.get("last_error") or "").lower()
+        if row.get("membership_status") == "error" and "accepted the join but did not return a group identifier" in previous_error:
+            # A prior import was accepted; the account is now a member, so retain
+            # app ownership and allow the normal post-download exit.
+            origin = "joined_by_app"
+        elif row.get("membership_status") in {"left", "not_member", "not_checked"}:
             origin = "pre_existing"
         else:
             origin = (
@@ -605,7 +622,16 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
 
             if entity is None:
                 refreshed = await _dialogs_by_id(client)
-                match = next((d for d in refreshed.values() if d.name.strip().lower() == title.strip().lower()), None)
+                def normalise_group_title(value):
+                    value = re.sub(r"\s*\[\s*100(?:\.0+)?\s*%\s*match\s*\]\s*$", "", str(value or ""), flags=re.IGNORECASE)
+                    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+                wanted_title = normalise_group_title(title)
+                match = next(
+                    (dialog for dialog in refreshed.values()
+                     if normalise_group_title(dialog.name) == wanted_title
+                     or (wanted_title and wanted_title in normalise_group_title(dialog.name))),
+                    None,
+                )
                 if match:
                     entity = match.entity
             if entity is None:
