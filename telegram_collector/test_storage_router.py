@@ -15,7 +15,7 @@ class StorageRouterPriorityTests(unittest.TestCase):
                 "id": "mega-account",
                 "provider": "mega",
                 "account_label": "MEGA",
-                "rclone_remote_name": "mega:student-module-hub",
+                "rclone_remote_name": "mega:",
                 "priority": 4,
                 "reserve_bytes": GIB,
                 "is_primary": False,
