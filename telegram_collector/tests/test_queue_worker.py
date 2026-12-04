@@ -40,9 +40,9 @@ class QueueWorkerTests(unittest.TestCase):
                 "worker-test-123",
             )
 
-    def test_worker_id_uses_action_run_identity(self):
+    def test_worker_id_is_stable_across_short_lived_actions_runners(self):
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "12345", "GITHUB_RUN_ATTEMPT": "2"}, clear=True):
-            self.assertEqual(worker_id(), "gha-12345-2")
+            self.assertEqual(worker_id(), "github-actions-telegram-worker")
 
 
 if __name__ == "__main__":
