@@ -1,0 +1,25 @@
+name: MEGA-first storage routing tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "telegram_collector/storage_router.py"
+      - "telegram_collector/test_storage_router.py"
+      - ".github/workflows/mega-first-routing-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  routing-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run dry-run storage routing tests
+        run: python -m unittest discover -s telegram_collector -p 'test_*.py' -v
