@@ -428,7 +428,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
         if completed < total:
             await asyncio.sleep(SEARCH_DELAY_SECONDS)
 
-    return {"total": total, "processed": completed, "errors": errors, "batch_size": GROUP_JOIN_BATCH_SIZE, "cancelled": cancelled}
+    return {"total": total, "processed": completed, "errors": errors, "batch_size": max(1, min(int(batch_size), GROUP_JOIN_BATCH_SIZE)), "cancelled": cancelled}
 
 
 async def _telegram_call(awaitable, operation: str, timeout_seconds: int | None = None):
@@ -520,7 +520,7 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
     raise RuntimeError(f"Telegram join failed after three attempts: {last_error}")
 
 
-async def join_selected(client, supabase_request, leave_after: bool = True):
+async def join_selected(client, supabase_request, leave_after: bool = True, batch_size: int = GROUP_JOIN_BATCH_SIZE):
     statuses = "not_checked,not_member,error,left,member"
     rows = supabase_request(
         "GET", "telegram_group_candidates",
@@ -529,7 +529,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             "membership_status": f"in.({statuses})",
             "user_confirmed_join_at": "not.is.null",
             "order": "discovered_at.asc",
-            "limit": str(GROUP_JOIN_BATCH_SIZE),
+            "limit": str(max(1, min(int(batch_size), GROUP_JOIN_BATCH_SIZE))),
         },
     )
     # Only join exact 100% module matches. Lower-confidence bot suggestions
@@ -988,7 +988,9 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode == "join":
         return await join_selected(client, supabase_request, leave_after=True)
     if mode == "prepare_download":
-        return await join_selected(client, supabase_request, leave_after=False)
+        # Automatic mode processes one module group at a time: join, scan/download, exit, then continue.
+        batch_size = 1 if scope == "single" else GROUP_JOIN_BATCH_SIZE
+        return await join_selected(client, supabase_request, leave_after=False, batch_size=batch_size)
     if mode == "leave_app_joined":
         return await retry_failed_group_cleanup(client, supabase_request)
     if mode == "finish_download_group":
