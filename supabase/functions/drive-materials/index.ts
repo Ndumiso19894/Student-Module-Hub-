@@ -109,6 +109,25 @@ function decodeMegaPathId(value: string): string | null {
   return match ? match[1] : null;
 }
 
+function decodeMegaPathRef(value: string): { nodeId?: string; path?: string } | null {
+  const nodeId = decodeMegaPathId(value);
+  if (nodeId) return { nodeId };
+  const match = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+  if (!match) return null;
+  try {
+    const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = encoded + "=".repeat((4 - encoded.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const path = new TextDecoder().decode(bytes);
+    const parts = path.split("/");
+    if (!path || path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..")) return null;
+    return { path };
+  } catch {
+    return null;
+  }
+}
+
 async function getMegaLibraryRoot(): Promise<any> {
   const storage = await getMegaStorage();
   const root = storage.navigate(MEGA_LIBRARY_ROOT);
@@ -133,10 +152,12 @@ function findMegaNode(root: any, nodeId: string): any | null {
 }
 
 async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
-  const nodeId = decodeMegaPathId(fileId);
-  if (!nodeId) throw new Error("Invalid MEGA file reference.");
-  const { root } = await getMegaLibraryRoot();
-  const file = findMegaNode(root, nodeId);
+  const reference = decodeMegaPathRef(fileId);
+  if (!reference) throw new Error("Invalid MEGA file reference.");
+  const { storage, root } = await getMegaLibraryRoot();
+  const file = reference.nodeId
+    ? findMegaNode(root, reference.nodeId)
+    : storage.navigate(MEGA_LIBRARY_ROOT + "/" + reference.path);
   if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
     throw new Error("PDF not found in MEGA.");
   }
@@ -194,6 +215,35 @@ Deno.serve(async (req) => {
       : null;
     const megaDiagnosticRequested =
       req.method === "GET" && new URL(req.url).searchParams.get("action") === "mega_diagnostic";
+    const megaCatalogueDiagnosticRequested =
+      req.method === "GET" && new URL(req.url).searchParams.get("action") === "mega_catalogue_diagnostic";
+
+    if (megaCatalogueDiagnosticRequested) {
+      if (!megaIsConfigured()) return json({ connected: false, stage: "configuration" }, 503);
+      try {
+        const targets = [
+          "CIC2601/CIC2601 Study Guide – CIC2601 – Study Guide.pdf",
+          "CIC2601/CIC Textbook 7th Edition – CIC2601 – Textbook.pdf",
+        ];
+        const checks: boolean[] = [];
+        for (const path of targets) {
+          const { storage } = await getMegaLibraryRoot();
+          const file = storage.navigate(MEGA_LIBRARY_ROOT + "/" + path);
+          if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
+            checks.push(false);
+            continue;
+          }
+          const reader = megaPdfStream(file).getReader();
+          const first = await reader.read();
+          await reader.cancel().catch(() => undefined);
+          const bytes = first.done ? new Uint8Array() : new Uint8Array(first.value);
+          checks.push(bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-");
+        }
+        return json({ connected: true, provider: "mega", catalogue_pdf_checks: checks, all_passed: checks.every(Boolean) });
+      } catch (_error) {
+        return json({ connected: false, stage: "mega_pdf_retrieval" }, 502);
+      }
+    }
 
     if (megaDiagnosticRequested) {
       if (!megaIsConfigured()) {
