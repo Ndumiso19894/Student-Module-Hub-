@@ -445,7 +445,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         phase.endsWith("_completed") -> phase.removeSuffix("_completed").replace("_", " ").replaceFirstChar { it.uppercase() }
                         else -> phase.replace("_", " ").replaceFirstChar { it.uppercase() }
                     }
-                    val stageTotal = if (isModuleSearch || isGroupAccess) modulesTotal else groupsTotal
+                    val hasStageCounter = phase != "pipeline_search_checkpoint" && phase != "pipeline_exhausted"
+                    val stageTotal = if (!hasStageCounter) 0 else if (isModuleSearch || isGroupAccess) modulesTotal else groupsTotal
                     val stageDone = if (isModuleSearch || isGroupAccess) modulesDone else groupsDone
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
