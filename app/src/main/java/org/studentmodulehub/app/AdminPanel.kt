@@ -47,6 +47,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showCancelWorkflowDialog by remember { mutableStateOf(false) }
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
+    var telegramWorkerOverview by remember { mutableStateOf<TelegramWorkerOverview?>(null) }
     var telegramTab by remember { mutableStateOf("search") }
     var telegramModuleQuery by remember { mutableStateOf("") }
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
@@ -92,6 +93,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     }
                     if (telegramTab == "bot_chat") telegramBotMessages = backend.telegramBotChatMessages()
                     if (pollCycle % 6 == 0) {
+                        telegramWorkerOverview = backend.telegramWorkerOverview()
                         telegramHistory = backend.telegramGroupHistory()
                         telegramModules = backend.telegramModuleCatalogue()
                         if (phase.startsWith("discover_") && phase.endsWith("_completed")) {
@@ -121,6 +123,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
         selectedCandidateIds = telegramCandidates.filter { it.selected && Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle) }.map { it.id }.toSet()
         telegramControl = backend.telegramCollectionControl()
+        telegramWorkerOverview = backend.telegramWorkerOverview()
         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
     } }
     val context = LocalContext.current
@@ -403,9 +406,14 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             background = if (workerBusy) TealMist else NavyMist
                         )
                     }
-                    Text(if (telegramControl?.enabled == false) "Automatic collection is disabled." else "Automatic checks run approximately every 15 minutes.")
+                    Text(if (telegramControl?.enabled == false) "Collection is paused. Pending jobs remain safely queued." else "Supabase manages the job queue; scheduled checks recover any pending work.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                    telegramWorkerOverview?.let { worker ->
+                        Text("Supabase queue: ${worker.queuedJobs} waiting · ${worker.runningJobs} running", style=MaterialTheme.typography.bodySmall)
+                        Text("Worker: ${worker.workerStatus.ifBlank { "not registered" }} · Telegram session: ${worker.sessionStatus.ifBlank { "unknown" }}", style=MaterialTheme.typography.bodySmall)
+                        if (worker.lastHeartbeat.isNotBlank()) Text("Worker heartbeat: " + worker.lastHeartbeat.take(16).replace("T", " "), style=MaterialTheme.typography.labelSmall, color=Muted)
+                    }
                     AnimatedVisibility(
                         visible = workerBusy,
                         enter = fadeIn() + slideInVertically { -it / 3 }

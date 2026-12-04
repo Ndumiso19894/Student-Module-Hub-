@@ -737,6 +737,21 @@ class Backend(private val context: Context) {
             row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty(), row.optBoolean("stop_requested"))
     }
 
+    suspend fun telegramWorkerOverview(): TelegramWorkerOverview {
+        val queued = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "queued") } }.data)
+        val running = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "running") } }.data)
+        val workers = JSONArray(client.from("telegram_worker_instances").select().data)
+        val latestWorker = (0 until workers.length()).map { workers.getJSONObject(it) }
+            .maxByOrNull { it.optString("heartbeat_at") }
+        return TelegramWorkerOverview(
+            queuedJobs = queued.length(),
+            runningJobs = running.length(),
+            workerStatus = latestWorker?.optString("status").orEmpty(),
+            sessionStatus = latestWorker?.optString("telegram_session_status").orEmpty(),
+            lastHeartbeat = latestWorker?.optString("heartbeat_at").orEmpty(),
+        )
+    }
+
     suspend fun telegramGroupHistory(): List<TelegramGroup> {
         val rows = JSONArray(client.from("telegram_groups").select().data)
         return (0 until rows.length()).map { index ->
@@ -883,7 +898,7 @@ class Backend(private val context: Context) {
     }
 
     suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", botChatText: String = "", botChatMessageId: Long = 0L, botChatButtonRow: Int = -1, botChatButtonCol: Int = -1) {
-        require(mode in listOf("refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"))
+        require(mode in listOf("wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"))
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -917,15 +932,23 @@ class Backend(private val context: Context) {
             set("last_run_summary", "Stop requested by administrator. The current safe processing batch will finish, then the active Telegram workflow will stop.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The stop request could not be saved." }
+        triggerTelegramWorkflow("wake")
     }
 
     suspend fun setTelegramCollectionEnabled(enabled: Boolean) {
         val result = client.from("telegram_collection_control").update({
             set("enabled", enabled)
-            if (!enabled) set("run_requested", false)
-            set("last_run_summary", if (enabled) "Collection enabled by administrator." else "Collection paused by administrator.")
+            set("run_requested", enabled)
+            if (enabled) {
+                set("stop_requested", false)
+                set("last_run_status", "queued")
+            } else {
+                set("last_run_status", "paused")
+            }
+            set("last_run_summary", if (enabled) "Collection enabled; pending Supabase jobs will be processed." else "Collection paused by administrator.")
         }) { filter { eq("id", 1) }; select() }
         check(JSONArray(result.data).length() == 1) { "The collection setting could not be updated." }
+        if (enabled) triggerTelegramWorkflow("wake")
     }
 
     suspend fun submitModuleRequest(requesterId: String, moduleCode: String, moduleName: String, qualification: String, notes: String) {
@@ -1133,6 +1156,13 @@ data class TelegramGroupCandidate(
 )
 data class TelegramBotChatButton(val type: String, val text: String, val url: String, val row: Int, val col: Int)
 data class TelegramBotChatMessage(val messageId: Long, val direction: String, val text: String, val buttons: List<TelegramBotChatButton>, val date: String)
+data class TelegramWorkerOverview(
+    val queuedJobs: Int,
+    val runningJobs: Int,
+    val workerStatus: String,
+    val sessionStatus: String,
+    val lastHeartbeat: String,
+)
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
     val lastRunStartedAt: String, val lastRunFinishedAt: String,

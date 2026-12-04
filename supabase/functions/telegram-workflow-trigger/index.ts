@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     const botChatMessageId = String(payload?.bot_chat_message_id ?? "0").trim();
     const botChatButtonRow = String(payload?.bot_chat_button_row ?? "-1").trim();
     const botChatButtonCol = String(payload?.bot_chat_button_col ?? "-1").trim();
-    const allowedModes = ["refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
+    const allowedModes = ["wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "bot_chat_send", "bot_chat_click"];
     if (!allowedModes.includes(mode)) {
       return Response.json({ error: "Unsupported Telegram workflow mode." }, { status: 400, headers: corsHeaders });
     }
@@ -52,51 +52,99 @@ Deno.serve(async (req: Request) => {
     if (mode === "bot_chat_click" && (!/^\d+$/.test(botChatMessageId) || !/^\d+$/.test(botChatButtonRow) || !/^\d+$/.test(botChatButtonCol))) {
       return Response.json({ error: "The bot button reference is invalid." }, { status: 400, headers: corsHeaders });
     }
+
     const token = Deno.env.get("GITHUB_ACTIONS_TOKEN");
     if (!token) {
       return Response.json({ error: "GITHUB_ACTIONS_TOKEN is not configured in Supabase Edge Function secrets." }, { status: 503, headers: corsHeaders });
     }
+
     const controlUrl = `${baseUrl}/rest/v1/telegram_collection_control?id=eq.1`;
-    const controlHeaders = { apikey: apiKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" };
-    const currentControlResponse = await fetch(`${controlUrl}&select=last_run_status`, { headers: controlHeaders });
-    if (!currentControlResponse.ok) {
+    const controlHeaders = {
+      apikey: apiKey,
+      Authorization: authorization,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    };
+    const controlResponse = await fetch(`${controlUrl}&select=enabled,stop_requested,last_run_status`, { headers: controlHeaders });
+    if (!controlResponse.ok) {
       return Response.json({ error: "Could not read Telegram collector status." }, { status: 503, headers: corsHeaders });
     }
-    const currentControl = await currentControlResponse.json();
-    const currentStatus = Array.isArray(currentControl) ? currentControl[0]?.last_run_status : null;
-    if (currentStatus === "queued" || currentStatus === "running") {
-      return Response.json({ error: "Another Telegram operation is already queued or running. Wait for it to finish." }, { status: 409, headers: corsHeaders });
+    const rows = await controlResponse.json();
+    const control = Array.isArray(rows) ? rows[0] : null;
+    if (!control || control.enabled !== true) {
+      return Response.json({ error: "Telegram collection is paused. Enable it before queuing an operation." }, { status: 409, headers: corsHeaders });
     }
-    const queuedAt = new Date().toISOString();
-    const queueResponse = await fetch(controlUrl, {
-      method: "PATCH",
-      headers: controlHeaders,
-      body: JSON.stringify({
-        run_requested: true,
-        stop_requested: false,
-        last_run_status: "queued",
-        last_run_summary: `Queued Telegram ${mode} operation.`,
-        updated_at: queuedAt,
-        progress: { phase: "queued", mode, updated_at: queuedAt },
-      }),
-    });
-    if (!queueResponse.ok) {
-      return Response.json({ error: "Could not record the Telegram operation request." }, { status: 503, headers: corsHeaders });
+    if (control.stop_requested === true && mode !== "wake") {
+      return Response.json({ error: "A stop request is being processed. Wait before queuing another operation." }, { status: 409, headers: corsHeaders });
     }
+    if (control.last_run_status === "running" && mode !== "wake") {
+      return Response.json({ error: "A Telegram operation is already running. Wait for it to finish." }, { status: 409, headers: corsHeaders });
+    }
+
+    let job: { id?: string } | null = null;
+    if (mode !== "wake") {
+      const requestKey = String(payload?.request_id ?? crypto.randomUUID()).slice(0, 160);
+      const queuedJob = await fetch(`${baseUrl}/rest/v1/rpc/telegram_enqueue_worker_job`, {
+        method: "POST",
+        headers: {
+          apikey: apiKey,
+          Authorization: authorization,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          p_job_type: mode,
+          p_payload: {
+            scope,
+            group_id: groupId,
+            bot_chat_text: botChatText,
+            bot_chat_message_id: botChatMessageId,
+            bot_chat_button_row: botChatButtonRow,
+            bot_chat_button_col: botChatButtonCol,
+          },
+          p_priority: 100,
+          p_idempotency_key: requestKey,
+        }),
+      });
+      if (!queuedJob.ok) {
+        const detail = (await queuedJob.text()).slice(0, 500);
+        return Response.json({ error: `Could not add the operation to the Supabase queue. ${detail}` }, { status: 503, headers: corsHeaders });
+      }
+      job = await queuedJob.json();
+
+      const queuedAt = new Date().toISOString();
+      await fetch(controlUrl, {
+        method: "PATCH",
+        headers: controlHeaders,
+        body: JSON.stringify({
+          run_requested: true,
+          last_run_status: "queued",
+          last_run_summary: `Queued Telegram ${mode} operation in Supabase.`,
+          updated_at: queuedAt,
+          progress: { phase: "queued", mode, job_id: job?.id ?? null, updated_at: queuedAt },
+        }),
+      });
+    }
+
     const dispatch = await fetch("https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/actions/workflows/telegram-collector.yml/dispatches", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main", inputs: { mode, group_id: groupId, scope, bot_chat_text: botChatText, bot_chat_message_id: botChatMessageId, bot_chat_button_row: botChatButtonRow, bot_chat_button_col: botChatButtonCol } }),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ref: "main", inputs: { mode: "queue" } }),
     });
-    if (dispatch.status !== 204) {
+    const dispatched = dispatch.status === 204;
+    if (!dispatched) {
       const detail = (await dispatch.text()).slice(0, 500);
-      await fetch(controlUrl, {
-        method: "PATCH", headers: controlHeaders,
-        body: JSON.stringify({ run_requested: false, last_run_status: "failed", last_run_summary: `GitHub dispatch failed (HTTP ${dispatch.status}). ${detail}`, updated_at: new Date().toISOString() }),
-      });
-      return Response.json({ error: `GitHub could not start the collector (HTTP ${dispatch.status}). ${detail}` }, { status: 502, headers: corsHeaders });
+      console.warn(`Supabase queue wake-up failed: HTTP ${dispatch.status}. ${detail}`);
     }
-    return Response.json({ started: true, mode, scope }, { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    return Response.json(
+      { queued: mode !== "wake", dispatched, job_id: job?.id ?? null, mode, scope },
+      { status: dispatched ? 200 : 202, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Unexpected trigger error." }, { status: 500, headers: corsHeaders });
   }
