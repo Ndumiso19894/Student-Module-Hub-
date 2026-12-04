@@ -83,6 +83,11 @@ class StorageRouterPriorityTests(unittest.TestCase):
         }
         selected = self.router._choose_account(1)
         self.assertEqual(selected["provider"], "google_drive")
+    def test_drive_fallback_keeps_legacy_free_quota_without_total(self):
+        self.quota["mega:"] = None
+        self.quota["gdrive_imports:"] = {"free": 15 * GIB, "total": 0, "used": 0}
+        selected = self.router._choose_account(1024)
+        self.assertEqual(selected["provider"], "google_drive")
 
     def test_routing_selection_never_writes_files(self):
         self.router._choose_account(1024)
