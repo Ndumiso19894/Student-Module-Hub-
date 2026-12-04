@@ -1,0 +1,194 @@
+"""Supabase-backed Telegram job consumer for short-lived worker runtimes.
+
+Telegram credentials/session remain in the existing private Drive location.
+This process only handles job leases; it never receives Telegram secrets.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SERVICE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+LEASE_SECONDS = max(30, min(900, int(os.getenv("TELEGRAM_JOB_LEASE_SECONDS", "120"))))
+HEARTBEAT_SECONDS = max(10, min(60, int(os.getenv("TELEGRAM_JOB_HEARTBEAT_SECONDS", "30"))))
+MAX_JOBS_PER_RUN = max(1, min(100, int(os.getenv("TELEGRAM_MAX_JOBS_PER_RUN", "20"))))
+COLLECTOR = Path(__file__).resolve().parent / "collector.py"
+
+
+def rpc(name: str, payload: dict):
+    if not SUPABASE_URL or not SERVICE_KEY:
+        raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.")
+    url = f"{SUPABASE_URL}/rest/v1/rpc/{urllib.parse.quote(name)}"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "apikey": SERVICE_KEY,
+            "Authorization": f"Bearer {SERVICE_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = response.read().decode("utf-8")
+            return json.loads(body) if body.strip() else None
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[-1200:]
+        raise RuntimeError(f"Supabase RPC {name} failed (HTTP {error.code}): {detail}") from error
+
+
+def worker_id() -> str:
+    explicit = os.getenv("TELEGRAM_WORKER_ID", "").strip()
+    if explicit:
+        return explicit[:160]
+    run_id = os.getenv("GITHUB_RUN_ID", "local")
+    attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
+    return f"gha-{run_id}-{attempt}"[:160]
+
+
+def update_worker_offline(identity: str) -> None:
+    url = f"{SUPABASE_URL}/rest/v1/telegram_worker_instances?worker_id=eq.{urllib.parse.quote(identity)}"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps({"status": "offline", "current_job_id": None}).encode("utf-8"),
+        headers={
+            "apikey": SERVICE_KEY,
+            "Authorization": f"Bearer {SERVICE_KEY}",
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        },
+        method="PATCH",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20):
+            pass
+    except Exception as error:  # A stale heartbeat still exposes a crashed worker.
+        print(f"WARNING: Could not mark worker offline: {error}")
+
+
+def collector_environment(job: dict, identity: str) -> dict:
+    job_type = str(job.get("job_type") or "")
+    allowed = {
+        "refresh", "download", "backfill", "catalogue", "discover_all",
+        "discover_selected", "join", "leave", "download_candidates",
+        "bot_chat_send", "bot_chat_click", "auto_pipeline",
+    }
+    if job_type not in allowed:
+        raise ValueError(f"Unsupported queued Telegram job type: {job_type}")
+    payload = job.get("payload") or {}
+    if not isinstance(payload, dict):
+        raise ValueError("Queued job payload must be a JSON object.")
+
+    env = os.environ.copy()
+    env.update({
+        "COLLECTOR_MODE": job_type,
+        "COLLECTOR_SCOPE": str(payload.get("scope") or "all"),
+        "COLLECTOR_GROUP_ID": str(payload.get("group_id") or ""),
+        "COLLECTOR_BOT_CHAT_TEXT": str(payload.get("bot_chat_text") or ""),
+        "COLLECTOR_BOT_CHAT_MESSAGE_ID": str(payload.get("bot_chat_message_id") or "0"),
+        "COLLECTOR_BOT_CHAT_BUTTON_ROW": str(payload.get("bot_chat_button_row") if payload.get("bot_chat_button_row") is not None else "-1"),
+        "COLLECTOR_BOT_CHAT_BUTTON_COL": str(payload.get("bot_chat_button_col") if payload.get("bot_chat_button_col") is not None else "-1"),
+        "TELEGRAM_WORKER_ID": identity,
+        "TELEGRAM_WORKER_JOB_ID": str(job["id"]),
+    })
+    return env
+
+
+def run_claimed_job(job: dict, identity: str) -> bool:
+    job_id = str(job["id"])
+    env = collector_environment(job, identity)
+    print(f"Claimed Telegram job {job_id} ({job['job_type']}).")
+    process = subprocess.Popen(
+        [sys.executable, str(COLLECTOR)],
+        cwd=str(COLLECTOR.parent),
+        env=env,
+    )
+    exit_code = None
+    try:
+        while exit_code is None:
+            try:
+                exit_code = process.wait(timeout=HEARTBEAT_SECONDS)
+            except subprocess.TimeoutExpired:
+                renewed = rpc("telegram_worker_heartbeat", {
+                    "p_worker_id": identity,
+                    "p_job_id": job_id,
+                    "p_lease_seconds": LEASE_SECONDS,
+                    "p_session_status": "unknown",
+                })
+                if renewed is not True:
+                    raise RuntimeError("Worker lease renewal was rejected; stopping to prevent overlapping collectors.")
+        final_status = "completed" if exit_code == 0 else "failed"
+        rpc("telegram_finish_worker_job", {
+            "p_worker_id": identity,
+            "p_job_id": job_id,
+            "p_status": final_status,
+            "p_result": {"exit_code": exit_code},
+            "p_error": "" if exit_code == 0 else f"Collector exited with status {exit_code}.",
+        })
+        print(f"Telegram job {job_id} finished: {final_status}.")
+        return exit_code == 0
+    except Exception:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        raise
+
+
+def main() -> int:
+    identity = worker_id()
+    registered = False
+    processed = 0
+    failures = 0
+    try:
+        rpc("telegram_register_worker", {
+            "p_worker_id": identity,
+            "p_runtime": "github-actions-python",
+            "p_worker_version": os.getenv("GITHUB_SHA", "working-tree")[:80],
+            "p_metadata": {
+                "run_id": os.getenv("GITHUB_RUN_ID", ""),
+                "run_attempt": os.getenv("GITHUB_RUN_ATTEMPT", ""),
+                "runner_os": os.getenv("RUNNER_OS", ""),
+            },
+        })
+        registered = True
+
+        while processed < MAX_JOBS_PER_RUN:
+            claimed = rpc("telegram_claim_worker_job", {
+                "p_worker_id": identity,
+                "p_lease_seconds": LEASE_SECONDS,
+            })
+            if not claimed:
+                print("No queued Telegram jobs are currently eligible. Worker is idle.")
+                break
+            jobs = claimed if isinstance(claimed, list) else [claimed]
+            if not jobs:
+                break
+            job = jobs[0]
+            processed += 1
+            if not run_claimed_job(job, identity):
+                failures += 1
+                # Do not continue to another job after a collector failure.
+                break
+
+        print(f"Worker run finished. Jobs processed: {processed}; failures: {failures}.")
+        return 1 if failures else 0
+    finally:
+        if registered:
+            update_worker_offline(identity)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
