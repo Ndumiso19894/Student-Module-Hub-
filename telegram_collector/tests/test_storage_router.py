@@ -45,6 +45,37 @@ class StorageRouterTests(unittest.TestCase):
         chosen = router._choose_account(1000)
         self.assertEqual(chosen["root"], "gdrive2:")
 
+    def test_first_mega_full_routes_to_second_mega_before_drive(self):
+        rows = [
+            {"id": "mega-one", "provider": "mega", "account_label": "MEGA Account 1",
+             "rclone_remote_name": "mega:", "priority": 4, "reserve_bytes": 100,
+             "is_primary": False},
+            {"id": "mega-two", "provider": "mega", "account_label": "MEGA Account 2",
+             "rclone_remote_name": "mega2:", "priority": 5, "reserve_bytes": 100,
+             "is_primary": False},
+            {"id": "drive", "provider": "google_drive", "account_label": "Primary Drive",
+             "rclone_remote_name": "gdrive_imports:", "priority": 1, "reserve_bytes": 100,
+             "is_primary": True},
+        ]
+        def request(method, table, payload=None, params=None, prefer=None):
+            if method == "GET" and table == "storage_accounts":
+                return rows
+            return []
+        def run(*args, check=True):
+            if args[0] == "about" and args[1] == "mega:":
+                return FakeResult('{"free": 50, "total": 2000, "used": 1950}')
+            if args[0] == "about" and args[1] == "mega2:":
+                return FakeResult('{"free": 1500, "total": 2000, "used": 500}')
+            if args[0] == "about" and args[1] == "gdrive_imports:":
+                return FakeResult('{"free": 5000}')
+            return FakeResult("[]")
+        router = StorageRouter(request, run, "gdrive:student-module-hub")
+        router.enabled = True
+        router._accounts_cache = rows
+        chosen = router._choose_account(1000)
+        self.assertEqual(chosen["id"], "mega-two")
+        self.assertEqual(chosen["root"], "mega2:student-module-hub")
+
     def test_reuses_saved_destination_on_retry(self):
         saved = {"id": "record", "storage_account_id": "account", "remote_path": "gdrive2:/BCH2601/Assignments/a.pdf", "upload_status": "failed"}
         requests = []
