@@ -223,3 +223,49 @@ fun AdminScreen(backend: Backend, onExit: () -> Unit) {
         AdminPanel(backend, onExit)
     }
 }
+
+
+/* ------------------------------------------------------------------------- */
+/* Founder profile                                                            */
+/* ------------------------------------------------------------------------- */
+
+@Composable
+fun FounderProfileScreen() {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.lg)
+    ) {
+        ScreenLead("About the creator", "Meet the person behind Student Module Hub.")
+        HubSurface {
+            Column(
+                Modifier.fillMaxWidth().padding(Space.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.md)
+            ) {
+                Monogram("Ndumiso Msani", size = 92)
+                Text("Ndumiso Msani", style = MaterialTheme.typography.headlineSmall,
+                    color = Navy, fontWeight = FontWeight.Bold)
+                Text("Founder of Student Module Hub", style = MaterialTheme.typography.titleMedium,
+                    color = Teal)
+                Text(
+                    "Student Module Hub was created to make it easier for UNISA students to find, organise and access study resources in one place.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted
+                )
+                Text(
+                    "The platform is an independent student-support resource and is not affiliated with or endorsed by UNISA.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted
+                )
+            }
+        }
+        HubSurface {
+            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("The purpose", style = MaterialTheme.typography.titleMedium, color = Navy)
+                Text(
+                    "Our aim is to support students by bringing study materials, module information, downloads and practical student guidance together in one accessible app.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted
+                )
+            }
+        }
+    }
+}
