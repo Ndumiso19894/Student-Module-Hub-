@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.drive-account-oauth]
 verify_jwt = false
+
+[functions.telegram-worker-scheduler]
+verify_jwt = false
