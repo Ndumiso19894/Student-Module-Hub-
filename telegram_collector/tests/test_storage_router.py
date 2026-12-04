@@ -84,7 +84,7 @@ class StorageRouterTests(unittest.TestCase):
     def test_mega_hash_index_is_skipped_without_marking_index_complete(self):
         mega = {
             "id": "mega-id", "account_label": "MEGA", "provider": "mega",
-            "mega_email": "msanindumiso27@gmail.com", "rclone_remote_name": "mega:",
+            "mega_email": "mega@example.com", "rclone_remote_name": "mega:",
             "priority": 2, "reserve_bytes": 100, "enabled": True,
             "is_primary": False, "connection_status": "connected",
         }
