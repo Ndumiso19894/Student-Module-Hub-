@@ -40,6 +40,33 @@ class QueueWorkerTests(unittest.TestCase):
                 "worker-test-123",
             )
 
+    def test_idle_paused_queue_keeps_pending_jobs_and_updates_ui_status(self):
+        with patch("queue_worker.rest_json") as request:
+            request.side_effect = [
+                [{"enabled": False, "stop_requested": False, "last_run_status": "queued"}],
+                [{"id": "pending-job"}],
+                [],
+                None,
+            ]
+            queue_worker.settle_idle_control_state()
+        patch_call = request.call_args
+        self.assertIn("telegram_collection_control?id=eq.1", patch_call.args[1])
+        self.assertEqual(patch_call.args[2]["last_run_status"], "paused")
+        self.assertFalse(patch_call.args[2]["run_requested"])
+
+    def test_idle_stop_clears_stale_stop_flag_after_queue_cancel(self):
+        with patch("queue_worker.rest_json") as request:
+            request.side_effect = [
+                [{"enabled": True, "stop_requested": True, "last_run_status": "queued"}],
+                [],
+                [],
+                None,
+            ]
+            queue_worker.settle_idle_control_state()
+        patch_call = request.call_args
+        self.assertEqual(patch_call.args[2]["last_run_status"], "cancelled")
+        self.assertFalse(patch_call.args[2]["stop_requested"])
+
     def test_worker_id_is_stable_across_short_lived_actions_runners(self):
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "12345", "GITHUB_RUN_ATTEMPT": "2"}, clear=True):
             self.assertEqual(worker_id(), "github-actions-telegram-worker")
