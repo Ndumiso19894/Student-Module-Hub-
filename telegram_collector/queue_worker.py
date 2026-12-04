@@ -142,8 +142,13 @@ def worker_id() -> str:
     explicit = os.getenv("TELEGRAM_WORKER_ID", "").strip()
     if explicit:
         return explicit[:160]
-    # The Actions workflow has a concurrency lock, so one stable worker identity
-    # avoids an unbounded worker-history table while run IDs stay in metadata.
+    # Give each Actions attempt its own identity so retries cannot overwrite
+    # the previous attempt's worker heartbeat or lease ownership.
+    run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    if run_id:
+        attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1").strip() or "1"
+        return f"gha-{run_id}-{attempt}"[:160]
+    # Keep a stable identity for local/manual runs outside GitHub Actions.
     return "github-actions-telegram-worker"
 
 
