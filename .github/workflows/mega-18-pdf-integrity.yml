@@ -1,0 +1,107 @@
+name: Verify 18 MEGA PDF files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install rclone and PDF validators
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          sudo apt-get update
+          sudo apt-get install -y qpdf poppler-utils
+
+      - name: Configure MEGA using existing repository secrets
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${MEGA_EMAIL:-}" && test -n "${MEGA_PASSWORD:-}"
+          mkdir -p "$HOME/.config/rclone"
+          pass="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '[mega]\ntype = mega\nuser = %s\npass = %s\n' "$MEGA_EMAIL" "$pass"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD pass
+          rclone about mega: --json
+
+      - name: Download and validate the 18 reported PDFs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p verify-files verification-report
+          cat > verification-report/results.tsv <<'EOF'
+          path\tbytes\tsha256\tqpdf\tpdfinfo
+          EOF
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            target="verify-files/$(printf '%s' "$path" | sha256sum | cut -d' ' -f1).pdf"
+            echo "Checking: $path"
+            rclone copyto "mega:student-module-hub/$path" "$target" --retries 3 --low-level-retries 5
+            bytes="$(stat -c '%s' "$target")"
+            magic="$(head -c 5 "$target")"
+            if [ "$magic" != "%PDF-" ]; then
+              echo "FAIL: invalid PDF signature: $path"
+              exit 1
+            fi
+            qpdf --check "$target" > /tmp/qpdf-check.txt 2>&1 || {
+              cat /tmp/qpdf-check.txt
+              echo "FAIL: qpdf check: $path"
+              exit 1
+            }
+            pdfinfo "$target" > /tmp/pdfinfo.txt
+            sha="$(sha256sum "$target" | cut -d' ' -f1)"
+            printf '%s\t%s\t%s\tPASS\tPASS\n' "$path" "$bytes" "$sha" >> verification-report/results.tsv
+          done <<'EOF'
+          AIN1501/Memorandums/AIN1501 - A series of practical aids for the efficient development of - 2012.pdf
+          AIN1501/Memorandums/AIN1501 - Intrusion detection systems are an example of preventive controls.pdf
+          AIN2601/Memorandums/AIN2601 - 3.2.2 Example of Report - 2014.pdf
+          AIN2601/Others/AIN2601 - By submitting my portfolio, I declare that - 2024.pdf
+          AIN2601/Others/JUNE2019 - 3.2.2 Example of report - 2019.pdf
+          AIN2601/Study Guides/AIN2601 - A sincere welcome to this module, AIN2601. Jim Rohn said the following.pdf
+          AME1501/Others/AME1501 - ASSIGNMENT 2 - 2023.pdf
+          AME1501/Study Guides/AME1501 - Study guide.pdf
+          AUE2601 - Auditing Theory and Practice/Others/AUE2601 - Tutorial Letter 10132025 - 2025.pdf
+          AUE2602/Others/AUE2602 - Tutorial Letter 10132019 - 2019.pdf
+          AUE2602/Others/AUE2602 - Tutorial Letter 10232018 - 2018.pdf
+          AUE2602/Others/AUE2602 - Tutorial Letter 10332018 - 2018.pdf
+          AUE3761/Assignments/AUE3761 - AUE3761 Assignment 1.pdf
+          AUI3702/Others/AUE2602 - Activity 2 – Study guide page 58.pdf
+          AUI3702/Others/AUI3702 - Tutorial Letter 10132019 - 2019.pdf
+          AUI3703/Others/AUI2601 - INTRODUCTION TO THIS MODULE INTERNA.pdf
+          Aui3704 - Managing the Internal Audit Activity/Others/AUI3704 - Tutorial Letter 10132018 - 2018.pdf
+          BCH2601/Others/BCH2601 - Module online 00142017.pdf
+          EOF
+          count="$(($(wc -l < verification-report/results.tsv) - 1))"
+          if [ "$count" -ne 18 ]; then
+            echo "Expected 18 verified files, got $count"
+            exit 1
+          fi
+          {
+            echo "MEGA-only integrity check"
+            echo "Files checked: $count"
+            echo "All 18 files passed PDF signature, qpdf structural validation, and pdfinfo parsing."
+            echo "SHA-256 values are recorded for future reference; they cannot be compared to Drive originals because those source files were already removed after the earlier successful rclone size check."
+          } > verification-report/SUMMARY.txt
+          cat verification-report/SUMMARY.txt
+          cat verification-report/results.tsv
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mega-18-pdf-integrity-report
+          path: verification-report/
+          if-no-files-found: error
+          retention-days: 30
