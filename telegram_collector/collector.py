@@ -578,6 +578,17 @@ async def main():
                 "order": "discovered_at.asc",
                 "limit": "100",
             }
+            selected_pending = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={**params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
+            )
+            if selected_pending:
+                return {
+                    "queued": len(selected_pending),
+                    "discovery": {"total": 0, "processed": 0, "errors": 0},
+                    "exhausted": False,
+                    "continue_pipeline": False,
+                }
             rows = supabase_request("GET", "telegram_group_candidates", params=params)
             eligible = [
                 row for row in rows
