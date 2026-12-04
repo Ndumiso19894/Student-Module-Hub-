@@ -100,23 +100,13 @@ async function getMegaStorage(): Promise<any> {
   return await megaStoragePromise;
 }
 
-function megaPathId(path: string): string {
-  return "mega_" + b64url(new TextEncoder().encode(path));
+function megaPathId(nodeId: string): string {
+  return "mega_" + nodeId;
 }
 
 function decodeMegaPathId(value: string): string | null {
-  if (!/^mega_[A-Za-z0-9_-]{8,180}$/.test(value)) return null;
-  try {
-    const raw = value.slice(5).replace(/-/g, "+").replace(/_/g, "/");
-    const padded = raw + "=".repeat((4 - raw.length % 4) % 4);
-    const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
-    const path = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const parts = path.split("/");
-    if (parts[0] !== MEGA_LIBRARY_ROOT || parts.some((part) => !part || part === "." || part === ".." || /[\\\\\\0-\\x1f]/.test(part))) return null;
-    return path;
-  } catch {
-    return null;
-  }
+  const match = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  return match ? match[1] : null;
 }
 
 async function getMegaLibraryRoot(): Promise<any> {
@@ -128,17 +118,32 @@ async function getMegaLibraryRoot(): Promise<any> {
   return { storage, root };
 }
 
+function findMegaNode(root: any, nodeId: string): any | null {
+  const stack = [root];
+  let visited = 0;
+  while (stack.length && visited < 12000) {
+    const current = stack.pop();
+    visited++;
+    if (String(current?.nodeId || "") === nodeId) return current;
+    if (current?.directory && Array.isArray(current.children)) {
+      for (const child of current.children) stack.push(child);
+    }
+  }
+  return null;
+}
+
 async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
-  const path = decodeMegaPathId(fileId);
-  if (!path) throw new Error("Invalid MEGA file reference.");
-  const { storage } = await getMegaLibraryRoot();
-  const file = storage.navigate(path);
+  const nodeId = decodeMegaPathId(fileId);
+  if (!nodeId) throw new Error("Invalid MEGA file reference.");
+  const { root } = await getMegaLibraryRoot();
+  const file = findMegaNode(root, nodeId);
   if (!file || file.directory || !/\\.pdf$/i.test(String(file.name || ""))) {
     throw new Error("PDF not found in MEGA.");
   }
   if (folderId) {
-    const folderPath = decodeMegaPathId(folderId);
-    if (!folderPath || path.slice(0, path.lastIndexOf("/")) !== folderPath) {
+    const folderNodeId = decodeMegaPathId(folderId);
+    const folder = folderNodeId ? findMegaNode(root, folderNodeId) : null;
+    if (!folder || !folder.directory || !folder.children?.some((child: any) => child.nodeId === file.nodeId)) {
       throw new Error("This PDF does not belong to the selected module folder.");
     }
   }
@@ -238,7 +243,7 @@ Deno.serve(async (req) => {
       if (megaIsConfigured()) {
         const { root } = await getMegaLibraryRoot();
         const folders = root.children.filter((item: any) => item.directory).map((item: any) => ({
-          id: megaPathId(MEGA_LIBRARY_ROOT + "/" + item.name),
+          id: megaPathId(String(item.nodeId || "")),
           name: String(item.name || ""),
           mimeType: "application/vnd.google-apps.folder",
           modifiedTime: "",
@@ -265,20 +270,20 @@ Deno.serve(async (req) => {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
       if (folderId.startsWith("mega_")) {
-        const path = decodeMegaPathId(folderId);
-        if (!path) return json({ error: "Invalid MEGA module folder." }, 400);
-        const { storage } = await getMegaLibraryRoot();
-        const folder = storage.navigate(path);
+        const nodeId = decodeMegaPathId(folderId);
+        if (!nodeId) return json({ error: "Invalid MEGA module folder." }, 400);
+        const { root } = await getMegaLibraryRoot();
+        const folder = findMegaNode(root, nodeId);
         if (!folder || !folder.directory || !Array.isArray(folder.children)) return json({ error: "MEGA module folder not found." }, 404);
         const entries = folder.children;
         return json({
           folder: { id: folderId, name: folder.name },
           folders: entries.filter((item: any) => item.directory).map((item: any) => ({
-            id: megaPathId(path + "/" + item.name), name: item.name,
+            id: megaPathId(String(item.nodeId || "")), name: item.name,
             mimeType: "application/vnd.google-apps.folder", modifiedTime: "",
           })),
           files: entries.filter((item: any) => !item.directory && /\\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
-            id: megaPathId(path + "/" + item.name), name: item.name,
+            id: megaPathId(String(item.nodeId || "")), name: item.name,
             mimeType: "application/pdf", size: String(item.size || 0), modifiedTime: "",
           })),
           nextPageToken: null, provider: "mega",
