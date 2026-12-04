@@ -71,10 +71,13 @@ Deno.serve(async (req: Request) => {
     }
     const rows = await controlResponse.json();
     const control = Array.isArray(rows) ? rows[0] : null;
-    if (!control || control.enabled !== true || control.stop_requested === true) {
+    if (!control || control.enabled !== true) {
       return Response.json({ error: "Telegram collection is paused. Enable it before queuing an operation." }, { status: 409, headers: corsHeaders });
     }
-    if (control.last_run_status === "running") {
+    if (control.stop_requested === true && mode !== "wake") {
+      return Response.json({ error: "A stop request is being processed. Wait before queuing another operation." }, { status: 409, headers: corsHeaders });
+    }
+    if (control.last_run_status === "running" && mode !== "wake") {
       return Response.json({ error: "A Telegram operation is already running. Wait for it to finish." }, { status: 409, headers: corsHeaders });
     }
 
