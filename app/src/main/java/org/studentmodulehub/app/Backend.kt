@@ -1,5 +1,9 @@
 package org.studentmodulehub.app
 
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+
 import android.content.Context
 import android.app.Activity
 import androidx.credentials.ClearCredentialStateRequest
@@ -299,6 +303,63 @@ class Backend(private val context: Context) {
     }
 
     suspend fun downloadDrivePdfThumbnail(fileId: String, folderId: String, destination: java.io.File) {
+        require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
+        require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
+        // Prefer Google's thumbnail. MEGA and missing Drive thumbnails are rendered locally.
+        if (!fileId.startsWith("mega_")) {
+            try {
+                downloadDrivePdfThumbnailFromGateway(fileId, folderId, destination)
+                return
+            } catch (_: Exception) {
+                destination.delete()
+            }
+        }
+        renderPdfThumbnailLocally(fileId, folderId, destination)
+    }
+
+    private suspend fun renderPdfThumbnailLocally(
+        fileId: String,
+        folderId: String,
+        destination: java.io.File
+    ) {
+        val pdfCache = java.io.File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
+        val source = java.io.File(pdfCache, "\${fileId.hashCode().toUInt()}.pdf")
+        if (!source.exists() || source.length() == 0L) {
+            downloadDrivePdf(fileId, folderId, source)
+        }
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            destination.parentFile?.mkdirs()
+            val descriptor = android.os.ParcelFileDescriptor.open(source, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            try {
+                val renderer = android.graphics.pdf.PdfRenderer(descriptor)
+                try {
+                    check(renderer.pageCount > 0) { "This PDF has no pages." }
+                    val page = renderer.openPage(0)
+                    try {
+                        val width = 520
+                        val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                        page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        destination.outputStream().buffered().use { output ->
+                            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
+                                "Could not create the document thumbnail."
+                            }
+                        }
+                        bitmap.recycle()
+                    } finally {
+                        page.close()
+                    }
+                } finally {
+                    renderer.close()
+                }
+            } finally {
+                descriptor.close()
+            }
+            check(destination.exists() && destination.length() > 0L) { "Could not create the document thumbnail." }
+        }
+    }
+
+    private suspend fun downloadDrivePdfThumbnailFromGateway(fileId: String, folderId: String, destination: java.io.File) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
