@@ -96,6 +96,48 @@ def queue_continuation(job: dict) -> bool:
     return True
 
 
+def settle_idle_control_state() -> None:
+    """Clear stale queued UI status without changing pause or collection progress."""
+    state = rest_json(
+        "GET",
+        "telegram_collection_control?select=enabled,stop_requested,last_run_status&id=eq.1",
+    )
+    row = state[0] if isinstance(state, list) and state else {}
+    if row.get("last_run_status") != "queued":
+        return
+    queued = rest_json("GET", "telegram_worker_jobs?select=id&status=eq.queued&limit=1")
+    running = rest_json("GET", "telegram_worker_jobs?select=id&status=eq.running&limit=1")
+    if running:
+        return
+
+    if row.get("stop_requested") is True:
+        status = "cancelled"
+        summary = "Queued Telegram operations were cancelled by the administrator."
+        stop_requested = False
+    elif row.get("enabled") is not True:
+        status = "paused"
+        summary = "Collection is paused; pending Telegram jobs remain queued."
+        stop_requested = False
+    elif not queued:
+        status = "completed"
+        summary = "Supabase queue is empty; worker is idle."
+        stop_requested = False
+    else:
+        return
+
+    rest_json(
+        "PATCH",
+        "telegram_collection_control?id=eq.1",
+        {
+            "run_requested": False,
+            "stop_requested": stop_requested,
+            "last_run_status": status,
+            "last_run_summary": summary,
+        },
+        "return=minimal",
+    )
+
+
 def worker_id() -> str:
     explicit = os.getenv("TELEGRAM_WORKER_ID", "").strip()
     if explicit:
@@ -232,6 +274,7 @@ def main() -> int:
             })
             if not claimed:
                 print("No queued Telegram jobs are currently eligible. Worker is idle.")
+                settle_idle_control_state()
                 break
             jobs = claimed if isinstance(claimed, list) else [claimed]
             if not jobs:
