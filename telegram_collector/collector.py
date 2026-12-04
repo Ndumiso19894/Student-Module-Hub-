@@ -576,7 +576,7 @@ async def main():
                 "link_status": "eq.found",
                 "membership_status": "in.(not_checked,error,not_member)",
                 "order": "discovered_at.asc",
-                "limit": "100",
+                "limit": "1000",
             }
             selected_pending = supabase_request(
                 "GET", "telegram_group_candidates",
