@@ -337,6 +337,30 @@ async def iter_documents_with_retry(client, entity, min_id, group_title):
             await asyncio.sleep(delay)
 
 
+def is_permanent_group_access_error(error):
+    """Identify Telegram access failures that cannot be fixed by retrying this scan."""
+    error_name = type(error).__name__
+    permanent_types = {
+        "ChannelPrivateError", "ChannelInvalidError", "ChatAdminRequiredError",
+        "UserBannedInChannelError", "ChannelPublicGroupNaError",
+    }
+    detail = str(error).lower()
+    permanent_messages = (
+        "the channel specified is private and you lack permission to access it",
+        "you were banned from it",
+        "channel is private",
+        "user is banned from this channel",
+    )
+    return error_name in permanent_types or any(term in detail for term in permanent_messages)
+
+
+def should_exit_app_joined_group(module_paused, module_cancelled, scan_interrupted, access_denied):
+    """Exit only after a finished scan or a permanent access denial, never on pause/cancel."""
+    return not module_paused and not module_cancelled and (
+        not scan_interrupted or access_denied
+    )
+
+
 def group_folder_name(name):
     # Remove bot confidence suffixes from the folder name; use a stable module/group title.
     name = re.sub(r"\s*\[\s*\d+(?:\.\d+)?%\s*match\s*\]\s*$", "", name, flags=re.IGNORECASE)
@@ -951,6 +975,7 @@ async def main():
             module_cancelled = False
             module_paused = False
             group_error = ""
+            group_access_denied = False
             downloaded_before_group = totals["downloaded"]
             update_telegram_group(group_id, "scanning", 0)
             publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_completed"], title)
@@ -1215,6 +1240,9 @@ async def main():
                 totals["failed"] += 1
                 scan_interrupted = True
                 group_error = str(error)
+                group_access_denied = is_permanent_group_access_error(error)
+                if group_access_denied:
+                    print(f"Permanent Telegram access failure for {title}; the app will exit this app-joined group instead of retaining an unusable membership.")
 
             # The cursor is saved after each completed document, so an interrupted
             # group resumes at the first document that was not completed.
@@ -1251,7 +1279,9 @@ async def main():
                     {"telegram_chat_id": f"eq.{group_id}"})
                 supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False},
                     {"telegram_chat_id": f"eq.{group_id}"})
-            if CANDIDATE_MODE and not module_paused and not module_cancelled and not scan_interrupted:
+            if should_exit_app_joined_group(
+                module_paused, module_cancelled, scan_interrupted, group_access_denied,
+            ):
                 from group_manager import finish_download_group
                 lifecycle = await finish_download_group(client, supabase_request, group_id)
                 if lifecycle.get("left"):
@@ -1316,17 +1346,19 @@ async def main():
                 raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
             print(f"Next batch prepared: {len(selected_groups)} groups.")
 
-        if CANDIDATE_MODE:
-            from group_manager import run_group_manager
-            cleanup = await run_group_manager(
-                client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
-                os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
-            )
-            totals["groups_left"] += int(cleanup.get("left", 0) or 0)
-            totals["chats_deleted"] += int(cleanup.get("chats_deleted", 0) or 0)
-            totals["failed"] += int(cleanup.get("errors", 0) or 0)
-            print("Failed group/chat cleanup retry summary: " + str(cleanup))
-            cleanup_finalized = True
+        # Retry cleanup failures for every download mode. The group manager only
+        # exits memberships explicitly marked as joined_by_app; pre-existing
+        # memberships are always preserved.
+        from group_manager import run_group_manager
+        cleanup = await run_group_manager(
+            client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
+            os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+        )
+        totals["groups_left"] += int(cleanup.get("left", 0) or 0)
+        totals["chats_deleted"] += int(cleanup.get("chats_deleted", 0) or 0)
+        totals["failed"] += int(cleanup.get("errors", 0) or 0)
+        print("App-joined group cleanup retry summary: " + str(cleanup))
+        cleanup_finalized = True
 
         summary = ", ".join(f"{name}={value}" for name, value in totals.items())
         final_status = "cancelled" if run_cancelled else ("completed_with_errors" if totals["failed"] else ("paused" if run_paused else "completed"))
@@ -1358,7 +1390,7 @@ async def main():
             print(f"WARNING: Could not update failed workflow status: {status_error}")
         raise
     finally:
-        if CANDIDATE_MODE and authorised and client.is_connected() and not cleanup_finalized:
+        if authorised and client.is_connected() and not cleanup_finalized:
             try:
                 from group_manager import run_group_manager
                 cleanup = await run_group_manager(
