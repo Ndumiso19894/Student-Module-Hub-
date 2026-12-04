@@ -2,6 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
+import queue_worker
 from queue_worker import collector_environment, worker_id
 
 
