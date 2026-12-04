@@ -82,7 +82,7 @@ def queue_continuation(job: dict) -> bool:
     payload = job.get("payload") or {}
     rest_json(
         "POST",
-        "telegram_worker_jobs",
+        "telegram_worker_jobs?on_conflict=idempotency_key",
         {
             "job_type": next_type,
             "status": "queued",
