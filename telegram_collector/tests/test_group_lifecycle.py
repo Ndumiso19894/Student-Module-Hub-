@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import group_manager
 from collector import is_permanent_group_access_error, should_exit_app_joined_group
-from group_manager import finish_download_group, join_selected
+from group_manager import finish_download_group, join_selected, retry_failed_group_cleanup
 
 
 class FakeEntity:
@@ -161,6 +161,18 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.delete_calls, 3)
         self.assertTrue(any(
             table == "telegram_groups" and payload.get("lifecycle_status") == "chat_delete_failed"
+            for table, payload, _ in db.patches
+        ))
+
+    async def test_completed_groups_left_processing_by_old_download_path_are_recovered(self):
+        client = FakeClient()
+        db = FakeSupabase()
+        result = await retry_failed_group_cleanup(client, db)
+        self.assertEqual(result["selected"], 1)
+        self.assertEqual(result["left"], 1)
+        self.assertEqual(client.delete_calls, 1)
+        self.assertTrue(any(
+            table == "telegram_groups" and payload.get("lifecycle_status") == "chat_deleted"
             for table, payload, _ in db.patches
         ))
 
