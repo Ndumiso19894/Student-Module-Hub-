@@ -75,7 +75,7 @@ async function moduleRootForFolder(folderId: string, token: string, rootId: stri
 }
 
 
-const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\\/+|\\/+$/g, "");
+const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
 let megaStoragePromise: Promise<any> | null = null;
 
 function megaIsConfigured(): boolean {
@@ -137,7 +137,7 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
   if (!nodeId) throw new Error("Invalid MEGA file reference.");
   const { root } = await getMegaLibraryRoot();
   const file = findMegaNode(root, nodeId);
-  if (!file || file.directory || !/\\.pdf$/i.test(String(file.name || ""))) {
+  if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
     throw new Error("PDF not found in MEGA.");
   }
   if (folderId) {
@@ -171,7 +171,7 @@ function megaPdfStream(file: any): ReadableStream<Uint8Array> {
 }
 
 function megaPdfResponse(file: any, attachment: boolean): Response {
-  const safeName = String(file.name || "study-material.pdf").replace(/[\\\\/:*?"<>|\\r\\n]/g, "_").slice(0, 180);
+  const safeName = String(file.name || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
   const headers = new Headers(cors);
   headers.set("Content-Type", "application/pdf");
   headers.set("Cache-Control", "private, no-store");
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
             id: megaPathId(String(item.nodeId || "")), name: item.name,
             mimeType: "application/vnd.google-apps.folder", modifiedTime: "",
           })),
-          files: entries.filter((item: any) => !item.directory && /\\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
+          files: entries.filter((item: any) => !item.directory && /\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
             id: megaPathId(String(item.nodeId || "")), name: item.name,
             mimeType: "application/pdf", size: String(item.size || 0), modifiedTime: "",
           })),
