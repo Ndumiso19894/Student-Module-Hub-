@@ -721,7 +721,7 @@ async def main():
             )
             totals["groups_total_planned"] = sum(
                 1 for row in selected_candidates
-                    and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
             )
             if not control.get("enabled", True):
                 update_collection_control(
