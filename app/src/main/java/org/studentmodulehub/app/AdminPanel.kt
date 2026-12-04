@@ -446,7 +446,10 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         else -> phase.replace("_", " ").replaceFirstChar { it.uppercase() }
                     }
                     val hasStageCounter = phase != "pipeline_search_checkpoint" && phase != "pipeline_exhausted"
-                    val stageTotal = if (!hasStageCounter) 0 else if (isModuleSearch || isGroupAccess) modulesTotal else groupsTotal
+                    val staleCompletedBatch = !isModuleSearch && !isGroupAccess &&
+                        groupsTotal > 0 && groupsDone >= groupsTotal &&
+                        currentGroup.isNotBlank() && phase in setOf("scanning_group", "batch_checkpointed")
+                    val stageTotal = if (!hasStageCounter || staleCompletedBatch) 0 else if (isModuleSearch || isGroupAccess) modulesTotal else groupsTotal
                     val stageDone = if (isModuleSearch || isGroupAccess) modulesDone else groupsDone
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
@@ -476,7 +479,17 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                 Text("$percent%", style=MaterialTheme.typography.labelLarge, color=Teal)
                             }
                         } else {
-                            Text("This stage is running. The next measurable batch will appear here.", style=MaterialTheme.typography.bodySmall, color=Muted)
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(7.dp),
+                                color = Teal,
+                                trackColor = TealMist
+                            )
+                            Text(
+                                if (staleCompletedBatch) "The previous batch is complete. A newly discovered group is now being processed."
+                                else "This stage is running. The next measurable batch will appear here.",
+                                style=MaterialTheme.typography.bodySmall,
+                                color=Muted
+                            )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AdminMetric("FOUND", found.toString(), Modifier.weight(1f))
