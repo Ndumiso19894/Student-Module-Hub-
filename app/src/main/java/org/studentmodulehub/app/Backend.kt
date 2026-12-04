@@ -737,6 +737,21 @@ class Backend(private val context: Context) {
             row.optString("last_run_summary"), row.optJSONObject("progress")?.toString().orEmpty(), row.optBoolean("stop_requested"))
     }
 
+    suspend fun telegramWorkerOverview(): TelegramWorkerOverview {
+        val queued = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "queued") } }.data)
+        val running = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "running") } }.data)
+        val workers = JSONArray(client.from("telegram_worker_instances").select().data)
+        val latestWorker = (0 until workers.length()).map { workers.getJSONObject(it) }
+            .maxByOrNull { it.optString("heartbeat_at") }
+        return TelegramWorkerOverview(
+            queuedJobs = queued.length(),
+            runningJobs = running.length(),
+            workerStatus = latestWorker?.optString("status").orEmpty(),
+            sessionStatus = latestWorker?.optString("telegram_session_status").orEmpty(),
+            lastHeartbeat = latestWorker?.optString("heartbeat_at").orEmpty(),
+        )
+    }
+
     suspend fun telegramGroupHistory(): List<TelegramGroup> {
         val rows = JSONArray(client.from("telegram_groups").select().data)
         return (0 until rows.length()).map { index ->
@@ -1133,6 +1148,13 @@ data class TelegramGroupCandidate(
 )
 data class TelegramBotChatButton(val type: String, val text: String, val url: String, val row: Int, val col: Int)
 data class TelegramBotChatMessage(val messageId: Long, val direction: String, val text: String, val buttons: List<TelegramBotChatButton>, val date: String)
+data class TelegramWorkerOverview(
+    val queuedJobs: Int,
+    val runningJobs: Int,
+    val workerStatus: String,
+    val sessionStatus: String,
+    val lastHeartbeat: String,
+)
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
     val lastRunStartedAt: String, val lastRunFinishedAt: String,
