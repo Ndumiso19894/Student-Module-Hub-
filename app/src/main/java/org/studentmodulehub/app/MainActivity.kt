@@ -660,15 +660,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         },
         bottomBar = {
             if (!authScreen && !isImmersive(current.route)) {
-                Column(Modifier.fillMaxWidth().background(Navy)) {
+                Column(Modifier.fillMaxWidth().background(Navy).navigationBarsPadding()) {
                     HubLegalFooter(
                         onPrivacy = { openPrivacyPolicy() },
                         onTerms = { openTermsOfService() }
                     )
                     if (showsBottomBar(current.route)) {
                         HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
-                    } else {
-                        Spacer(Modifier.navigationBarsPadding())
                     }
                 }
             } else if (showsBottomBar(current.route)) {
