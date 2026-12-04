@@ -180,10 +180,10 @@ jobs:
             local obscured_password
             obscured_password="$(rclone obscure "$password")"
             {
-              printf '\\n[%s]\\n' "$remote"
-              printf 'type = mega\\n'
-              printf 'user = %s\\n' "$email"
-              printf 'pass = %s\\n' "$obscured_password"
+              printf '\n[%s]\n' "$remote"
+              printf 'type = mega\n'
+              printf 'user = %s\n' "$email"
+              printf 'pass = %s\n' "$obscured_password"
             } >> "$HOME/.config/rclone/rclone.conf"
             chmod 600 "$HOME/.config/rclone/rclone.conf"
             unset password obscured_password
@@ -199,11 +199,11 @@ jobs:
                 return 1
               fi
               local account_rows account_id payload
-              account_rows="$(curl --fail --silent --show-error --get "$SUPABASE_URL/rest/v1/storage_accounts" \\
-                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \\
-                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \\
-                --data-urlencode "rclone_remote_name=eq.mega2:" \\
-                --data-urlencode "provider=eq.mega" \\
+              account_rows="$(curl --fail --silent --show-error --get "$SUPABASE_URL/rest/v1/storage_accounts" \
+                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+                --data-urlencode "rclone_remote_name=eq.mega2:" \
+                --data-urlencode "provider=eq.mega" \
                 --data-urlencode "select=id")"
               account_id="$(python -c 'import json,sys; rows=json.load(sys.stdin); print(rows[0]["id"] if rows else "")' <<< "$account_rows")"
               if [ -z "$account_id" ]; then
@@ -211,11 +211,11 @@ jobs:
                 return 1
               fi
               payload="$(python -c 'import json,sys,datetime; q=json.load(sys.stdin); print(json.dumps({"mega_email":sys.argv[1],"connection_status":"connected","enabled":True,"quota_bytes":int(q["total"]),"total_bytes":int(q["total"]),"used_bytes":int(q["used"]),"free_bytes":int(q["free"]),"last_verified_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"last_error":""}))' "$email" <<< "$quota")"
-              curl --fail --silent --show-error -X PATCH "$SUPABASE_URL/rest/v1/storage_accounts?id=eq.$account_id" \\
-                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \\
-                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \\
-                -H "Content-Type: application/json" \\
-                -H "Prefer: return=minimal" \\
+              curl --fail --silent --show-error -X PATCH "$SUPABASE_URL/rest/v1/storage_accounts?id=eq.$account_id" \
+                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Content-Type: application/json" \
+                -H "Prefer: return=minimal" \
                 -d "$payload"
               echo "Second MEGA account is registered and marked connected in storage_accounts."
             fi
