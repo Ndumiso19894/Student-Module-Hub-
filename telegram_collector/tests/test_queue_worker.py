@@ -68,9 +68,9 @@ class QueueWorkerTests(unittest.TestCase):
         self.assertEqual(patch_call.args[2]["last_run_status"], "cancelled")
         self.assertFalse(patch_call.args[2]["stop_requested"])
 
-    def test_worker_id_is_stable_across_short_lived_actions_runners(self):
+    def test_worker_id_uses_unique_actions_run_identity(self):
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "12345", "GITHUB_RUN_ATTEMPT": "2"}, clear=True):
-            self.assertEqual(worker_id(), "github-actions-telegram-worker")
+            self.assertEqual(worker_id(), "gha-12345-2")
 
 
 if __name__ == "__main__":
