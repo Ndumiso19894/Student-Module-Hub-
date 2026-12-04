@@ -1,0 +1,80 @@
+name: Student Module Hub - MEGA connection test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mega:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rclone
+
+      - name: Configure MEGA remote
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          if [ -z "$MEGA_EMAIL" ] || [ -z "$MEGA_PASSWORD" ]; then
+            echo "::error::Both MEGA_EMAIL and MEGA_PASSWORD repository secrets are required."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          obscured_password="$(rclone obscure "$MEGA_PASSWORD")"
+          {
+            printf '[mega]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA_PASSWORD obscured_password
+          echo "MEGA remote configured without exposing credentials."
+
+      - name: Verify MEGA authentication
+        shell: bash
+        run: |
+          set +x
+          if ! rclone lsd mega: >/dev/null; then
+            echo "::error::MEGA authentication or root listing failed. Storage remains disabled."
+            exit 1
+          fi
+          echo "MEGA authentication and root listing succeeded."
+
+      - name: Verify MEGA quota
+        env:
+          QUOTA_FILE: ${{ runner.temp }}/mega-quota.json
+        shell: bash
+        run: |
+          set +x
+          if ! rclone about mega: --json > "$QUOTA_FILE"; then
+            echo "::error::MEGA quota query failed. Storage remains disabled."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path(os.environ["QUOTA_FILE"]).read_text())
+          free = data.get("free")
+          total = data.get("total")
+          used = data.get("used")
+          if not isinstance(free, (int, float)) or free <= 0:
+              raise SystemExit("MEGA returned no positive, verifiable free-space value. Storage remains disabled.")
+          print("MEGA quota verified.")
+          print(f"Free bytes: {int(free)}")
+          if isinstance(total, (int, float)):
+              print(f"Total bytes: {int(total)}")
+          if isinstance(used, (int, float)):
+              print(f"Used bytes: {int(used)}")
+          PY
