@@ -468,7 +468,23 @@ async def _join_candidate_with_retry(client, kind: str, value: str, dialogs: dic
                 result = await client(ImportChatInviteRequest(_private_hash(value)))
                 chats = getattr(result, "chats", []) or []
                 entity = chats[0] if chats else None
-                return entity, False
+                if entity is not None:
+                    return entity, False
+
+                # Some Telegram update variants acknowledge the import without
+                # including the Chat object in Updates.chats. Verify the invite
+                # again; a successful import is then returned as ChatInviteAlready.
+                verified = await client(CheckChatInviteRequest(_private_hash(value)))
+                if isinstance(verified, ChatInviteAlready):
+                    return verified.chat, False
+
+                # Last fallback: refresh dialogs after import. The caller performs
+                # a title-normalised match against the bot's candidate title.
+                refreshed = await _dialogs_by_id(client)
+                for dialog in refreshed.values():
+                    if str(dialog.id) not in dialogs:
+                        return dialog.entity, False
+                return None, False
             if kind == "public_username":
                 entity = await client.get_entity(value)
                 chat_id = str(utils.get_peer_id(entity))
@@ -605,7 +621,16 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
 
             if entity is None:
                 refreshed = await _dialogs_by_id(client)
-                match = next((d for d in refreshed.values() if d.name.strip().lower() == title.strip().lower()), None)
+                def normalise_group_title(value):
+                    value = re.sub(r"\\s*\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]\\s*$", "", str(value or ""), flags=re.IGNORECASE)
+                    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+                wanted_title = normalise_group_title(title)
+                match = next(
+                    (dialog for dialog in refreshed.values()
+                     if normalise_group_title(dialog.name) == wanted_title
+                     or (wanted_title and wanted_title in normalise_group_title(dialog.name))),
+                    None,
+                )
                 if match:
                     entity = match.entity
             if entity is None:
