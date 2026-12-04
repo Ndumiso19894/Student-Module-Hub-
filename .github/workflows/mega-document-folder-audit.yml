@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_folder:
-        description: "Exact document folder path under gdrive_imports: (do not enter a credentials or system folder)"
+        description: "Google Drive folder URL or exact relative folder path under gdrive_imports: (document folder only)"
         required: true
         type: string
       report_label:
@@ -55,15 +55,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Restrict the input to a relative folder under the existing imports remote.
-          case "$SOURCE_FOLDER" in
-            ""|/*|..|../*|*/../*|*/..)
-              echo "::error::Provide a valid relative folder path under gdrive_imports:."
-              exit 1
-              ;;
-          esac
-          REMOTE="gdrive_imports:$SOURCE_FOLDER"
-          rclone lsf "$REMOTE" --dirs-only >/dev/null
+          # Accept a Drive folder URL as an isolated root, or a relative path.
+          RCLONE_ARGS=()
+          if [[ "$SOURCE_FOLDER" =~ ^https://drive\.google\.com/drive/folders/([A-Za-z0-9_-]+)(\?.*)?$ ]]; then
+            FOLDER_ID="${BASH_REMATCH[1]}"
+            RCLONE_ARGS=(--drive-root-folder-id "$FOLDER_ID")
+            REMOTE="gdrive_imports:"
+          else
+            case "$SOURCE_FOLDER" in
+              ""|/*|..|../*|*/../*|*/..|*://*)
+                echo "::error::Provide a Google Drive folder URL or a valid relative path under gdrive_imports:."
+                exit 1
+                ;;
+            esac
+            REMOTE="gdrive_imports:$SOURCE_FOLDER"
+          fi
+          # Read-only root listing; valid even when there are no child folders.
+          rclone "${RCLONE_ARGS[@]}" lsf "$REMOTE" --max-depth 1 >/dev/null
 
           mkdir -p audit
           printf 'Student Module Hub document-folder audit\nLabel: %s\nSource: %s\nAudit UTC: %s\n' "$REPORT_LABEL" "$REMOTE" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" > audit/README.txt
@@ -77,8 +85,8 @@ jobs:
             --include '**.rtf' --include '**.odt' --include '**.ods'
             --include '**.odp' --include '**.epub'
           )
-          rclone lsf "$REMOTE" --recursive --files-only --format 'sp' "${INCLUDES[@]}" | sort > audit/document-files.txt
-          rclone size "$REMOTE" --json "${INCLUDES[@]}" > audit/size.json
+          rclone "${RCLONE_ARGS[@]}" lsf "$REMOTE" --recursive --files-only --format 'sp' "${INCLUDES[@]}" | sort > audit/document-files.txt
+          rclone "${RCLONE_ARGS[@]}" size "$REMOTE" --json "${INCLUDES[@]}" > audit/size.json
           python - <<'PY'
           import json
           from pathlib import Path
