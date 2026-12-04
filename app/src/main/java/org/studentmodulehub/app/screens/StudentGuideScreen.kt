@@ -361,7 +361,7 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
         }
         Text("Quick links", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            HubButton("Application", { openExternalLink(guideItems[0].url) }, HubButtonVariant.Secondary)
+            HubButton("Application", { openExternalLink(guideItems[0].url) })
             HubButton("Registration", { openExternalLink(guideItems[1].url) }, HubButtonVariant.Secondary)
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
