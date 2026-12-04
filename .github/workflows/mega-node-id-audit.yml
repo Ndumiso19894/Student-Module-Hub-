@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/mega-node-id-audit.yml"
+      - ".github/scripts/mega-node-audit.ts"
   workflow_dispatch:
 
 permissions:
