@@ -8,6 +8,7 @@ on:
       - feature/dec-2026-ui-refresh
       - feature/classy-ui-admin-cancellation
       - feature/professional-ui-2.2.4
+      - feature/white-ui-profile-pdf-preview
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}

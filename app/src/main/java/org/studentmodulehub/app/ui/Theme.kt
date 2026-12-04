@@ -29,23 +29,23 @@ val NavyElevated = Color(0xFF1B3C60)
 val NavyMist = Color(0xFFE8EEF6)
 
 // ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFFD6AD55)
-val SoftGold = Color(0xFFE9C982)
-val PaleGold = Color(0xFFFBF3DE)
-val AccentText = Color(0xFF8A6A1E)   // gold that stays legible on white
+val Gold = Color(0xFF167D8D)
+val SoftGold = Color(0xFF167D8D)
+val PaleGold = Color(0xFFE5F2F4)
+val AccentText = Color(0xFF167D8D)   // restrained teal accent
 
 // ---- Action ---------------------------------------------------------------
 val Blue = Navy
-val BlueBright = Gold
+val BlueBright = Color(0xFF167D8D)
 val BlueMist = NavyMist
 
 // ---- Interactive highlight -------------------------------------------------
-val Teal = Color(0xFF0F7A6C)
-val TealMist = Color(0xFFE1F2EF)
+val Teal = Color(0xFF167D8D)
+val TealMist = Color(0xFFE5F2F4)
 
 // ---- Neutrals -------------------------------------------------------------
 val Ink = Color(0xFF101828)
-val Pale = Color(0xFFF6F8FB)
+val Pale = Color(0xFFF3F5F8)
 val Surface = Color(0xFFFFFFFF)
 val Muted = Color(0xFF55657D)
 val Hairline = Color(0xFFDCE3EE)

@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -120,6 +123,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     // --- Session and shared state -------------------------------------------
     var profile by remember { mutableStateOf<Profile?>(null) }
+    var avatarUri by remember { mutableStateOf("") }
+    LaunchedEffect(profile?.id) {
+        avatarUri = profile?.id?.let { prefs.getString("avatar_uri_$it", "").orEmpty() }.orEmpty()
+    }
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -150,27 +157,23 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     // --- Helpers -------------------------------------------------------------
     fun errorMessage(e: Exception): String {
-        val detail = generateSequence<Throwable>(e) { it.cause }
-            .take(3)
-            .joinToString(" → ") { cause ->
-                val type = cause::class.simpleName ?: "Error"
-                val description = cause.message?.replace(Regex("\\s+"), " ")?.take(180).orEmpty()
-                if (description.isBlank()) type else "$type: $description"
-            }
-        val summary = when (e) {
+        return when (e) {
             is BackendException -> when (e.code) {
-                400, 401 -> "The request was rejected. Check the account details and Supabase settings."
-                403 -> "Supabase denied access. Check the account permissions and database policies."
-                429 -> "Too many requests. Wait a moment and try again."
-                else -> "Supabase returned HTTP ${e.code}."
+                400, 401 -> "We couldn't sign you in. Check your email and password, then try again."
+                403 -> "You don't have permission to complete this action. Contact support if you think this is a mistake."
+                404 -> "The requested information could not be found. Refresh the screen and try again."
+                429 -> "Too many attempts. Please wait a little before trying again."
+                in 500..599 -> "The service is temporarily unavailable. Please try again shortly."
+                else -> "We couldn't complete that request. Please try again."
             }
-            is java.net.UnknownHostException -> "The phone could not find the Supabase server. Check the URL and internet connection."
-            is java.net.ConnectException -> "The phone could not connect to the Supabase server."
-            is java.net.SocketTimeoutException -> "The Supabase request timed out."
-            is java.io.IOException -> "A network request failed."
-            else -> "The operation failed."
+            is java.net.UnknownHostException, is java.net.ConnectException ->
+                "You're offline or the connection is unavailable. Check your internet and try again."
+            is java.net.SocketTimeoutException ->
+                "The connection took too long. Please try again."
+            is java.io.IOException ->
+                "We couldn't complete this action. Check your connection and try again."
+            else -> "Something went wrong. Please try again. If the problem continues, contact support."
         }
-        return "$summary\nTechnical detail: ${detail.ifBlank { "No additional error details were provided." }}"
     }
 
     fun run(action: suspend () -> Unit) {
@@ -631,6 +634,28 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     val authScreen = current.route in setOf(
         Routes.ONBOARDING, Routes.WELCOME, Routes.LOGIN, Routes.REGISTER, Routes.FORGOT, Routes.RESET
     )
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = !authScreen && !isImmersive(current.route),
+        drawerContent = {
+            HubNavigationDrawer(currentRoute = current.route) { action ->
+                scope.launch { drawerState.close() }
+                when (action) {
+                    "home" -> switchTab(HubTab.Home)
+                    "modules" -> openModulesTab()
+                    "favorites" -> openFavorites()
+                    "downloads" -> openDownloadsTab()
+                    "guide" -> openStudentGuide()
+                    "services" -> openServices()
+                    "contact" -> openContact()
+                    "profile" -> openProfile()
+                    "settings" -> openSettings()
+                    "founder" -> push(Screen(Routes.FOUNDER, label = "About the founder"))
+                }
+            }
+        }
+    ) {
     Scaffold(
         containerColor = if (authScreen) Navy else Pale,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -648,6 +673,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     onSearch = { openSearch() },
                     onMenuSelect = { action ->
                         when (action) {
+                            "drawer" -> scope.launch { drawerState.open() }
                             "services" -> openServices()
                             "contact" -> openContact()
                             "profile" -> openProfile()
@@ -658,21 +684,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
         },
-        bottomBar = {
-            if (!authScreen && !isImmersive(current.route)) {
-                Column(Modifier.fillMaxWidth().background(Navy).navigationBarsPadding()) {
-                    HubLegalFooter(
-                        onPrivacy = { openPrivacyPolicy() },
-                        onTerms = { openTermsOfService() }
-                    )
-                    if (showsBottomBar(current.route)) {
-                        HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
-                    }
-                }
-            } else if (showsBottomBar(current.route)) {
-                HubBottomBar(selected = HubTab.of(current.route), onSelect = { switchTab(it) })
-            }
-        }
+
     ) { padding ->
         val pageModifier = Modifier.fillMaxSize().padding(padding)
         Box(pageModifier) {
@@ -710,6 +722,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     message.contains("denied", ignoreCase = true))
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blue)
 
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                 stateHolder.SaveableStateProvider(current.key) {
                     when (current.route) {
                         Routes.ONBOARDING -> OnboardingScreen(onFinish = { completeOnboarding() })
@@ -907,7 +920,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onCatalogue = { openColleges() },
                             onSettings = { openSettings() },
                             onAdmin = { openAdmin() },
-                            onSignOut = { signOut() }
+                            onSignOut = { signOut() },
+                            avatarUri = avatarUri,
+                            onChangeAvatar = { uri ->
+                                avatarUri = uri
+                                profile?.id?.let { prefs.edit().putString("avatar_uri_$it", uri).apply() }
+                            },
+                            onRemoveAvatar = {
+                                profile?.id?.let { prefs.edit().remove("avatar_uri_$it").apply() }
+                                avatarUri = ""
+                            }
                         )
 
                         Routes.SETTINGS -> SettingsScreen(
@@ -916,8 +938,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onClearDownloads = { clearDownloads() },
                             onPrivacyPolicy = { openPrivacyPolicy() },
                             onTermsOfService = { openTermsOfService() },
+                            onStudentGuide = { openStudentGuide() },
+                            onContactSupport = { openContact() },
+                            onAboutCreator = { push(Screen(Routes.FOUNDER, label = "About the founder")) },
                             onSignOut = { signOut() }
                         )
+
+                        Routes.FOUNDER -> FounderProfileScreen()
 
                         Routes.PRIVACY -> PrivacyPolicyScreen()
 
@@ -1032,6 +1059,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         }
                     }
                 }
+                }
+                if (!authScreen && !isImmersive(current.route)) {
+                    HubLegalFooter(
+                        onPrivacy = { openPrivacyPolicy() },
+                        onTerms = { openTermsOfService() }
+                    )
+                }
             }
             if (!authScreen && !isImmersive(current.route)) {
                 HubFloatingContact(
@@ -1040,6 +1074,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 )
             }
         }
+    }
     }
 }
 

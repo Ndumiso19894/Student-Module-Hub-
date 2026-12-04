@@ -1,5 +1,15 @@
 package org.studentmodulehub.app
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +61,31 @@ fun ProfileScreen(
     onCatalogue: () -> Unit,
     onSettings: () -> Unit,
     onAdmin: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    avatarUri: String? = null,
+    onChangeAvatar: (String) -> Unit = {},
+    onRemoveAvatar: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val avatarBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, avatarUri) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                avatarUri?.takeIf { it.isNotBlank() }?.let { uri ->
+                    context.contentResolver.openInputStream(Uri.parse(uri))?.use {
+                        BitmapFactory.decodeStream(it)?.asImageBitmap()
+                    }
+                }
+            } catch (_: Exception) { null }
+        }
+    }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) { }
+            onChangeAvatar(uri.toString())
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -76,7 +110,16 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.spacedBy(Space.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Monogram(name = profile?.name?.ifBlank { "Student" } ?: "Student", size = 58)
+                if (avatarBitmap != null) {
+                    Image(
+                        bitmap = avatarBitmap!!,
+                        contentDescription = "Student profile picture",
+                        modifier = Modifier.size(58.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Monogram(name = profile?.name?.ifBlank { "Student" } ?: "Student", size = 58)
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                     Text(
                         profile?.name?.ifBlank { "Student" } ?: "Student",
@@ -94,6 +137,17 @@ fun ProfileScreen(
                         color = Navy,
                         background = PaleGold
                     )
+                }
+            }
+        }
+        Spacer(Modifier.height(Space.md))
+        HubSurface {
+            Column(Modifier.fillMaxWidth().padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("Profile picture", style = MaterialTheme.typography.titleMedium, color = Navy)
+                Text("Choose a picture from your device. It is saved on this device.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                HubButton(label = "Change profile picture", onClick = { imagePicker.launch(arrayOf("image/*")) })
+                if (!avatarUri.isNullOrBlank()) {
+                    HubButton(label = "Remove picture", onClick = onRemoveAvatar, variant = HubButtonVariant.Secondary)
                 }
             }
         }
@@ -127,6 +181,9 @@ fun SettingsScreen(
     onClearDownloads: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTermsOfService: () -> Unit,
+    onStudentGuide: () -> Unit = {},
+    onContactSupport: () -> Unit = {},
+    onAboutCreator: () -> Unit = {},
     onSignOut: () -> Unit
 ) {
     Column(
@@ -176,6 +233,9 @@ fun SettingsScreen(
             ServiceTile("Clear saved files", "Remove cached study PDFs from this device", Icons.Filled.Folder, onClick = onClearDownloads)
             ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
             ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
+            ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
+            ServiceTile("Contact support", "Get help or report an app problem", Icons.Filled.Settings, onClick = onContactSupport)
+            ServiceTile("About the creator", "Learn who is behind Student Module Hub", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
             HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
         }
         Spacer(Modifier.height(Space.xxl))
@@ -221,5 +281,51 @@ fun AdminScreen(backend: Backend, onExit: () -> Unit) {
             .padding(horizontal = Space.gutter, vertical = Space.md)
     ) {
         AdminPanel(backend, onExit)
+    }
+}
+
+
+/* ------------------------------------------------------------------------- */
+/* Founder profile                                                            */
+/* ------------------------------------------------------------------------- */
+
+@Composable
+fun FounderProfileScreen() {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.gutter, vertical = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.lg)
+    ) {
+        ScreenLead("About the creator", "Meet the person behind Student Module Hub.")
+        HubSurface {
+            Column(
+                Modifier.fillMaxWidth().padding(Space.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.md)
+            ) {
+                Monogram("Ndumiso Msani", size = 92)
+                Text("Ndumiso Msani", style = MaterialTheme.typography.headlineSmall,
+                    color = Navy, fontWeight = FontWeight.Bold)
+                Text("Founder of Student Module Hub", style = MaterialTheme.typography.titleMedium,
+                    color = Teal)
+                Text(
+                    "Student Module Hub was created to make it easier for UNISA students to find, organise and access study resources in one place.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted
+                )
+                Text(
+                    "The platform is an independent student-support resource and is not affiliated with or endorsed by UNISA.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted
+                )
+            }
+        }
+        HubSurface {
+            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text("The purpose", style = MaterialTheme.typography.titleMedium, color = Navy)
+                Text(
+                    "Our aim is to support students by bringing study materials, module information, downloads and practical student guidance together in one accessible app.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted
+                )
+            }
+        }
     }
 }
