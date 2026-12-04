@@ -134,7 +134,9 @@ def collector_environment(job: dict, identity: str) -> dict:
     }
     if job_type not in allowed:
         raise ValueError(f"Unsupported queued Telegram job type: {job_type}")
-    payload = job.get("payload") or {}
+    payload = job.get("payload", {})
+    if payload is None:
+        payload = {}
     if not isinstance(payload, dict):
         raise ValueError("Queued job payload must be a JSON object.")
 
