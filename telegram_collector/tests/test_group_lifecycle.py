@@ -2,7 +2,11 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 import group_manager
-from collector import is_permanent_group_access_error, should_exit_app_joined_group
+from collector import (
+    is_permanent_group_access_error,
+    should_exit_app_joined_group,
+    should_count_group_interruption_failure,
+)
 from group_manager import finish_download_group, join_selected, retry_failed_group_cleanup
 
 
@@ -100,6 +104,11 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
     def test_permanent_access_denial_exits_app_joined_group(self):
         self.assertTrue(should_exit_app_joined_group(False, False, True, True))
+
+    def test_permanent_access_denial_counts_as_one_group_failure(self):
+        self.assertFalse(should_count_group_interruption_failure(False, True))
+        self.assertTrue(should_count_group_interruption_failure(False, False))
+        self.assertFalse(should_count_group_interruption_failure(True, False))
 
     def test_pause_cancel_and_temporary_failure_preserve_membership(self):
         self.assertFalse(should_exit_app_joined_group(True, False, False, False))
