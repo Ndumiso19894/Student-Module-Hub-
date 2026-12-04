@@ -938,6 +938,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onClearDownloads = { clearDownloads() },
                             onPrivacyPolicy = { openPrivacyPolicy() },
                             onTermsOfService = { openTermsOfService() },
+                            onStudentGuide = { openStudentGuide() },
+                            onContactSupport = { openContact() },
+                            onAboutCreator = { push(Screen(Routes.FOUNDER, label = "About the founder")) },
                             onSignOut = { signOut() }
                         )
 
