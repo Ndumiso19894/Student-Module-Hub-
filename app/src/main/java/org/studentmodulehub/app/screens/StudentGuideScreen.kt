@@ -3,6 +3,7 @@ package org.studentmodulehub.app
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -278,6 +283,7 @@ private val guideItems = listOf(
 
 @Composable
 fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
+    var expandedGuideIndex by remember { mutableStateOf<Int?>(null) }
     Column(
         Modifier
             .fillMaxSize()
@@ -307,7 +313,7 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Detailed practical instructions to help you complete important student tasks, understand each portal and know what to do when something goes wrong.",
+                    "Find the student task you need. Open only that topic to see its instructions and official UNISA link.",
                     color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -333,31 +339,71 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "Choose the topic you need and read the instructions from beginning to end. Each section explains what to prepare, where to go, what to select, what to check before finishing and what to do if you encounter a problem. Use the official link at the end of the section to open the UNISA service.",
+                "The topics below are kept closed to make this page easier to scan. Tap Application, Registration or another topic to open its guide. You can close it again when you are finished.",
                 color = Navy,
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        guideItems.forEach { item ->
+        guideItems.forEachIndexed { index, item ->
+            val isExpanded = expandedGuideIndex == index
             Column(
                 Modifier
                     .fillMaxWidth()
                     .background(Surface, RoundedCornerShape(Radius.card))
-                    .border(1.dp, Hairline, RoundedCornerShape(Radius.card))
+                    .border(1.dp, if (isExpanded) Gold else Hairline, RoundedCornerShape(Radius.card))
                     .padding(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
-                Text(
-                    item.title,
-                    color = Navy,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    item.introduction,
-                    color = Ink,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            onClickLabel = if (isExpanded) "Close ${item.title}" else "Open ${item.title}",
+                            onClick = { expandedGuideIndex = if (isExpanded) null else index }
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(if (isExpanded) PaleGold else NavyMist, RoundedCornerShape(13.dp)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            (index + 1).toString(),
+                            color = Navy,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            item.title.substringAfter(". "),
+                            color = Navy,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (isExpanded) "Tap to close this guide" else "Tap to view instructions",
+                            color = Muted,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    Text(
+                        if (isExpanded) "−" else "+",
+                        color = AccentText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (isExpanded) {
+                    Text(
+                        item.introduction,
+                        color = Ink,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 Text(
                     "Before you start",
                     color = AccentText,
@@ -464,12 +510,13 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                         )
                     }
                 }
-                Spacer(Modifier.height(Space.xxs))
-                HubButton(
-                    label = item.linkLabel,
-                    onClick = { openExternalLink(item.url) },
-                    variant = HubButtonVariant.Secondary
-                )
+                    Spacer(Modifier.height(Space.xxs))
+                    HubButton(
+                        label = item.linkLabel,
+                        onClick = { openExternalLink(item.url) },
+                        variant = HubButtonVariant.Secondary
+                    )
+                }
             }
         }
         Column(
