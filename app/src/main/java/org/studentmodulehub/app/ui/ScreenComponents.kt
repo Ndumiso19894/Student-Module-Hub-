@@ -200,7 +200,16 @@ internal fun HubTopBar(
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Color.White)
             }
         } else {
-            Spacer(Modifier.width(Space.md))
+            Image(
+                painter = painterResource(R.mipmap.ic_hub),
+                contentDescription = "Student Module Hub home",
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .clickable(onClickLabel = "Go to home", onClick = onTitleClick),
+                contentScale = ContentScale.Crop
+            )
+            Spacer(Modifier.width(Space.sm))
         }
         Text(
             title,
