@@ -30,7 +30,8 @@ insert into public.storage_accounts (
   reserve_bytes,
   enabled,
   is_primary,
-  connection_status
+  connection_status,
+  created_by
 )
 values (
   'mega',
@@ -41,7 +42,8 @@ values (
   1073741824,
   true,
   false,
-  'pending'
+  'pending',
+  (select created_by from public.storage_accounts where provider = 'mega' and rclone_remote_name = 'mega:' limit 1)
 )
 on conflict (rclone_remote_name) do update
 set account_label = excluded.account_label,
