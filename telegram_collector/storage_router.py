@@ -69,10 +69,15 @@ class StorageRouter:
             root = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
             if not root:
                 continue
+            provider = row.get("provider") or "google_drive"
+            # Keep the registered rclone remote as "mega:" while placing new
+            # study documents inside the migrated library root.
+            if provider == "mega" and root == "mega:":
+                root = "mega:student-module-hub"
             accounts.append({
                 "id": row.get("id"),
-                "label": row.get("account_label") or ("MEGA" if row.get("provider") == "mega" else "Google Drive"),
-                "provider": row.get("provider") or "google_drive",
+                "label": row.get("account_label") or ("MEGA" if provider == "mega" else "Google Drive"),
+                "provider": provider,
                 "root": root,
                 "priority": int(row.get("priority") or 100),
                 "reserve": max(0, int(row.get("reserve_bytes") or 0)),
