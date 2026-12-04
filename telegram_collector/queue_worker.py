@@ -46,6 +46,56 @@ def rpc(name: str, payload: dict):
         raise RuntimeError(f"Supabase RPC {name} failed (HTTP {error.code}): {detail}") from error
 
 
+def rest_json(method: str, path: str, payload: dict | None = None, prefer: str | None = None):
+    url = f"{SUPABASE_URL}/rest/v1/{path}"
+    headers = {
+        "apikey": SERVICE_KEY,
+        "Authorization": f"Bearer {SERVICE_KEY}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = response.read().decode("utf-8")
+            return json.loads(body) if body.strip() else None
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[-1200:]
+        raise RuntimeError(f"Supabase {method} {path} failed (HTTP {error.code}): {detail}") from error
+
+
+def queue_continuation(job: dict) -> bool:
+    """Queue the next safe checkpoint only when the collector requested it."""
+    state = rest_json(
+        "GET",
+        "telegram_collection_control?select=enabled,stop_requested,progress&id=eq.1",
+    )
+    row = state[0] if isinstance(state, list) and state else {}
+    progress = row.get("progress") or {}
+    if row.get("enabled") is not True or row.get("stop_requested") is True or progress.get("auto_continue") is not True:
+        return False
+
+    original_type = str(job.get("job_type") or "download")
+    next_type = "auto_pipeline" if original_type == "auto_pipeline" else "download"
+    payload = job.get("payload") or {}
+    rest_json(
+        "POST",
+        "telegram_worker_jobs",
+        {
+            "job_type": next_type,
+            "status": "queued",
+            "priority": 100,
+            "payload": {"scope": str(payload.get("scope") or ("all" if next_type == "auto_pipeline" else "selected"))},
+            "idempotency_key": f"continuation:{job['id']}",
+        },
+        "resolution=ignore-duplicates,return=minimal",
+    )
+    print(f"Queued the next {next_type} checkpoint from job {job['id']}.")
+    return True
+
+
 def worker_id() -> str:
     explicit = os.getenv("TELEGRAM_WORKER_ID", "").strip()
     if explicit:
@@ -182,6 +232,7 @@ def main() -> int:
                 failures += 1
                 # Do not continue to another job after a collector failure.
                 break
+            queue_continuation(job)
 
         print(f"Worker run finished. Jobs processed: {processed}; failures: {failures}.")
         return 1 if failures else 0
