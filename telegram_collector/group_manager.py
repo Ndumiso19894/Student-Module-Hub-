@@ -623,7 +623,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True):
             if entity is None:
                 refreshed = await _dialogs_by_id(client)
                 def normalise_group_title(value):
-                    value = re.sub(r"\s*\\[\\s*100(?:\.0+)?\s*%\s*match\s*\]\\s*$", "", str(value or ""), flags=re.IGNORECASE)
+                    value = re.sub(r"\s*\[\s*100(?:\.0+)?\s*%\s*match\s*\]\s*$", "", str(value or ""), flags=re.IGNORECASE)
                     return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
                 wanted_title = normalise_group_title(title)
                 match = next(
