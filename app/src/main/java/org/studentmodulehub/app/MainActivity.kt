@@ -123,6 +123,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     // --- Session and shared state -------------------------------------------
     var profile by remember { mutableStateOf<Profile?>(null) }
+    var avatarUri by remember { mutableStateOf("") }
+    LaunchedEffect(profile?.id) {
+        avatarUri = profile?.id?.let { prefs.getString("avatar_uri_$it", "").orEmpty() }.orEmpty()
+    }
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -916,7 +920,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                             onCatalogue = { openColleges() },
                             onSettings = { openSettings() },
                             onAdmin = { openAdmin() },
-                            onSignOut = { signOut() }
+                            onSignOut = { signOut() },
+                            avatarUri = avatarUri,
+                            onChangeAvatar = { uri ->
+                                avatarUri = uri
+                                profile?.id?.let { prefs.edit().putString("avatar_uri_$it", uri).apply() }
+                            },
+                            onRemoveAvatar = {
+                                profile?.id?.let { prefs.edit().remove("avatar_uri_$it").apply() }
+                                avatarUri = ""
+                            }
                         )
 
                         Routes.SETTINGS -> SettingsScreen(
