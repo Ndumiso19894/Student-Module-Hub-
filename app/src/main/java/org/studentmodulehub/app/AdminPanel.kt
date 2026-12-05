@@ -49,6 +49,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
     var telegramWorkerOverview by remember { mutableStateOf<TelegramWorkerOverview?>(null) }
     var telegramTab by remember { mutableStateOf("search") }
+    var showTelegramDiagnostics by remember { mutableStateOf(false) }
     var telegramModuleQuery by remember { mutableStateOf("") }
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
@@ -435,6 +436,43 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     Text(if (telegramControl?.enabled == false) "Collection is paused. Pending jobs remain safely queued." else "Supabase manages the job queue; scheduled checks recover any pending work.")
                     if (telegramControl?.lastGroupSyncAt?.isNotBlank() == true) Text("Last group refresh: " + telegramControl!!.lastGroupSyncAt.take(16).replace("T", " "), style=MaterialTheme.typography.bodySmall)
                     if (telegramControl?.lastRunSummary?.isNotBlank() == true) Text(telegramControl!!.lastRunSummary, style=MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !busy && !workerBusy && telegramControl?.enabled != false, onClick = {
+                            job {
+                                backend.triggerTelegramWorkflow("auto_pipeline", scope = "all")
+                                telegramControl = backend.telegramCollectionControl()
+                                notice = "Collection started. Pending modules will be processed using saved history and cursors."
+                            }
+                        }, modifier = Modifier.weight(1f)) { Text("Start collection") }
+                        OutlinedButton(enabled = !busy && telegramControl?.enabled == true, onClick = {
+                            job {
+                                backend.setTelegramCollectionEnabled(false)
+                                telegramControl = backend.telegramCollectionControl()
+                                notice = "Collection paused. The queue and saved progress have been preserved."
+                            }
+                        }, modifier = Modifier.weight(1f)) { Text("Pause collection") }
+                    }
+                    OutlinedButton(enabled = !busy, onClick = { showTelegramDiagnostics = !showTelegramDiagnostics }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (showTelegramDiagnostics) "Hide statistics & diagnostics" else "Statistics & diagnostics")
+                    }
+                    if (showTelegramDiagnostics) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("COLLECTION DIAGNOSTICS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text("Modules: $modulesDone / $modulesTotal · Groups: $groupsDone / $groupsTotal")
+                                Text("Documents: $found found · $saved saved · $skipped skipped · $failed failed")
+                                Text("Queue: ${telegramWorkerOverview?.queuedJobs ?: 0} queued · ${telegramWorkerOverview?.runningJobs ?: 0} running · ${telegramWorkerOverview?.failedJobs ?: 0} failed")
+                                Text("Worker: ${telegramWorkerOverview?.workerStatus ?: "unknown"} · Session: ${telegramWorkerOverview?.sessionStatus ?: "unknown"}")
+                                Text("Heartbeat: ${telegramWorkerOverview?.lastHeartbeat?.ifBlank { "not received" } ?: "not received"}", style = MaterialTheme.typography.bodySmall)
+                                if (!telegramWorkerOverview?.lastError.isNullOrBlank()) Text("Latest worker error: ${telegramWorkerOverview?.lastError}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                if (currentGroup.isNotBlank()) Text("Current group: $currentGroup", style = MaterialTheme.typography.bodySmall)
+                                if (currentFile.isNotBlank()) Text("Current file: $currentFile", style = MaterialTheme.typography.bodySmall)
+                                Text("Phase: $phase", style = MaterialTheme.typography.bodySmall)
+                                Text("Last run: ${telegramControl?.lastRunSummary?.ifBlank { "No summary reported" } ?: "No summary reported"}", style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(enabled = !busy, onClick = { job { telegramWorkerOverview = backend.telegramWorkerOverview(); telegramControl = backend.telegramCollectionControl() } }) { Text("Refresh diagnostics") }
+                            }
+                        }
+                    }
                     if (telegramControl?.enabled == false) {
                         Button(
                             enabled = !busy && !workerBusy,
