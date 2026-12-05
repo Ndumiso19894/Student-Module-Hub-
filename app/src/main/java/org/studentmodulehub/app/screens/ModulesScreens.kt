@@ -66,7 +66,7 @@ fun ModulesScreen(
     var sort by rememberSaveable { mutableStateOf(SORT_OPTIONS[0]) }
 
     val visible = folders
-        .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+        .filter { query.isBlank() || smartSearchScore(query, listOf(it.name)) > 0 }
         .let { list ->
             when (sort) {
                 "A to Z" -> list.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
@@ -83,18 +83,18 @@ fun ModulesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.card))
-                    .background(Navy)
+                    .background(BlueMist)
                     .padding(Space.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("YOUR STUDY LIBRARY", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Everything in its place.", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Open a module to explore its folders and learning materials.", color = SoftGold, style = MaterialTheme.typography.bodySmall)
+                    Text("YOUR STUDY LIBRARY", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Everything in its place.", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Open a module to explore its folders and learning materials.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
-                    painter = painterResource(R.drawable.smh_illustration_modules),
+                    painter = painterResource(R.drawable.studymate_module_art),
                     contentDescription = null,
                     modifier = Modifier.size(82.dp),
                     contentScale = ContentScale.Fit
@@ -222,7 +222,7 @@ fun FolderScreen(
 
     val folders = contents?.folders ?: emptyList()
     val pdfs = (contents?.pdfs ?: emptyList())
-        .filter { query.isBlank() || cleanDrivePdfTitle(it.name, moduleName).contains(query.trim(), true) || it.name.contains(query.trim(), true) }
+        .filter { query.isBlank() || smartSearchScore(query, listOf(cleanDrivePdfTitle(it.name, moduleName), it.name)) > 0 }
     val pageSize = 8
     val maxPage = ((pdfs.size - 1).coerceAtLeast(0)) / pageSize
     val safePage = page.coerceIn(0, maxPage)
@@ -253,18 +253,18 @@ fun FolderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.card))
-                    .background(Navy)
+                    .background(BlueMist)
                     .padding(Space.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.sm)
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("MODULE MATERIALS", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Find what you need.", color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Browse folders and open your study files.", color = SoftGold, style = MaterialTheme.typography.bodySmall)
+                    Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Find what you need.", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Browse folders and open your study files.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
-                    painter = painterResource(R.drawable.smh_illustration_materials),
+                    painter = painterResource(R.drawable.studymate_dashboard_art),
                     contentDescription = null,
                     modifier = Modifier.size(76.dp),
                     contentScale = ContentScale.Fit

@@ -175,8 +175,8 @@ fun ModuleListScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val visible = modules.filter {
-        query.isBlank() || it.title.contains(query.trim(), true) || it.code.contains(query.trim(), true)
-    }
+        query.isBlank() || smartSearchScore(query, listOf(it.title, it.code, it.description)) > 0
+    }.sortedByDescending { smartSearchScore(query, listOf(it.title, it.code, it.description)) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Space.gutter)) {
             ScreenLead(qualificationTitle.ifBlank { "Modules" }, "Modules in this qualification.")
@@ -248,12 +248,12 @@ fun ModuleRecordScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
-            HubSurface(color = Navy, border = null, radius = Radius.panel) {
+            HubSurface(color = Surface, border = Hairline, radius = Radius.panel) {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    if (module.code.isNotBlank()) HubBadge(text = module.code, color = Navy, background = PaleGold)
-                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = androidx.compose.ui.graphics.Color.White)
+                    if (module.code.isNotBlank()) HubBadge(text = module.code, color = Blue, background = BlueMist)
+                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = Navy)
                     if (module.description.isNotBlank()) {
-                        Text(module.description, style = MaterialTheme.typography.bodyMedium, color = SoftGold)
+                        Text(module.description, style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                     val meta = listOf(
                         module.credits?.let { "$it credits" }.orEmpty(),
@@ -264,11 +264,11 @@ fun ModuleRecordScreen(
                     if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelMedium, color = SoftGold)
                     if (module.officialUrl.isNotBlank()) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = Gold, modifier = Modifier.padding(end = Space.sm).height(16.dp))
+                            androidx.compose.material3.Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = Blue, modifier = Modifier.padding(end = Space.sm).height(16.dp))
                             Text(
                                 "Open the official module page",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Gold,
+                                color = Blue,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(Radius.small))
@@ -366,34 +366,51 @@ private fun normaliseSearchText(value: String): String =
         .trim()
         .replace(Regex("\\s+"), " ")
 
-private fun smartSearchScore(query: String, fields: List<String>): Int {
+internal fun smartSearchScore(query: String, fields: List<String>): Int {
     val q = normaliseSearchText(query)
     if (q.isBlank()) return 0
     val text = normaliseSearchText(fields.joinToString(" "))
     if (text.isBlank()) return 0
-    if (text == q) return 1000
-    if (text.contains(q)) return 850
     val compactQuery = q.replace(" ", "")
-    if (compactQuery.length >= 4 && text.replace(" ", "").contains(compactQuery)) return 820
+    val compactText = text.replace(" ", "")
+    if (text == q) return 1200
+    if (fields.any { normaliseSearchText(it).replace(" ", "") == compactQuery }) return 1150
+    if (text.contains(q)) return 980
+    if (compactQuery.length >= 4 && compactText.contains(compactQuery)) return 940
+
     val tokens = q.split(" ").filter { it.length >= 2 }
     if (tokens.isEmpty()) return 0
     val aliases = mapOf(
-        "exam" to listOf("examination"),
-        "examination" to listOf("exam"),
-        "paper" to listOf("question"),
+        "exam" to listOf("examination", "assessment", "test"),
+        "examination" to listOf("exam", "test", "assessment"),
+        "test" to listOf("exam", "examination", "assessment"),
+        "paper" to listOf("question", "examination", "exam"),
         "memo" to listOf("memorandum", "marking", "answers", "solutions"),
-        "memorandum" to listOf("memo", "marking", "answers"),
-        "past" to listOf("previous", "old"),
-        "assignment" to listOf("task", "assessment"),
-        "guide" to listOf("manual", "tutorial", "learning"),
-        "notes" to listOf("lecture", "study")
+        "memorandum" to listOf("memo", "marking", "answers", "solutions"),
+        "answer" to listOf("solution", "memo", "memorandum", "marking"),
+        "past" to listOf("previous", "old", "archive"),
+        "assignment" to listOf("task", "assessment", "tma"),
+        "tutorial" to listOf("tut", "letter", "study"),
+        "letter" to listOf("tutorial", "tut"),
+        "guide" to listOf("manual", "tutorial", "learning", "study"),
+        "notes" to listOf("lecture", "study", "summary"),
+        "summary" to listOf("notes", "revision"),
+        "textbook" to listOf("prescribed", "book", "reading"),
+        "prescribed" to listOf("textbook", "book", "reading"),
+        "pdf" to listOf("document", "file", "material")
     )
     val expanded = (tokens + tokens.flatMap { aliases[it].orEmpty() }).distinct()
     val words = text.split(" ").filter { it.isNotBlank() }
-    val matched = expanded.count { token -> words.any { it == token || it.startsWith(token) } }
-    val originalMatched = tokens.count { token -> words.any { it == token || it.startsWith(token) } }
-    if (originalMatched == tokens.size) return 700 + originalMatched * 10
-    if (matched > 0) return 420 + matched * 12
+    fun matches(token: String): Boolean = words.any { it == token || it.startsWith(token) }
+    val originalMatched = tokens.count(::matches)
+    val expandedMatched = expanded.count(::matches)
+    if (originalMatched == tokens.size) {
+        val phraseBonus = if (words.joinToString(" ").contains(q)) 80 else 0
+        return 760 + originalMatched * 22 + phraseBonus
+    }
+    if (originalMatched > 0) return 560 + originalMatched * 35 + expandedMatched * 5
+    if (expandedMatched > 0) return 440 + expandedMatched * 24
+
     val fuzzy = tokens.count { token ->
         words.any { word ->
             val maxDistance = if (token.length >= 7) 2 else 1
@@ -401,7 +418,7 @@ private fun smartSearchScore(query: String, fields: List<String>): Int {
                 editDistanceAtMostOneOrTwo(token, word, maxDistance)
         }
     }
-    return if (fuzzy > 0) 250 + fuzzy * 15 else 0
+    return if (fuzzy > 0) 260 + fuzzy * 24 else 0
 }
 
 private fun editDistanceAtMostOneOrTwo(a: String, b: String, limit: Int): Boolean {

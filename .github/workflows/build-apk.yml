@@ -12,6 +12,7 @@ on:
       - fix/pdf-preview-thumbnails-safe-controls
       - feature/telegram-collection-controls-diagnostics
       - feature/studymate-branding-updates-cache-downloads
+      - feature/studymate-ui-refresh-search-preview
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
@@ -177,11 +178,11 @@ jobs:
           body: |
             Studymate ${{ steps.app_version.outputs.version_name }} (version code ${{ steps.app_version.outputs.version_code }}).
 
-            - Black-and-gold Studymate branding and graduation-cap splash screen.
+            - Refreshed blue-and-teal Studymate design, improved typography and original academic artwork.
             - In-app update checking and signed APK installation flow.
             - PDF save-location picker and persistent on-device study downloads.
-            - Persistent PDF preview and thumbnail cache.
-            - Complete paginated Google Drive folder and PDF listing.
+            - More reliable PDF previews and source-rendered thumbnails with cache recovery.
+            - Complete paginated primary Google Drive folder and PDF listing.
           files: app/build/outputs/apk/release/*.apk
           draft: false
           prerelease: false
