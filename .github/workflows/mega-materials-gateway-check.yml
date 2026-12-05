@@ -1,6 +1,11 @@
 name: MEGA materials gateway type check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/drive-materials/**"
+      - ".github/workflows/mega-materials-gateway-check.yml"
   pull_request:
     paths:
       - "supabase/functions/drive-materials/**"
