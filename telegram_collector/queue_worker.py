@@ -80,6 +80,13 @@ def queue_continuation(job: dict) -> bool:
     original_type = str(job.get("job_type") or "download")
     next_type = "auto_pipeline" if original_type == "auto_pipeline" else "download"
     payload = job.get("payload") or {}
+    requested_batch_size = payload.get("module_batch_size")
+    try:
+        module_batch_size = int(requested_batch_size) if requested_batch_size is not None else (2 if next_type == "auto_pipeline" else 1)
+    except (TypeError, ValueError):
+        module_batch_size = 2 if next_type == "auto_pipeline" else 1
+    if module_batch_size not in (1, 2):
+        module_batch_size = 2 if next_type == "auto_pipeline" else 1
     rest_json(
         "POST",
         "telegram_worker_jobs?on_conflict=idempotency_key",
@@ -87,7 +94,10 @@ def queue_continuation(job: dict) -> bool:
             "job_type": next_type,
             "status": "queued",
             "priority": 100,
-            "payload": {"scope": str(payload.get("scope") or ("all" if next_type == "auto_pipeline" else "selected"))},
+            "payload": {
+                "scope": str(payload.get("scope") or ("all" if next_type == "auto_pipeline" else "selected")),
+                "module_batch_size": module_batch_size,
+            },
             "idempotency_key": f"continuation:{job['id']}",
         },
         "resolution=ignore-duplicates,return=minimal",
@@ -188,10 +198,11 @@ def collector_environment(job: dict, identity: str) -> dict:
         raise ValueError("Queued job payload must be a JSON object.")
 
     env = os.environ.copy()
+    default_batch_size = "2" if job_type == "auto_pipeline" else "1"
     env.update({
         "COLLECTOR_MODE": job_type,
         "COLLECTOR_SCOPE": str(payload.get("scope") or "all"),
-        "TELEGRAM_MODULE_BATCH_SIZE": str(payload.get("module_batch_size") or "1"),
+        "TELEGRAM_MODULE_BATCH_SIZE": str(payload.get("module_batch_size") or default_batch_size),
         "COLLECTOR_GROUP_ID": str(payload.get("group_id") or ""),
         "COLLECTOR_BOT_CHAT_TEXT": str(payload.get("bot_chat_text") or ""),
         "COLLECTOR_BOT_CHAT_MESSAGE_ID": str(payload.get("bot_chat_message_id") or "0"),
