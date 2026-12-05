@@ -10,6 +10,7 @@ on:
       - feature/professional-ui-2.2.4
       - feature/white-ui-profile-pdf-preview
       - fix/pdf-preview-thumbnails-safe-controls
+      - feature/telegram-collection-controls-diagnostics
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
