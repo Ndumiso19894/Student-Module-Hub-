@@ -76,43 +76,52 @@ async function moduleRootForFolder(folderId: string, token: string, rootId: stri
 
 
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
-let megaStoragePromise: Promise<any> | null = null;
+const megaStoragePromises = new Map<string, Promise<any>>();
+type MegaAccountKey = "mega" | "mega2";
 
-function megaIsConfigured(): boolean {
-  return Boolean(Deno.env.get("MEGA_EMAIL") && Deno.env.get("MEGA_PASSWORD"));
+function megaIsConfigured(account: MegaAccountKey = "mega"): boolean {
+  const prefix = account === "mega2" ? "MEGA2" : "MEGA";
+  return Boolean(Deno.env.get(prefix + "_EMAIL") && Deno.env.get(prefix + "_PASSWORD"));
 }
 
-async function getMegaStorage(): Promise<any> {
-  if (!megaIsConfigured()) throw new Error("MEGA materials storage is not configured.");
-  if (!megaStoragePromise) {
-    megaStoragePromise = (async () => {
+async function getMegaStorage(account: MegaAccountKey = "mega"): Promise<any> {
+  if (!megaIsConfigured(account)) throw new Error(account === "mega2" ? "MEGA2 materials storage is not configured." : "MEGA materials storage is not configured.");
+  let pending = megaStoragePromises.get(account);
+  if (!pending) {
+    const prefix = account === "mega2" ? "MEGA2" : "MEGA";
+    pending = (async () => {
       const storage = new Storage({
-        email: Deno.env.get("MEGA_EMAIL")!,
-        password: Deno.env.get("MEGA_PASSWORD")!,
+        email: Deno.env.get(prefix + "_EMAIL")!,
+        password: Deno.env.get(prefix + "_PASSWORD")!,
         userAgent: "StudentModuleHub/1.0",
       });
       return await storage.ready;
     })().catch((error) => {
-      megaStoragePromise = null;
+      megaStoragePromises.delete(account);
       throw error;
     });
+    megaStoragePromises.set(account, pending);
   }
-  return await megaStoragePromise;
+  return await pending;
 }
 
-function megaPathId(nodeId: string): string {
-  return "mega_" + nodeId;
+function megaPathId(nodeId: string, account: MegaAccountKey = "mega"): string {
+  return (account === "mega2" ? "mega2_" : "mega_") + nodeId;
 }
 
-function decodeMegaPathId(value: string): string | null {
-  const match = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
-  return match ? match[1] : null;
+function decodeMegaPathId(value: string): { nodeId: string; account: MegaAccountKey } | null {
+  const second = /^mega2_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  if (second) return { nodeId: second[1], account: "mega2" };
+  const first = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  return first ? { nodeId: first[1], account: "mega" } : null;
 }
 
-function decodeMegaPathRef(value: string): { nodeId?: string; path?: string } | null {
-  const nodeId = decodeMegaPathId(value);
-  if (nodeId) return { nodeId };
-  const match = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+function decodeMegaPathRef(value: string): { nodeId?: string; path?: string; account: MegaAccountKey } | null {
+  const node = decodeMegaPathId(value);
+  if (node) return node;
+  const second = /^mega2_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+  const first = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+  const match = second || first;
   if (!match) return null;
   try {
     const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -122,14 +131,14 @@ function decodeMegaPathRef(value: string): { nodeId?: string; path?: string } | 
     const path = new TextDecoder().decode(bytes);
     const parts = path.split("/");
     if (!path || path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..")) return null;
-    return { path };
+    return { path, account: second ? "mega2" : "mega" };
   } catch {
     return null;
   }
 }
 
-async function getMegaLibraryRoot(): Promise<any> {
-  const storage = await getMegaStorage();
+async function getMegaLibraryRoot(account: MegaAccountKey = "mega"): Promise<any> {
+  const storage = await getMegaStorage(account);
   const root = storage.navigate(MEGA_LIBRARY_ROOT);
   if (!root || !root.directory || !Array.isArray(root.children)) {
     throw new Error("The MEGA study-material folder is unavailable.");
@@ -154,16 +163,17 @@ function findMegaNode(root: any, nodeId: string): any | null {
 async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
   const reference = decodeMegaPathRef(fileId);
   if (!reference) throw new Error("Invalid MEGA file reference.");
-  const { storage, root } = await getMegaLibraryRoot();
+  const { storage, root } = await getMegaLibraryRoot(reference.account);
   const file = reference.nodeId
     ? findMegaNode(root, reference.nodeId)
     : storage.navigate(MEGA_LIBRARY_ROOT + "/" + reference.path);
   if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
-    throw new Error("PDF not found in MEGA.");
+    throw new Error("PDF not found in the selected MEGA account.");
   }
   if (folderId) {
-    const folderNodeId = decodeMegaPathId(folderId);
-    const folder = folderNodeId ? findMegaNode(root, folderNodeId) : null;
+    const folderRef = decodeMegaPathId(folderId);
+    const folder = folderRef && folderRef.account === reference.account
+      ? findMegaNode(root, folderRef.nodeId) : null;
     if (!folder || !folder.directory || !folder.children?.some((child: any) => child.nodeId === file.nodeId)) {
       throw new Error("This PDF does not belong to the selected module folder.");
     }
@@ -312,53 +322,68 @@ Deno.serve(async (req) => {
     const isAdmin = profile.role === "admin";
 
     if (action === "modules") {
-      if (megaIsConfigured()) {
-        const { root } = await getMegaLibraryRoot();
-        const folders = root.children.filter((item: any) => item.directory).map((item: any) => ({
-          id: megaPathId(String(item.nodeId || "")),
-          name: String(item.name || ""),
-          mimeType: "application/vnd.google-apps.folder",
-          modifiedTime: "",
-        })).sort((a: any, b: any) => a.name.localeCompare(b.name));
-        return json({ folders, nextPageToken: null, provider: "mega" });
+      const folders: any[] = [];
+      for (const account of ["mega", "mega2"] as MegaAccountKey[]) {
+        if (!megaIsConfigured(account)) continue;
+        try {
+          const { root } = await getMegaLibraryRoot(account);
+          folders.push(...root.children.filter((item: any) => item.directory).map((item: any) => ({
+            id: megaPathId(String(item.nodeId || ""), account),
+            name: String(item.name || ""),
+            mimeType: "application/vnd.google-apps.folder",
+            modifiedTime: "",
+            provider: account,
+          })));
+        } catch (error) {
+          console.error("MEGA module listing failed for " + account, error);
+        }
       }
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const token = await googleAccessToken();
-      const params = new URLSearchParams({
-        q: "'" + rootId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'",
-        pageSize: "1000", orderBy: "name",
-        fields: "nextPageToken,files(id,name,mimeType,modifiedTime)",
-      });
-      const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!response.ok) return json({ error: "Could not list module folders in Google Drive." }, 502);
-      const data = await response.json();
-      return json({ folders: data.files ?? [], nextPageToken: data.nextPageToken ?? null });
+      if (rootId) {
+        try {
+          const token = await googleAccessToken();
+          const params = new URLSearchParams({
+            q: "'" + rootId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'",
+            pageSize: "1000", orderBy: "name",
+            fields: "nextPageToken,files(id,name,mimeType,modifiedTime)",
+          });
+          const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
+            headers: { Authorization: "Bearer " + token },
+          });
+          if (response.ok) {
+            const data = await response.json();
+            folders.push(...(data.files ?? []).map((item: any) => ({ ...item, provider: "google_drive" })));
+          }
+        } catch (error) {
+          console.error("Google Drive module listing failed", error);
+        }
+      }
+      if (folders.length === 0) return json({ error: "No connected storage provider could list module folders." }, 503);
+      folders.sort((a: any, b: any) => a.name.localeCompare(b.name) || String(a.provider).localeCompare(String(b.provider)));
+      return json({ folders, nextPageToken: null, providers: [...new Set(folders.map((item: any) => item.provider))] });
     }
 
     if (action === "folder_documents") {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
-      if (folderId.startsWith("mega_")) {
-        const nodeId = decodeMegaPathId(folderId);
-        if (!nodeId) return json({ error: "Invalid MEGA module folder." }, 400);
-        const { root } = await getMegaLibraryRoot();
-        const folder = findMegaNode(root, nodeId);
+      if (folderId.startsWith("mega_") || folderId.startsWith("mega2_")) {
+        const folderRef = decodeMegaPathId(folderId);
+        if (!folderRef) return json({ error: "Invalid MEGA module folder." }, 400);
+        const { root } = await getMegaLibraryRoot(folderRef.account);
+        const folder = findMegaNode(root, folderRef.nodeId);
         if (!folder || !folder.directory || !Array.isArray(folder.children)) return json({ error: "MEGA module folder not found." }, 404);
         const entries = folder.children;
         return json({
           folder: { id: folderId, name: folder.name },
           folders: entries.filter((item: any) => item.directory).map((item: any) => ({
-            id: megaPathId(String(item.nodeId || "")), name: item.name,
+            id: megaPathId(String(item.nodeId || ""), folderRef.account), name: item.name,
             mimeType: "application/vnd.google-apps.folder", modifiedTime: "",
           })),
           files: entries.filter((item: any) => !item.directory && /\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
-            id: megaPathId(String(item.nodeId || "")), name: item.name,
+            id: megaPathId(String(item.nodeId || ""), folderRef.account), name: item.name,
             mimeType: "application/pdf", size: String(item.size || 0), modifiedTime: "",
           })),
-          nextPageToken: null, provider: "mega",
+          nextPageToken: null, provider: folderRef.account,
         });
       }
       const token = await googleAccessToken();
@@ -399,7 +424,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_")) {
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
         const file = await getMegaFile(fileId, folderId);
         return megaPdfResponse(file, false);
       }
@@ -448,7 +473,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -604,7 +629,7 @@ Deno.serve(async (req) => {
         headers.set("Content-Length", String(storedPdf.size));
         return new Response(storedPdf.stream(), { status: 200, headers });
       }
-      if (source.provider === "mega" || String(source.external_file_id || "").startsWith("mega_")) {
+      if (source.provider === "mega" || String(source.external_file_id || "").startsWith("mega_") || String(source.external_file_id || "").startsWith("mega2_")) {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return megaPdfResponse(megaFile, true);
       }
