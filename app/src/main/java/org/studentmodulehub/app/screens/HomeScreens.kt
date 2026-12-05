@@ -105,14 +105,14 @@ fun HomeScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                             Image(
-                                painter = painterResource(R.mipmap.ic_hub),
+                                painter = painterResource(R.drawable.ic_studymate),
                                 contentDescription = null,
                                 modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)),
                                 contentScale = ContentScale.Crop
                             )
                             Column {
-                                Text("STUDENT", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                Text("MODULE HUB", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                Text("STUDY", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                Text("MATE", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
