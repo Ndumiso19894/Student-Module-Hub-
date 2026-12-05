@@ -191,12 +191,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
     }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
-    var dismissedUpdateVersion by remember { mutableStateOf("") }
+    var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
     var downloadedUpdateApk by remember { mutableStateOf<File?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) availableUpdate?.let { StudymateUpdater.showNotification(context, it) }
+        if (granted) availableUpdate?.let { StudymateUpdater.notifyIfNeeded(context, it) }
     }
 
     var featuredYoutubeUrl by remember { mutableStateOf("") }
@@ -635,7 +635,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 } else {
-                    StudymateUpdater.showNotification(context, update)
+                    StudymateUpdater.notifyIfNeeded(context, update)
                 }
             }
         } catch (error: Exception) {
@@ -1175,7 +1175,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
     availableUpdate?.let { update ->
         AlertDialog(
-            onDismissRequest = { if (!updateBusy) { dismissedUpdateVersion = update.versionName; availableUpdate = null } },
+            onDismissRequest = { if (!updateBusy) { dismissedUpdateVersion = update.versionName; prefs.edit().putString("dismissed_update_version", update.versionName).apply(); availableUpdate = null } },
             title = { Text("Studymate update available") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
