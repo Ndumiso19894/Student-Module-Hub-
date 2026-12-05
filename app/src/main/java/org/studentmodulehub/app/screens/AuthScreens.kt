@@ -53,26 +53,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.launch
 
-/** Four-colour Google mark used on every Google authentication action. */
+/** Official four-colour Google G mark, rendered from a fixed vector asset. */
 @Composable
 private fun GoogleMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(23.dp)) {
-        val stroke = size.minDimension * 0.18f
-        val inset = stroke / 2f
-        val diameter = size.minDimension - stroke
-        val arcSize = Size(diameter, diameter)
-        val topLeft = Offset(inset, inset)
-        drawArc(Color(0xFFEA4335), -135f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
-        drawArc(Color(0xFFFBBC05), 135f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
-        drawArc(Color(0xFF34A853), 45f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
-        drawArc(Color(0xFF4285F4), -45f, 90f, false, topLeft, arcSize, style = Stroke(stroke))
-        drawLine(
-            Color(0xFF4285F4),
-            Offset(size.width * 0.49f, size.height * 0.5f),
-            Offset(size.width * 0.96f, size.height * 0.5f),
-            strokeWidth = stroke
-        )
-    }
+    Image(
+        painter = painterResource(R.drawable.ic_google_g),
+        contentDescription = "Google",
+        modifier = modifier.size(23.dp),
+        contentScale = ContentScale.Fit
+    )
 }
 
 /** Google-branded action while retaining the app's existing sign-in flow. */
