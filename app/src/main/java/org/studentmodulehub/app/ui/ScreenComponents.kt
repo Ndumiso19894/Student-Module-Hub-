@@ -647,7 +647,7 @@ internal fun DocumentRow(
             )
             FileMetaRow(pdf.sizeBytes, progress, active)
             HubButton(
-                label = if (active) "Downloading…" else "Download & open",
+                label = if (active) "Downloading…" else "Choose folder & download",
                 onClick = onDownload,
                 enabled = enabled && !active,
                 variant = HubButtonVariant.Primary,
@@ -682,7 +682,7 @@ internal fun DrivePdfPreviewThumbnail(
     val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId) {
         value = withContext(Dispatchers.IO) {
             try {
-                val cache = File(context.cacheDir, "pdf-previews").apply { mkdirs() }
+                val cache = studymateCacheDirectory(context, "pdf-previews")
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
                 var bitmap = decodeDrivePdfThumbnail(file)
