@@ -27,6 +27,19 @@ internal data class StudymateUpdate(
     val releaseUrl: String
 )
 
+class StudymateUpdateWorker(
+    appContext: Context,
+    workerParams: androidx.work.WorkerParameters
+) : androidx.work.CoroutineWorker(appContext, workerParams) {
+    override suspend fun doWork(): Result = try {
+        val update = StudymateUpdater.checkLatest()
+        if (update != null) StudymateUpdater.showNotification(applicationContext, update)
+        Result.success()
+    } catch (error: Exception) {
+        Result.retry()
+    }
+}
+
 internal object StudymateUpdater {
     private const val RELEASE_API = "https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/releases/latest"
     private const val CHANNEL_ID = "studymate_updates"
