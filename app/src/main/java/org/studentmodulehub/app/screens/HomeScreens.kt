@@ -73,6 +73,9 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenServices: () -> Unit,
+    lastStudyTitle: String,
+    lastStudySubtitle: String,
+    onContinueStudy: () -> Unit,
     onOpenFolder: (DriveModuleFolder) -> Unit,
     onOpenReviews: () -> Unit,
     onRequest: () -> Unit,
@@ -82,7 +85,6 @@ fun HomeScreen(
     onAdmin: () -> Unit
 ) {
     val firstName = profile?.name?.trim()?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"
-    val continueFolder = recentFolders.firstOrNull()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -90,6 +92,31 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
+        item {
+            Box(
+                Modifier.fillMaxWidth().height(132.dp)
+                    .clip(RoundedCornerShape(Radius.card))
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.studymate_community_art),
+                    contentDescription = "University students studying together",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC10243A)))
+                    )
+                )
+                Text(
+                    "Your goals. Your pace. Your future.",
+                    modifier = Modifier.align(Alignment.BottomStart).padding(Space.lg),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
         item {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
@@ -117,14 +144,14 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(Space.sm)
                 ) {
                     Text("CONTINUE STUDYING", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    if (continueFolder == null) {
-                        Text("Choose a module to get started", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Your study folders will appear here for quick access.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    if (lastStudyTitle.isBlank()) {
+                        Text("Choose a document to get started", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Your last opened or downloaded PDF will appear here.", color = Muted, style = MaterialTheme.typography.bodySmall)
                         HubButton(label = "Browse modules", onClick = onOpenModules)
                     } else {
-                        Text(continueFolder.name, color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text("Open the latest available study materials in this module.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                        HubButton(label = "Open module", onClick = { onOpenFolder(continueFolder) }, icon = Icons.Filled.MenuBook)
+                        Text(lastStudyTitle, color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text(lastStudySubtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+                        HubButton(label = "Continue reading", onClick = onContinueStudy, icon = Icons.Filled.MenuBook)
                     }
                 }
             }
@@ -157,14 +184,6 @@ fun HomeScreen(
                     onToggleFavorite = {}
                 )
             }
-        }
-        item {
-            ServiceTile(
-                "Student services",
-                "Requests, student guide, videos, reviews and support",
-                Icons.Filled.SupportAgent,
-                onClick = onOpenServices
-            )
         }
     }
 }
