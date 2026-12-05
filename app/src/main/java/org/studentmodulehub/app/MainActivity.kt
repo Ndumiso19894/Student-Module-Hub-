@@ -765,12 +765,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             if (!authScreen && showsBottomBar(current.route)) {
                 HubBottomBar(
                     selected = HubTab.of(current.route),
-                    onSelect = { tab -> switchTab(tab) }
+                    onSelect = { tab -> switchTab(tab) },
+                    onSearch = { openSearch() }
                 )
             }
         },
         topBar = {
-            if (!authScreen && !isImmersive(current.route)) {
+            if (!authScreen && !isImmersive(current.route) && current.route != Routes.HOME) {
                 HubTopBar(
                     title = current.label.ifBlank { defaultTitle(current.route) },
                     canBack = stack.canGoBack(),
@@ -1182,14 +1183,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     }
                 }
                 }
-                if (!authScreen && !isImmersive(current.route)) {
-                    HubLegalFooter(
-                        onPrivacy = { openPrivacyPolicy() },
-                        onTerms = { openTermsOfService() }
-                    )
-                }
             }
-            if (!authScreen && !isImmersive(current.route)) {
+            if (!authScreen && current.route == Routes.HOME) {
                 HubFloatingContact(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
                     openExternalLink = ::openExternalLink

@@ -32,9 +32,12 @@ import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,212 +74,170 @@ fun HomeScreen(
     onStudentGuide: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = Space.gutter, end = Space.gutter, top = Space.md, bottom = Space.xxl
-            ),
-            verticalArrangement = Arrangement.spacedBy(Space.md)
-        ) {
-            item {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(196.dp)
-                        .clip(RoundedCornerShape(Radius.panel))
+    val studentName = profile?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: "Student"
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = Space.gutter, end = Space.gutter, top = Space.lg, bottom = Space.xxl
+        ),
+        verticalArrangement = Arrangement.spacedBy(Space.lg)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                    Text("Welcome back,", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                    Text(studentName, color = Ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("Your study space is ready.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Monogram(profile?.name?.takeIf { it.isNotBlank() } ?: "Student", size = 50)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                HubSurface(
+                    modifier = Modifier.weight(1f),
+                    color = NavyElevated,
+                    radius = Radius.card
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.studymate_dashboard_art),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.horizontalGradient(
-                                listOf(Navy.copy(alpha = 0.62f), Navy.copy(alpha = 0.16f))
-                            )
-                        )
-                    )
-                    Column(
-                        Modifier.fillMaxSize().padding(Space.lg),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_studymate),
-                                contentDescription = null,
-                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                            Column {
-                                Text("STUDY", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                Text("MATE", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                            Text(
-                                "Hello, ${profile?.name?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"}",
-                                color = Color.White,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Your learning journey starts here.",
-                                color = SoftGold,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(Radius.small))
-                            .background(Surface)
-                            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.small))
-                            .clickable(onClickLabel = "Search the catalogue", onClick = onSearch)
-                            .padding(horizontal = Space.md, vertical = Space.md),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        androidx.compose.material3.Icon(
-                            Icons.Filled.Search,
-                            contentDescription = null,
-                            tint = Muted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(Space.sm))
+                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Icon(Icons.Filled.Star, contentDescription = null, tint = SoftGold, modifier = Modifier.size(22.dp))
+                        Text(favoriteCount.toString(), color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("Favourites", color = Muted, style = MaterialTheme.typography.labelMedium)
+                        Text("Saved folders", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text(
-                            "Search modules, codes and materials",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Muted
+                            "Open",
+                            color = BlueBright,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.clickable(onClickLabel = "Open favourites", onClick = onOpenFavorites)
                         )
                     }
+                }
+                HubSurface(
+                    modifier = Modifier.weight(1f),
+                    color = NavyElevated,
+                    radius = Radius.card
+                ) {
+                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                        Icon(Icons.Filled.Download, contentDescription = null, tint = BlueBright, modifier = Modifier.size(22.dp))
+                        Text(downloadCount.toString(), color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("Downloads", color = Muted, style = MaterialTheme.typography.labelMedium)
+                        Text("Offline files", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Open",
+                            color = BlueBright,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.clickable(onClickLabel = "Open downloads", onClick = onOpenDownloads)
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            HubSurface(color = NavyElevated, border = BlueMist, radius = Radius.panel) {
+                Column(
+                    Modifier.fillMaxWidth().padding(Space.lg),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Text("CONTINUE STUDYING", color = BlueBright, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Choose where to continue", color = Ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "Tap the search bar to explore the catalogue",
-                        style = MaterialTheme.typography.labelSmall,
+                        "Open your module library to find study guides, assignments and other learning materials.",
                         color = Muted,
-                        modifier = Modifier.padding(top = Space.xs, start = Space.sm)
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    HubButton(
+                        label = "Browse modules",
+                        onClick = onOpenModules,
+                        icon = Icons.Filled.MenuBook,
+                        fullWidth = false
                     )
                 }
             }
+        }
+        item {
+            SectionHeader(
+                title = "Your modules",
+                subtitle = "Open a module to browse its study materials",
+                actionLabel = "View all",
+                onAction = onOpenModules
+            )
+        }
+        if (recentFolders.isEmpty()) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    QuickTile("Modules", "Browse & study", Icons.Filled.MenuBook, Modifier.weight(1f), onOpenModules)
-                    QuickTile("Favourites", "$favoriteCount saved", Icons.Filled.Star, Modifier.weight(1f), onOpenFavorites)
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                    QuickTile("Downloads", "Offline access", Icons.Filled.Download, Modifier.weight(1f), onOpenDownloads)
-                    QuickTile("Services", "Student support", Icons.Filled.SupportAgent, Modifier.weight(1f), onOpenServices)
-                }
-            }
-            item {
-                HubSurface {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(Space.lg),
-                        horizontalArrangement = Arrangement.spacedBy(Space.lg),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                            Text("SAVED FOR STUDY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text("$favoriteCount favourites", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                        Box(Modifier.width(1.dp).height(38.dp).background(Hairline))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                            Text("OFFLINE LIBRARY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text("$downloadCount saved files", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            item {
-                SectionHeader(
-                    title = "Continue studying",
-                    subtitle = if (recentFolders.isEmpty()) "Your module folders will appear here" else "Pick up with a recently updated module",
-                    actionLabel = "View all",
-                    onAction = onOpenModules
+                HubStatePanel(
+                    kind = HubStateKind.Empty,
+                    title = "Your library is ready",
+                    message = "Browse study modules to find the materials you need.",
+                    actionLabel = "Browse modules",
+                    onAction = onOpenModules,
+                    compact = true
                 )
             }
-            if (recentFolders.isEmpty()) {
-                item {
-                    HubStatePanel(
-                        kind = HubStateKind.Empty,
-                        title = "No recent modules yet",
-                        message = "Open the study library to browse your modules. Your most recently updated folders will appear here.",
-                        actionLabel = "Browse modules",
-                        onAction = onOpenModules,
-                        compact = true
-                    )
-                }
-            } else {
-                item {
-                    LazyRow(
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
-                        horizontalArrangement = Arrangement.spacedBy(Space.md)
-                    ) {
-                        items(recentFolders.take(5), key = { it.id }) { folder ->
-                            ModuleGridCard(
-                                folder = folder,
-                                favorite = false,
-                                modifier = Modifier.width(238.dp),
-                                onOpen = { onOpenFolder(folder) },
-                                onToggleFavorite = { }
-                            )
-                        }
-                    }
-                }
+        } else {
+            items(recentFolders.take(3), key = { it.id }) { folder ->
+                CatalogueRow(
+                    title = folder.name,
+                    subtitle = "Module materials · Open folder",
+                    icon = Icons.Filled.MenuBook,
+                    actionLabel = "Open ${folder.name}",
+                    onClick = { onOpenFolder(folder) }
+                )
             }
-            item {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(RoundedCornerShape(Radius.card))
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.studymate_community_art),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(listOf(Color.Transparent, Navy.copy(alpha = 0.9f)))
-                        )
-                    )
-                    Column(
-                        Modifier.align(Alignment.BottomStart).padding(Space.lg),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text("STUDENT COMMUNITY", color = SoftGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                        Text("Student reviews", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Read and submit honest feedback", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-            item {
-                ServiceTile("Request a module", "Tell us what is missing from your studies", Icons.Filled.PostAdd, onClick = onRequest)
-            }
-            item {
-                ServiceTile("Contact & support", "WhatsApp, email and Telegram support", Icons.Filled.ContactMail, onClick = onContact)
-            }
-            item {
-                ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
-            }
-            item {
-                ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
-            }
-            if (profile?.role == "admin") {
-                item {
-                    ServiceTile("Administrator tools", "Manage catalogue records and collection", Icons.Filled.SupportAgent, onClick = onAdmin)
-                }
-            }
+        }
+        item {
+            SectionHeader(title = "Quick access", subtitle = "Student tools and support")
+        }
+        item {
+            ServiceTile(
+                "Student services",
+                "Requests, reviews and student support",
+                Icons.Filled.SupportAgent,
+                onClick = onOpenServices
+            )
+        }
+        item {
+            ServiceTile(
+                "UNISA Student Guide",
+                "Applications, registration and student guidance",
+                Icons.Filled.MenuBook,
+                onClick = onStudentGuide
+            )
+        }
+        item {
+            ServiceTile(
+                "Student videos",
+                "Watch study support lessons",
+                Icons.Filled.OndemandVideo,
+                onClick = onYoutube
+            )
+        }
+        item {
+            ServiceTile(
+                "Request a module",
+                "Ask for a module to be added to the library",
+                Icons.Filled.PostAdd,
+                onClick = onRequest
+            )
+        }
+        item {
+            ServiceTile(
+                "Contact support",
+                "WhatsApp, Telegram and email",
+                Icons.Filled.ContactMail,
+                onClick = onContact
+            )
+        }
+        item {
+            ServiceTile(
+                "Leave a review",
+                "Share feedback about Studymate",
+                Icons.Filled.RateReview,
+                onClick = onOpenReviews
+            )
         }
     }
 }
@@ -486,23 +447,55 @@ fun DownloadsScreen(
     onOpen: (File) -> Unit,
     onClear: () -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    val totalBytes = files.sumOf { it.length() }
+    val visibleFiles = files.filter { it.name.contains(query.trim(), ignoreCase = true) }
+
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.gutter, vertical = Space.md)
+            .padding(horizontal = Space.gutter, vertical = Space.lg)
     ) {
-        ScreenLead("My files", "Study PDFs kept on this device after you open them.")
+        ScreenLead("My files", "Your saved study materials, ready for offline reading.")
         Spacer(Modifier.height(Space.lg))
-        if (files.isEmpty()) {
-            HubStatePanel(
+        HubSurface(color = NavyElevated, radius = Radius.panel) {
+            Row(
+                Modifier.fillMaxWidth().padding(Space.lg),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.md)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                    Text("OFFLINE LIBRARY", color = BlueBright, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("${files.size} saved file${if (files.size == 1) "" else "s"}", color = Ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Total size · ${formatFileSize(totalBytes)}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Filled.Download, contentDescription = null, tint = BlueBright, modifier = Modifier.size(34.dp))
+            }
+        }
+        Spacer(Modifier.height(Space.lg))
+        HubSearchField(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = "Search saved files",
+            onClear = { query = "" }
+        )
+        Spacer(Modifier.height(Space.md))
+        when {
+            files.isEmpty() -> HubStatePanel(
                 kind = HubStateKind.Empty,
                 title = "No saved PDFs yet",
-                message = "When you open a study document it is stored on your device and appears here, ready for offline reading."
+                message = "When you save a study document, it will appear here for offline reading."
             )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-                files.forEach { file ->
+            visibleFiles.isEmpty() -> HubStatePanel(
+                kind = HubStateKind.Empty,
+                title = "No matching files",
+                message = "No saved file matches “${query.trim()}”. Try another name.",
+                compact = true
+            )
+            else -> Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+                SectionHeader(title = "Saved documents", subtitle = "${visibleFiles.size} file${if (visibleFiles.size == 1) "" else "s"}")
+                visibleFiles.forEach { file ->
                     CatalogueRow(
                         title = file.name,
                         subtitle = "PDF · ${formatFileSize(file.length())} · Saved ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ROOT).format(java.util.Date(file.lastModified()))}",
@@ -513,7 +506,7 @@ fun DownloadsScreen(
                 }
                 HubButton(label = "Clear saved files", onClick = onClear, variant = HubButtonVariant.Danger)
                 Text(
-                    "Clearing removes the cached copies from this device only. Your account and materials are not affected.",
+                    "Clearing removes the cached copies from this device only. Your account and online materials are not affected.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted
                 )
@@ -522,10 +515,6 @@ fun DownloadsScreen(
         Spacer(Modifier.height(Space.xxl))
     }
 }
-
-/* ------------------------------------------------------------------------- */
-/* Favourites                                                                 */
-/* ------------------------------------------------------------------------- */
 
 @Composable
 fun FavoritesScreen(

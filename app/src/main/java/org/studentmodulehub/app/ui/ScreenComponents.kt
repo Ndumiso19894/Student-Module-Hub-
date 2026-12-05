@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -240,56 +241,83 @@ internal fun HubTopBar(
 }
 
 @Composable
-internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
-    // Five primary destinations; secondary routes remain available through the drawer.
+internal fun HubBottomBar(
+    selected: HubTab?,
+    onSelect: (HubTab) -> Unit,
+    onSearch: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(10.dp)
+            .shadow(12.dp)
             .background(Surface)
             .navigationBarsPadding()
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            HubTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = TouchTarget)
-                        .clickable(
-                            onClickLabel = "${tab.label} tab",
-                            onClick = { onSelect(tab) }
-                        )
-                        .semantics { contentDescription = "${tab.label} tab" }
-                        .padding(vertical = Space.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            Modifier.fillMaxWidth().height(68.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubBottomItem(HubTab.Home, selected == HubTab.Home, "Home", onSelect, Modifier.weight(1f))
+            HubBottomItem(HubTab.Modules, selected == HubTab.Modules, "Modules", onSelect, Modifier.weight(1f))
+            Box(
+                Modifier.weight(1f).height(68.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                FloatingActionButton(
+                    onClick = onSearch,
+                    modifier = Modifier.offset(y = (-14).dp).size(56.dp),
+                    containerColor = Blue,
+                    contentColor = Color.White,
+                    shape = CircleShape
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 56.dp, height = 30.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) BlueMist else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            tabIcon(tab),
-                            contentDescription = null,
-                            tint = if (isSelected) BlueBright else Muted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Text(
-                        tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) BlueBright else Muted,
-                        maxLines = 1
-                    )
+                    Icon(Icons.Filled.Search, contentDescription = "Search modules", modifier = Modifier.size(26.dp))
                 }
             }
+            HubBottomItem(HubTab.Downloads, selected == HubTab.Downloads, "Files", onSelect, Modifier.weight(1f))
+            HubBottomItem(HubTab.Profile, selected == HubTab.Profile, "Profile", onSelect, Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun HubBottomItem(
+    tab: HubTab,
+    selected: Boolean,
+    label: String,
+    onSelect: (HubTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = TouchTarget)
+            .clickable(onClickLabel = "$label tab", onClick = { onSelect(tab) })
+            .semantics { contentDescription = "$label tab" }
+            .padding(vertical = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (selected) BlueMist else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                tabIcon(tab),
+                contentDescription = null,
+                tint = if (selected) BlueBright else Muted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) BlueBright else Muted,
+            maxLines = 1
+        )
     }
 }
 
