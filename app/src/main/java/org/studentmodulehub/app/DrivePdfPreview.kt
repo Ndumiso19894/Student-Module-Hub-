@@ -18,6 +18,44 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+private fun renderStudymatePdfPages(source: File): List<Bitmap> {
+    val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
+    val rendered = ArrayList<Bitmap>()
+    try {
+        val renderer = PdfRenderer(descriptor)
+        try {
+            val pageCount = minOf(3, renderer.pageCount)
+            check(pageCount > 0) { "This PDF has no pages." }
+            for (index in 0 until pageCount) {
+                val page = renderer.openPage(index)
+                try {
+                    val scale = minOf(720f / page.width.toFloat(), 1800f / page.height.toFloat())
+                    val targetWidth = (page.width * scale).toInt().coerceAtLeast(1)
+                    val targetHeight = (page.height * scale).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.RGB_565)
+                    try {
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        rendered.add(bitmap)
+                    } catch (error: Exception) {
+                        bitmap.recycle()
+                        throw error
+                    }
+                } finally {
+                    page.close()
+                }
+            }
+            return rendered
+        } catch (error: Exception) {
+            rendered.forEach { if (!it.isRecycled) it.recycle() }
+            throw error
+        } finally {
+            renderer.close()
+        }
+    } finally {
+        descriptor.close()
+    }
+}
+
 @Composable
 fun DrivePdfPreviewScreen(
     pdf: DriveFolderPdf,
@@ -36,7 +74,9 @@ fun DrivePdfPreviewScreen(
     LaunchedEffect(pdf.id, folderId, retryCount) {
         loading = true
         loadError = ""
+        pages.forEach { if (!it.isRecycled) it.recycle() }
         pages = emptyList()
+        accessReady = false
         try {
             backend.currentAccessToken()
             accessReady = true
@@ -45,32 +85,22 @@ fun DrivePdfPreviewScreen(
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val source = File(cache, "$safeId.pdf")
                 backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source)
-                val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
                 try {
-                    val renderer = PdfRenderer(descriptor)
+                    renderStudymatePdfPages(source)
+                } catch (cachedError: Exception) {
+                    // A cached PDF can have a valid header and EOF marker but
+                    // still be unreadable by Android PdfRenderer. Evict it,
+                    // download a clean copy once, then retry the renderer.
+                    source.delete()
+                    backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source, forceRefresh = true)
                     try {
-                        val pageCount = minOf(3, renderer.pageCount)
-                        check(pageCount > 0) { "This PDF has no pages." }
-                        val rendered = ArrayList<Bitmap>(pageCount)
-                        for (index in 0 until pageCount) {
-                            val page = renderer.openPage(index)
-                            try {
-                                val scale = minOf(720f / page.width.toFloat(), 1800f / page.height.toFloat())
-                                val targetWidth = (page.width * scale).toInt().coerceAtLeast(1)
-                                val targetHeight = (page.height * scale).toInt().coerceAtLeast(1)
-                                val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.RGB_565)
-                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                rendered.add(bitmap)
-                            } finally {
-                                page.close()
-                            }
-                        }
-                        rendered
-                    } finally {
-                        renderer.close()
+                        renderStudymatePdfPages(source)
+                    } catch (freshError: Exception) {
+                        throw java.io.IOException(
+                            "This PDF could not be rendered on this device. Download it to open it in a PDF reader.",
+                            freshError
+                        )
                     }
-                } finally {
-                    descriptor.close()
                 }
             }
         } catch (error: Exception) {
