@@ -686,6 +686,7 @@ internal fun DrivePdfPreviewThumbnail(
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
                 var bitmap = decodeDrivePdfThumbnail(file)
+                if (bitmap != null) file.setLastModified(System.currentTimeMillis())
                 if (bitmap == null) {
                     file.delete()
                     try {
