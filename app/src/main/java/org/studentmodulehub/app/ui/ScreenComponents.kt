@@ -249,45 +249,53 @@ internal fun HubBottomBar(
         modifier = Modifier.fillMaxWidth().shadow(10.dp).background(Surface).navigationBarsPadding()
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(Modifier.fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
-            HubTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Column(
-                    modifier = Modifier.weight(1f).heightIn(min = TouchTarget)
-                        .clickable(onClickLabel = "${tab.label} tab", onClick = { onSelect(tab) })
-                        .semantics { contentDescription = "${tab.label} tab" }
-                        .padding(vertical = Space.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 68.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubTab.entries.take(2).forEach { tab ->
+                BottomTabItem(tab, selected == tab, Modifier.weight(1f)) { onSelect(tab) }
+            }
+            Box(Modifier.weight(1f).heightIn(min = TouchTarget), contentAlignment = Alignment.Center) {
+                FloatingActionButton(
+                    onClick = onSearch,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Search modules" },
+                    shape = CircleShape,
+                    containerColor = BlueBright,
+                    contentColor = Color.White
                 ) {
-                    Box(
-                        modifier = Modifier.size(width = 48.dp, height = 28.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) BlueMist else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(tabIcon(tab), contentDescription = null,
-                            tint = if (isSelected) BlueBright else Muted, modifier = Modifier.size(21.dp))
-                    }
-                    Text(tab.label, style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) BlueBright else Muted, maxLines = 1)
-                }
-                if (tab == HubTab.Favorites) {
-                    Box(Modifier.width(58.dp).height(64.dp), contentAlignment = Alignment.Center) {
-                        FloatingActionButton(
-                            onClick = onSearch,
-                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Search modules" },
-                            shape = CircleShape,
-                            containerColor = BlueBright,
-                            contentColor = Color.White
-                        ) {
-                            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(24.dp))
-                        }
-                    }
+                    Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
             }
+            HubTab.entries.drop(2).forEach { tab ->
+                BottomTabItem(tab, selected == tab, Modifier.weight(1f)) { onSelect(tab) }
+            }
         }
+    }
+}
+
+@Composable
+private fun BottomTabItem(tab: HubTab, isSelected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier.heightIn(min = TouchTarget)
+            .clickable(onClickLabel = "${tab.label} tab", onClick = onClick)
+            .semantics { contentDescription = "${tab.label} tab" }
+            .padding(vertical = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(width = 48.dp, height = 28.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (isSelected) BlueMist else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(tabIcon(tab), contentDescription = null,
+                tint = if (isSelected) BlueBright else Muted, modifier = Modifier.size(21.dp))
+        }
+        Text(tab.label, style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isSelected) BlueBright else Muted, maxLines = 1)
     }
 }
 
