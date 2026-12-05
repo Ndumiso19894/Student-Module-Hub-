@@ -15,10 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Studymate — Academic Prestige design system.
- *
- * Foundation: deep navy. Primary action: rich blue. Identity accent: gold.
- * Interactive highlight: teal. Readability: white and soft neutrals.
+ * Studymate — clean blue and slate design system.
+ * Bright blue carries actions, teal marks positive states, and light surfaces
+ * keep cards readable without metallic accents or black panels.
  */
 
 // ---- Foundation -----------------------------------------------------------
@@ -29,19 +28,19 @@ val NavyElevated = Color(0xFF26292F)
 val NavyMist = Color(0xFFE9EAED)
 
 // ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFFD6AD55)
-val SoftGold = Color(0xFFE9C982)
-val PaleGold = Color(0xFFF7F0E1)
-val AccentText = Color(0xFF8A6829)   // restrained teal accent
+val Gold = Color(0xFF2563EB) // compatibility alias; blue is used throughout the UI
+val SoftGold = Color(0xFFDBEAFE)
+val PaleGold = Color(0xFFEFF6FF)
+val AccentText = Color(0xFF1D4ED8)
 
 // ---- Action ---------------------------------------------------------------
-val Blue = Navy
-val BlueBright = Color(0xFFD6AD55)
-val BlueMist = NavyMist
+val Blue = Color(0xFF1D4ED8)
+val BlueBright = Color(0xFF2563EB)
+val BlueMist = Color(0xFFEFF6FF)
 
 // ---- Interactive highlight -------------------------------------------------
-val Teal = Color(0xFFB58A38)
-val TealMist = Color(0xFFF7F0E1)
+val Teal = Color(0xFF0F766E)
+val TealMist = Color(0xFFCCFBF1)
 
 // ---- Neutrals -------------------------------------------------------------
 val Ink = Color(0xFF101828)
@@ -118,11 +117,11 @@ object Radius {
 /** Minimum accessible touch target (Android guideline is 48dp). */
 val TouchTarget: Dp = 48.dp
 
-private val AcademicSerif = FontFamily.Serif
+private val DisplaySans = FontFamily.SansSerif
 private val CleanSans = FontFamily.SansSerif
 
 val HubTypography = Typography(
-    displaySmall = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
+    displaySmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
     headlineLarge = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp, letterSpacing = (-0.3).sp),
     headlineMedium = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 29.sp),
     headlineSmall = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
