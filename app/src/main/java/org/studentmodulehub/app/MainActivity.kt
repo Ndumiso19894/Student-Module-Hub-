@@ -1,6 +1,9 @@
 package org.studentmodulehub.app
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -25,6 +28,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
@@ -165,6 +171,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
     val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
+    }
+    var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateMessage by remember { mutableStateOf("") }
+    var downloadedUpdateApk by remember { mutableStateOf<File?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) availableUpdate?.let { StudymateUpdater.showNotification(context, it) }
     }
 
     var featuredYoutubeUrl by remember { mutableStateOf("") }
@@ -578,6 +591,24 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                 message = "Your request has been saved, but no email app was found. You can contact the administrator using Contact & Support."
             }
             resetTo(Screen(Routes.HOME, label = "Home"))
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val update = StudymateUpdater.checkLatest()
+            if (update != null) {
+                availableUpdate = update
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    StudymateUpdater.showNotification(context, update)
+                }
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("Studymate", "Automatic update check failed.", error)
         }
     }
 
@@ -1108,6 +1139,60 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         }
     }
+    }
+    availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = { if (!updateBusy) availableUpdate = null },
+            title = { Text("Studymate update available") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Version " + update.versionName + " is ready to install.")
+                    if (update.notes.isNotBlank()) Text(update.notes, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    if (updateBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (updateMessage.isNotBlank()) Text(updateMessage, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                    Text("Android will ask you to confirm installation. Studymate cannot silently replace an installed app outside Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !updateBusy, onClick = {
+                    val existing = downloadedUpdateApk
+                    if (existing != null && existing.isFile) {
+                        try {
+                            if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                context.startActivity(StudymateUpdater.installPermissionIntent(context))
+                                updateMessage = "Allow Studymate to install this update, return here, then tap Install update again."
+                            } else {
+                                StudymateUpdater.install(context, existing)
+                            }
+                        } catch (error: Exception) {
+                            updateMessage = error.message ?: "Could not start the Android installer."
+                        }
+                    } else {
+                        scope.launch {
+                            updateBusy = true
+                            updateMessage = ""
+                            try {
+                                val apk = StudymateUpdater.download(context, update)
+                                downloadedUpdateApk = apk
+                                updateMessage = "Update downloaded. Tap Install update to continue."
+                                if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                    context.startActivity(StudymateUpdater.installPermissionIntent(context))
+                                } else {
+                                    StudymateUpdater.install(context, apk)
+                                }
+                            } catch (error: Exception) {
+                                updateMessage = error.message ?: "The update could not be downloaded."
+                            } finally {
+                                updateBusy = false
+                            }
+                        }
+                    }
+                }) { Text(if (downloadedUpdateApk != null) "Install update" else "Download and install") }
+            },
+            dismissButton = {
+                TextButton(enabled = !updateBusy, onClick = { availableUpdate = null }) { Text("Later") }
+            }
+        )
     }
 }
 
