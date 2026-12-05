@@ -323,7 +323,7 @@ class Backend(private val context: Context) {
         destination: java.io.File
     ) {
         val pdfCache = java.io.File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
-        val source = java.io.File(pdfCache, "\${fileId.hashCode().toUInt()}.pdf")
+        val source = java.io.File(pdfCache, "${fileId.hashCode().toUInt()}.pdf")
         if (!source.exists() || source.length() == 0L) {
             downloadDrivePdf(fileId, folderId, source)
         }
