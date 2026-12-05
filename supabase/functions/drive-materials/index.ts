@@ -369,18 +369,9 @@ Deno.serve(async (req) => {
       if (rootId) {
         try {
           const token = await googleAccessToken();
-          const params = new URLSearchParams({
-            q: "'" + rootId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'",
-            pageSize: "1000", orderBy: "name",
-            fields: "nextPageToken,files(id,name,mimeType,modifiedTime)",
-          });
-          const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
-            headers: { Authorization: "Bearer " + token },
-          });
-          if (response.ok) {
-            const data = await response.json();
-            folders.push(...(data.files ?? []).map((item: any) => ({ ...item, provider: "google_drive" })));
-          }
+          const query = "'" + rootId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'";
+          const items = await listDriveAll(query, token, "id,name,mimeType,modifiedTime");
+          folders.push(...items.map((item: any) => ({ ...item, provider: "google_drive" })));
         } catch (error) {
           console.error("Google Drive module listing failed", error);
         }
@@ -426,17 +417,17 @@ Deno.serve(async (req) => {
         return json({ error: "This folder is not inside the configured study library." }, 403);
       }
       const escapedFolder = folderId.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-      const params = new URLSearchParams({
-        q: "'" + escapedFolder + "' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType = 'application/vnd.google-apps.folder')",
-        pageSize: "1000", orderBy: "name",
-        fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime)",
-      });
-      const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!response.ok) return json({ error: "Could not list files in this module folder." }, 502);
-      const data = await response.json();
-      const entries = data.files ?? [];
+      let entries: any[];
+      try {
+        entries = await listDriveAll(
+          "'" + escapedFolder + "' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType = 'application/vnd.google-apps.folder')",
+          token,
+          "id,name,mimeType,size,modifiedTime",
+        );
+      } catch (error) {
+        console.error("Google Drive folder contents listing failed", error);
+        return json({ error: "Could not list all files in this module folder." }, 502);
+      }
       return json({
         folder: { id: folder.id, name: folder.name },
         folders: entries.filter((item: any) => item.mimeType === "application/vnd.google-apps.folder"),
@@ -581,16 +572,13 @@ Deno.serve(async (req) => {
       const token = await googleAccessToken();
       const q = "'" + folderId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") +
         "' in parents and trashed = false and mimeType = 'application/pdf'";
-      const params = new URLSearchParams({
-        q, pageSize: "1000", orderBy: "name",
-        fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime)",
-      });
-      const driveResponse = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!driveResponse.ok) return json({ error: "Could not list Drive files." }, 502);
-      const driveData = await driveResponse.json();
-      return json({ files: driveData.files ?? [], nextPageToken: driveData.nextPageToken ?? null });
+      try {
+        const files = await listDriveAll(q, token, "id,name,mimeType,size,modifiedTime");
+        return json({ files, nextPageToken: null });
+      } catch (error) {
+        console.error("Google Drive PDF listing failed", error);
+        return json({ error: "Could not list all Drive PDFs." }, 502);
+      }
     }
 
     if (action === "link") {
