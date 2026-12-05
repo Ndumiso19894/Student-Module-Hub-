@@ -657,6 +657,19 @@ internal fun DocumentRow(
     }
 }
 
+private fun decodeDrivePdfThumbnail(file: File): Bitmap? {
+    if (!file.isFile || file.length() <= 0L) return null
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 900)
+    val options = android.graphics.BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    return android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+}
+
 @Composable
 internal fun DrivePdfPreviewThumbnail(
     pdf: DriveFolderPdf,
@@ -670,11 +683,21 @@ internal fun DrivePdfPreviewThumbnail(
         value = withContext(Dispatchers.IO) {
             try {
                 val cache = File(context.cacheDir, "pdf-previews").apply { mkdirs() }
-                val safeId = pdf.id.hashCode().toUInt().toString()
+                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
-                if (!file.exists() || file.length() == 0L) backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
-                android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-            } catch (_: Exception) {
+                var bitmap = decodeDrivePdfThumbnail(file)
+                if (bitmap == null) {
+                    file.delete()
+                    try {
+                        backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
+                        bitmap = decodeDrivePdfThumbnail(file)
+                    } catch (error: Exception) {
+                        android.util.Log.w("StudentModuleHub", "Thumbnail generation failed for ${pdf.id}", error)
+                    }
+                }
+                bitmap
+            } catch (error: Exception) {
+                android.util.Log.w("StudentModuleHub", "Thumbnail load failed for ${pdf.id}", error)
                 null
             }
         }

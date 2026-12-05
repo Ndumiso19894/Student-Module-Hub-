@@ -630,9 +630,26 @@ async def main():
                 "order": "discovered_at.asc",
                 "limit": "1000",
             }
+            requested_rows = supabase_request(
+                "GET", "telegram_module_catalogue",
+                params={
+                    "select": "module_code",
+                    "selected_for_search": "eq.true",
+                    "is_active_source": "eq.true",
+                },
+            )
+            requested_codes = [
+                str(row.get("module_code") or "").strip().upper()
+                for row in requested_rows
+                if re.fullmatch(r"[A-Z0-9]{4,12}", str(row.get("module_code") or "").strip().upper())
+            ]
+            candidate_params = (
+                {**params, "module_code": "in.(" + ",".join(requested_codes) + ")"}
+                if requested_codes else params
+            )
             selected_pending = supabase_request(
                 "GET", "telegram_group_candidates",
-                params={**params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
+                params={**candidate_params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
             )
             if selected_pending:
                 return {
@@ -641,7 +658,7 @@ async def main():
                     "exhausted": False,
                     "continue_pipeline": False,
                 }
-            rows = supabase_request("GET", "telegram_group_candidates", params=params)
+            rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
             eligible = [
                 row for row in rows
                 if str(row.get("id")) not in auto_pipeline_attempted
@@ -653,7 +670,7 @@ async def main():
                 discovery = await run_group_manager(
                     client, "discover_all", supabase_request, drive_download, DRIVE_ROOT, "all"
                 )
-                rows = supabase_request("GET", "telegram_group_candidates", params=params)
+                rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
                 eligible = [
                     row for row in rows
                     if str(row.get("id")) not in auto_pipeline_attempted
@@ -715,9 +732,12 @@ async def main():
                     queue_state = await fill_auto_pipeline_queue()
                     if not queue_state.get("queued"):
                         return [], queue_state, active_groups, control, selected_ids
+                configured_batch_size = 2 if os.getenv("TELEGRAM_MODULE_BATCH_SIZE", "1").strip() == "2" else 1
                 result = await run_group_manager(
                     client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
-                    "single" if COLLECTOR_MODE == "auto_pipeline" else os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                    ("double" if configured_batch_size == 2 else "single")
+                    if COLLECTOR_MODE == "auto_pipeline"
+                    else os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
                 )
                 join_errors = int(result.get("errors", 0) or 0)
                 totals["groups_join_failed"] += join_errors
@@ -955,6 +975,17 @@ async def main():
         run_cancelled = False
         run_budget_reached = False
 
+        state_lock = asyncio.Lock()
+
+        async def checkpoint_group_state(group_id: str, cursor: int):
+            # Serialize shared state updates and durable checkpoints across module tasks.
+            async with state_lock:
+                state["last_document_message_id"][group_id] = cursor
+                state["last_processed_group_id"] = group_id
+                state["known_md5"] = sorted(known_md5)
+                state["known_sha256"] = sorted(known_sha256)
+                await asyncio.to_thread(save_state, state_file, state)
+
         async def process_dialog(dialog):
             title = dialog.name
             folder = group_folder_name(title)
@@ -979,7 +1010,7 @@ async def main():
             module_paused = False
             group_error = ""
             group_access_denied = False
-            downloaded_before_group = totals["downloaded"]
+            group_downloaded_count = 0
             update_telegram_group(group_id, "scanning", 0)
             publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_completed"], title)
 
@@ -1017,7 +1048,7 @@ async def main():
                 return True
 
             async def process_document_batch(batch):
-                nonlocal cursor, group_error, state_checkpointed
+                nonlocal cursor, group_error, state_checkpointed, group_downloaded_count
                 state_checkpointed = False
                 download_jobs = {}
                 plans = {}
@@ -1072,7 +1103,11 @@ async def main():
 
                     try:
                         md5_value, sha256_value = await asyncio.to_thread(file_hashes, local_file)
-                        if md5_value in known_md5 or sha256_value in known_sha256:
+                        async with state_lock:
+                            already_known = md5_value in known_md5 or sha256_value in known_sha256
+                        if already_known:
+                            outcomes[message_id] = ("duplicate", None)
+                            continue
                             outcomes[message_id] = ("duplicate", None)
                             continue
 
@@ -1177,14 +1212,17 @@ async def main():
                         totals["too_large"] += 1
                     elif status == "duplicate":
                         if isinstance(detail, dict):
-                            known_md5.add(detail["md5"])
-                            known_sha256.add(detail["sha256"])
+                            async with state_lock:
+                                known_md5.add(detail["md5"])
+                                known_sha256.add(detail["sha256"])
                         totals["duplicate_content_skipped"] += 1
                         print(f"  Duplicate content skipped: {title}/Telegram message {message_id}")
                     elif status == "uploaded":
                         item = detail
-                        known_md5.add(item["md5"])
-                        known_sha256.add(item["sha256"])
+                        async with state_lock:
+                            known_md5.add(item["md5"])
+                            known_sha256.add(item["sha256"])
+                        group_downloaded_count += 1
                         if item["category"] == "Others":
                             totals["saved_to_others"] += 1
                         if item["category"] == "Needs Review":
@@ -1194,17 +1232,14 @@ async def main():
                     else:
                         totals["failed"] += 1
                         group_error = str(detail)
-                        failed_items = state.setdefault("failed_document_messages", {}).setdefault(group_id, [])
-                        if not any(int(entry.get("message_id", -1)) == message_id for entry in failed_items):
-                            failed_items.append({"message_id": message_id, "error": str(detail)})
+                        async with state_lock:
+                            failed_items = state.setdefault("failed_document_messages", {}).setdefault(group_id, [])
+                            if not any(int(entry.get("message_id", -1)) == message_id for entry in failed_items):
+                                failed_items.append({"message_id": message_id, "error": str(detail)})
                         print(f"  Skipped after retries: {title}/Telegram message {message_id}: {detail}")
                     cursor = message_id
 
-                state["last_document_message_id"][group_id] = cursor
-                state["last_processed_group_id"] = group_id
-                state["known_md5"] = sorted(known_md5)
-                state["known_sha256"] = sorted(known_sha256)
-                await asyncio.to_thread(save_state, state_file, state)
+                await checkpoint_group_state(group_id, cursor)
                 state_checkpointed = True
                 publish_progress(
                     totals, "batch_checkpointed", len(selected_groups),
@@ -1249,12 +1284,8 @@ async def main():
 
             # The cursor is saved after each completed document, so an interrupted
             # group resumes at the first document that was not completed.
-            state["last_document_message_id"][group_id] = cursor
-            state["last_processed_group_id"] = group_id
-            state["known_md5"] = sorted(known_md5)
-            state["known_sha256"] = sorted(known_sha256)
             if not state_checkpointed:
-                await asyncio.to_thread(save_state, state_file, state)
+                await checkpoint_group_state(group_id, cursor)
             if scan_interrupted:
                 print(f"Scan paused safely for {title}; the next run will resume.")
                 if should_count_group_interruption_failure(module_paused, group_access_denied):
@@ -1265,7 +1296,7 @@ async def main():
                 print(f"Document scan completed for {title}.")
 
             group_status = "cancelled" if module_cancelled else ("paused" if module_paused or scan_interrupted else ("completed_with_errors" if group_error else "completed"))
-            group_downloaded = totals["downloaded"] - downloaded_before_group
+            group_downloaded = group_downloaded_count
             update_telegram_group(group_id, group_status, group_downloaded, group_error)
             if not module_paused:
                 supabase_request("PATCH", "telegram_groups", {"pause_requested": False},
@@ -1302,19 +1333,38 @@ async def main():
             ACTIVE_GROUPS.discard(title)
 
         while selected_groups:
-            for dialog in selected_groups:
-                if not collection_enabled():
-                    run_paused = True
-                    print("Collection paused by administrator; stopping before the next group.")
-                    break
-                await process_dialog(dialog)
-                if run_paused:
-                    print("Run budget reached; leaving the remaining selected groups for the next scheduled run.")
-                    break
-                if collection_stop_requested():
-                    run_cancelled = True
-                    print("Administrator cancellation acknowledged; no further Telegram groups will be processed.")
-                    break
+            configured_batch_size = 2 if os.getenv("TELEGRAM_MODULE_BATCH_SIZE", "1").strip() == "2" else 1
+            if COLLECTOR_MODE == "auto_pipeline" and configured_batch_size == 2:
+                # One Telethon client/session handles both module groups concurrently.
+                # Shared checkpoints are serialized; file transfers use shared semaphores.
+                for offset in range(0, len(selected_groups), 2):
+                    if not collection_enabled():
+                        run_paused = True
+                        print("Collection paused by administrator; stopping before the next module pair.")
+                        break
+                    pair = selected_groups[offset:offset + 2]
+                    await asyncio.gather(*(process_dialog(dialog) for dialog in pair))
+                    if run_paused:
+                        print("Run budget reached; leaving remaining selected groups for the next scheduled run.")
+                        break
+                    if collection_stop_requested():
+                        run_cancelled = True
+                        print("Administrator cancellation acknowledged; no further Telegram groups will be processed.")
+                        break
+            else:
+                for dialog in selected_groups:
+                    if not collection_enabled():
+                        run_paused = True
+                        print("Collection paused by administrator; stopping before the next group.")
+                        break
+                    await process_dialog(dialog)
+                    if run_paused:
+                        print("Run budget reached; leaving the remaining selected groups for the next scheduled run.")
+                        break
+                    if collection_stop_requested():
+                        run_cancelled = True
+                        print("Administrator cancellation acknowledged; no further Telegram groups will be processed.")
+                        break
 
             if run_cancelled:
                 break

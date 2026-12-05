@@ -33,6 +33,12 @@ import kotlinx.serialization.json.put
 import org.json.JSONArray
 import kotlinx.coroutines.withContext
 
+internal fun drivePdfPreviewCacheKey(fileId: String, folderId: String): String {
+    val bytes = java.security.MessageDigest.getInstance("SHA-256")
+        .digest("$folderId:$fileId".toByteArray(Charsets.UTF_8))
+    return bytes.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+}
+
 val MaterialCategories = listOf(
     "Study Guides", "Tutorial Letters", "Assignment Questions", "Examination Question Papers",
     "Examination Memorandums", "Prescribed Books", "Lecture Notes", "Other Study Materials"
@@ -302,19 +308,94 @@ class Backend(private val context: Context) {
         }
     }
 
+    suspend fun ensureDrivePdfPreviewSource(fileId: String, folderId: String, destination: java.io.File) {
+        require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
+        require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
+        destination.parentFile?.mkdirs()
+        if (isValidPdfPreviewSource(destination)) return
+        destination.delete()
+        val partial = java.io.File(destination.parentFile, destination.name + ".part")
+        partial.delete()
+        try {
+            downloadDrivePdf(fileId, folderId, partial)
+            check(isValidPdfPreviewSource(partial)) { "The materials service returned an invalid PDF file." }
+            replacePreviewCacheFile(partial, destination)
+            check(isValidPdfPreviewSource(destination)) { "The PDF preview file could not be saved correctly." }
+        } catch (error: Exception) {
+            partial.delete()
+            destination.delete()
+            throw error
+        }
+    }
+
+    private fun isValidPdfPreviewSource(file: java.io.File): Boolean {
+        if (!file.isFile || file.length() < 32L) return false
+        return try {
+            java.io.RandomAccessFile(file, "r").use { input ->
+                val header = ByteArray(5)
+                input.readFully(header)
+                if (String(header, Charsets.US_ASCII) != "%PDF-") return false
+                val tailLength = minOf(file.length(), 8192L).toInt()
+                val tail = ByteArray(tailLength)
+                input.seek(file.length() - tailLength)
+                input.readFully(tail)
+                String(tail, Charsets.ISO_8859_1).contains("%%EOF")
+            }
+        } catch (_: Exception) { false }
+    }
+
+    private fun isValidPreviewImage(file: java.io.File): Boolean {
+        if (!file.isFile || file.length() <= 0L) return false
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+        val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 1200)
+        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath, options) ?: return false
+        bitmap.recycle()
+        return true
+    }
+
+    private fun replacePreviewCacheFile(source: java.io.File, destination: java.io.File) {
+        destination.delete()
+        if (!source.renameTo(destination)) {
+            source.copyTo(destination, overwrite = true)
+            source.delete()
+        }
+    }
+
     suspend fun downloadDrivePdfThumbnail(fileId: String, folderId: String, destination: java.io.File) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        // Prefer Google's thumbnail. MEGA and missing Drive thumbnails are rendered locally.
-        if (!fileId.startsWith("mega_")) {
-            try {
-                downloadDrivePdfThumbnailFromGateway(fileId, folderId, destination)
-                return
-            } catch (_: Exception) {
-                destination.delete()
+        destination.parentFile?.mkdirs()
+        if (isValidPreviewImage(destination)) return
+        destination.delete()
+
+        val gatewayFile = java.io.File(destination.parentFile, destination.name + ".gateway")
+        val renderedFile = java.io.File(destination.parentFile, destination.name + ".render")
+        gatewayFile.delete()
+        renderedFile.delete()
+        try {
+            if (!fileId.startsWith("mega_") && !fileId.startsWith("mega2_")) {
+                try {
+                    downloadDrivePdfThumbnailFromGateway(fileId, folderId, gatewayFile)
+                    check(isValidPreviewImage(gatewayFile)) { "Google Drive returned an unreadable thumbnail." }
+                    replacePreviewCacheFile(gatewayFile, destination)
+                    if (isValidPreviewImage(destination)) return
+                } catch (error: Exception) {
+                    android.util.Log.w("StudentModuleHub", "Drive thumbnail unavailable; rendering the PDF locally.", error)
+                    gatewayFile.delete()
+                    destination.delete()
+                }
             }
+            renderPdfThumbnailLocally(fileId, folderId, renderedFile)
+            check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
+            replacePreviewCacheFile(renderedFile, destination)
+            check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
+        } finally {
+            gatewayFile.delete()
+            renderedFile.delete()
         }
-        renderPdfThumbnailLocally(fileId, folderId, destination)
     }
 
     private suspend fun renderPdfThumbnailLocally(
@@ -323,10 +404,8 @@ class Backend(private val context: Context) {
         destination: java.io.File
     ) {
         val pdfCache = java.io.File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
-        val source = java.io.File(pdfCache, "${fileId.hashCode().toUInt()}.pdf")
-        if (!source.exists() || source.length() == 0L) {
-            downloadDrivePdf(fileId, folderId, source)
-        }
+        val source = java.io.File(pdfCache, "${drivePdfPreviewCacheKey(fileId, folderId)}.pdf")
+        ensureDrivePdfPreviewSource(fileId, folderId, source)
         withContext(kotlinx.coroutines.Dispatchers.IO) {
             destination.parentFile?.mkdirs()
             val descriptor = android.os.ParcelFileDescriptor.open(source, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
@@ -336,9 +415,10 @@ class Backend(private val context: Context) {
                     check(renderer.pageCount > 0) { "This PDF has no pages." }
                     val page = renderer.openPage(0)
                     try {
-                        val width = 520
-                        val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                        val scale = minOf(520f / page.width.toFloat(), 900f / page.height.toFloat())
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
+                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.RGB_565)
                         page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         destination.outputStream().buffered().use { output ->
                             check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
@@ -814,21 +894,46 @@ class Backend(private val context: Context) {
         }.sortedWith(compareBy<TelegramGroupCandidate> { it.moduleCode }.thenBy { it.groupTitle })
     }
 
+    suspend fun telegramModuleCsvFileId(): String {
+        val rows = JSONArray(client.from("telegram_collection_control").select {
+            filter { eq("id", 1) }
+        }.data)
+        check(rows.length() == 1) { "Telegram collector settings are not available yet." }
+        return rows.getJSONObject(0).optString("module_csv_file_id")
+    }
+
+    suspend fun saveTelegramModuleCsvFileId(input: String): String {
+        val value = input.trim()
+        val fromLink = Regex("""(?:/d/|[?&]id=)([A-Za-z0-9_-]{10,200})""")
+            .find(value)?.groupValues?.get(1)
+        val fileId = fromLink ?: value
+        require(fileId.matches(Regex("[A-Za-z0-9_-]{10,200}"))) {
+            "Enter a valid Google Drive CSV file ID or a Google Drive sharing link."
+        }
+        telegramAdminRest(
+            "PATCH",
+            "telegram_collection_control?id=eq.1",
+            org.json.JSONObject().put("module_csv_file_id", fileId).toString(),
+            "return=minimal"
+        )
+        return fileId
+    }
+
     suspend fun importTelegramModuleCsv(csvText: String): Int {
         val records = parseModuleCsv(csvText)
         require(records.isNotEmpty()) { "No valid module rows were found in the CSV." }
         require(records.map { it.first }.distinct().size == records.size) {
             "The CSV contains duplicate module codes. Remove duplicates and import again."
         }
-        telegramAdminRest("PATCH", "telegram_module_catalogue?is_active_source=eq.true",
-            org.json.JSONObject().put("is_active_source", false).toString(), "return=minimal")
+        // Request CSVs add selected modules without replacing the active catalogue or its history.
         val payload = JSONArray()
         records.forEach { (moduleCode, moduleName) ->
             payload.put(org.json.JSONObject()
                 .put("module_code", moduleCode)
                 .put("module_name", moduleName)
-                .put("source_name", "app_csv")
+                .put("source_name", "app_request_csv")
                 .put("is_active_source", true)
+                .put("selected_for_search", true)
                 .put("updated_at", java.time.Instant.now().toString()))
         }
         telegramAdminRest("POST", "telegram_module_catalogue?on_conflict=module_code", payload.toString(),
@@ -905,8 +1010,9 @@ class Backend(private val context: Context) {
         check(JSONArray(result.data).length() == 1) { "The collection request could not be saved." }
     }
 
-    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", botChatText: String = "", botChatMessageId: Long = 0L, botChatButtonRow: Int = -1, botChatButtonCol: Int = -1) {
+    suspend fun triggerTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", botChatText: String = "", botChatMessageId: Long = 0L, botChatButtonRow: Int = -1, botChatButtonCol: Int = -1, moduleBatchSize: Int = 1) {
         require(mode in listOf("wake", "refresh", "download", "backfill", "catalogue", "discover_all", "discover_selected", "join", "leave", "download_candidates", "auto_pipeline", "bot_chat_send", "bot_chat_click"))
+        require(moduleBatchSize in 1..2) { "Automatic module batches can contain one or two modules." }
         require(groupId.isNullOrBlank() || (mode == "download" && groupId.matches(Regex("-?\\d{1,30}"))))
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
@@ -921,7 +1027,7 @@ class Backend(private val context: Context) {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope).put("bot_chat_text", botChatText).put("bot_chat_message_id", botChatMessageId).put("bot_chat_button_row", botChatButtonRow).put("bot_chat_button_col", botChatButtonCol)
+                val payload = org.json.JSONObject().put("mode", mode).put("group_id", groupId.orEmpty()).put("scope", scope).put("bot_chat_text", botChatText).put("bot_chat_message_id", botChatMessageId).put("bot_chat_button_row", botChatButtonRow).put("bot_chat_button_col", botChatButtonCol).put("module_batch_size", moduleBatchSize)
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream

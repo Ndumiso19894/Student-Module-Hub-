@@ -34,6 +34,17 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def configured_module_csv_file_id(supabase_request) -> str:
+    rows = supabase_request(
+        "GET", "telegram_collection_control",
+        params={"id": "eq.1", "select": "module_csv_file_id"},
+    )
+    configured = str(rows[0].get("module_csv_file_id") or "").strip() if rows else ""
+    if configured and not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", configured):
+        raise RuntimeError("The saved Google Drive module CSV file ID is invalid.")
+    return configured or MODULE_CSV_FILE_ID
+
+
 def _normalise_header(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", (value or "").strip().lower()).strip("_")
 
@@ -166,7 +177,8 @@ def _progress(supabase_request, phase: str, total: int, done: int, current: str 
 def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str):
     supabase_request(
         "PATCH", "telegram_module_catalogue",
-        {"is_active_source": False}, {"is_active_source": "eq.true"},
+        {"is_active_source": False},
+        {"is_active_source": "eq.true", "source_name": "not.eq.app_request_csv"},
     )
     payload = [
         {
@@ -331,7 +343,8 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     # The authenticated workflow trigger resets stop_requested before dispatch.
     # Do not clear it here: the administrator may cancel while setup is running.
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
-    remote_csv = f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
+    module_csv_file_id = configured_module_csv_file_id(supabase_request)
+    remote_csv = f"gdriveid:{module_csv_file_id}" if module_csv_file_id else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
         # Always refresh from the administrator-supplied Drive file ID. Upserts
         # preserve search history for existing module codes; removed codes are
@@ -343,11 +356,17 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
         )
-        # Process only the next pending batch; later runs resume automatically.
+        # Module requests are processed before the general catalogue.
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
-            params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
+            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "search_status": "neq.searching", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
         )
+        if not targets:
+            # Process only the next pending catalogue batch; later runs resume automatically.
+            targets = supabase_request(
+                "GET", "telegram_module_catalogue",
+                params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
+            )
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
@@ -417,9 +436,10 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 "last_searched_at": now_iso(), "updated_at": now_iso(),
             }, {"module_code": f"eq.{code}"})
             errors += 1
-        if scope != "all":
-            supabase_request("PATCH", "telegram_module_catalogue",
-                {"selected_for_search": False}, {"module_code": f"eq.{code}"})
+        # A selected module is consumed once its group search has completed,
+        # including when the request is handled by the automatic pipeline.
+        supabase_request("PATCH", "telegram_module_catalogue",
+            {"selected_for_search": False}, {"module_code": f"eq.{code}"})
         completed += 1
         _progress(supabase_request, "module_search", total, completed, code)
         if _search_stop_requested(supabase_request):
@@ -977,7 +997,9 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode in {"catalogue", "discover_all", "discover_selected"}:
         if mode == "catalogue":
             path = Path("/tmp/unisa_undergraduate_modules.csv")
-            drive_download(f"gdriveid:{MODULE_CSV_FILE_ID}" if MODULE_CSV_FILE_ID else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}", path, required=True)
+            module_csv_file_id = configured_module_csv_file_id(supabase_request)
+            remote_csv = f"gdriveid:{module_csv_file_id}" if module_csv_file_id else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
+            drive_download(remote_csv, path, required=True)
             modules = read_module_csv(path)
             _catalogue_upsert(supabase_request, modules, "google_drive_csv")
             return {"catalogue_modules": len(modules)}
@@ -988,8 +1010,8 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode == "join":
         return await join_selected(client, supabase_request, leave_after=True)
     if mode == "prepare_download":
-        # Automatic mode processes one module group at a time: join, scan/download, exit, then continue.
-        batch_size = 1 if scope == "single" else GROUP_JOIN_BATCH_SIZE
+        # Automatic mode joins up to two groups for concurrent scanning in one Telegram session.
+        batch_size = 2 if scope == "double" else 1 if scope == "single" else GROUP_JOIN_BATCH_SIZE
         return await join_selected(client, supabase_request, leave_after=False, batch_size=batch_size)
     if mode == "leave_app_joined":
         return await retry_failed_group_cleanup(client, supabase_request)
