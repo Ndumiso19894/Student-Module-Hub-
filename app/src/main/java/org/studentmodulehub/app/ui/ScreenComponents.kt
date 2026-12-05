@@ -670,11 +670,21 @@ internal fun DrivePdfPreviewThumbnail(
         value = withContext(Dispatchers.IO) {
             try {
                 val cache = File(context.cacheDir, "pdf-previews").apply { mkdirs() }
-                val safeId = pdf.id.hashCode().toUInt().toString()
+                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
-                if (!file.exists() || file.length() == 0L) backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
-                android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-            } catch (_: Exception) {
+                var bitmap = if (file.isFile) android.graphics.BitmapFactory.decodeFile(file.absolutePath) else null
+                if (bitmap == null) {
+                    file.delete()
+                    try {
+                        backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
+                        bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                    } catch (error: Exception) {
+                        android.util.Log.w("StudentModuleHub", "Thumbnail generation failed for ${pdf.id}", error)
+                    }
+                }
+                bitmap
+            } catch (error: Exception) {
+                android.util.Log.w("StudentModuleHub", "Thumbnail load failed for ${pdf.id}", error)
                 null
             }
         }
