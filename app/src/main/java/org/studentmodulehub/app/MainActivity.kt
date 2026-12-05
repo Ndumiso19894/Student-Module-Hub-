@@ -308,7 +308,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         val folder = File(context.filesDir, "studymate-downloads")
         folder.listFiles()?.forEach { it.delete() }
         refreshDownloads()
-        message = "Saved files cleared from this device."
+        message = "Removed Studymate local download copies. Files saved to folders you selected were not deleted."
     }
 
     // --- Navigation flows ----------------------------------------------------
