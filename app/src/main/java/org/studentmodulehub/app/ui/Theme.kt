@@ -122,9 +122,9 @@ private val CleanSans = FontFamily.SansSerif
 
 val HubTypography = Typography(
     displaySmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
-    headlineLarge = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp, letterSpacing = (-0.3).sp),
-    headlineMedium = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 29.sp),
-    headlineSmall = TextStyle(fontFamily = AcademicSerif, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
+    headlineLarge = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp, letterSpacing = (-0.3).sp),
+    headlineMedium = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 29.sp),
+    headlineSmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
     titleLarge = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp),
     titleMedium = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp),
     titleSmall = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 19.sp),
