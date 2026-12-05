@@ -371,29 +371,46 @@ private fun smartSearchScore(query: String, fields: List<String>): Int {
     if (q.isBlank()) return 0
     val text = normaliseSearchText(fields.joinToString(" "))
     if (text.isBlank()) return 0
-    if (text == q) return 1000
-    if (text.contains(q)) return 850
     val compactQuery = q.replace(" ", "")
-    if (compactQuery.length >= 4 && text.replace(" ", "").contains(compactQuery)) return 820
+    val compactText = text.replace(" ", "")
+    if (text == q) return 1200
+    if (fields.any { normaliseSearchText(it).replace(" ", "") == compactQuery }) return 1150
+    if (text.contains(q)) return 980
+    if (compactQuery.length >= 4 && compactText.contains(compactQuery)) return 940
+
     val tokens = q.split(" ").filter { it.length >= 2 }
     if (tokens.isEmpty()) return 0
     val aliases = mapOf(
-        "exam" to listOf("examination"),
-        "examination" to listOf("exam"),
-        "paper" to listOf("question"),
+        "exam" to listOf("examination", "assessment", "test"),
+        "examination" to listOf("exam", "test", "assessment"),
+        "test" to listOf("exam", "examination", "assessment"),
+        "paper" to listOf("question", "examination", "exam"),
         "memo" to listOf("memorandum", "marking", "answers", "solutions"),
-        "memorandum" to listOf("memo", "marking", "answers"),
-        "past" to listOf("previous", "old"),
-        "assignment" to listOf("task", "assessment"),
-        "guide" to listOf("manual", "tutorial", "learning"),
-        "notes" to listOf("lecture", "study")
+        "memorandum" to listOf("memo", "marking", "answers", "solutions"),
+        "answer" to listOf("solution", "memo", "memorandum", "marking"),
+        "past" to listOf("previous", "old", "archive"),
+        "assignment" to listOf("task", "assessment", "tma"),
+        "tutorial" to listOf("tut", "letter", "study"),
+        "letter" to listOf("tutorial", "tut"),
+        "guide" to listOf("manual", "tutorial", "learning", "study"),
+        "notes" to listOf("lecture", "study", "summary"),
+        "summary" to listOf("notes", "revision"),
+        "textbook" to listOf("prescribed", "book", "reading"),
+        "prescribed" to listOf("textbook", "book", "reading"),
+        "pdf" to listOf("document", "file", "material")
     )
     val expanded = (tokens + tokens.flatMap { aliases[it].orEmpty() }).distinct()
     val words = text.split(" ").filter { it.isNotBlank() }
-    val matched = expanded.count { token -> words.any { it == token || it.startsWith(token) } }
-    val originalMatched = tokens.count { token -> words.any { it == token || it.startsWith(token) } }
-    if (originalMatched == tokens.size) return 700 + originalMatched * 10
-    if (matched > 0) return 420 + matched * 12
+    fun matches(token: String): Boolean = words.any { it == token || it.startsWith(token) }
+    val originalMatched = tokens.count(::matches)
+    val expandedMatched = expanded.count(::matches)
+    if (originalMatched == tokens.size) {
+        val phraseBonus = if (words.joinToString(" ").contains(q)) 80 else 0
+        return 760 + originalMatched * 22 + phraseBonus
+    }
+    if (originalMatched > 0) return 560 + originalMatched * 35 + expandedMatched * 5
+    if (expandedMatched > 0) return 440 + expandedMatched * 24
+
     val fuzzy = tokens.count { token ->
         words.any { word ->
             val maxDistance = if (token.length >= 7) 2 else 1
@@ -401,7 +418,7 @@ private fun smartSearchScore(query: String, fields: List<String>): Int {
                 editDistanceAtMostOneOrTwo(token, word, maxDistance)
         }
     }
-    return if (fuzzy > 0) 250 + fuzzy * 15 else 0
+    return if (fuzzy > 0) 260 + fuzzy * 24 else 0
 }
 
 private fun editDistanceAtMostOneOrTwo(a: String, b: String, limit: Int): Boolean {
