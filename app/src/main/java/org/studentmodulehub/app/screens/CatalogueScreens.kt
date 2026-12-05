@@ -175,8 +175,8 @@ fun ModuleListScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val visible = modules.filter {
-        query.isBlank() || it.title.contains(query.trim(), true) || it.code.contains(query.trim(), true)
-    }
+        query.isBlank() || smartSearchScore(query, listOf(it.title, it.code, it.description)) > 0
+    }.sortedByDescending { smartSearchScore(query, listOf(it.title, it.code, it.description)) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Space.gutter)) {
             ScreenLead(qualificationTitle.ifBlank { "Modules" }, "Modules in this qualification.")
