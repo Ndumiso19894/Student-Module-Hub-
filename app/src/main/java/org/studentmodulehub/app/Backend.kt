@@ -329,7 +329,10 @@ class Backend(private val context: Context) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         destination.parentFile?.mkdirs()
-        if (isValidPdfPreviewSource(destination)) return
+        if (isValidPdfPreviewSource(destination)) {
+            destination.setLastModified(System.currentTimeMillis())
+            return
+        }
         destination.delete()
         val partial = java.io.File(destination.parentFile, destination.name + ".part")
         partial.delete()
