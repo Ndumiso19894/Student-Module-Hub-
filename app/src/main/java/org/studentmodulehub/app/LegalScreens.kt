@@ -80,7 +80,7 @@ private fun LegalDocument(title: String, content: @Composable () -> Unit) {
             .padding(horizontal = Space.gutter, vertical = Space.lg),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink, fontWeight = FontWeight.Bold)
         content()
         Spacer(Modifier.height(24.dp))
     }
@@ -88,10 +88,10 @@ private fun LegalDocument(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun LegalHeading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
 }
 
 @Composable
 private fun LegalParagraph(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Navy.copy(alpha = 0.88f))
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.88f))
 }

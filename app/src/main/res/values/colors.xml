@@ -1,9 +1,9 @@
 <resources>
-    <color name="navy_primary">#050505</color>
-    <color name="navy_secondary">#151515</color>
-    <color name="gold_rich">#2563EB</color>
-    <color name="gold_soft">#DBEAFE</color>
+    <color name="navy_primary">#0B1220</color>
+    <color name="navy_secondary">#151E32</color>
+    <color name="gold_rich">#F59E0B</color>
+    <color name="gold_soft">#FCD34D</color>
     <color name="white">#FFFFFF</color>
-    <color name="light_background">#F5F7FA</color>
-    <color name="splash_background">#050B18</color>
+    <color name="light_background">#0B1220</color>
+    <color name="splash_background">#0B1220</color>
 </resources>

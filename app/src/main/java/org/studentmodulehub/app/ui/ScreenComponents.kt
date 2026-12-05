@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -199,7 +200,7 @@ internal fun HubTopBar(
     ) {
         if (canBack) {
             IconButton(onClick = onBack, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Navy)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Ink)
             }
         } else {
             Image(
@@ -217,7 +218,7 @@ internal fun HubTopBar(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Navy,
+            color = Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).clickable(
@@ -232,7 +233,7 @@ internal fun HubTopBar(
         }
         Box {
             IconButton(onClick = { onMenuSelect("drawer") }, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Navy)
+                Icon(Icons.Filled.Menu, contentDescription = "Open navigation menu", tint = Ink)
             }
 
         }
@@ -240,54 +241,83 @@ internal fun HubTopBar(
 }
 
 @Composable
-internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
-    // Retained for compatibility with older screen previews; primary navigation now uses the drawer.
+internal fun HubBottomBar(
+    selected: HubTab?,
+    onSelect: (HubTab) -> Unit,
+    onSearch: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Navy)
+            .shadow(12.dp)
+            .background(Surface)
+            .navigationBarsPadding()
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Gold.copy(alpha = 0.55f)))
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            HubTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = TouchTarget)
-                        .clickable(
-                            onClickLabel = "${tab.label} tab",
-                            onClick = { onSelect(tab) }
-                        )
-                        .semantics { contentDescription = "${tab.label} tab" }
-                        .padding(vertical = Space.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
+        Row(
+            Modifier.fillMaxWidth().height(68.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubBottomItem(HubTab.Home, selected == HubTab.Home, "Home", onSelect, Modifier.weight(1f))
+            HubBottomItem(HubTab.Modules, selected == HubTab.Modules, "Modules", onSelect, Modifier.weight(1f))
+            Box(
+                Modifier.weight(1f).height(68.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                FloatingActionButton(
+                    onClick = onSearch,
+                    modifier = Modifier.offset(y = (-14).dp).size(56.dp),
+                    containerColor = Blue,
+                    contentColor = Color.White,
+                    shape = CircleShape
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 56.dp, height = 30.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) Gold.copy(alpha = 0.16f) else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            tabIcon(tab),
-                            contentDescription = null,
-                            tint = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Text(
-                        tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) Gold else Color.White.copy(alpha = 0.72f),
-                        maxLines = 1
-                    )
+                    Icon(Icons.Filled.Search, contentDescription = "Search modules", modifier = Modifier.size(26.dp))
                 }
             }
+            HubBottomItem(HubTab.Downloads, selected == HubTab.Downloads, "Files", onSelect, Modifier.weight(1f))
+            HubBottomItem(HubTab.Profile, selected == HubTab.Profile, "Profile", onSelect, Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun HubBottomItem(
+    tab: HubTab,
+    selected: Boolean,
+    label: String,
+    onSelect: (HubTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = TouchTarget)
+            .clickable(onClickLabel = "$label tab", onClick = { onSelect(tab) })
+            .semantics { contentDescription = "$label tab" }
+            .padding(vertical = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (selected) BlueMist else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                tabIcon(tab),
+                contentDescription = null,
+                tint = if (selected) BlueBright else Muted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) BlueBright else Muted,
+            maxLines = 1
+        )
     }
 }
 
@@ -330,7 +360,7 @@ internal fun ModuleRow(
                 .background(NavyMist),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Navy, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Ink, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(Space.md))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -338,7 +368,7 @@ internal fun ModuleRow(
                 folder.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Navy,
+                color = Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -379,7 +409,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
         ) {
             Text(
                 "Privacy Policy",
-                color = Navy,
+                color = Ink,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -435,7 +465,7 @@ internal fun ModuleGridCard(
                     .background(NavyMist),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Navy, modifier = Modifier.size(21.dp))
+                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Ink, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.weight(1f))
             Icon(
@@ -455,7 +485,7 @@ internal fun ModuleGridCard(
                 folder.name,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Navy,
+                color = Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 minLines = 2
@@ -507,7 +537,7 @@ internal fun CatalogueRow(
                 title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Navy,
+                color = Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -552,7 +582,7 @@ internal fun ServiceTile(
         }
         Spacer(Modifier.width(Space.md))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ink)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2)
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
@@ -636,7 +666,7 @@ internal fun DocumentRow(
                 cleanDrivePdfTitle(pdf.name, moduleName),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Navy,
+                color = Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -757,7 +787,7 @@ internal fun Brand(onDark: Boolean = false) {
             contentScale = ContentScale.Crop
         )
         Column {
-            Text("STUDY", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
+            Text("STUDY", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Ink, style = MaterialTheme.typography.labelLarge)
             Text("MATE", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
             Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
         }
@@ -796,7 +826,7 @@ internal fun Notice(text: String, error: Boolean = false) {
             fontWeight = FontWeight.SemiBold,
             color = if (error) Danger else AccentText
         )
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) Danger else Navy)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) Danger else Ink)
     }
 }
 
@@ -832,7 +862,7 @@ internal fun PageHeader(title: String, subtitle: String, onDark: Boolean = false
             title,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = if (onDark) androidx.compose.ui.graphics.Color.White else Navy
+            color = if (onDark) androidx.compose.ui.graphics.Color.White else Ink
         )
         if (subtitle.isNotBlank()) {
             Text(subtitle, color = if (onDark) SoftGold else Muted, style = MaterialTheme.typography.bodyMedium)
@@ -871,11 +901,11 @@ internal fun HubCard(title: String, body: String, action: String, onClick: () ->
             Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(PaleGold),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+            Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Ink, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.width(Space.md))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy, maxLines = 2)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ink, maxLines = 2)
             if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 3)
             Text(action, color = Blue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
@@ -937,7 +967,7 @@ private fun ContactActionRow(
     ) {
         Text(
             label,
-            color = Navy,
+            color = Ink,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .clip(RoundedCornerShape(Radius.small))
@@ -948,7 +978,7 @@ private fun ContactActionRow(
         SmallFloatingActionButton(
             onClick = onClick,
             containerColor = Surface,
-            contentColor = Navy
+            contentColor = Ink
         ) {
             Icon(icon, contentDescription = label)
         }
@@ -959,7 +989,7 @@ private fun ContactActionRow(
 internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
-            Text("STUDYMATE", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("STUDYMATE", color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = Hairline)

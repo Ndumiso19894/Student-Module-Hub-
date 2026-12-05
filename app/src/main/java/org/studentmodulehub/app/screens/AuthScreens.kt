@@ -91,7 +91,7 @@ private fun GoogleSignInButton(
         Spacer(Modifier.width(Space.md))
         Text(
             label,
-            color = if (dark) Color.White else Navy,
+            color = if (dark) Color.White else Ink,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold
         )
@@ -526,7 +526,7 @@ private fun AuthShell(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.panel))
-                    .background(Color.White.copy(alpha = 0.98f))
+                    .background(Surface)
                     .padding(Space.lg),
                 verticalArrangement = Arrangement.spacedBy(Space.md),
                 content = content

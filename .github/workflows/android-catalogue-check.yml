@@ -14,6 +14,7 @@ on:
     branches:
       - arena/0e6a916d-student-module-hub
       - feature/professional-ui-2.2.4
+      - arena/df35d770-student-module-hub
 
 permissions:
   contents: read

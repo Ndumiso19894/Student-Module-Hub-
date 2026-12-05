@@ -90,7 +90,7 @@ fun ModulesScreen(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("YOUR STUDY LIBRARY", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Everything in its place.", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Everything in its place.", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Open a module to explore its folders and learning materials.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
@@ -218,15 +218,10 @@ fun FolderScreen(
 ) {
     var query by rememberSaveable(entry.key) { mutableStateOf("") }
     var display by rememberSaveable(entry.key) { mutableStateOf("Thumbnails") }
-    var page by rememberSaveable(entry.key) { mutableIntStateOf(0) }
 
     val folders = contents?.folders ?: emptyList()
     val pdfs = (contents?.pdfs ?: emptyList())
         .filter { query.isBlank() || smartSearchScore(query, listOf(cleanDrivePdfTitle(it.name, moduleName), it.name)) > 0 }
-    val pageSize = 8
-    val maxPage = ((pdfs.size - 1).coerceAtLeast(0)) / pageSize
-    val safePage = page.coerceIn(0, maxPage)
-    val pagePdfs = pdfs.drop(safePage * pageSize).take(pageSize)
     val folderId = entry.arg.orEmpty()
 
     Column(Modifier.fillMaxSize()) {
@@ -260,8 +255,8 @@ fun FolderScreen(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Find what you need.", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Browse folders and open your study files.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Find what you need.", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("${folders.size} folders · ${pdfs.size} PDFs available.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
                     painter = painterResource(R.drawable.studymate_dashboard_art),
@@ -331,7 +326,7 @@ fun FolderScreen(
                         )
                     }
                 }
-                items(pagePdfs, key = { it.id }) { pdf ->
+                items(pdfs, key = { it.id }) { pdf ->
                     DocumentRow(
                         pdf = pdf,
                         folderId = folderId,
@@ -345,35 +340,7 @@ fun FolderScreen(
                         onDownload = { onDownload(pdf) }
                     )
                 }
-                if (pdfs.size > pageSize) {
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            HubButton(
-                                label = "Previous",
-                                onClick = { page = (safePage - 1).coerceAtLeast(0) },
-                                enabled = safePage > 0,
-                                variant = HubButtonVariant.Secondary,
-                                fullWidth = false
-                            )
-                            Text(
-                                "Page ${safePage + 1} of ${maxPage + 1}",
-                                color = Muted,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            HubButton(
-                                label = "Next",
-                                onClick = { page = (safePage + 1).coerceAtMost(maxPage) },
-                                enabled = safePage < maxPage,
-                                variant = HubButtonVariant.Secondary,
-                                fullWidth = false
-                            )
-                        }
-                    }
-                }
+
             }
         }
     }
