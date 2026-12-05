@@ -229,7 +229,8 @@ Deno.serve(async (req) => {
       req.method === "GET" && new URL(req.url).searchParams.get("action") === "mega_catalogue_diagnostic";
 
     if (megaCatalogueDiagnosticRequested) {
-      if (!megaIsConfigured()) return json({ connected: false, stage: "configuration" }, 503);
+      const diagnosticAccount: MegaAccountKey = new URL(req.url).searchParams.get("account") === "mega2" ? "mega2" : "mega";
+      if (!megaIsConfigured(diagnosticAccount)) return json({ connected: false, provider: diagnosticAccount, stage: "configuration" }, 503);
       try {
         const targets = [
           "CIC2601/CIC2601 Study Guide – CIC2601 – Study Guide.pdf",
@@ -237,7 +238,7 @@ Deno.serve(async (req) => {
         ];
         const checks: boolean[] = [];
         for (const path of targets) {
-          const { storage } = await getMegaLibraryRoot();
+          const { storage } = await getMegaLibraryRoot(diagnosticAccount);
           const file = storage.navigate(MEGA_LIBRARY_ROOT + "/" + path);
           if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
             checks.push(false);
@@ -249,22 +250,23 @@ Deno.serve(async (req) => {
           const bytes = first.done ? new Uint8Array() : new Uint8Array(first.value);
           checks.push(bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-");
         }
-        return json({ connected: true, provider: "mega", catalogue_pdf_checks: checks, all_passed: checks.every(Boolean) });
+        return json({ connected: true, provider: diagnosticAccount, catalogue_pdf_checks: checks, all_passed: checks.every(Boolean) });
       } catch (_error) {
         return json({ connected: false, stage: "mega_pdf_retrieval" }, 502);
       }
     }
 
     if (megaDiagnosticRequested) {
-      if (!megaIsConfigured()) {
-        return json({ connected: false, stage: "configuration", error: "MEGA credentials are not configured." }, 503);
+      const diagnosticAccount: MegaAccountKey = new URL(req.url).searchParams.get("account") === "mega2" ? "mega2" : "mega";
+      if (!megaIsConfigured(diagnosticAccount)) {
+        return json({ connected: false, provider: diagnosticAccount, stage: "configuration", error: "MEGA credentials are not configured." }, 503);
       }
       try {
-        const { root } = await getMegaLibraryRoot();
+        const { root } = await getMegaLibraryRoot(diagnosticAccount);
         const children = root.children;
         return json({
           connected: true,
-          provider: "mega",
+          provider: diagnosticAccount,
           authentication: "ok",
           library_root: "ok",
           module_folders: children.filter((item: any) => item.directory).length,
@@ -510,7 +512,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_")) {
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
         const file = await getMegaFile(fileId, folderId);
         return megaPdfResponse(file, true);
       }
