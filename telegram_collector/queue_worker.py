@@ -191,6 +191,7 @@ def collector_environment(job: dict, identity: str) -> dict:
     env.update({
         "COLLECTOR_MODE": job_type,
         "COLLECTOR_SCOPE": str(payload.get("scope") or "all"),
+        "TELEGRAM_MODULE_BATCH_SIZE": str(payload.get("module_batch_size") or "1"),
         "COLLECTOR_GROUP_ID": str(payload.get("group_id") or ""),
         "COLLECTOR_BOT_CHAT_TEXT": str(payload.get("bot_chat_text") or ""),
         "COLLECTOR_BOT_CHAT_MESSAGE_ID": str(payload.get("bot_chat_message_id") or "0"),
