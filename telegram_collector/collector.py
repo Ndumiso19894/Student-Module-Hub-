@@ -630,9 +630,26 @@ async def main():
                 "order": "discovered_at.asc",
                 "limit": "1000",
             }
+            requested_rows = supabase_request(
+                "GET", "telegram_module_catalogue",
+                params={
+                    "select": "module_code",
+                    "selected_for_search": "eq.true",
+                    "is_active_source": "eq.true",
+                },
+            )
+            requested_codes = [
+                str(row.get("module_code") or "").strip().upper()
+                for row in requested_rows
+                if re.fullmatch(r"[A-Z0-9]{4,12}", str(row.get("module_code") or "").strip().upper())
+            ]
+            candidate_params = (
+                {**params, "module_code": "in.(" + ",".join(requested_codes) + ")"}
+                if requested_codes else params
+            )
             selected_pending = supabase_request(
                 "GET", "telegram_group_candidates",
-                params={**params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
+                params={**candidate_params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
             )
             if selected_pending:
                 return {
@@ -641,7 +658,7 @@ async def main():
                     "exhausted": False,
                     "continue_pipeline": False,
                 }
-            rows = supabase_request("GET", "telegram_group_candidates", params=params)
+            rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
             eligible = [
                 row for row in rows
                 if str(row.get("id")) not in auto_pipeline_attempted
@@ -653,7 +670,7 @@ async def main():
                 discovery = await run_group_manager(
                     client, "discover_all", supabase_request, drive_download, DRIVE_ROOT, "all"
                 )
-                rows = supabase_request("GET", "telegram_group_candidates", params=params)
+                rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
                 eligible = [
                     row for row in rows
                     if str(row.get("id")) not in auto_pipeline_attempted
