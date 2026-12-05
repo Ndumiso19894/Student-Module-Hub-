@@ -366,7 +366,7 @@ private fun normaliseSearchText(value: String): String =
         .trim()
         .replace(Regex("\\s+"), " ")
 
-private fun smartSearchScore(query: String, fields: List<String>): Int {
+internal fun smartSearchScore(query: String, fields: List<String>): Int {
     val q = normaliseSearchText(query)
     if (q.isBlank()) return 0
     val text = normaliseSearchText(fields.joinToString(" "))
