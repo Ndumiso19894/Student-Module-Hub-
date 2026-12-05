@@ -177,14 +177,14 @@ fun ProfileScreen(
 @Composable
 fun SettingsScreen(
     profile: Profile?,
-    onReplayOnboarding: () -> Unit,
     onClearDownloads: () -> Unit,
     onPrivacyPolicy: () -> Unit,
     onTermsOfService: () -> Unit,
     onStudentGuide: () -> Unit = {},
     onContactSupport: () -> Unit = {},
     onAboutCreator: () -> Unit = {},
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onCheckForUpdates: () -> Unit = {}
 ) {
     Column(
         Modifier
@@ -192,51 +192,34 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Space.gutter, vertical = Space.md)
     ) {
-        ScreenLead("Settings", "App information, diagnostics and preferences.")
+        ScreenLead("Settings", "Manage your study files, support and app preferences.")
         Spacer(Modifier.height(Space.lg))
 
+        Text("PREFERENCES", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            ServiceTile("Clear saved files", "Remove Studymate's offline copies from this device", Icons.Filled.Folder, onClick = onClearDownloads)
+            ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
+            ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
+            ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
+            ServiceTile("Contact support", "Get help or report an app problem", Icons.Filled.Settings, onClick = onContactSupport)
+            HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
+        }
+
+        Spacer(Modifier.height(Space.xl))
         Text("ABOUT", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
         HubSurface {
-            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 SettingRow("Application", "Studymate")
                 SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-                SettingRow("Package", BuildConfig.APPLICATION_ID)
                 SettingRow("Account", profile?.email ?: "Not signed in")
                 Text(
                     "Independent student-support resource. Not affiliated with UNISA.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted
                 )
+                ServiceTile("About the creator", "Learn who is behind Studymate", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
+                ServiceTile("Check for new updates", "Check whether a newer version is available", Icons.Filled.Refresh, onClick = onCheckForUpdates)
             }
-        }
-        Spacer(Modifier.height(Space.lg))
-
-        Text("GOOGLE SIGN-IN STATUS", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
-        HubSurface {
-            Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                SettingRow("Web client ID", if (GoogleNativeSignIn.configured) "Configured for this build" else "Not configured in this build")
-                Text(
-                    if (GoogleNativeSignIn.configured)
-                        "Native Google sign-in is enabled. If the account picker does not appear, check that a Google account is added in Android settings."
-                    else
-                        "This build has no Google Web client ID injected, so the Google button will explain that sign-in is not configured. Release builds from CI include it.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted
-                )
-            }
-        }
-        Spacer(Modifier.height(Space.lg))
-
-        Text("PREFERENCES", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            ServiceTile("Replay the introduction", "See the onboarding screens again", Icons.Filled.Refresh, onClick = onReplayOnboarding)
-            ServiceTile("Clear saved files", "Remove cached study PDFs from this device", Icons.Filled.Folder, onClick = onClearDownloads)
-            ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
-            ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
-            ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
-            ServiceTile("Contact support", "Get help or report an app problem", Icons.Filled.Settings, onClick = onContactSupport)
-            ServiceTile("About the creator", "Learn who is behind Studymate", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
-            HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
         }
         Spacer(Modifier.height(Space.xxl))
     }
