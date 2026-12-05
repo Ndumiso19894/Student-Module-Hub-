@@ -58,6 +58,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -89,6 +94,15 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = false
         }
         receive(intent)
+        val updateConstraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val updateWork = PeriodicWorkRequestBuilder<StudymateUpdateWorker>(24, java.util.concurrent.TimeUnit.HOURS)
+            .setConstraints(updateConstraints)
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "studymate-background-update-check",
+            ExistingPeriodicWorkPolicy.KEEP,
+            updateWork
+        )
         val backend = Backend(applicationContext)
         setContent { StudymateTheme { HubApp(backend, callback) { callback = null } } }
     }
