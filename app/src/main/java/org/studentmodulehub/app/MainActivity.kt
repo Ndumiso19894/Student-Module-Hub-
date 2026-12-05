@@ -84,15 +84,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(7, 27, 53)
-        window.navigationBarColor = android.graphics.Color.rgb(7, 27, 53)
+        window.statusBarColor = android.graphics.Color.rgb(5, 5, 5)
+        window.navigationBarColor = android.graphics.Color.rgb(5, 5, 5)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
         receive(intent)
         val backend = Backend(applicationContext)
-        setContent { StudentModuleHubTheme { HubApp(backend, callback) { callback = null } } }
+        setContent { StudymateTheme { HubApp(backend, callback) { callback = null } } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -687,7 +687,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     (context as? Activity)?.finish()
                 } else {
                     exitArmedAt = now
-                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Student Module Hub") }
+                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Studymate") }
                 }
             }
             else -> (context as? Activity)?.finish()
@@ -1117,7 +1117,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         )
 
                         else -> Column(Modifier.fillMaxWidth().padding(Space.gutter)) {
-                            ScreenLead("Student Module Hub", "This screen is not available.")
+                            ScreenLead("Studymate", "This screen is not available.")
                             Spacer(Modifier.height(Space.md))
                             HubButton(label = "Go home", onClick = { resetTo(Screen(Routes.HOME, label = "Home")) })
                         }
