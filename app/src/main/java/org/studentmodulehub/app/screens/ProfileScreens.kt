@@ -296,7 +296,7 @@ fun FounderProfileScreen() {
             .padding(horizontal = Space.gutter, vertical = Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.lg)
     ) {
-        ScreenLead("About the creator", "Meet the person behind Student Module Hub.")
+        ScreenLead("About the creator", "Meet the person behind Studymate.")
         HubSurface {
             Column(
                 Modifier.fillMaxWidth().padding(Space.xl),
