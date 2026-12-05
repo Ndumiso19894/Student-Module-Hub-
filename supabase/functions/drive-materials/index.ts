@@ -432,7 +432,7 @@ Deno.serve(async (req) => {
         folder: { id: folder.id, name: folder.name },
         folders: entries.filter((item: any) => item.mimeType === "application/vnd.google-apps.folder"),
         files: entries.filter((item: any) => item.mimeType === "application/pdf"),
-        nextPageToken: data.nextPageToken ?? null
+        nextPageToken: null
       });
     }
 
@@ -503,7 +503,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents&supportsAllDrives=true,thumbnailLink", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents,thumbnailLink&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
@@ -543,7 +543,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents&supportsAllDrives=true,size", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents,size&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
