@@ -32,6 +32,7 @@ Deno.serve(async (req: Request) => {
     const mode = payload?.mode;
     const groupId = String(payload?.group_id ?? "").trim();
     const scope = String(payload?.scope ?? "all").trim();
+    const moduleBatchSize = Number(payload?.module_batch_size ?? (mode === "auto_pipeline" ? 2 : 1));
     const botChatText = String(payload?.bot_chat_text ?? "").trim();
     const botChatMessageId = String(payload?.bot_chat_message_id ?? "0").trim();
     const botChatButtonRow = String(payload?.bot_chat_button_row ?? "-1").trim();
@@ -45,6 +46,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!["all", "selected"].includes(scope)) {
       return Response.json({ error: "Scope must be all or selected." }, { status: 400, headers: corsHeaders });
+    }
+    if (![1, 2].includes(moduleBatchSize)) {
+      return Response.json({ error: "Automatic module batch size must be one or two." }, { status: 400, headers: corsHeaders });
     }
     if (mode === "bot_chat_send" && (!botChatText || botChatText.length > 300)) {
       return Response.json({ error: "Enter a bot message of up to 300 characters." }, { status: 400, headers: corsHeaders });
@@ -100,6 +104,7 @@ Deno.serve(async (req: Request) => {
             bot_chat_message_id: botChatMessageId,
             bot_chat_button_row: botChatButtonRow,
             bot_chat_button_col: botChatButtonCol,
+            module_batch_size: mode === "auto_pipeline" ? moduleBatchSize : 1,
           },
           p_priority: 100,
           p_idempotency_key: requestKey,
@@ -142,7 +147,7 @@ Deno.serve(async (req: Request) => {
     }
 
     return Response.json(
-      { queued: mode !== "wake", dispatched, job_id: job?.id ?? null, mode, scope },
+      { queued: mode !== "wake", dispatched, job_id: job?.id ?? null, mode, scope, module_batch_size: moduleBatchSize },
       { status: dispatched ? 200 : 202, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
