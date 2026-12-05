@@ -194,14 +194,15 @@ class NavigationFlowTest {
     @Test
     fun servicesContactScreenOpensAndBacksOut() {
         enterSampleMode()
-        rule.onNodeWithText("Contact support").performClick()
+        rule.onNodeWithContentDescription("Open navigation menu").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Contact & support").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("WhatsApp support").assertExists()
 
         systemBack()
         rule.onNodeWithText("Welcome back,").assertExists()
     }
-
     @Test
     fun sortDropdownClosesOnSelectionAndShowsChoice() {
         enterSampleMode()
