@@ -29,6 +29,27 @@ class QueueWorkerTests(unittest.TestCase):
         self.assertEqual(env["COLLECTOR_BOT_CHAT_BUTTON_COL"], "2")
         self.assertEqual(env["TELEGRAM_WORKER_JOB_ID"], "123")
 
+    def test_auto_pipeline_defaults_to_two_module_batch(self):
+        job = {"id": "124", "job_type": "auto_pipeline", "payload": {"scope": "all"}}
+        with patch.dict(os.environ, {}, clear=True):
+            env = collector_environment(job, "worker-test-124")
+        self.assertEqual(env["TELEGRAM_MODULE_BATCH_SIZE"], "2")
+
+    def test_auto_pipeline_continuation_preserves_two_module_batch(self):
+        job = {
+            "id": "job-2",
+            "job_type": "auto_pipeline",
+            "payload": {"scope": "all", "module_batch_size": 2},
+        }
+        with patch("queue_worker.rest_json") as request:
+            request.side_effect = [
+                [{"enabled": True, "stop_requested": False, "progress": {"auto_continue": True}}],
+                None,
+            ]
+            self.assertTrue(queue_worker.queue_continuation(job))
+        queued_payload = request.call_args_list[1].args[2]["payload"]
+        self.assertEqual(queued_payload["module_batch_size"], 2)
+
     def test_unknown_job_type_is_rejected(self):
         with self.assertRaises(ValueError):
             collector_environment(
