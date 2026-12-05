@@ -95,7 +95,7 @@ fun HomeScreen(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.horizontalGradient(
-                                listOf(Navy.copy(alpha = 0.85f), Navy.copy(alpha = 0.35f))
+                                listOf(Navy.copy(alpha = 0.62f), Navy.copy(alpha = 0.16f))
                             )
                         )
                     )
