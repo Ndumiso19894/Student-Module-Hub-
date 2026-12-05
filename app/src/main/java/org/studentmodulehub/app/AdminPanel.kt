@@ -51,6 +51,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramTab by remember { mutableStateOf("search") }
     var showTelegramDiagnostics by remember { mutableStateOf(false) }
     var telegramModuleQuery by remember { mutableStateOf("") }
+    var telegramCsvFileId by remember { mutableStateOf("") }
+    var telegramModuleBatchSize by remember { mutableStateOf(2) }
     var lastAppliedTelegramSync by remember { mutableStateOf("") }
     var scanSummary by remember { mutableStateOf("") }
     var linkingDocument by remember { mutableStateOf<Document?>(null) }
@@ -75,8 +77,8 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         busy = true; notice = ""
         scope.launch { try { block() } catch (e: Exception) { notice = e.message?.takeIf { it.isNotBlank() } ?: "Action failed. Check permissions and connection." } finally { busy = false } }
     }
-    suspend fun runTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all") {
-        backend.triggerTelegramWorkflow(mode, groupId, scope)
+    suspend fun runTelegramWorkflow(mode: String, groupId: String? = null, scope: String = "all", moduleBatchSize: Int = 1) {
+        backend.triggerTelegramWorkflow(mode, groupId, scope, moduleBatchSize = moduleBatchSize)
         telegramControl = backend.telegramCollectionControl()
     }
     LaunchedEffect(section) {
@@ -124,6 +126,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
         selectedCandidateIds = telegramCandidates.filter { it.selected && Regex("""\[\s*100(?:\.0+)?\s*%\s*match\s*\]""", RegexOption.IGNORE_CASE).containsMatchIn(it.groupTitle) }.map { it.id }.toSet()
         telegramControl = backend.telegramCollectionControl()
+        telegramCsvFileId = backend.telegramModuleCsvFileId()
         telegramWorkerOverview = backend.telegramWorkerOverview()
         lastAppliedTelegramSync = telegramControl?.lastGroupSyncAt.orEmpty()
     } }
@@ -135,7 +138,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             val imported = backend.importTelegramModuleCsv(csv)
             telegramModules = backend.telegramModuleCatalogue()
             selectedModuleCodes = telegramModules.filter { it.selected }.map { it.code }.toSet()
-            notice = "Imported $imported module records from the selected CSV."
+            notice = "Added $imported module requests. They are selected for the next search; the existing catalogue and search history were kept."
         }
     }
     fun edit(t: String, id: String?, name: String, desc: String, c: String, live: Boolean, parent: String, cat: String = "Other Study Materials", qualificationLevel: String = "", year: String = "", creditValue: String = "", nqf: String = "", sem: String = "", url: String = "") {
@@ -650,7 +653,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Card(Modifier.fillMaxWidth(), shape=MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) {
                     Text("MODULE CATALOGUE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-                    Text("The default source is the undergraduate module CSV in Google Drive. You can also import another CSV from your phone.")
+                    Text("Choose a Google Drive CSV source, or import a request CSV from your phone. Request CSV imports add selected modules without replacing the main catalogue or its search history.")
                     OutlinedTextField(
                         value = telegramModuleQuery,
                         onValueChange = { telegramModuleQuery = it },
@@ -659,15 +662,46 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         label = { Text("Find a module by code or name") },
                         enabled = !busy && !workerBusy
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(enabled=!busy && !workerBusy, onClick={
-                            job {
-                                runTelegramWorkflow("catalogue")
-                                notice="Loading the module CSV from Google Drive. The catalogue will appear here when processing finishes."
-                            }
-                        }, modifier=Modifier.weight(1f)) { Text("Load Drive CSV") }
-                        OutlinedButton(enabled=!busy && !workerBusy, onClick={ csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/csv")) }, modifier=Modifier.weight(1f)) { Text("Import CSV") }
+                    OutlinedTextField(
+                        value = telegramCsvFileId,
+                        onValueChange = { telegramCsvFileId = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Google Drive CSV file ID or sharing link") },
+                        placeholder = { Text("Paste the Google Drive CSV link or file ID") },
+                        supportingText = { Text("Leave blank to use the existing default Drive catalogue file.") },
+                        enabled = !busy && !workerBusy
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = !busy && !workerBusy && telegramCsvFileId.isNotBlank(),
+                            onClick = {
+                                job {
+                                    telegramCsvFileId = backend.saveTelegramModuleCsvFileId(telegramCsvFileId)
+                                    notice = "Google Drive CSV source saved."
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Save Drive CSV") }
+                        OutlinedButton(
+                            enabled = !busy && !workerBusy,
+                            onClick = {
+                                job {
+                                    if (telegramCsvFileId.isNotBlank()) {
+                                        telegramCsvFileId = backend.saveTelegramModuleCsvFileId(telegramCsvFileId)
+                                    }
+                                    runTelegramWorkflow("catalogue")
+                                    notice = "Loading the configured Google Drive CSV. The module catalogue will refresh when processing finishes."
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Load Drive CSV") }
                     }
+                    OutlinedButton(
+                        enabled = !busy && !workerBusy,
+                        onClick = { csvPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/csv")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Import Request CSV from phone") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         Button(enabled=!busy && !workerBusy, onClick={
                             job {
@@ -683,12 +717,23 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                         }, modifier=Modifier.weight(1f)) { Text("Search Selected") }
                     }
+                    Text("MODULES PER AUTOMATIC BATCH", style=MaterialTheme.typography.labelMedium)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = telegramModuleBatchSize == 1, onClick = { telegramModuleBatchSize = 1 }, enabled = !busy && !workerBusy)
+                            Text("1 module")
+                        }
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = telegramModuleBatchSize == 2, onClick = { telegramModuleBatchSize = 2 }, enabled = !busy && !workerBusy)
+                            Text("2 modules")
+                        }
+                    }
                     Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false, onClick={
                         job {
-                            runTelegramWorkflow("auto_pipeline", scope="all")
-                            notice="Automatic module pipeline started. It will search the Drive CSV in batches, process exact 100% matches, download eligible documents, and exit groups joined by the app."
+                            runTelegramWorkflow("auto_pipeline", scope="all", moduleBatchSize=telegramModuleBatchSize)
+                            notice="Automatic module pipeline started. It will join and process up to ${telegramModuleBatchSize} modules per batch, download eligible documents, and leave app-joined groups after processing."
                         }
-                    }, modifier=Modifier.fillMaxWidth()) { Text("Start Automatic Module Pipeline") }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("Start Automatic Module Pipeline · $telegramModuleBatchSize") }
                     if (telegramModules.isNotEmpty()) {
                         Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
                         Text("CSV module codes are processed automatically in batches of 10. Each batch resumes from the remaining pending modules; you do not need to enter module codes.")
