@@ -75,6 +75,7 @@ private data class PendingStudyDownload(
 
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
+    private var updateCheckRequest by mutableIntStateOf(0)
     private fun receive(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme == "org.studentmodulehub.app" && uri.host == "auth" &&
@@ -104,7 +105,12 @@ class MainActivity : ComponentActivity() {
             updateWork
         )
         val backend = Backend(applicationContext)
-        setContent { StudymateTheme { HubApp(backend, callback) { callback = null } } }
+        setContent { StudymateTheme { HubApp(backend, callback, updateCheckRequest) { callback = null } } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateCheckRequest++
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -119,7 +125,7 @@ class MainActivity : ComponentActivity() {
  * shared data caches and the scaffold (header, bottom navigation, snackbar).
  */
 @Composable
-fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () -> Unit) {
+fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest: Int, clearCallback: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember {
@@ -615,7 +621,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(updateCheckRequest) {
         try {
             val update = StudymateUpdater.checkLatest()
             if (update != null) {
