@@ -49,6 +49,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var telegramControl by remember { mutableStateOf<TelegramCollectionControl?>(null) }
     var telegramWorkerOverview by remember { mutableStateOf<TelegramWorkerOverview?>(null) }
     var telegramTab by remember { mutableStateOf("search") }
+    var showTelegramCsvModuleList by remember { mutableStateOf(false) }
     var showTelegramDiagnostics by remember { mutableStateOf(false) }
     var telegramModuleQuery by remember { mutableStateOf("") }
     var telegramCsvFileId by remember { mutableStateOf("") }
@@ -156,7 +157,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("TELEGRAM CENTRE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Telegram module manager", "Search UNISA module groups, review bot results, manage memberships and collect study documents.", "Open Telegram centre") { loadTelegramManager() }
 
-            HubCard("Cloud storage", "Manage Google Drive and both MEGA accounts, automatic overflow and storage usage.", "Manage storage") { loadStorageManagement() }
+            HubCard("Cloud storage", "Manage the primary Google Drive, MEGA1 and MEGA2 storage locations.", "Manage storage") { loadStorageManagement() }
             Text("STUDY CONTENT & LIBRARY", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Google Drive module folders", "Manage the Drive folders that supply student study materials.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
             HubCard("Module catalogue", "Add or manage colleges, qualifications and module records.", "Manage catalogue") { loadQualifications() }
@@ -182,9 +183,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "storage" -> {
-            PageHeader("Cloud storage", "Manage Google Drive, MEGA1 and MEGA2 storage accounts.")
+            PageHeader("Cloud storage", "Manage the primary Google Drive, MEGA1 and MEGA2 storage locations.")
             Text(
-                "New documents are stored in MEGA1 first, then MEGA2 when MEGA1 cannot fit the file while keeping its reserved space, and then the connected Google Drive accounts. Existing files are never moved.",
+                "New documents are stored in MEGA1 first, then MEGA2 when MEGA1 cannot fit the file while keeping its reserved space, and then the primary Google Drive. Existing files are never moved.",
                 style=MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -224,66 +225,6 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
 
-            val extraDriveFolders = listOf(
-                Triple("Additional Google Drive 2", "1SY1TA_jtdEvzxjn5qUX1tc6XALO_yNDV", "gdrive2:"),
-                Triple("Additional Google Drive 3", "11F1HedcCPB6yxxfGPPfR38KEq9bIbuco", "gdrive3:")
-            )
-            extraDriveFolders.forEachIndexed { index, preset ->
-                val account = storageAccounts.firstOrNull { it.folderId == preset.second }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text(preset.first, style=MaterialTheme.typography.titleMedium)
-                        Text("Folder ID: ${preset.second}", style=MaterialTheme.typography.bodySmall)
-                        if (account == null) {
-                            Text("Not connected yet. Connect the Google account that owns this folder or has editor access.")
-                            Button(enabled=!busy, onClick={
-                                job {
-                                    val url = backend.beginDriveAccountConnection(preset.second, preset.first, preset.third, index + 2, 1073741824L)
-                                    uriHandler.openUri(url)
-                                    storageAccounts = backend.storageAccounts()
-                                    notice = "Google authorisation opened. Complete it in the browser, return here, then refresh accounts."
-                                }
-                            }) { Text("Connect Google Drive") }
-                        } else {
-                            Text("Status: ${account.status} · Priority: ${account.priority}")
-                            if (account.email.isNotBlank()) Text("Google account: ${account.email}")
-                            Text("Storage used: ${if (account.totalBytes > 0L) String.format("%.2f / %.2f GB", account.usedBytes / 1073741824.0, account.totalBytes / 1073741824.0) else "Not checked yet"}")
-                            Text("Available: ${if (account.lastVerifiedAt.isNotBlank()) String.format("%.2f GB", account.freeBytes / 1073741824.0) else "Not checked yet"}")
-                            var reserveText by remember(account.id, account.reserveBytes) { mutableStateOf(String.format("%.2f", account.reserveBytes / 1073741824.0)) }
-                            var priorityText by remember(account.id, account.priority) { mutableStateOf(account.priority.toString()) }
-                            var accountEnabled by remember(account.id, account.enabled) { mutableStateOf(account.enabled) }
-                            OutlinedTextField(value=reserveText, onValueChange={ reserveText=it }, label={ Text("Keep free (GB)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
-                            OutlinedTextField(value=priorityText, onValueChange={ priorityText=it }, label={ Text("Priority (2 or 3)") }, modifier=Modifier.fillMaxWidth(), singleLine=true, enabled=!busy)
-                            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                                Switch(checked=accountEnabled, onCheckedChange={ accountEnabled=it }, enabled=!busy && account.status=="connected")
-                                Text(if(accountEnabled) "Use this account for automatic overflow" else "Account excluded from automatic storage")
-                            }
-                            if (account.lastUploadFileName.isNotBlank()) Text("Last stored file: ${account.lastUploadFileName}", style=MaterialTheme.typography.bodySmall)
-                            if (account.lastError.isNotBlank()) Text(account.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
-                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                Button(enabled=!busy, onClick={
-                                    job {
-                                        val gb = reserveText.toDoubleOrNull() ?: throw IllegalArgumentException("Enter a valid storage reserve in GB.")
-                                        require(gb in 0.0..100.0) { "Reserve must be between 0 and 100 GB." }
-                                        val priority = priorityText.toIntOrNull() ?: throw IllegalArgumentException("Priority must be 2 or 3.")
-                                        require(priority in 2..3) { "Priority must be 2 or 3." }
-                                        backend.updateStorageAccount(account.id, priority, (gb * 1073741824.0).toLong(), accountEnabled)
-                                        storageAccounts = backend.storageAccounts()
-                                        notice = "Drive storage settings saved."
-                                    }
-                                }) { Text("Save settings") }
-                                OutlinedButton(enabled=!busy, onClick={
-                                    job {
-                                        val url = backend.beginDriveAccountConnection(preset.second, preset.first, preset.third, index + 2, account.reserveBytes)
-                                        uriHandler.openUri(url)
-                                        notice = "Google reauthorisation opened in the browser."
-                                    }
-                                }) { Text("Reconnect") }
-                            }
-                        }
-                    }
-                }
-            }
             val megaAccounts = storageAccounts.filter { it.provider == "mega" }.sortedBy { it.priority }
             Text("MEGA CLOUD STORAGE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text(
@@ -736,21 +677,26 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                         }
                     }, modifier=Modifier.fillMaxWidth()) { Text("Start Automatic Module Pipeline · $telegramModuleBatchSize") }
                     if (telegramModules.isNotEmpty()) {
-                        Text("MODULES · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
-                        Text("CSV module codes are processed automatically in batches of 10. Each batch resumes from the remaining pending modules; you do not need to enter module codes.")
-                        telegramModules.filter { module -> module.code.contains(telegramModuleQuery.trim(), true) || module.name.contains(telegramModuleQuery.trim(), true) }.forEach { module ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked=selectedModuleCodes.contains(module.code),
-                                    onCheckedChange={ checked ->
-                                        selectedModuleCodes = if (checked) selectedModuleCodes + module.code else selectedModuleCodes - module.code
-                                    },
-                                    enabled=!busy && !workerBusy
-                                )
-                                Column(Modifier.weight(1f)) {
-                                    Text("${module.code} · ${module.name.ifBlank { "Module title not supplied" }}", style=MaterialTheme.typography.bodyMedium)
-                                    Text("Search: ${module.searchStatus.replace("_", " ")} · Attempts: ${module.searchAttempts}", style=MaterialTheme.typography.labelSmall)
-                                    if (module.lastError.isNotBlank()) Text(module.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.labelSmall)
+                        Text("CSV MODULE CATALOGUE · ${telegramModules.size} · SELECTED ${selectedModuleCodes.size}", style=MaterialTheme.typography.labelMedium)
+                        Text("The CSV catalogue remains stored and is processed automatically in batches. The full list is hidden to keep this screen clear.")
+                        TextButton(onClick = { showTelegramCsvModuleList = !showTelegramCsvModuleList }) {
+                            Text(if (showTelegramCsvModuleList) "Hide module list" else "Show module list")
+                        }
+                        if (showTelegramCsvModuleList) {
+                            telegramModules.filter { module -> module.code.contains(telegramModuleQuery.trim(), true) || module.name.contains(telegramModuleQuery.trim(), true) }.forEach { module ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked=selectedModuleCodes.contains(module.code),
+                                        onCheckedChange={ checked ->
+                                            selectedModuleCodes = if (checked) selectedModuleCodes + module.code else selectedModuleCodes - module.code
+                                        },
+                                        enabled=!busy && !workerBusy
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${module.code} · ${module.name.ifBlank { "Module title not supplied" }}", style=MaterialTheme.typography.bodyMedium)
+                                        Text("Search: ${module.searchStatus.replace("_", " ")} · Attempts: ${module.searchAttempts}", style=MaterialTheme.typography.labelSmall)
+                                        if (module.lastError.isNotBlank()) Text(module.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                             }
                         }
