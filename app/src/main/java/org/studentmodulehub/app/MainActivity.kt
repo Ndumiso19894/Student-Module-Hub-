@@ -60,8 +60,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import java.io.File
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private data class PendingStudyDownload(
     val id: String,
@@ -623,6 +621,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
 
     // --- Startup, deep links, home refresh ----------------------------------
     LaunchedEffect(Unit) {
+        refreshDownloads()
         favoriteDriveIds = prefs.getStringSet("favorite_drive_ids", emptySet())?.toSet() ?: emptySet()
         if (backend.configured && callback == null) {
             busy = true
