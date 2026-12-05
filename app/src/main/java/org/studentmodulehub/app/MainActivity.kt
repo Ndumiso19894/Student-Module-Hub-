@@ -422,8 +422,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             return
         }
         if (pdf.id in activeDownloadIds) return
+        if (activeDownloadIds.size >= 2) {
+            message = "Two downloads are already running. Wait for one to finish before starting another."
+            return
+        }
+        activeDownloadIds.add(pdf.id)
         scope.launch {
-            activeDownloadIds.add(pdf.id)
             downloadProgress[pdf.id] = 0L to (pdf.sizeBytes.toLongOrNull() ?: -1L)
             try {
                 val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
@@ -450,8 +454,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             return
         }
         if (doc.id in activeDownloadIds) return
+        if (activeDownloadIds.size >= 2) {
+            message = "Two downloads are already running. Wait for one to finish before starting another."
+            return
+        }
+        activeDownloadIds.add(doc.id)
         scope.launch {
-            activeDownloadIds.add(doc.id)
             downloadProgress[doc.id] = 0L to -1L
             try {
                 val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
