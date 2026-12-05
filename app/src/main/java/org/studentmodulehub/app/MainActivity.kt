@@ -454,9 +454,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openFavorites() {
-        switchTab(HubTab.Favorites)
         if (demo) driveModules = sampleDriveModules()
         else ensureDriveModules()
+        push(Screen(Routes.FAVORITES, label = "Favourites"))
     }
 
     fun openRequest() {
