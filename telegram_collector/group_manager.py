@@ -1010,7 +1010,7 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode == "join":
         return await join_selected(client, supabase_request, leave_after=True)
     if mode == "prepare_download":
-        # Automatic mode joins a bounded batch, then scans and exits each app-joined group safely.
+        # Automatic mode joins up to two groups for concurrent scanning in one Telegram session.
         batch_size = 2 if scope == "double" else 1 if scope == "single" else GROUP_JOIN_BATCH_SIZE
         return await join_selected(client, supabase_request, leave_after=False, batch_size=batch_size)
     if mode == "leave_app_joined":
