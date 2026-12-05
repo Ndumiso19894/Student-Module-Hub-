@@ -500,7 +500,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
     LaunchedEffect(selectedSaveUri) {
         val destinationUri = selectedSaveUri ?: return@LaunchedEffect
-        val pending = pendingStudyDownload ?: run { selectedSaveUri = null; return@LaunchedEffect }
+        val pending = pendingStudyDownload
+        if (pending == null) {
+            selectedSaveUri = null
+            return@LaunchedEffect
+        }
         selectedSaveUri = null
         pendingStudyDownload = null
         if (pending.id in activeDownloadIds) return@LaunchedEffect
