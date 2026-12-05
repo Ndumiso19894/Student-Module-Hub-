@@ -210,10 +210,16 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     section = "youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() }
                 }
             }
-            if (query.isNotBlank() && listOf(
-                "student accounts", "telegram collection", "cloud storage", "drive module folders",
-                "module catalogue", "archived unisa catalogue", "featured youtube"
-            ).none { it.contains(query, ignoreCase = true) }) {
+            val searchableAdminTerms = listOf(
+                "student accounts", "student profiles", "registered users", "account roles", "manage students",
+                "telegram collection", "module search", "groups", "live diagnostics", "bot results",
+                "cloud storage", "google drive", "mega1", "mega2", "storage locations",
+                "drive module folders", "module folders", "drive files", "organize and sync",
+                "module catalogue", "catalogue", "colleges", "qualifications", "module records",
+                "archived catalogue", "archived unisa catalogue", "archive", "preserved records",
+                "featured youtube", "youtube", "media", "featured videos"
+            )
+            if (query.isNotBlank() && searchableAdminTerms.none { it.contains(query, ignoreCase = true) }) {
                 Text("No admin sections match “$query”. Try accounts, Telegram, storage, catalogue or YouTube.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
