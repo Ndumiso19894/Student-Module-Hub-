@@ -56,6 +56,10 @@ jobs:
             exit 1
           fi
           echo "MEGA2 authentication and root listing succeeded."
+          # Prepare the same library root used by the collector and app gateway.
+          rclone mkdir mega2:student-module-hub
+          rclone lsd mega2:student-module-hub >/dev/null
+          echo "MEGA2 Student Module Hub library folder is ready."
 
       - name: Verify MEGA2 storage quota
         env:
