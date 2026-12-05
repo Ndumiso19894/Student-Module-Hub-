@@ -104,7 +104,10 @@ jobs:
             echo "### Release identity"
             "$AAPT" dump badging "$APK" | grep -E "^package:|^application-label:"
             echo "### Release signing certificate"
-            "$APKSIGNER" verify --print-certs "$APK" | grep -iE "SHA-256|SHA-1"
+            "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signature-verification.txt
+            grep -q "Verified using v1 scheme (JAR signing): true" apk-signature-verification.txt
+            grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apk-signature-verification.txt
+            grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" apk-signature-verification.txt
             echo "### Keystore certificate"
             keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
           } | tee release-verification.txt
@@ -120,7 +123,7 @@ jobs:
           test "$APK_FP" = "$KEYSTORE_FP"
           echo "APK_MATCHES_CONFIGURED_KEYSTORE=true" | tee -a release-verification.txt
           mkdir -p previous-release
-          if gh run download 46805726257 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir previous-release; then
+          if gh run download 47489106190 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir previous-release; then
             PREVIOUS=$(ls previous-release/*.apk | head -1)
             {
               echo "### Previous release identity"
