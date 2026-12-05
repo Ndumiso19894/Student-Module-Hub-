@@ -522,7 +522,7 @@ private fun AuthShell(
                 Spacer(Modifier.height(Space.sm))
             }
             Text(
-                "STUDENT MODULE HUB",
+                "STUDYMATE",
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
