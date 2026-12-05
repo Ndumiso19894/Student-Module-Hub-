@@ -15,33 +15,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Student Module Hub 2.0 — "Academic Prestige" design system.
+ * Studymate — Academic Prestige design system.
  *
  * Foundation: deep navy. Primary action: rich blue. Identity accent: gold.
  * Interactive highlight: teal. Readability: white and soft neutrals.
  */
 
 // ---- Foundation -----------------------------------------------------------
-val Navy = Color(0xFF071B35)
-val NavyDeep = Color(0xFF06101F)
-val NavySecondary = Color(0xFF102B4C)
-val NavyElevated = Color(0xFF1B3C60)
-val NavyMist = Color(0xFFE8EEF6)
+val Navy = Color(0xFF08090B)
+val NavyDeep = Color(0xFF050505)
+val NavySecondary = Color(0xFF17191D)
+val NavyElevated = Color(0xFF26292F)
+val NavyMist = Color(0xFFE9EAED)
 
 // ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFF167D8D)
-val SoftGold = Color(0xFF167D8D)
-val PaleGold = Color(0xFFE5F2F4)
-val AccentText = Color(0xFF167D8D)   // restrained teal accent
+val Gold = Color(0xFFD6AD55)
+val SoftGold = Color(0xFFE9C982)
+val PaleGold = Color(0xFFF7F0E1)
+val AccentText = Color(0xFF8A6829)   // restrained teal accent
 
 // ---- Action ---------------------------------------------------------------
 val Blue = Navy
-val BlueBright = Color(0xFF167D8D)
+val BlueBright = Color(0xFFD6AD55)
 val BlueMist = NavyMist
 
 // ---- Interactive highlight -------------------------------------------------
-val Teal = Color(0xFF167D8D)
-val TealMist = Color(0xFFE5F2F4)
+val Teal = Color(0xFFB58A38)
+val TealMist = Color(0xFFF7F0E1)
 
 // ---- Neutrals -------------------------------------------------------------
 val Ink = Color(0xFF101828)
@@ -138,7 +138,7 @@ val HubTypography = Typography(
 )
 
 @Composable
-fun StudentModuleHubTheme(content: @Composable () -> Unit) {
+fun StudymateTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = HubColorScheme,
         shapes = HubShapes,

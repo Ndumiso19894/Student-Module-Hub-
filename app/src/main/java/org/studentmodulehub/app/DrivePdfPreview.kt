@@ -41,7 +41,7 @@ fun DrivePdfPreviewScreen(
             backend.currentAccessToken()
             accessReady = true
             pages = withContext(Dispatchers.IO) {
-                val cache = File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
+                val cache = studymateCacheDirectory(context, "pdf-preview-source")
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val source = File(cache, "$safeId.pdf")
                 backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source)

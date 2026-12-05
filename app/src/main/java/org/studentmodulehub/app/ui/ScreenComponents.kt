@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -174,7 +175,7 @@ internal fun defaultTitle(route: String): String = when (route) {
     Routes.MODULE_RECORD -> "Module"
     Routes.SEARCH -> "Search"
     Routes.FAVORITES -> "Favourites"
-    else -> "Student Module Hub"
+    else -> "Studymate"
 }
 
 @Composable
@@ -202,8 +203,8 @@ internal fun HubTopBar(
             }
         } else {
             Image(
-                painter = painterResource(R.mipmap.ic_hub),
-                contentDescription = "Student Module Hub home",
+                painter = painterResource(R.drawable.ic_studymate),
+                contentDescription = "Studymate home",
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(11.dp))
@@ -399,7 +400,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
             )
         }
         Text(
-            "Established 2026  ·  © 2026 Student Module Hub",
+            "Established 2026  ·  © 2026 Studymate",
             color = Muted,
             style = MaterialTheme.typography.labelSmall
         )
@@ -647,7 +648,7 @@ internal fun DocumentRow(
             )
             FileMetaRow(pdf.sizeBytes, progress, active)
             HubButton(
-                label = if (active) "Downloading…" else "Download & open",
+                label = if (active) "Downloading…" else "Choose folder & download",
                 onClick = onDownload,
                 enabled = enabled && !active,
                 variant = HubButtonVariant.Primary,
@@ -679,13 +680,15 @@ internal fun DrivePdfPreviewThumbnail(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId) {
+    var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
+    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId, key3 = retryCount) {
         value = withContext(Dispatchers.IO) {
             try {
-                val cache = File(context.cacheDir, "pdf-previews").apply { mkdirs() }
+                val cache = studymateCacheDirectory(context, "pdf-previews")
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
                 var bitmap = decodeDrivePdfThumbnail(file)
+                if (bitmap != null) file.setLastModified(System.currentTimeMillis())
                 if (bitmap == null) {
                     file.delete()
                     try {
@@ -721,6 +724,12 @@ internal fun DrivePdfPreviewThumbnail(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
                 Text("Preview", color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "Retry thumbnail",
+                    color = AccentText,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.clickable(onClickLabel = "Retry thumbnail", onClick = { retryCount++ }).padding(2.dp)
+                )
             }
         }
     }
@@ -734,17 +743,17 @@ internal fun DrivePdfPreviewThumbnail(
 internal fun Brand(onDark: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Image(
-            painter = painterResource(R.mipmap.ic_hub),
-            contentDescription = "Student Module Hub app icon",
+            painter = painterResource(R.drawable.ic_studymate),
+            contentDescription = "Studymate graduation cap logo",
             modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .size(64.dp)
+                .clip(RoundedCornerShape(18.dp))
                 .border(1.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(16.dp)),
             contentScale = ContentScale.Crop
         )
         Column {
-            Text("STUDENT", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
-            Text("MODULE HUB", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
+            Text("STUDY", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
+            Text("MATE", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
             Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
         }
     }
@@ -945,7 +954,7 @@ private fun ContactActionRow(
 internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
-            Text("STUDENT MODULE HUB", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("STUDYMATE", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = Hairline)

@@ -11,13 +11,14 @@ on:
       - feature/white-ui-profile-pdf-preview
       - fix/pdf-preview-thumbnails-safe-controls
       - feature/telegram-collection-controls-diagnostics
+      - feature/studymate-branding-updates-cache-downloads
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -105,7 +106,8 @@ jobs:
             echo "### Keystore certificate"
             keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
           } | tee release-verification.txt
-          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='13'"
+          VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='org.studentmodulehub.app' versionCode='$VERSION_CODE'"
           unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex$' | while IFS= read -r DEX; do unzip -p "$APK" "$DEX" | strings; done | grep -Fq "$GOOGLE_WEB_CLIENT_ID"
           echo "GOOGLE_WEB_CLIENT_ID_MATCHES_SUPABASE_PROVIDER=true" | tee -a release-verification.txt
           grep -R -q "CredentialManager" app/src/main/java/org/studentmodulehub/app/GoogleNativeSignIn.kt
@@ -156,3 +158,32 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
+
+      - name: Read Studymate version
+        id: app_version
+        run: |
+          VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
+          test -n "$VERSION_NAME" && test -n "$VERSION_CODE"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Publish signed Studymate release for in-app updates
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.app_version.outputs.version_name }}
+          name: Studymate ${{ steps.app_version.outputs.version_name }}
+          body: |
+            Studymate ${{ steps.app_version.outputs.version_name }} (version code ${{ steps.app_version.outputs.version_code }}).
+
+            - Black-and-gold Studymate branding and graduation-cap splash screen.
+            - In-app update checking and signed APK installation flow.
+            - PDF save-location picker and persistent on-device study downloads.
+            - Persistent PDF preview and thumbnail cache.
+            - Complete paginated Google Drive folder and PDF listing.
+          files: app/build/outputs/apk/release/*.apk
+          draft: false
+          prerelease: false
+          make_latest: true
+          overwrite_files: true

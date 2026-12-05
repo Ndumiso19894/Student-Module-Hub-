@@ -348,7 +348,7 @@ private fun DocumentRecordRow(
             if (doc.description.isNotBlank()) Text(doc.description, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 3)
             FileMetaRow("", progress, active)
             HubButton(
-                label = if (active) "Downloading…" else "Download & open PDF",
+                label = if (active) "Downloading…" else "Choose folder & download",
                 onClick = onDownload,
                 enabled = enabled && !active
             )

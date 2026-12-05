@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 fun PrivacyPolicyScreen() {
     LegalDocument(title = "Privacy Policy") {
         LegalParagraph("Last updated: 3 December 2026")
-        LegalParagraph("This Privacy Policy explains how Student Module Hub (the app, we or us) handles information when you use the Android application and its related services. For privacy questions, contact msanindumiso@gmail.com.")
+        LegalParagraph("This Privacy Policy explains how Studymate (the app, we or us) handles information when you use the Android application and its related services. For privacy questions, contact msanindumiso@gmail.com.")
         LegalHeading("Information we handle")
         LegalParagraph("Account information: information needed to create and maintain an account, such as your email address and authentication identifiers.")
         LegalParagraph("Study and app information: module selections, preferences, saved items, download activity and information you submit through app features.")

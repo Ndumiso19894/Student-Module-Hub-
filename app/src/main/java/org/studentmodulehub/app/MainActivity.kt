@@ -1,12 +1,18 @@
 package org.studentmodulehub.app
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +28,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
@@ -49,11 +58,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import java.io.File
 import kotlinx.coroutines.launch
 
+private data class PendingStudyDownload(
+    val id: String,
+    val title: String,
+    val folderId: String? = null,
+    val isDrivePdf: Boolean
+)
+
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
+    private var updateCheckRequest by mutableIntStateOf(0)
     private fun receive(intent: Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme == "org.studentmodulehub.app" && uri.host == "auth" &&
@@ -66,15 +88,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(7, 27, 53)
-        window.navigationBarColor = android.graphics.Color.rgb(7, 27, 53)
+        window.statusBarColor = android.graphics.Color.rgb(5, 5, 5)
+        window.navigationBarColor = android.graphics.Color.rgb(5, 5, 5)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
         receive(intent)
+        val updateConstraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val updateWork = PeriodicWorkRequestBuilder<StudymateUpdateWorker>(24, java.util.concurrent.TimeUnit.HOURS)
+            .setConstraints(updateConstraints)
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "studymate-background-update-check",
+            ExistingPeriodicWorkPolicy.KEEP,
+            updateWork
+        )
         val backend = Backend(applicationContext)
-        setContent { StudentModuleHubTheme { HubApp(backend, callback) { callback = null } } }
+        setContent { StudymateTheme { HubApp(backend, callback, updateCheckRequest) { callback = null } } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateCheckRequest++
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -89,7 +125,7 @@ class MainActivity : ComponentActivity() {
  * shared data caches and the scaffold (header, bottom navigation, snackbar).
  */
 @Composable
-fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () -> Unit) {
+fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest: Int, clearCallback: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember {
@@ -136,8 +172,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var allModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var catalogueLoaded by remember { mutableStateOf(false) }
 
-    var driveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
-    var driveModulesLoaded by remember { mutableStateOf(false) }
+    var driveModules by remember { mutableStateOf(loadCachedDriveModules(prefs)) }
+    var driveModulesLoaded by remember { mutableStateOf(driveModules.isNotEmpty()) }
     var favoriteDriveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val folderContents = remember { mutableStateMapOf<String, DriveFolderContents>() }
@@ -149,6 +185,19 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
     val activeDownloadIds = remember { mutableStateListOf<String>() }
+    var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
+    var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
+    val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
+    }
+    var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
+    var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateMessage by remember { mutableStateOf("") }
+    var downloadedUpdateApk by remember { mutableStateOf(File(context.cacheDir, "updates/studymate-update.apk").takeIf { it.isFile && it.length() > 1024L }) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) availableUpdate?.let { StudymateUpdater.notifyIfNeeded(context, it) }
+    }
 
     var featuredYoutubeUrl by remember { mutableStateOf("") }
     var exitArmedAt by remember { mutableStateOf(0L) }
@@ -207,9 +256,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     fun ensureDriveModules(force: Boolean = false) {
         if (demo) return
         if (!backend.configured) return
-        if (driveModulesLoaded && !force) return
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("drive_modules_cache_time", 0L)
+        if (driveModulesLoaded && !force && cacheAge < 6L * 60L * 60L * 1000L) return
         run {
             driveModules = backend.driveModuleFolders()
+            saveCachedDriveModules(prefs, driveModules)
             driveModulesLoaded = true
         }
     }
@@ -225,15 +276,22 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             )
             return
         }
-        if (folderContents.containsKey(folder.id)) return
+        val cachedAt = prefs.getLong("folder_cache_time_" + folder.id, 0L)
+        val cacheIsFresh = cachedAt > 0L && System.currentTimeMillis() - cachedAt < 12L * 60L * 60L * 1000L
+        if (folderContents.containsKey(folder.id) && cacheIsFresh) return
+        if (!folderContents.containsKey(folder.id)) {
+            loadCachedFolderContents(prefs, folder.id)?.let { folderContents[folder.id] = it }
+        }
         if (loadingFolders[folder.id] == true) return
         loadingFolders[folder.id] = true
         folderErrors.remove(folder.id)
         scope.launch {
             try {
-                folderContents[folder.id] = backend.driveFolderContents(folder.id)
+                val fresh = backend.driveFolderContents(folder.id)
+                folderContents[folder.id] = fresh
+                saveCachedFolderContents(prefs, folder.id, fresh)
             } catch (e: Exception) {
-                folderErrors[folder.id] = errorMessage(e)
+                if (!folderContents.containsKey(folder.id)) folderErrors[folder.id] = errorMessage(e)
             } finally {
                 loadingFolders.remove(folder.id)
             }
@@ -258,7 +316,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun refreshDownloads() {
-        val folder = File(context.cacheDir, "study-materials")
+        val folder = File(context.filesDir, "studymate-downloads")
         localDownloads = folder.listFiles()
             ?.filter { it.isFile && it.extension.equals("pdf", true) }
             ?.sortedByDescending { it.lastModified() }
@@ -266,10 +324,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun clearDownloads() {
-        val folder = File(context.cacheDir, "study-materials")
+        val folder = File(context.filesDir, "studymate-downloads")
         folder.listFiles()?.forEach { it.delete() }
         refreshDownloads()
-        message = "Saved files cleared from this device."
+        message = "Removed Studymate local download copies. Files saved to folders you selected were not deleted."
     }
 
     // --- Navigation flows ----------------------------------------------------
@@ -416,67 +474,79 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
 
-    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf, folderId: String) {
+    fun requestPdfSave(pending: PendingStudyDownload) {
         if (!backend.configured || demo) {
             message = "Sign in to download study materials."
             return
         }
-        if (pdf.id in activeDownloadIds) return
+        if (pending.id in activeDownloadIds) return
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
             return
         }
-        activeDownloadIds.add(pdf.id)
-        scope.launch {
-            downloadProgress[pdf.id] = 0L to (pdf.sizeBytes.toLongOrNull() ?: -1L)
-            try {
-                val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(150).ifBlank { "study-material.pdf" }
-                val file = File(folder, safeName)
-                backend.downloadDrivePdf(pdf.id, folderId, file) { received, total ->
-                    downloadProgress[pdf.id] = received to total
-                }
-                downloadProgress[pdf.id] = file.length() to file.length()
-                refreshDownloads()
-                openDownloadedPdf(file)
-            } catch (e: Exception) {
-                downloadProgress.remove(pdf.id)
-                message = errorMessage(e)
-            } finally {
-                activeDownloadIds.remove(pdf.id)
-            }
-        }
+        pendingStudyDownload = pending
+        val suggested = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
+            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
+        savePdfLauncher.launch(suggested)
+    }
+
+    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf, folderId: String) {
+        requestPdfSave(PendingStudyDownload(pdf.id, pdf.name, folderId, true))
     }
 
     fun downloadAndOpenDocument(doc: Document) {
-        if (!backend.configured || demo) {
-            message = "Sign in to download study materials."
-            return
+        requestPdfSave(PendingStudyDownload(doc.id, doc.title, null, false))
+    }
+
+    LaunchedEffect(selectedSaveUri) {
+        val destinationUri = selectedSaveUri ?: return@LaunchedEffect
+        val pending = pendingStudyDownload
+        if (pending == null) {
+            selectedSaveUri = null
+            return@LaunchedEffect
         }
-        if (doc.id in activeDownloadIds) return
+        selectedSaveUri = null
+        pendingStudyDownload = null
+        if (pending.id in activeDownloadIds) return@LaunchedEffect
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
-            return
+            return@LaunchedEffect
         }
-        activeDownloadIds.add(doc.id)
-        scope.launch {
-            downloadProgress[doc.id] = 0L to -1L
-            try {
-                val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                val safeName = doc.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "study-material" } + ".pdf"
-                val file = File(folder, safeName)
-                backend.downloadMaterial(doc.id, file) { received, total ->
-                    downloadProgress[doc.id] = received to total
+        activeDownloadIds.add(pending.id)
+        downloadProgress[pending.id] = 0L to -1L
+        val folder = File(context.filesDir, "studymate-downloads").apply { mkdirs() }
+        val safeName = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
+            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
+        val stamp = System.currentTimeMillis()
+        val staging = File(folder, "." + stamp + "-" + safeName + ".part")
+        val saved = File(folder, stamp.toString() + "-" + safeName)
+        try {
+            if (pending.isDrivePdf) {
+                backend.downloadDrivePdf(pending.id, pending.folderId ?: error("Module folder is missing."), staging) { received, total ->
+                    downloadProgress[pending.id] = received to total
                 }
-                downloadProgress[doc.id] = file.length() to file.length()
-                refreshDownloads()
-                openDownloadedPdf(file)
-            } catch (e: Exception) {
-                downloadProgress.remove(doc.id)
-                message = errorMessage(e)
-            } finally {
-                activeDownloadIds.remove(doc.id)
+            } else {
+                backend.downloadMaterial(pending.id, staging) { received, total ->
+                    downloadProgress[pending.id] = received to total
+                }
             }
+            val output = context.contentResolver.openOutputStream(destinationUri, "w")
+                ?: throw java.io.IOException("Android could not open the selected save location.")
+            output.use { stream -> staging.inputStream().buffered().use { input -> input.copyTo(stream) } }
+            if (!staging.renameTo(saved)) {
+                staging.copyTo(saved, overwrite = true)
+                staging.delete()
+            }
+            downloadProgress[pending.id] = saved.length() to saved.length()
+            refreshDownloads()
+            message = "Saved " + saved.name + " to the folder you selected."
+        } catch (e: Exception) {
+            staging.delete()
+            saved.delete()
+            downloadProgress.remove(pending.id)
+            message = errorMessage(e)
+        } finally {
+            activeDownloadIds.remove(pending.id)
         }
     }
 
@@ -544,7 +614,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         run {
             backend.submitModuleRequest(currentProfile.id, code, name, qualification, notes)
             message = "Your module request has been saved. Your email app will open so you can send the notification."
-            val subject = "Student Module Hub - Module request: ${code.trim()}"
+            val subject = "Studymate - Module request: ${code.trim()}"
             val body = "Module code: ${code.trim()}\nModule name: ${name.trim()}\nQualification: ${qualification.trim()}\nAdditional details: ${notes.trim()}\nStudent email: ${currentProfile.email}"
             val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
             try {
@@ -556,8 +626,30 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
 
+    LaunchedEffect(updateCheckRequest) {
+        try {
+            val update = StudymateUpdater.checkLatest()
+            if (update != null) {
+                if (update.versionName != dismissedUpdateVersion) availableUpdate = update
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    if (!prefs.getBoolean("update_notification_permission_prompted", false)) {
+                        prefs.edit().putBoolean("update_notification_permission_prompted", true).apply()
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                } else {
+                    StudymateUpdater.notifyIfNeeded(context, update)
+                }
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("Studymate", "Automatic update check failed.", error)
+        }
+    }
+
     // --- Startup, deep links, home refresh ----------------------------------
     LaunchedEffect(Unit) {
+        refreshDownloads()
         favoriteDriveIds = prefs.getStringSet("favorite_drive_ids", emptySet())?.toSet() ?: emptySet()
         if (backend.configured && callback == null) {
             busy = true
@@ -613,6 +705,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (current.route == Routes.HOME && !demo && backend.configured && driveModules.isEmpty()) {
             try {
                 driveModules = backend.driveModuleFolders()
+                saveCachedDriveModules(prefs, driveModules)
                 driveModulesLoaded = true
             } catch (_: Exception) {
                 driveModules = emptyList()
@@ -631,7 +724,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                     (context as? Activity)?.finish()
                 } else {
                     exitArmedAt = now
-                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Student Module Hub") }
+                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Studymate") }
                 }
             }
             else -> (context as? Activity)?.finish()
@@ -1061,7 +1154,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
                         )
 
                         else -> Column(Modifier.fillMaxWidth().padding(Space.gutter)) {
-                            ScreenLead("Student Module Hub", "This screen is not available.")
+                            ScreenLead("Studymate", "This screen is not available.")
                             Spacer(Modifier.height(Space.md))
                             HubButton(label = "Go home", onClick = { resetTo(Screen(Routes.HOME, label = "Home")) })
                         }
@@ -1084,6 +1177,106 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
     }
+    availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = { if (!updateBusy) { dismissedUpdateVersion = update.versionName; prefs.edit().putString("dismissed_update_version", update.versionName).apply(); availableUpdate = null } },
+            title = { Text("Studymate update available") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Version " + update.versionName + " is ready to install.")
+                    if (update.notes.isNotBlank()) Text(update.notes, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    if (updateBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (updateMessage.isNotBlank()) Text(updateMessage, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                    Text("Android will ask you to confirm installation. Studymate cannot silently replace an installed app outside Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !updateBusy, onClick = {
+                    val existing = downloadedUpdateApk
+                    if (existing != null && existing.isFile) {
+                        try {
+                            if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                context.startActivity(StudymateUpdater.installPermissionIntent(context))
+                                updateMessage = "Allow Studymate to install this update, return here, then tap Install update again."
+                            } else {
+                                StudymateUpdater.install(context, existing)
+                            }
+                        } catch (error: Exception) {
+                            updateMessage = error.message ?: "Could not start the Android installer."
+                        }
+                    } else {
+                        scope.launch {
+                            updateBusy = true
+                            updateMessage = ""
+                            try {
+                                val apk = StudymateUpdater.download(context, update)
+                                downloadedUpdateApk = apk
+                                updateMessage = "Update downloaded. Tap Install update to continue."
+                                if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                    updateMessage = "Update downloaded. Allow installs from Studymate in Android settings, return here, then tap Install update."
+                                    context.startActivity(StudymateUpdater.installPermissionIntent(context))
+                                } else {
+                                    StudymateUpdater.install(context, apk)
+                                }
+                            } catch (error: Exception) {
+                                updateMessage = error.message ?: "The update could not be downloaded."
+                            } finally {
+                                updateBusy = false
+                            }
+                        }
+                    }
+                }) { Text(if (downloadedUpdateApk != null) "Install update" else "Download and install") }
+            },
+            dismissButton = {
+                TextButton(enabled = !updateBusy, onClick = { dismissedUpdateVersion = update.versionName; availableUpdate = null }) { Text("Later") }
+            }
+        )
+    }
+}
+
+private fun loadCachedDriveModules(prefs: android.content.SharedPreferences): List<DriveModuleFolder> = try {
+    val rows = org.json.JSONArray(prefs.getString("drive_modules_cache", "[]"))
+    (0 until rows.length()).map { index ->
+        val row = rows.getJSONObject(index)
+        DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedAt"))
+    }
+} catch (_: Exception) { emptyList() }
+
+private fun saveCachedDriveModules(prefs: android.content.SharedPreferences, folders: List<DriveModuleFolder>) {
+    val rows = org.json.JSONArray()
+    folders.forEach { folder ->
+        rows.put(org.json.JSONObject().put("id", folder.id).put("name", folder.name).put("modifiedAt", folder.modifiedAt))
+    }
+    prefs.edit().putString("drive_modules_cache", rows.toString())
+        .putLong("drive_modules_cache_time", System.currentTimeMillis()).apply()
+}
+
+private fun loadCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String): DriveFolderContents? {
+    return try {
+        val raw = prefs.getString("folder_cache_" + folderId, null) ?: return null
+        val root = org.json.JSONObject(raw)
+        val folders = root.optJSONArray("folders") ?: org.json.JSONArray()
+        val pdfs = root.optJSONArray("pdfs") ?: org.json.JSONArray()
+        DriveFolderContents(
+            (0 until folders.length()).map { index ->
+                val item = folders.getJSONObject(index)
+                DriveModuleFolder(item.getString("id"), item.getString("name"), item.optString("modifiedAt"))
+            },
+            (0 until pdfs.length()).map { index ->
+                val item = pdfs.getJSONObject(index)
+                DriveFolderPdf(item.getString("id"), item.getString("name"), item.optString("sizeBytes"), item.optString("modifiedAt"))
+            }
+        )
+    } catch (_: Exception) { null }
+}
+
+private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String, contents: DriveFolderContents) {
+    val folders = org.json.JSONArray()
+    contents.folders.forEach { folders.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("modifiedAt", it.modifiedAt)) }
+    val pdfs = org.json.JSONArray()
+    contents.pdfs.forEach { pdfs.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("sizeBytes", it.sizeBytes).put("modifiedAt", it.modifiedAt)) }
+    prefs.edit().putString("folder_cache_" + folderId, org.json.JSONObject().put("folders", folders).put("pdfs", pdfs).toString())
+        .putLong("folder_cache_time_" + folderId, System.currentTimeMillis()).apply()
 }
 
 private fun sampleDriveModules(): List<DriveModuleFolder> = listOf(
