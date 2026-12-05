@@ -249,6 +249,24 @@ table.cmp tr:nth-child(even) td{background:#fbfcfe}
     <figure style="margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden"><img src="template-d-home.png" alt="Template D Study OS dark home screen" style="width:100%;display:block"><figcaption style="padding:12px"><b>D · Study OS (Dark)</b><br><span style="font-size:13px;color:var(--muted)">Dark dashboard + streaks. Most motivating.</span></figcaption></figure>
   </div>
   <style>@media(max-width:900px){.img-gallery{grid-template-columns:1fr 1fr!important}}</style>
+  <h2 id="template-d-screens">Template D · all five screens</h2>
+  <p class="sub">A consistent dark Study OS visual direction across the main app. These are generated concept mockups, not screenshots of the running app; example names and numbers are illustrative, and the app does not currently track study streaks or module-completion percentages.</p>
+  <div class="screen-gallery">
+    <figure><img src="template-d-home.png" alt="Template D dark Study OS home screen"><figcaption><b>Home</b><span>Dashboard</span></figcaption></figure>
+    <figure><img src="template-d-modules.png" alt="Template D dark Study OS modules library screen"><figcaption><b>Modules</b><span>Library and filters</span></figcaption></figure>
+    <figure><img src="template-d-folder.png" alt="Template D dark Study OS module folder screen"><figcaption><b>Module folder</b><span>Folders and PDFs</span></figcaption></figure>
+    <figure><img src="template-d-downloads.png" alt="Template D dark Study OS downloads screen"><figcaption><b>Downloads</b><span>Offline materials</span></figcaption></figure>
+    <figure><img src="template-d-profile.png" alt="Template D dark Study OS profile screen"><figcaption><b>Profile</b><span>Account and settings</span></figcaption></figure>
+  </div>
+  <style>
+    .screen-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:16px 0 28px}
+    .screen-gallery figure{margin:0;background:#0B1220;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 28px #0b122014}
+    .screen-gallery img{display:block;width:100%;aspect-ratio:1/1.8;object-fit:contain;background:#0B1220}
+    .screen-gallery figcaption{display:flex;flex-direction:column;gap:3px;padding:12px;background:#151E32;color:#F1F5F9}
+    .screen-gallery figcaption span{font-size:12px;color:#94A3B8}
+    @media(max-width:1050px){.screen-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:650px){.screen-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+  </style>
   <div class="picker" id="picker"></div>
 
   <div class="stage">
