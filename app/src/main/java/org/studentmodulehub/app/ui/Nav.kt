@@ -42,11 +42,10 @@ object Routes {
     const val FOUNDER = "founderProfile"
 }
 
-/** The five primary destinations shown in the bottom bar. */
+/** Four destinations around the centrally positioned Search action. */
 enum class HubTab(val route: String, val label: String) {
     Home(Routes.HOME, "Home"),
     Modules(Routes.MODULES, "Modules"),
-    Favorites(Routes.FAVORITES, "Favourites"),
     Downloads(Routes.DOWNLOADS, "Downloads"),
     Profile(Routes.PROFILE, "Profile");
 
@@ -55,7 +54,6 @@ enum class HubTab(val route: String, val label: String) {
             Routes.HOME -> Home
             Routes.MODULES, Routes.FOLDER, Routes.COLLEGES, Routes.QUALIFICATIONS,
             Routes.MODULE_LIST, Routes.MODULE_RECORD -> Modules
-            Routes.FAVORITES -> Favorites
             Routes.DOWNLOADS -> Downloads
             Routes.PROFILE -> Profile
             Routes.SERVICES, Routes.CONTACT, Routes.REQUEST, Routes.REVIEWS,
