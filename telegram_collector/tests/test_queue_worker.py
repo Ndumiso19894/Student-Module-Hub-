@@ -16,12 +16,14 @@ class QueueWorkerTests(unittest.TestCase):
                 "bot_chat_message_id": 77,
                 "bot_chat_button_row": 1,
                 "bot_chat_button_col": 2,
+                "module_batch_size": 2,
             },
         }
         with patch.dict(os.environ, {}, clear=True):
             env = collector_environment(job, "worker-test-123")
         self.assertEqual(env["COLLECTOR_MODE"], "bot_chat_click")
         self.assertEqual(env["COLLECTOR_SCOPE"], "selected")
+        self.assertEqual(env["TELEGRAM_MODULE_BATCH_SIZE"], "2")
         self.assertEqual(env["COLLECTOR_BOT_CHAT_MESSAGE_ID"], "77")
         self.assertEqual(env["COLLECTOR_BOT_CHAT_BUTTON_ROW"], "1")
         self.assertEqual(env["COLLECTOR_BOT_CHAT_BUTTON_COL"], "2")
