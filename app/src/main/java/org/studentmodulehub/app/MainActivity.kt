@@ -175,6 +175,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var driveModules by remember { mutableStateOf(loadCachedDriveModules(prefs)) }
     var driveModulesLoaded by remember { mutableStateOf(driveModules.isNotEmpty()) }
     var favoriteDriveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var lastStudyTitle by remember { mutableStateOf(prefs.getString("last_study_title", "").orEmpty()) }
+    var lastStudySubtitle by remember { mutableStateOf(prefs.getString("last_study_subtitle", "").orEmpty()) }
 
     val folderContents = remember { mutableStateMapOf<String, DriveFolderContents>() }
     val folderErrors = remember { mutableStateMapOf<String, String>() }
@@ -365,15 +367,62 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openViewer(pdf: DriveFolderPdf, entry: Screen) {
-        push(
-            Screen(
-                Routes.VIEWER,
-                pdf.id,
-                cleanDrivePdfTitle(pdf.name, entry.trail.lastOrNull()?.name.orEmpty()),
-                trail = entry.trail,
-                viewer = pdf
-            )
-        )
+        val moduleName = entry.trail.lastOrNull()?.name.orEmpty()
+        val title = cleanDrivePdfTitle(pdf.name, moduleName)
+        val trailJson = org.json.JSONArray().apply {
+            entry.trail.forEach { folder ->
+                put(org.json.JSONObject()
+                    .put("id", folder.id)
+                    .put("name", folder.name)
+                    .put("modifiedAt", folder.modifiedAt))
+            }
+        }.toString()
+        prefs.edit()
+            .putString("last_study_kind", "drive")
+            .putString("last_study_id", pdf.id)
+            .putString("last_study_name", pdf.name)
+            .putString("last_study_size", pdf.sizeBytes)
+            .putString("last_study_modified", pdf.modifiedAt)
+            .putString("last_study_trail", trailJson)
+            .putString("last_study_title", title)
+            .putString("last_study_subtitle", moduleName.ifBlank { "Last opened PDF" })
+            .remove("last_study_file_path")
+            .apply()
+        lastStudyTitle = title
+        lastStudySubtitle = moduleName.ifBlank { "Last opened PDF" }
+        push(Screen(Routes.VIEWER, pdf.id, title, trail = entry.trail, viewer = pdf))
+    }
+
+    fun continueStudy() {
+        when (prefs.getString("last_study_kind", "").orEmpty()) {
+            "local" -> {
+                val path = prefs.getString("last_study_file_path", "").orEmpty()
+                val file = path.takeIf { it.isNotBlank() }?.let(::File)
+                if (file?.isFile == true) openDownloadedPdf(file)
+                else message = "That downloaded PDF is no longer available on this device. Choose a module to continue."
+            }
+            "drive" -> {
+                val rawTrail = prefs.getString("last_study_trail", "[]").orEmpty()
+                val trail = mutableListOf<DriveModuleFolder>()
+                try {
+                    val array = org.json.JSONArray(rawTrail)
+                    for (i in 0 until array.length()) {
+                        val item = array.getJSONObject(i)
+                        trail.add(DriveModuleFolder(item.getString("id"), item.getString("name"), item.optString("modifiedAt")))
+                    }
+                } catch (_: Exception) { trail.clear() }
+                val id = prefs.getString("last_study_id", "").orEmpty()
+                val name = prefs.getString("last_study_name", "").orEmpty()
+                if (id.isBlank() || name.isBlank() || trail.isEmpty()) {
+                    message = "The last study document could not be restored. Browse your modules to continue."
+                } else {
+                    val pdf = DriveFolderPdf(id, name, prefs.getString("last_study_size", "").orEmpty(), prefs.getString("last_study_modified", "").orEmpty())
+                    val parent = Screen(Routes.FOLDER, trail.last().id, trail.last().name, trail = trail)
+                    openViewer(pdf, parent)
+                }
+            }
+            else -> openModulesTab()
+        }
     }
 
     fun openColleges() {
@@ -538,6 +587,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 staging.delete()
             }
             downloadProgress[pending.id] = saved.length() to saved.length()
+            prefs.edit()
+                .putString("last_study_kind", "local")
+                .putString("last_study_file_path", saved.absolutePath)
+                .putString("last_study_title", saved.name.substringBeforeLast('.'))
+                .putString("last_study_subtitle", "Downloaded PDF • available offline")
+                .apply()
+            lastStudyTitle = saved.name.substringBeforeLast('.')
+            lastStudySubtitle = "Downloaded PDF • available offline"
             refreshDownloads()
             message = "Saved " + saved.name + " to the folder you selected."
         } catch (e: Exception) {
@@ -775,7 +832,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             }
         },
         topBar = {
-            if (!authScreen && !isImmersive(current.route) && current.route != Routes.HOME) {
+            if (!authScreen && !isImmersive(current.route)) {
                 HubTopBar(
                     title = current.label.ifBlank { defaultTitle(current.route) },
                     canBack = stack.canGoBack(),
@@ -923,6 +980,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                             onOpenFavorites = { openFavorites() },
                             onOpenDownloads = { openDownloadsTab() },
                             onOpenServices = { openServices() },
+                            lastStudyTitle = lastStudyTitle,
+                            lastStudySubtitle = lastStudySubtitle,
+                            onContinueStudy = { continueStudy() },
                             onOpenFolder = { openFolder(it) },
                             onOpenReviews = { openReviews() },
                             onRequest = { openRequest() },
