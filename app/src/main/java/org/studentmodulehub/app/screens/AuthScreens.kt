@@ -234,7 +234,7 @@ fun WelcomeScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                "STUDENT MODULE HUB",
+                "STUDYMATE",
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
@@ -250,7 +250,7 @@ fun WelcomeScreen(
             )
             Spacer(Modifier.height(Space.md))
             Text(
-                "Access your modules, study materials and student support from one simple hub.",
+                "Your modules, study materials and student support in one place.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = SoftGold
             )
@@ -333,7 +333,7 @@ fun LoginScreen(
         )
         AuthDivider()
         GoogleSignInButton(label = "Continue with Google", onClick = onGoogle, enabled = !busy)
-        AuthFooter(text = "New to Student Module Hub? ", action = "Create an account", onAction = onRegister)
+        AuthFooter(text = "New to Studymate? ", action = "Create an account", onAction = onRegister)
     }
 }
 
