@@ -1,0 +1,30 @@
+name: MEGA PDF stream integrity tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/drive-materials/mega_pdf_stream.ts"
+      - "supabase/functions/drive-materials/mega_pdf_stream_test.ts"
+      - ".github/workflows/mega-pdf-stream-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/drive-materials/mega_pdf_stream.ts"
+      - "supabase/functions/drive-materials/mega_pdf_stream_test.ts"
+      - ".github/workflows/mega-pdf-stream-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test MEGA PDF stream validation
+        run: deno test supabase/functions/drive-materials/mega_pdf_stream_test.ts
+      - name: Type-check MEGA materials gateway
+        run: deno check --config supabase/functions/drive-materials/deno.json supabase/functions/drive-materials/index.ts
