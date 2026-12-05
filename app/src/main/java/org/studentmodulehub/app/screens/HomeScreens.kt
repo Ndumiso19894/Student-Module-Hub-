@@ -87,7 +87,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.panel))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.smh_dashboard_hero),
+                        painter = painterResource(R.drawable.studymate_dashboard_art),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -240,7 +240,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(Radius.card))
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.smh_illustration_community),
+                        painter = painterResource(R.drawable.studymate_community_art),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -292,19 +292,20 @@ private fun QuickTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(Radius.card))
-            .background(Navy)
+            .background(Surface)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
             .clickable(onClickLabel = title, onClick = onClick)
             .padding(Space.lg),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.12f)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(BlueMist),
             contentAlignment = Alignment.Center
         ) {
-            androidx.compose.material3.Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(22.dp))
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
         }
-        Text(title, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = SoftGold, style = MaterialTheme.typography.bodySmall)
+        Text(title, color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -329,7 +330,7 @@ fun ServicesScreen(
         ScreenLead("Student services", "Support, requests and community — all in one place.")
         Spacer(Modifier.height(Space.lg))
         Image(
-            painter = painterResource(R.drawable.smh_student_support),
+            painter = painterResource(R.drawable.studymate_community_art),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()
