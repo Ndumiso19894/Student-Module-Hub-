@@ -591,7 +591,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         run {
             backend.submitModuleRequest(currentProfile.id, code, name, qualification, notes)
             message = "Your module request has been saved. Your email app will open so you can send the notification."
-            val subject = "Student Module Hub - Module request: ${code.trim()}"
+            val subject = "Studymate - Module request: ${code.trim()}"
             val body = "Module code: ${code.trim()}\nModule name: ${name.trim()}\nQualification: ${qualification.trim()}\nAdditional details: ${notes.trim()}\nStudent email: ${currentProfile.email}"
             val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
             try {
