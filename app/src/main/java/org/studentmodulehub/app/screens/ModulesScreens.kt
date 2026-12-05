@@ -66,7 +66,7 @@ fun ModulesScreen(
     var sort by rememberSaveable { mutableStateOf(SORT_OPTIONS[0]) }
 
     val visible = folders
-        .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+        .filter { query.isBlank() || smartSearchScore(query, listOf(it.name)) > 0 }
         .let { list ->
             when (sort) {
                 "A to Z" -> list.sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
@@ -222,7 +222,7 @@ fun FolderScreen(
 
     val folders = contents?.folders ?: emptyList()
     val pdfs = (contents?.pdfs ?: emptyList())
-        .filter { query.isBlank() || cleanDrivePdfTitle(it.name, moduleName).contains(query.trim(), true) || it.name.contains(query.trim(), true) }
+        .filter { query.isBlank() || smartSearchScore(query, listOf(cleanDrivePdfTitle(it.name, moduleName), it.name)) > 0 }
     val pageSize = 8
     val maxPage = ((pdfs.size - 1).coerceAtLeast(0)) / pageSize
     val safePage = page.coerceIn(0, maxPage)
@@ -253,7 +253,7 @@ fun FolderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.card))
-                    .background(Navy)
+                    .background(BlueMist)
                     .padding(Space.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.sm)
