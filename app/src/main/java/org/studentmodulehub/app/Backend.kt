@@ -590,7 +590,12 @@ class Backend(private val context: Context) {
             StorageAccount(
                 id = row.optString("id"),
                 label = row.optString("account_label"),
-                email = if (row.isNull("google_email")) "" else row.optString("google_email"),
+                provider = row.optString("provider", "google_drive"),
+                email = when {
+                    !row.isNull("google_email") && row.optString("google_email").isNotBlank() -> row.optString("google_email")
+                    !row.isNull("mega_email") -> row.optString("mega_email")
+                    else -> ""
+                },
                 folderId = if (row.isNull("folder_id")) "" else row.optString("folder_id"),
                 remoteName = row.optString("rclone_remote_name"),
                 priority = row.optInt("priority", 100),
@@ -1130,6 +1135,7 @@ data class StoredTelegramDocument(
 data class StorageAccount(
     val id: String,
     val label: String,
+    val provider: String,
     val email: String,
     val folderId: String,
     val remoteName: String,
