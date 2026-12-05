@@ -29,7 +29,7 @@ fun DrivePdfPreviewScreen(
     val context = LocalContext.current
     var pages by remember(pdf.id, folderId) { mutableStateOf<List<Bitmap>>(emptyList()) }
     var loading by remember(pdf.id, folderId) { mutableStateOf(true) }
-    var accessReady by remember(pdf.id) { mutableStateOf(false) }
+    var accessReady by remember(pdf.id, folderId) { mutableStateOf(false) }
     var loadError by remember(pdf.id, folderId) { mutableStateOf("") }
     var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
 
@@ -42,11 +42,9 @@ fun DrivePdfPreviewScreen(
             accessReady = true
             pages = withContext(Dispatchers.IO) {
                 val cache = File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
-                val safeId = pdf.id.hashCode().toUInt().toString()
+                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val source = File(cache, "$safeId.pdf")
-                if (!source.exists() || source.length() == 0L) {
-                    backend.downloadDrivePdf(pdf.id, folderId, source)
-                }
+                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source)
                 val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
                 try {
                     val renderer = PdfRenderer(descriptor)
@@ -74,8 +72,10 @@ fun DrivePdfPreviewScreen(
                     descriptor.close()
                 }
             }
-        } catch (_: Exception) {
-            loadError = "We could not display this PDF. Check your connection and try again, or download the document."
+        } catch (error: Exception) {
+            android.util.Log.e("StudentModuleHub", "PDF preview failed for ${pdf.id}", error)
+            loadError = error.message?.takeIf { it.isNotBlank() }
+                ?: "We could not display this PDF. Check your connection and try again, or download the document."
         } finally {
             loading = false
         }
@@ -112,7 +112,7 @@ fun DrivePdfPreviewScreen(
                     itemsIndexed(pages) { index, bitmap ->
                         Column {
                             Text(
-                                "Page \${index + 1}",
+                                "Page ${index + 1}",
                                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
@@ -125,7 +125,7 @@ fun DrivePdfPreviewScreen(
                             ) {
                                 Image(
                                     bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "PDF page \${index + 1}",
+                                    contentDescription = "PDF page ${index + 1}",
                                     modifier = Modifier.fillMaxWidth(),
                                     contentScale = ContentScale.FillWidth
                                 )
