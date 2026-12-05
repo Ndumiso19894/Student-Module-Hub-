@@ -1,0 +1,156 @@
+package org.studentmodulehub.app
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+internal data class StudymateUpdate(
+    val versionName: String,
+    val notes: String,
+    val apkUrl: String,
+    val releaseUrl: String
+)
+
+internal object StudymateUpdater {
+    private const val RELEASE_API = "https://api.github.com/repos/Ndumiso19894/Student-Module-Hub-/releases/latest"
+    private const val CHANNEL_ID = "studymate_updates"
+
+    suspend fun checkLatest(): StudymateUpdate? = withContext(Dispatchers.IO) {
+        val connection = URL(RELEASE_API).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 15000
+            connection.readTimeout = 20000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            connection.setRequestProperty("User-Agent", "Studymate-Android")
+            if (connection.responseCode !in 200..299) return@withContext null
+            val release = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@withContext null
+            val tag = release.optString("tag_name").removePrefix("v").trim()
+            if (tag.isBlank() || !isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@withContext null
+            val assets = release.optJSONArray("assets") ?: return@withContext null
+            var apkUrl = ""
+            for (index in 0 until assets.length()) {
+                val asset = assets.optJSONObject(index) ?: continue
+                val name = asset.optString("name")
+                val url = asset.optString("browser_download_url")
+                if (name.endsWith(".apk", true) && url.startsWith("https://github.com/")) {
+                    apkUrl = url
+                    break
+                }
+            }
+            if (apkUrl.isBlank()) return@withContext null
+            StudymateUpdate(tag, release.optString("body").take(1200), apkUrl, release.optString("html_url"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        fun parts(value: String) = value.substringBefore("-").split(".").map { it.toIntOrNull() ?: 0 }
+        val a = parts(remote)
+        val b = parts(local)
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val left = a.getOrElse(index) { 0 }
+            val right = b.getOrElse(index) { 0 }
+            if (left != right) return left > right
+        }
+        return false
+    }
+
+    suspend fun download(context: Context, update: StudymateUpdate): File = withContext(Dispatchers.IO) {
+        val folder = File(context.cacheDir, "updates").apply { mkdirs() }
+        val partial = File(folder, "studymate-update.apk.part")
+        val apk = File(folder, "studymate-update.apk")
+        partial.delete()
+        val connection = URL(update.apkUrl).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 20000
+            connection.readTimeout = 180000
+            connection.setRequestProperty("User-Agent", "Studymate-Android")
+            connection.setRequestProperty("Accept", "application/octet-stream")
+            if (connection.responseCode !in 200..299) throw java.io.IOException("Could not download the update (HTTP " + connection.responseCode + ").")
+            val length = connection.contentLengthLong
+            if (length > 180L * 1024L * 1024L) throw java.io.IOException("The update file is unexpectedly large.")
+            connection.inputStream.use { input ->
+                partial.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (partial.length() < 1024L) throw java.io.IOException("The downloaded update is incomplete.")
+            val signature = ByteArray(2)
+            partial.inputStream().use { it.read(signature) }
+            if (signature[0] != 0x50.toByte() || signature[1] != 0x4b.toByte()) {
+                throw java.io.IOException("The update download is not a valid Android package.")
+            }
+            apk.delete()
+            if (!partial.renameTo(apk)) {
+                partial.copyTo(apk, overwrite = true)
+                partial.delete()
+            }
+            apk
+        } catch (error: Exception) {
+            partial.delete()
+            apk.delete()
+            throw error
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun showNotification(context: Context, update: StudymateUpdate) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Notifications when a new Studymate version is available"
+                }
+            )
+        }
+        val launch = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pending = PendingIntent.getActivity(
+            context, 7201, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_studymate)
+            .setContentTitle("Studymate " + update.versionName + " is available")
+            .setContentText("Open Studymate to download and install the update.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("A new version of Studymate is ready. Open the app to download and install it."))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        NotificationManagerCompat.from(context).notify(7201, notification)
+    }
+
+    fun install(context: Context, apk: File) {
+        val uri = FileProvider.getUriForFile(context, BuildConfig.APPLICATION_ID + ".fileprovider", apk)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    fun installPermissionIntent(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            .setData(Uri.parse("package:" + context.packageName))
+}
