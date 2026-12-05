@@ -715,9 +715,12 @@ async def main():
                     queue_state = await fill_auto_pipeline_queue()
                     if not queue_state.get("queued"):
                         return [], queue_state, active_groups, control, selected_ids
+                configured_batch_size = 2 if os.getenv("TELEGRAM_MODULE_BATCH_SIZE", "1").strip() == "2" else 1
                 result = await run_group_manager(
                     client, "prepare_download", supabase_request, drive_download, DRIVE_ROOT,
-                    "single" if COLLECTOR_MODE == "auto_pipeline" else os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
+                    ("double" if configured_batch_size == 2 else "single")
+                    if COLLECTOR_MODE == "auto_pipeline"
+                    else os.getenv("COLLECTOR_SCOPE", "selected").strip().lower(),
                 )
                 join_errors = int(result.get("errors", 0) or 0)
                 totals["groups_join_failed"] += join_errors
