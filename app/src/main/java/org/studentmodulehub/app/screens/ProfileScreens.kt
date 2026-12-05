@@ -198,7 +198,7 @@ fun SettingsScreen(
         Text("ABOUT", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
         HubSurface {
             Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                SettingRow("Application", "Student Module Hub")
+                SettingRow("Application", "Studymate")
                 SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
                 SettingRow("Package", BuildConfig.APPLICATION_ID)
                 SettingRow("Account", profile?.email ?: "Not signed in")
@@ -235,7 +235,7 @@ fun SettingsScreen(
             ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
             ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
             ServiceTile("Contact support", "Get help or report an app problem", Icons.Filled.Settings, onClick = onContactSupport)
-            ServiceTile("About the creator", "Learn who is behind Student Module Hub", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
+            ServiceTile("About the creator", "Learn who is behind Studymate", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
             HubButton(label = "Sign out", onClick = onSignOut, variant = HubButtonVariant.Danger, icon = Icons.Filled.Logout)
         }
         Spacer(Modifier.height(Space.xxl))
@@ -306,10 +306,10 @@ fun FounderProfileScreen() {
                 Monogram("Ndumiso Msani", size = 92)
                 Text("Ndumiso Msani", style = MaterialTheme.typography.headlineSmall,
                     color = Navy, fontWeight = FontWeight.Bold)
-                Text("Founder of Student Module Hub", style = MaterialTheme.typography.titleMedium,
+                Text("Founder of Studymate", style = MaterialTheme.typography.titleMedium,
                     color = Teal)
                 Text(
-                    "Student Module Hub was created to make it easier for UNISA students to find, organise and access study resources in one place.",
+                    "Studymate was created to make it easier for UNISA students to find, organise and access study resources in one place.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted
                 )
                 Text(
