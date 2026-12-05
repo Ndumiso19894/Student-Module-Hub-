@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -679,7 +680,8 @@ internal fun DrivePdfPreviewThumbnail(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId) {
+    var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
+    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId, key3 = retryCount) {
         value = withContext(Dispatchers.IO) {
             try {
                 val cache = studymateCacheDirectory(context, "pdf-previews")
@@ -722,6 +724,12 @@ internal fun DrivePdfPreviewThumbnail(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
                 Text("Preview", color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "Retry thumbnail",
+                    color = AccentText,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.clickable(onClickLabel = "Retry thumbnail", onClick = { retryCount++ }).padding(2.dp)
+                )
             }
         }
     }
