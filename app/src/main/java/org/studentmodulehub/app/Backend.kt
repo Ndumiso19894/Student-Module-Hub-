@@ -323,7 +323,7 @@ class Backend(private val context: Context) {
         destination: java.io.File
     ) {
         val pdfCache = java.io.File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
-        val source = java.io.File(pdfCache, "\${fileId.hashCode().toUInt()}.pdf")
+        val source = java.io.File(pdfCache, "${fileId.hashCode().toUInt()}.pdf")
         if (!source.exists() || source.length() == 0L) {
             downloadDrivePdf(fileId, folderId, source)
         }
@@ -745,15 +745,18 @@ class Backend(private val context: Context) {
     suspend fun telegramWorkerOverview(): TelegramWorkerOverview {
         val queued = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "queued") } }.data)
         val running = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "running") } }.data)
+        val failed = JSONArray(client.from("telegram_worker_jobs").select { filter { eq("status", "failed") } }.data)
         val workers = JSONArray(client.from("telegram_worker_instances").select().data)
         val latestWorker = (0 until workers.length()).map { workers.getJSONObject(it) }
             .maxByOrNull { it.optString("heartbeat_at") }
         return TelegramWorkerOverview(
             queuedJobs = queued.length(),
             runningJobs = running.length(),
+            failedJobs = failed.length(),
             workerStatus = latestWorker?.optString("status").orEmpty(),
             sessionStatus = latestWorker?.optString("telegram_session_status").orEmpty(),
             lastHeartbeat = latestWorker?.optString("heartbeat_at").orEmpty(),
+            lastError = latestWorker?.optString("last_error").orEmpty(),
         )
     }
 
@@ -1177,9 +1180,11 @@ data class TelegramBotChatMessage(val messageId: Long, val direction: String, va
 data class TelegramWorkerOverview(
     val queuedJobs: Int,
     val runningJobs: Int,
+    val failedJobs: Int,
     val workerStatus: String,
     val sessionStatus: String,
     val lastHeartbeat: String,
+    val lastError: String,
 )
 data class TelegramCollectionControl(
     val enabled: Boolean, val runRequested: Boolean, val lastGroupSyncAt: String,
