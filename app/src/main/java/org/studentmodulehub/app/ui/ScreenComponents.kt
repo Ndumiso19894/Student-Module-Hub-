@@ -738,8 +738,8 @@ internal fun Brand(onDark: Boolean = false) {
             painter = painterResource(R.drawable.ic_studymate),
             contentDescription = "Studymate graduation cap logo",
             modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .size(64.dp)
+                .clip(RoundedCornerShape(18.dp))
                 .border(1.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(16.dp)),
             contentScale = ContentScale.Crop
         )
