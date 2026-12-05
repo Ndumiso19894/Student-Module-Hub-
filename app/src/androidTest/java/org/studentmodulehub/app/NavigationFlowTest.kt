@@ -37,7 +37,7 @@ class NavigationFlowTest {
 
     private fun enterSampleMode() {
         // The same process may already be in sample mode from a previous test.
-        if (rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()) return
+        if (rule.onAllNodesWithText("Welcome back,").fetchSemanticsNodes().isNotEmpty()) return
 
         // A clean emulator install opens the three-page introduction; a returning
         // install opens Welcome. Support both without bypassing either screen.
@@ -57,9 +57,9 @@ class NavigationFlowTest {
         rule.onNodeWithText("Explore the app in sample mode").performClick()
         rule.waitForIdle()
         rule.waitUntil(10_000) {
-            rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Welcome back,").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Hello, student").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 
     @Test
@@ -74,9 +74,9 @@ class NavigationFlowTest {
         }
         rule.onNodeWithText("Explore the app in sample mode").performClick()
         rule.waitUntil(10_000) {
-            rule.onAllNodesWithText("Hello, student").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Welcome back,").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Hello, student").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 
     @Test
@@ -117,7 +117,7 @@ class NavigationFlowTest {
 
         // Back finally returns home
         systemBack()
-        rule.onNodeWithText("Hello, student").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 
     @Test
@@ -136,15 +136,22 @@ class NavigationFlowTest {
     }
 
     @Test
-    fun bottomBarSwitchesFiveTabsAndReturnsHome() {
+    fun studyOsBottomBarAndQuickAccessReturnHome() {
         enterSampleMode()
 
-        rule.onNodeWithContentDescription("Downloads tab").performClick()
+        rule.onNodeWithContentDescription("Files tab").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("My files").assertExists()
         rule.onNodeWithText("No saved PDFs yet").assertExists()
 
-        rule.onNodeWithContentDescription("Services tab").performClick()
+        rule.onNodeWithContentDescription("Search modules").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Search").assertExists()
+        systemBack()
+
+        rule.onNodeWithContentDescription("Home tab").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Student services").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Student services").assertExists()
 
@@ -154,15 +161,13 @@ class NavigationFlowTest {
 
         rule.onNodeWithContentDescription("Home tab").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Hello, student").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 
     @Test
     fun servicesContactScreenOpensAndBacksOut() {
         enterSampleMode()
-        rule.onNodeWithContentDescription("Services tab").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Contact & support").performClick()
+        rule.onNodeWithText("Contact support").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("WhatsApp support").assertExists()
 
@@ -197,6 +202,6 @@ class NavigationFlowTest {
             rule.onAllNodesWithText("Press back again to exit Student Module Hub").fetchSemanticsNodes().isNotEmpty()
         }
         // The app is still on the home screen
-        rule.onNodeWithText("Hello, student").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 }
