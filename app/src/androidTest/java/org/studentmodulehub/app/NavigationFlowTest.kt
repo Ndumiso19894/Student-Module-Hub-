@@ -172,7 +172,7 @@ class NavigationFlowTest {
         rule.onNodeWithText("WhatsApp support").assertExists()
 
         systemBack()
-        rule.onNodeWithText("Student services").assertExists()
+        rule.onNodeWithText("Welcome back,").assertExists()
     }
 
     @Test
