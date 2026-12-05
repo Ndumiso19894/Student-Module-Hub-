@@ -191,6 +191,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
     }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
+    var dismissedUpdateVersion by remember { mutableStateOf("") }
     var updateBusy by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
     var downloadedUpdateApk by remember { mutableStateOf<File?>(null) }
@@ -625,11 +626,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         try {
             val update = StudymateUpdater.checkLatest()
             if (update != null) {
-                availableUpdate = update
+                if (update.versionName != dismissedUpdateVersion) availableUpdate = update
                 if (Build.VERSION.SDK_INT >= 33 &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (!prefs.getBoolean("update_notification_permission_prompted", false)) {
+                        prefs.edit().putBoolean("update_notification_permission_prompted", true).apply()
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
                 } else {
                     StudymateUpdater.showNotification(context, update)
                 }
@@ -1171,7 +1175,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
     availableUpdate?.let { update ->
         AlertDialog(
-            onDismissRequest = { if (!updateBusy) availableUpdate = null },
+            onDismissRequest = { if (!updateBusy) { dismissedUpdateVersion = update.versionName; availableUpdate = null } },
             title = { Text("Studymate update available") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1219,7 +1223,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 }) { Text(if (downloadedUpdateApk != null) "Install update" else "Download and install") }
             },
             dismissButton = {
-                TextButton(enabled = !updateBusy, onClick = { availableUpdate = null }) { Text("Later") }
+                TextButton(enabled = !updateBusy, onClick = { dismissedUpdateVersion = update.versionName; availableUpdate = null }) { Text("Later") }
             }
         )
     }
