@@ -317,7 +317,18 @@ class Backend(private val context: Context) {
                 withContext(kotlinx.coroutines.Dispatchers.Main) {
                     onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
                 }
-                check(isValidPdfPreviewSource(destination)) { "The downloaded file is empty, incomplete, or not a valid PDF." }
+                // HttpURLConnection can expose a clean EOF even when an upstream
+                // proxy closes a fixed-length response early. Never accept that as
+                // a successful download: compare the bytes actually written with
+                // the server's declared Content-Length before validating the file.
+                if (totalBytes > 0L && downloadedBytes != totalBytes) {
+                    throw java.io.IOException(
+                        "PDF transfer was incomplete: received $downloadedBytes of $totalBytes bytes. Please retry."
+                    )
+                }
+                check(isValidPdfPreviewSource(destination)) {
+                    "The downloaded file does not contain a readable PDF header."
+                }
             } catch (e: Exception) {
                 destination.delete()
                 throw e
@@ -351,17 +362,16 @@ class Backend(private val context: Context) {
     }
 
     private fun isValidPdfPreviewSource(file: java.io.File): Boolean {
+        // This is a transport/file-type check, not a full PDF parser. Some valid
+        // PDFs contain trailing data or place the final EOF marker outside a
+        // small tail window. Let Android PdfRenderer decide whether the document
+        // can be previewed; still require a non-trivial file and the PDF header.
         if (!file.isFile || file.length() < 32L) return false
         return try {
             java.io.RandomAccessFile(file, "r").use { input ->
                 val header = ByteArray(5)
                 input.readFully(header)
-                if (String(header, Charsets.US_ASCII) != "%PDF-") return false
-                val tailLength = minOf(file.length(), 8192L).toInt()
-                val tail = ByteArray(tailLength)
-                input.seek(file.length() - tailLength)
-                input.readFully(tail)
-                String(tail, Charsets.ISO_8859_1).contains("%%EOF")
+                String(header, Charsets.US_ASCII) == "%PDF-"
             }
         } catch (_: Exception) { false }
     }
