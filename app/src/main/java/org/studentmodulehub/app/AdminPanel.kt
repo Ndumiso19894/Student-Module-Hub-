@@ -152,7 +152,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             Text("TELEGRAM CENTRE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Telegram module manager", "Search UNISA module groups, review bot results, manage memberships and collect study documents.", "Open Telegram centre") { loadTelegramManager() }
 
-            HubCard("Google Drive storage", "Connect the two additional Drive accounts, set storage reserves and review account usage.", "Manage storage") { loadStorageManagement() }
+            HubCard("Cloud storage", "Manage Google Drive and both MEGA accounts, automatic overflow and storage usage.", "Manage storage") { loadStorageManagement() }
             Text("STUDY CONTENT & LIBRARY", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             HubCard("Google Drive module folders", "Manage the Drive folders that supply student study materials.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
             HubCard("Module catalogue", "Add or manage colleges, qualifications and module records.", "Manage catalogue") { loadQualifications() }
@@ -178,7 +178,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "storage" -> {
-            PageHeader("Google Drive storage", "Manage the existing primary Drive and two additional accounts.")
+            PageHeader("Cloud storage", "Manage Google Drive, MEGA1 and MEGA2 storage accounts.")
             Text(
                 "The current primary Drive stays first. New documents move to the next connected account only when the current account cannot fit the file while keeping its reserved space. Existing files are never moved.",
                 style=MaterialTheme.typography.bodyMedium
@@ -276,6 +276,32 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                                     }
                                 }) { Text("Reconnect") }
                             }
+                        }
+                    }
+                }
+            }
+            val megaAccounts = storageAccounts.filter { it.provider == "mega" }.sortedBy { it.priority }
+            Text("MEGA CLOUD STORAGE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
+            Text(
+                "MEGA1 is used first. When it cannot fit the next document while keeping its reserve, new uploads automatically continue to MEGA2. Google Drive remains the next fallback. Existing files are never moved.",
+                style=MaterialTheme.typography.bodySmall
+            )
+            if (megaAccounts.isEmpty()) {
+                Text("No MEGA accounts are registered yet. Refresh after the collector verifies the MEGA accounts.", style=MaterialTheme.typography.bodySmall)
+            } else {
+                megaAccounts.forEach { account ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Text(account.label, style=MaterialTheme.typography.titleMedium)
+                            if (account.email.isNotBlank()) Text("MEGA account: ${account.email}", style=MaterialTheme.typography.bodySmall)
+                            Text("Status: ${account.status} · Priority: ${account.priority}")
+                            Text("Storage used: ${if (account.totalBytes > 0L) String.format("%.2f / %.2f GB", account.usedBytes / 1073741824.0, account.totalBytes / 1073741824.0) else "Not checked yet"}")
+                            Text("Available: ${if (account.lastVerifiedAt.isNotBlank()) String.format("%.2f GB", account.freeBytes / 1073741824.0) else "Not checked yet"}")
+                            Text(if (account.enabled && account.status == "connected") "Included in automatic storage routing" else "Not currently available for automatic uploads",
+                                color = if (account.enabled && account.status == "connected") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                            if (account.lastUploadFileName.isNotBlank()) Text("Last stored file: ${account.lastUploadFileName}", style=MaterialTheme.typography.bodySmall)
+                            if (account.lastError.isNotBlank()) Text(account.lastError, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
