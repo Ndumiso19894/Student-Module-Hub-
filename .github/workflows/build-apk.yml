@@ -1,4 +1,4 @@
-name: Build Student Module Hub APK and verify native Google sign-in
+name: Build Student Module Hub APK and verify native Google sign-in # persistent release signing and compatibility verification
 
 on:
   workflow_dispatch:
