@@ -329,20 +329,31 @@ class Backend(private val context: Context) {
     }
 
     private fun isValidPdfPreviewSource(file: java.io.File): Boolean {
-        if (!file.isFile || file.length() < 8L) return false
+        if (!file.isFile || file.length() < 32L) return false
         return try {
-            file.inputStream().use { input ->
+            java.io.RandomAccessFile(file, "r").use { input ->
                 val header = ByteArray(5)
-                input.read(header) == 5 && String(header, Charsets.US_ASCII) == "%PDF-"
+                input.readFully(header)
+                if (String(header, Charsets.US_ASCII) != "%PDF-") return false
+                val tailLength = minOf(file.length(), 8192L).toInt()
+                val tail = ByteArray(tailLength)
+                input.seek(file.length() - tailLength)
+                input.readFully(tail)
+                String(tail, Charsets.ISO_8859_1).contains("%%EOF")
             }
         } catch (_: Exception) { false }
     }
 
     private fun isValidPreviewImage(file: java.io.File): Boolean {
         if (!file.isFile || file.length() <= 0L) return false
-        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
-        return options.outWidth > 0 && options.outHeight > 0
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+        val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 1200)
+        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath, options) ?: return false
+        bitmap.recycle()
+        return true
     }
 
     private fun replacePreviewCacheFile(source: java.io.File, destination: java.io.File) {
