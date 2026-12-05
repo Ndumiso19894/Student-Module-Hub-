@@ -177,7 +177,8 @@ def _progress(supabase_request, phase: str, total: int, done: int, current: str 
 def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str):
     supabase_request(
         "PATCH", "telegram_module_catalogue",
-        {"is_active_source": False}, {"is_active_source": "eq.true"},
+        {"is_active_source": False},
+        {"is_active_source": "eq.true", "source_name": "not.eq.app_request_csv"},
     )
     payload = [
         {
