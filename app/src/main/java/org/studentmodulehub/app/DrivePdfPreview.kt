@@ -66,6 +66,11 @@ fun DrivePdfPreviewScreen(
 ) {
     val context = LocalContext.current
     var pages by remember(pdf.id, folderId) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    DisposableEffect(pdf.id, folderId) {
+        onDispose {
+            pages.forEach { if (!it.isRecycled) it.recycle() }
+        }
+    }
     var loading by remember(pdf.id, folderId) { mutableStateOf(true) }
     var accessReady by remember(pdf.id, folderId) { mutableStateOf(false) }
     var loadError by remember(pdf.id, folderId) { mutableStateOf("") }
