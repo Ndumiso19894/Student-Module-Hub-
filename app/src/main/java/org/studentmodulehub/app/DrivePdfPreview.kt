@@ -55,8 +55,9 @@ fun DrivePdfPreviewScreen(
                         for (index in 0 until pageCount) {
                             val page = renderer.openPage(index)
                             try {
-                                val targetWidth = 720
-                                val targetHeight = (targetWidth.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                                val scale = minOf(720f / page.width.toFloat(), 1800f / page.height.toFloat())
+                                val targetWidth = (page.width * scale).toInt().coerceAtLeast(1)
+                                val targetHeight = (page.height * scale).toInt().coerceAtLeast(1)
                                 val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.RGB_565)
                                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 rendered.add(bitmap)
