@@ -105,9 +105,9 @@ private fun GoogleSignInButton(
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
     val pages = listOf(
-        Triple(R.drawable.onboard_library, "Your materials in one place", "Study guides, tutorial letters, assignments and past papers — organised by module, ready when you are."),
-        Triple(R.drawable.onboard_organised, "Everything has its place", "Browse folders per module, favourite what matters and pick up exactly where you left off."),
-        Triple(R.drawable.onboard_support, "Support along the way", "Contact the administrator, request missing modules and read honest student reviews.")
+        Triple(R.drawable.studymate_dashboard_art, "Your materials in one place", "Study guides, tutorial letters, assignments and past papers — organised by module, ready when you are."),
+        Triple(R.drawable.studymate_module_art, "Everything has its place", "Browse folders per module, favourite what matters and pick up exactly where you left off."),
+        Triple(R.drawable.studymate_community_art, "Support along the way", "Contact the administrator, request missing modules and read honest student reviews.")
     )
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
