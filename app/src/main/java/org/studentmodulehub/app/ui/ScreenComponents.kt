@@ -360,7 +360,7 @@ internal fun ModuleRow(
         Icon(
             if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
             contentDescription = if (favorite) "Remove ${folder.name} from favourites" else "Save ${folder.name} to favourites",
-            tint = if (favorite) Gold else Muted,
+            tint = if (favorite) Teal else Muted,
             modifier = Modifier
                 .size(TouchTarget)
                 .clip(CircleShape)
@@ -397,7 +397,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
             Text("•", color = Teal, style = MaterialTheme.typography.labelSmall)
             Text(
                 "Terms & Conditions",
-                color = SoftGold,
+                color = Teal,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -448,7 +448,7 @@ internal fun ModuleGridCard(
             Icon(
                 if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                 contentDescription = if (favorite) "Remove ${folder.name} from favourites" else "Save ${folder.name} to favourites",
-                tint = if (favorite) Gold else Muted,
+                tint = if (favorite) Teal else Muted,
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
