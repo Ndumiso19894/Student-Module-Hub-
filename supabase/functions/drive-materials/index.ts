@@ -57,6 +57,31 @@ async function googleAccessToken(): Promise<string> {
   return token.access_token as string;
 }
 
+async function listDriveAll(query: string, token: string, fields: string, pageSize = 1000): Promise<any[]> {
+  const results: any[] = [];
+  let pageToken = "";
+  for (let page = 0; page < 100; page++) {
+    const params = new URLSearchParams({
+      q: query,
+      pageSize: String(pageSize),
+      orderBy: "name",
+      fields: "nextPageToken,files(" + fields + ")",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const response = await fetch("https://www.googleapis.com/drive/v3/files?" + params, {
+      headers: { Authorization: "Bearer " + token },
+    });
+    if (!response.ok) throw new Error("Google Drive folder listing failed (HTTP " + response.status + ").");
+    const data = await response.json();
+    results.push(...(data.files ?? []));
+    pageToken = String(data.nextPageToken ?? "");
+    if (!pageToken) return results;
+  }
+  throw new Error("Google Drive returned too many pages. Narrow the study folder or contact support.");
+}
+
 async function moduleRootForFolder(folderId: string, token: string, rootId: string): Promise<string | null> {
   let currentId = folderId;
   for (let depth = 0; depth < 20; depth++) {
