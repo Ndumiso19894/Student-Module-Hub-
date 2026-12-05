@@ -415,9 +415,10 @@ class Backend(private val context: Context) {
                     check(renderer.pageCount > 0) { "This PDF has no pages." }
                     val page = renderer.openPage(0)
                     try {
-                        val width = 520
-                        val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                        val scale = minOf(520f / page.width.toFloat(), 900f / page.height.toFloat())
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
+                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.RGB_565)
                         page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         destination.outputStream().buffered().use { output ->
                             check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
