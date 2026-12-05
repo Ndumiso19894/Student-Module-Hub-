@@ -1035,13 +1035,26 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
                         Routes.SETTINGS -> SettingsScreen(
                             profile = profile,
-                            onReplayOnboarding = { replayOnboarding() },
                             onClearDownloads = { clearDownloads() },
                             onPrivacyPolicy = { openPrivacyPolicy() },
                             onTermsOfService = { openTermsOfService() },
                             onStudentGuide = { openStudentGuide() },
                             onContactSupport = { openContact() },
                             onAboutCreator = { push(Screen(Routes.FOUNDER, label = "About the founder")) },
+                            onCheckForUpdates = {
+                                scope.launch {
+                                    try {
+                                        val update = StudymateUpdater.checkLatest()
+                                        if (update == null) snackbarHostState.showSnackbar("Studymate is up to date.")
+                                        else {
+                                            availableUpdate = update
+                                            snackbarHostState.showSnackbar("Studymate ${update.versionName} is available.")
+                                        }
+                                    } catch (_: Exception) {
+                                        snackbarHostState.showSnackbar("Could not check for updates. Check your connection and try again.")
+                                    }
+                                }
+                            },
                             onSignOut = { signOut() }
                         )
 
