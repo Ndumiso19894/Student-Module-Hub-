@@ -180,7 +180,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
         "storage" -> {
             PageHeader("Cloud storage", "Manage Google Drive, MEGA1 and MEGA2 storage accounts.")
             Text(
-                "The current primary Drive stays first. New documents move to the next connected account only when the current account cannot fit the file while keeping its reserved space. Existing files are never moved.",
+                "New documents are stored in MEGA1 first, then MEGA2 when MEGA1 cannot fit the file while keeping its reserved space, and then the connected Google Drive accounts. Existing files are never moved.",
                 style=MaterialTheme.typography.bodyMedium
             )
             Text(
