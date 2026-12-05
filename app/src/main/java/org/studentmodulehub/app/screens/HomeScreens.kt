@@ -101,7 +101,8 @@ fun HomeScreen(
                 HubSurface(
                     modifier = Modifier.weight(1f),
                     color = NavyElevated,
-                    radius = Radius.card
+                    radius = Radius.card,
+                    onClick = onOpenFavorites
                 ) {
                     Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         Icon(Icons.Filled.Star, contentDescription = null, tint = SoftGold, modifier = Modifier.size(22.dp))
@@ -119,7 +120,8 @@ fun HomeScreen(
                 HubSurface(
                     modifier = Modifier.weight(1f),
                     color = NavyElevated,
-                    radius = Radius.card
+                    radius = Radius.card,
+                    onClick = onOpenDownloads
                 ) {
                     Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         Icon(Icons.Filled.Download, contentDescription = null, tint = BlueBright, modifier = Modifier.size(22.dp))
