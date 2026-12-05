@@ -1,4 +1,4 @@
-name: Build Student Module Hub APK and verify native Google sign-in # persistent release signing and compatibility verification
+name: Clean rebuild Studymate APK and verify Android package integrity
 
 on:
   workflow_dispatch:
@@ -73,7 +73,7 @@ jobs:
         run: |
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:'
 
-      - name: Run unit tests and build signed release APK and AAB
+      - name: Clean workspace and rebuild signed release APK and AAB from source
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/student-module-hub-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -85,7 +85,9 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           test -n "$GOOGLE_WEB_CLIENT_ID"
-          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          gradle --stop || true
+          gradle clean --no-daemon --no-build-cache --rerun-tasks --stacktrace
+          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --no-build-cache --rerun-tasks --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
 
       - name: Verify release identity, signature and update compatibility
         env:
@@ -99,6 +101,11 @@ jobs:
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          echo "### APK archive integrity"
+          unzip -t "$APK" | tail -2
+          echo "### APK 4-byte alignment"
+          "$ZIPALIGN" -c -v 4 "$APK"
           normalize() { tr -d ':[:space:]' | tr 'A-F' 'a-f'; }
           {
             echo "### Release identity"
