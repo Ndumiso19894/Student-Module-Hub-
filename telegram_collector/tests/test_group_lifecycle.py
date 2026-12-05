@@ -263,6 +263,16 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(client.calls, 3)
 
+    async def test_automatic_double_batch_requests_two_group_joins(self):
+        db = FakeSupabase()
+        with patch("group_manager.join_selected", new=AsyncMock(return_value={"selected": 2})) as join:
+            result = await group_manager.run_group_manager(
+                object(), "prepare_download", db, lambda *args, **kwargs: None, "gdrive:", "double"
+            )
+        self.assertEqual(result["selected"], 2)
+        self.assertEqual(join.await_args.kwargs["batch_size"], 2)
+        self.assertFalse(join.await_args.kwargs["leave_after"])
+
     async def test_join_selection_is_limited_to_ten_candidates(self):
         class EmptyClient:
             pass
