@@ -33,6 +33,23 @@ import kotlinx.serialization.json.put
 import org.json.JSONArray
 import kotlinx.coroutines.withContext
 
+internal fun studymateCacheDirectory(context: Context, bucket: String): java.io.File {
+    require(bucket.matches(Regex("[a-zA-Z0-9_-]{1,40}")))
+    return java.io.File(context.filesDir, "studymate-cache/$bucket").apply { mkdirs() }
+}
+
+internal fun trimStudymateCache(context: Context, maxBytes: Long = 200L * 1024L * 1024L) {
+    val root = java.io.File(context.filesDir, "studymate-cache")
+    if (!root.isDirectory) return
+    val files = root.walkTopDown().filter { it.isFile }.sortedBy { it.lastModified() }.toList()
+    var total = files.sumOf { it.length() }
+    for (file in files) {
+        if (total <= maxBytes) break
+        val size = file.length()
+        if (file.delete()) total -= size
+    }
+}
+
 internal fun drivePdfPreviewCacheKey(fileId: String, folderId: String): String {
     val bytes = java.security.MessageDigest.getInstance("SHA-256")
         .digest("$folderId:$fileId".toByteArray(Charsets.UTF_8))
@@ -321,6 +338,8 @@ class Backend(private val context: Context) {
             check(isValidPdfPreviewSource(partial)) { "The materials service returned an invalid PDF file." }
             replacePreviewCacheFile(partial, destination)
             check(isValidPdfPreviewSource(destination)) { "The PDF preview file could not be saved correctly." }
+            destination.setLastModified(System.currentTimeMillis())
+            trimStudymateCache(context)
         } catch (error: Exception) {
             partial.delete()
             destination.delete()
@@ -392,6 +411,8 @@ class Backend(private val context: Context) {
             check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
             replacePreviewCacheFile(renderedFile, destination)
             check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
+            destination.setLastModified(System.currentTimeMillis())
+            trimStudymateCache(context)
         } finally {
             gatewayFile.delete()
             renderedFile.delete()
@@ -403,7 +424,7 @@ class Backend(private val context: Context) {
         folderId: String,
         destination: java.io.File
     ) {
-        val pdfCache = java.io.File(context.cacheDir, "pdf-preview-source").apply { mkdirs() }
+        val pdfCache = studymateCacheDirectory(context, "pdf-preview-source").apply { mkdirs() }
         val source = java.io.File(pdfCache, "${drivePdfPreviewCacheKey(fileId, folderId)}.pdf")
         ensureDrivePdfPreviewSource(fileId, folderId, source)
         withContext(kotlinx.coroutines.Dispatchers.IO) {
