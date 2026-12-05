@@ -33,7 +33,7 @@ class StudymateUpdateWorker(
 ) : androidx.work.CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result = try {
         val update = StudymateUpdater.checkLatest()
-        if (update != null) StudymateUpdater.showNotification(applicationContext, update)
+        if (update != null) StudymateUpdater.notifyIfNeeded(applicationContext, update)
         Result.success()
     } catch (error: Exception) {
         Result.retry()
@@ -123,6 +123,16 @@ internal object StudymateUpdater {
         } finally {
             connection.disconnect()
         }
+    }
+
+    fun notifyIfNeeded(context: Context, update: StudymateUpdate) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val prefs = context.getSharedPreferences("studymate_update_state", Context.MODE_PRIVATE)
+        if (prefs.getString("last_notified_version", "") == update.versionName) return
+        showNotification(context, update)
+        prefs.edit().putString("last_notified_version", update.versionName).apply()
     }
 
     fun showNotification(context: Context, update: StudymateUpdate) {
