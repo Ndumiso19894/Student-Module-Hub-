@@ -194,7 +194,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
-    var downloadedUpdateApk by remember { mutableStateOf<File?>(null) }
+    var downloadedUpdateApk by remember { mutableStateOf(File(context.cacheDir, "updates/studymate-update.apk").takeIf { it.isFile && it.length() > 1024L }) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) availableUpdate?.let { StudymateUpdater.notifyIfNeeded(context, it) }
     }
@@ -1209,6 +1209,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 downloadedUpdateApk = apk
                                 updateMessage = "Update downloaded. Tap Install update to continue."
                                 if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                    updateMessage = "Update downloaded. Allow installs from Studymate in Android settings, return here, then tap Install update."
                                     context.startActivity(StudymateUpdater.installPermissionIntent(context))
                                 } else {
                                     StudymateUpdater.install(context, apk)
