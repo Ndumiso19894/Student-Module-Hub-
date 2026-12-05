@@ -40,7 +40,7 @@ jobs:
             echo "::error::MEGA2_EMAIL and MEGA2_PASSWORD GitHub Actions secrets are required."
             exit 1
           fi
-          supabase secrets set --project-ref kcejjvrbuuynwxobafzg "MEGA2_EMAIL=$MEGA2_EMAIL" "MEGA2_PASSWORD=$MEGA2_PASSWORD"
+          supabase secrets set --project-ref kcejjvrbuuynwxobafzg --yes "MEGA2_EMAIL=$MEGA2_EMAIL" "MEGA2_PASSWORD=$MEGA2_PASSWORD"
           echo "MEGA2 credentials stored in Supabase Edge Function secrets without printing their values."
 
       - name: Deploy drive-materials
