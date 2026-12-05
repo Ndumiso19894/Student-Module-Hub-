@@ -302,7 +302,6 @@ private fun BottomTabItem(tab: HubTab, isSelected: Boolean, modifier: Modifier, 
 private fun tabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Home -> Icons.Filled.Home
     HubTab.Modules -> Icons.Filled.MenuBook
-    HubTab.Favorites -> Icons.Filled.Star
     HubTab.Downloads -> Icons.Filled.Download
     HubTab.Profile -> Icons.Filled.Person
 }
