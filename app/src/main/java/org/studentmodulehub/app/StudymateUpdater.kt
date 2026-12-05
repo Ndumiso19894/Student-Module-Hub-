@@ -130,7 +130,7 @@ internal object StudymateUpdater {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_studymate)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Studymate " + update.versionName + " is available")
             .setContentText("Open Studymate to download and install the update.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("A new version of Studymate is ready. Open the app to download and install it."))
