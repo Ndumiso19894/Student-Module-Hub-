@@ -317,7 +317,7 @@ class Backend(private val context: Context) {
                 withContext(kotlinx.coroutines.Dispatchers.Main) {
                     onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
                 }
-                check(destination.exists() && destination.length() > 0L) { "The PDF is empty." }
+                check(isValidPdfPreviewSource(destination)) { "The downloaded file is empty, incomplete, or not a valid PDF." }
             } catch (e: Exception) {
                 destination.delete()
                 throw e

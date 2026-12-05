@@ -3,6 +3,7 @@
 // GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY, GOOGLE_DRIVE_FOLDER_ID.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Storage } from "megajs";
+import { createValidatedPdfStream } from "./mega_pdf_stream.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -206,27 +207,7 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
   return file;
 }
 
-function megaPdfStream(file: any): ReadableStream<Uint8Array> {
-  const source = file.download() as AsyncIterable<Uint8Array> & { destroy?: () => void };
-  const iterator = source[Symbol.asyncIterator]();
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const item = await iterator.next();
-        if (item.done) controller.close();
-        else controller.enqueue(new Uint8Array(item.value));
-      } catch (error) {
-        controller.error(error);
-      }
-    },
-    async cancel() {
-      try { await iterator.return?.(); } catch { /* stream already closed */ }
-      try { source.destroy?.(); } catch { /* stream already closed */ }
-    },
-  });
-}
-
-function megaPdfResponse(file: any, attachment: boolean): Response {
+async function megaPdfResponse(file: any, attachment: boolean): Promise<Response> {
   const safeName = String(file.name || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
   const headers = new Headers(cors);
   headers.set("Content-Type", "application/pdf");
@@ -234,7 +215,9 @@ function megaPdfResponse(file: any, attachment: boolean): Response {
   if (attachment) headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
   const size = Number(file.size || 0);
   if (Number.isFinite(size) && size > 0) headers.set("Content-Length", String(size));
-  return new Response(megaPdfStream(file), { status: 200, headers });
+  const source = file.download() as AsyncIterable<Uint8Array> & { destroy?: () => void };
+  const pdfStream = await createValidatedPdfStream(source, size);
+  return new Response(pdfStream, { status: 200, headers });
 }
 
 Deno.serve(async (req) => {
@@ -269,7 +252,8 @@ Deno.serve(async (req) => {
             checks.push(false);
             continue;
           }
-          const reader = megaPdfStream(file).getReader();
+          const source = file.download() as AsyncIterable<Uint8Array> & { destroy?: () => void };
+          const reader = (await createValidatedPdfStream(source, Number(file.size || 0))).getReader();
           const first = await reader.read();
           await reader.cancel().catch(() => undefined);
           const bytes = first.done ? new Uint8Array() : new Uint8Array(first.value);
@@ -444,7 +428,7 @@ Deno.serve(async (req) => {
       }
       if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
         const file = await getMegaFile(fileId, folderId);
-        return megaPdfResponse(file, false);
+        return await megaPdfResponse(file, false);
       }
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -530,7 +514,7 @@ Deno.serve(async (req) => {
       }
       if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
         const file = await getMegaFile(fileId, folderId);
-        return megaPdfResponse(file, true);
+        return await megaPdfResponse(file, true);
       }
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
@@ -646,7 +630,7 @@ Deno.serve(async (req) => {
       }
       if (source.provider === "mega" || String(source.external_file_id || "").startsWith("mega_") || String(source.external_file_id || "").startsWith("mega2_")) {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
-        return megaPdfResponse(megaFile, true);
+        return await megaPdfResponse(megaFile, true);
       }
       const token = await googleAccessToken();
       const driveResponse = await fetch(
