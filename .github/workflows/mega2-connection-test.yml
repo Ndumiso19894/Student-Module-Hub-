@@ -1,0 +1,84 @@
+name: Student Module Hub - MEGA2 connection test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mega2-connection-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mega2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install current rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone version
+
+      - name: Configure MEGA2 without exposing credentials
+        env:
+          MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+          MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA2_EMAIL:-}" ] || [ -z "${MEGA2_PASSWORD:-}" ]; then
+            echo "::error::MEGA2_EMAIL and MEGA2_PASSWORD repository secrets are required."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          obscured_password="$(rclone obscure "$MEGA2_PASSWORD")"
+          {
+            printf '[mega2]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA2_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA2_PASSWORD obscured_password
+          echo "MEGA2 remote configured."
+
+      - name: Verify MEGA2 authentication and root listing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! rclone lsd mega2: >/dev/null; then
+            echo "::error::MEGA2 authentication or root listing failed."
+            exit 1
+          fi
+          echo "MEGA2 authentication and root listing succeeded."
+
+      - name: Verify MEGA2 storage quota
+        env:
+          QUOTA_FILE: ${{ runner.temp }}/mega2-quota.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          rclone about mega2: --json > "$QUOTA_FILE"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path(os.environ["QUOTA_FILE"]).read_text())
+          free = data.get("free")
+          total = data.get("total")
+          used = data.get("used")
+          if not isinstance(free, (int, float)) or free < 0:
+              raise SystemExit("MEGA2 did not return a verifiable free-space value.")
+          print("MEGA2 quota query succeeded.")
+          print(f"Free bytes: {int(free)}")
+          if isinstance(total, (int, float)):
+              print(f"Total bytes: {int(total)}")
+          if isinstance(used, (int, float)):
+              print(f"Used bytes: {int(used)}")
+          PY
