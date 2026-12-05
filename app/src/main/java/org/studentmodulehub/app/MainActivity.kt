@@ -393,6 +393,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         push(Screen(Routes.VIEWER, pdf.id, title, trail = entry.trail, viewer = pdf))
     }
 
+    // --- Downloads -----------------------------------------------------------
+    fun openDownloadedPdf(file: File) {
+        if (!openPdfExternally(context, file)) {
+            message = "No PDF viewer is installed on this device. Install one to open study documents."
+        }
+    }
+
     fun continueStudy() {
         when (prefs.getString("last_study_kind", "").orEmpty()) {
             "local" -> {
@@ -513,13 +520,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
         } catch (_: Exception) {
             message = "No app is available to open this link."
-        }
-    }
-
-    // --- Downloads -----------------------------------------------------------
-    fun openDownloadedPdf(file: File) {
-        if (!openPdfExternally(context, file)) {
-            message = "No PDF viewer is installed on this device. Install one to open study documents."
         }
     }
 
