@@ -2,11 +2,14 @@ package org.studentmodulehub.app
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +54,15 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import java.io.File
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private data class PendingStudyDownload(
+    val id: String,
+    val title: String,
+    val folderId: String? = null,
+    val isDrivePdf: Boolean
+)
 
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
@@ -149,6 +161,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
     val activeDownloadIds = remember { mutableStateListOf<String>() }
+    var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
+    var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
+    val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
+    }
 
     var featuredYoutubeUrl by remember { mutableStateOf("") }
     var exitArmedAt by remember { mutableStateOf(0L) }
@@ -258,7 +275,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun refreshDownloads() {
-        val folder = File(context.cacheDir, "study-materials")
+        val folder = File(context.filesDir, "studymate-downloads")
         localDownloads = folder.listFiles()
             ?.filter { it.isFile && it.extension.equals("pdf", true) }
             ?.sortedByDescending { it.lastModified() }
@@ -416,67 +433,75 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         }
     }
 
-    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf, folderId: String) {
+    fun requestPdfSave(pending: PendingStudyDownload) {
         if (!backend.configured || demo) {
             message = "Sign in to download study materials."
             return
         }
-        if (pdf.id in activeDownloadIds) return
+        if (pending.id in activeDownloadIds) return
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
             return
         }
-        activeDownloadIds.add(pdf.id)
-        scope.launch {
-            downloadProgress[pdf.id] = 0L to (pdf.sizeBytes.toLongOrNull() ?: -1L)
-            try {
-                val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(150).ifBlank { "study-material.pdf" }
-                val file = File(folder, safeName)
-                backend.downloadDrivePdf(pdf.id, folderId, file) { received, total ->
-                    downloadProgress[pdf.id] = received to total
-                }
-                downloadProgress[pdf.id] = file.length() to file.length()
-                refreshDownloads()
-                openDownloadedPdf(file)
-            } catch (e: Exception) {
-                downloadProgress.remove(pdf.id)
-                message = errorMessage(e)
-            } finally {
-                activeDownloadIds.remove(pdf.id)
-            }
-        }
+        pendingStudyDownload = pending
+        val suggested = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
+            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
+        savePdfLauncher.launch(suggested)
+    }
+
+    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf, folderId: String) {
+        requestPdfSave(PendingStudyDownload(pdf.id, pdf.name, folderId, true))
     }
 
     fun downloadAndOpenDocument(doc: Document) {
-        if (!backend.configured || demo) {
-            message = "Sign in to download study materials."
-            return
-        }
-        if (doc.id in activeDownloadIds) return
+        requestPdfSave(PendingStudyDownload(doc.id, doc.title, null, false))
+    }
+
+    LaunchedEffect(selectedSaveUri) {
+        val destinationUri = selectedSaveUri ?: return@LaunchedEffect
+        val pending = pendingStudyDownload ?: run { selectedSaveUri = null; return@LaunchedEffect }
+        selectedSaveUri = null
+        pendingStudyDownload = null
+        if (pending.id in activeDownloadIds) return@LaunchedEffect
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
-            return
+            return@LaunchedEffect
         }
-        activeDownloadIds.add(doc.id)
-        scope.launch {
-            downloadProgress[doc.id] = 0L to -1L
-            try {
-                val folder = File(context.cacheDir, "study-materials").apply { mkdirs() }
-                val safeName = doc.title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "study-material" } + ".pdf"
-                val file = File(folder, safeName)
-                backend.downloadMaterial(doc.id, file) { received, total ->
-                    downloadProgress[doc.id] = received to total
+        activeDownloadIds.add(pending.id)
+        downloadProgress[pending.id] = 0L to -1L
+        val folder = File(context.filesDir, "studymate-downloads").apply { mkdirs() }
+        val safeName = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
+            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
+        val stamp = System.currentTimeMillis()
+        val staging = File(folder, "." + stamp + "-" + safeName + ".part")
+        val saved = File(folder, stamp.toString() + "-" + safeName)
+        try {
+            if (pending.isDrivePdf) {
+                backend.downloadDrivePdf(pending.id, pending.folderId ?: error("Module folder is missing."), staging) { received, total ->
+                    downloadProgress[pending.id] = received to total
                 }
-                downloadProgress[doc.id] = file.length() to file.length()
-                refreshDownloads()
-                openDownloadedPdf(file)
-            } catch (e: Exception) {
-                downloadProgress.remove(doc.id)
-                message = errorMessage(e)
-            } finally {
-                activeDownloadIds.remove(doc.id)
+            } else {
+                backend.downloadMaterial(pending.id, staging) { received, total ->
+                    downloadProgress[pending.id] = received to total
+                }
             }
+            val output = context.contentResolver.openOutputStream(destinationUri, "w")
+                ?: throw java.io.IOException("Android could not open the selected save location.")
+            output.use { stream -> staging.inputStream().buffered().use { input -> input.copyTo(stream) } }
+            if (!staging.renameTo(saved)) {
+                staging.copyTo(saved, overwrite = true)
+                staging.delete()
+            }
+            downloadProgress[pending.id] = saved.length() to saved.length()
+            refreshDownloads()
+            message = "Saved " + saved.name + " to the folder you selected."
+        } catch (e: Exception) {
+            staging.delete()
+            saved.delete()
+            downloadProgress.remove(pending.id)
+            message = errorMessage(e)
+        } finally {
+            activeDownloadIds.remove(pending.id)
         }
     }
 
