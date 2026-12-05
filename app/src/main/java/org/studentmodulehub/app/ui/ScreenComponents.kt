@@ -657,6 +657,19 @@ internal fun DocumentRow(
     }
 }
 
+private fun decodeDrivePdfThumbnail(file: File): Bitmap? {
+    if (!file.isFile || file.length() <= 0L) return null
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 900)
+    val options = android.graphics.BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    return android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+}
+
 @Composable
 internal fun DrivePdfPreviewThumbnail(
     pdf: DriveFolderPdf,
@@ -672,12 +685,12 @@ internal fun DrivePdfPreviewThumbnail(
                 val cache = File(context.cacheDir, "pdf-previews").apply { mkdirs() }
                 val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
                 val file = File(cache, "$safeId.jpg")
-                var bitmap = if (file.isFile) android.graphics.BitmapFactory.decodeFile(file.absolutePath) else null
+                var bitmap = decodeDrivePdfThumbnail(file)
                 if (bitmap == null) {
                     file.delete()
                     try {
                         backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
-                        bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                        bitmap = decodeDrivePdfThumbnail(file)
                     } catch (error: Exception) {
                         android.util.Log.w("StudentModuleHub", "Thumbnail generation failed for ${pdf.id}", error)
                     }
