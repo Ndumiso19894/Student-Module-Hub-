@@ -1223,22 +1223,24 @@ private fun saveCachedDriveModules(prefs: android.content.SharedPreferences, fol
         .putLong("drive_modules_cache_time", System.currentTimeMillis()).apply()
 }
 
-private fun loadCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String): DriveFolderContents? = try {
-    val raw = prefs.getString("folder_cache_" + folderId, null) ?: return null
-    val root = org.json.JSONObject(raw)
-    val folders = root.optJSONArray("folders") ?: org.json.JSONArray()
-    val pdfs = root.optJSONArray("pdfs") ?: org.json.JSONArray()
-    DriveFolderContents(
-        (0 until folders.length()).map { index ->
-            val item = folders.getJSONObject(index)
-            DriveModuleFolder(item.getString("id"), item.getString("name"), item.optString("modifiedAt"))
-        },
-        (0 until pdfs.length()).map { index ->
-            val item = pdfs.getJSONObject(index)
-            DriveFolderPdf(item.getString("id"), item.getString("name"), item.optString("sizeBytes"), item.optString("modifiedAt"))
-        }
-    )
-} catch (_: Exception) { null }
+private fun loadCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String): DriveFolderContents? {
+    return try {
+        val raw = prefs.getString("folder_cache_" + folderId, null) ?: return null
+        val root = org.json.JSONObject(raw)
+        val folders = root.optJSONArray("folders") ?: org.json.JSONArray()
+        val pdfs = root.optJSONArray("pdfs") ?: org.json.JSONArray()
+        DriveFolderContents(
+            (0 until folders.length()).map { index ->
+                val item = folders.getJSONObject(index)
+                DriveModuleFolder(item.getString("id"), item.getString("name"), item.optString("modifiedAt"))
+            },
+            (0 until pdfs.length()).map { index ->
+                val item = pdfs.getJSONObject(index)
+                DriveFolderPdf(item.getString("id"), item.getString("name"), item.optString("sizeBytes"), item.optString("modifiedAt"))
+            }
+        )
+    } catch (_: Exception) { null }
+}
 
 private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String, contents: DriveFolderContents) {
     val folders = org.json.JSONArray()
