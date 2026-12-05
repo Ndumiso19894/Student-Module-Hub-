@@ -248,12 +248,12 @@ fun ModuleRecordScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
-            HubSurface(color = Navy, border = null, radius = Radius.panel) {
+            HubSurface(color = Surface, border = Hairline, radius = Radius.panel) {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    if (module.code.isNotBlank()) HubBadge(text = module.code, color = Navy, background = PaleGold)
-                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = androidx.compose.ui.graphics.Color.White)
+                    if (module.code.isNotBlank()) HubBadge(text = module.code, color = Blue, background = BlueMist)
+                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = Navy)
                     if (module.description.isNotBlank()) {
-                        Text(module.description, style = MaterialTheme.typography.bodyMedium, color = SoftGold)
+                        Text(module.description, style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                     val meta = listOf(
                         module.credits?.let { "$it credits" }.orEmpty(),
@@ -264,11 +264,11 @@ fun ModuleRecordScreen(
                     if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelMedium, color = SoftGold)
                     if (module.officialUrl.isNotBlank()) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = Gold, modifier = Modifier.padding(end = Space.sm).height(16.dp))
+                            androidx.compose.material3.Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = Blue, modifier = Modifier.padding(end = Space.sm).height(16.dp))
                             Text(
                                 "Open the official module page",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Gold,
+                                color = Blue,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(Radius.small))
