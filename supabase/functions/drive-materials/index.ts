@@ -213,10 +213,12 @@ async function megaPdfResponse(file: any, attachment: boolean): Promise<Response
   headers.set("Content-Type", "application/pdf");
   headers.set("Cache-Control", "private, no-store");
   if (attachment) headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
-  const size = Number(file.size || 0);
-  if (Number.isFinite(size) && size > 0) headers.set("Content-Length", String(size));
+  // MEGA's node size is metadata, not a trustworthy HTTP framing length for
+  // every file. Do not send it as Content-Length or reject a complete stream
+  // when the streamed byte count differs from that metadata. Let the HTTP
+  // runtime frame the stream until MEGA signals its actual end.
   const source = file.download() as AsyncIterable<Uint8Array> & { destroy?: () => void };
-  const pdfStream = await createValidatedPdfStream(source, size);
+  const pdfStream = await createValidatedPdfStream(source, 0);
   return new Response(pdfStream, { status: 200, headers });
 }
 
