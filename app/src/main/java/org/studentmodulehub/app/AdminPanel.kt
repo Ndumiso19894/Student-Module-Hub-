@@ -728,6 +728,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             Text("2 modules")
                         }
                     }
+                    Text("Two groups are joined per batch. To protect the single Telegram session, their document scans run one after the other.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(enabled=!busy && !workerBusy && telegramControl?.enabled != false, onClick={
                         job {
                             runTelegramWorkflow("auto_pipeline", scope="all", moduleBatchSize=telegramModuleBatchSize)
