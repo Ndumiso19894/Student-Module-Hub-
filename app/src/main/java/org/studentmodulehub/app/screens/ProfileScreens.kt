@@ -134,7 +134,7 @@ fun ProfileScreen(
                     )
                     HubBadge(
                         text = (profile?.role ?: "student").uppercase(),
-                        color = Navy,
+                        color = Ink,
                         background = PaleGold
                     )
                 }
@@ -143,7 +143,7 @@ fun ProfileScreen(
         Spacer(Modifier.height(Space.md))
         HubSurface {
             Column(Modifier.fillMaxWidth().padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("Profile picture", style = MaterialTheme.typography.titleMedium, color = Navy)
+                Text("Profile picture", style = MaterialTheme.typography.titleMedium, color = Ink)
                 Text("Choose a picture from your device. It is saved on this device.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 HubButton(label = "Change profile picture", onClick = { imagePicker.launch(arrayOf("image/*")) })
                 if (!avatarUri.isNullOrBlank()) {
@@ -232,7 +232,7 @@ private fun SettingRow(label: String, value: String) {
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
-            color = Navy,
+            color = Ink,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f)
         )
@@ -288,7 +288,7 @@ fun FounderProfileScreen() {
             ) {
                 Monogram("Ndumiso Msani", size = 92)
                 Text("Ndumiso Msani", style = MaterialTheme.typography.headlineSmall,
-                    color = Navy, fontWeight = FontWeight.Bold)
+                    color = Ink, fontWeight = FontWeight.Bold)
                 Text("Founder of Studymate", style = MaterialTheme.typography.titleMedium,
                     color = Teal)
                 Text(
@@ -303,7 +303,7 @@ fun FounderProfileScreen() {
         }
         HubSurface {
             Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                Text("The purpose", style = MaterialTheme.typography.titleMedium, color = Navy)
+                Text("The purpose", style = MaterialTheme.typography.titleMedium, color = Ink)
                 Text(
                     "Our aim is to support students by bringing study materials, module information, downloads and practical student guidance together in one accessible app.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted

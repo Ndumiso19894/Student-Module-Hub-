@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studymate — UI Upgrade · Choose your template</title>
+<style>
+:root{
+  --ink:#101828; --muted:#55657d; --line:#dbe3ee; --paper:#f3f5f8; --card:#fff;
+  --blue:#1d4ed8; --blue2:#2563eb; --navy:#0b1f3a; --gold:#c8a24a; --teal:#0f766e;
+  --radius:18px; --shadow:0 10px 30px rgba(16,24,40,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;padding:12px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}
+.logo-mark{width:38px;height:38px;border-radius:11px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:900}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#e8f5e9;color:#1b7f4b;border:1px solid #bfe3cc}
+.badge.warn{background:#fff7e6;color:#9a6100;border-color:#f0d9a0}
+.topbar nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.topbar nav a{font-size:13px;font-weight:700;text-decoration:none;color:var(--ink);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff}
+.topbar nav a:hover{border-color:var(--blue);color:var(--blue)}
+.hero{padding:44px 0 18px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:820px;margin:0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:150px;flex:1}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 8px}
+.how div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.how b{display:flex;gap:8px;align-items:center}
+.num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.how p{margin:8px 0 0;color:var(--muted);font-size:14px}
+h2{font-size:26px;letter-spacing:-.01em;margin:34px 0 8px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:860px}
+/* Template picker */
+.picker{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tcard{background:#fff;border:2px solid var(--line);border-radius:20px;padding:18px;text-align:left;cursor:pointer;font:inherit;transition:.15s}
+.tcard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tcard.sel{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.14)}
+.tcard .letter{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;margin-bottom:10px}
+.tcard h3{margin:0 0 4px;font-size:18px}
+.tcard p{margin:0;color:var(--muted);font-size:13px;min-height:58px}
+.dots{display:flex;gap:6px;margin:10px 0}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.meta span{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+.rec{font-size:11px;font-weight:900;color:#1b7f4b}
+/* Stage */
+.stage{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start;margin-top:8px}
+.phone-col{position:sticky;top:78px}
+.screen-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.screen-pills button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.screen-pills button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.phone{width:100%;max-width:380px;margin:0 auto;background:#0b0f14;border-radius:42px;padding:10px;box-shadow:0 24px 60px rgba(11,31,58,.28)}
+.screen{border-radius:34px;overflow:hidden;height:720px;display:flex;flex-direction:column;position:relative;background:var(--p-bg,#f3f5f8);color:var(--p-ink,#101828)}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:10px 18px 4px;font-size:12px;font-weight:800;color:var(--p-ink)}
+.appbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--p-surface,#fff);border-bottom:1px solid var(--p-line,#dbe3ee)}
+.appbar .mark{width:34px;height:34px;border-radius:10px;background:var(--p-primary,#1d4ed8);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.appbar .t{font-weight:800;font-size:15px;line-height:1.2}
+.appbar .s{font-size:11px;color:var(--p-muted,#55657d)}
+.appbar .sp{flex:1}
+.iconbtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--p-soft,#eff6ff);color:var(--p-primary,#1d4ed8);flex:none}
+.iconbtn svg,.navbtn svg,.ic svg{width:20px;height:20px}
+.viewport{flex:1;overflow-y:auto;padding:14px 14px 18px;scrollbar-width:thin}
+.viewport::-webkit-scrollbar{width:4px}
+.viewport::-webkit-scrollbar-thumb{background:var(--p-line);border-radius:99px}
+.bottomnav{display:flex;align-items:flex-end;background:var(--p-surface,#fff);border-top:1px solid var(--p-line,#dbe3ee);padding:6px 6px 10px;position:relative}
+.navbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:6px 2px;font-size:10px;font-weight:700;color:var(--p-muted,#55657d);cursor:pointer;border-radius:12px}
+.navbtn.on{color:var(--p-primary,#1d4ed8)}
+.navbtn .pill{padding:4px 14px;border-radius:999px;display:grid;place-items:center}
+.navbtn.on .pill{background:var(--p-soft,#eff6ff)}
+.fab{width:54px;height:54px;border-radius:50%;background:var(--p-primary,#1d4ed8);color:#fff;display:grid;place-items:center;margin:-22px 4px 0;border:4px solid var(--p-surface,#fff);box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;flex:none}
+.fab svg{width:24px;height:24px}
+/* Phone components (themed via --p-*) */
+.greet{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:2px 0}
+.greet-sub{color:var(--p-muted);font-size:13px;margin:0 0 12px}
+.search{display:flex;align-items:center;gap:8px;background:var(--p-surface);border:1px solid var(--p-line);border-radius:14px;padding:12px 14px;color:var(--p-muted);font-size:14px;margin-bottom:12px}
+.search svg{width:18px;height:18px;flex:none}
+.hero-card{border-radius:20px;padding:16px;background:linear-gradient(135deg,var(--p-hero1,#0b1f3a),var(--p-hero2,#1d4ed8));color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
+.hero-card::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero-card .k{font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85}
+.hero-card .h{font-size:20px;font-weight:900;margin:6px 0 4px;position:relative;z-index:1}
+.hero-card .p{font-size:13px;opacity:.9;position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--p-primary,#1d4ed8);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer}
+.btn.ghost{background:var(--p-surface);color:var(--p-ink);border:1px solid var(--p-line)}
+.btn.gold{background:var(--p-accent,#c8a24a);color:#1a1405}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 8px}
+.sec-head b{font-size:15px}
+.sec-head span{font-size:12px;font-weight:800;color:var(--p-primary)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--p-surface);border:1px solid var(--p-line);border-radius:16px;padding:13px;cursor:pointer}
+.tile .ic{width:36px;height:36px;border-radius:11px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;margin-bottom:8px}
+.tile b{font-size:13px;display:block}
+.tile span{font-size:11px;color:var(--p-muted)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:12px;font-weight:700;padding:8px 12px;border-radius:999px;background:var(--p-surface);border:1px solid var(--p-line);color:var(--p-ink)}
+.chip.on{background:var(--p-primary);color:#fff;border-color:var(--p-primary)}
+.card{background:var(--p-surface);border:1px solid var(--p-line);border-radius:16px;padding:13px;margin-bottom:10px}
+.card.click{cursor:pointer}
+.card.click:hover{border-color:var(--p-primary)}
+.mod-card{border-radius:18px;overflow:hidden;background:var(--p-surface);border:1px solid var(--p-line);cursor:pointer}
+.mod-art{height:74px;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;letter-spacing:.04em;position:relative}
+.mod-art .code{position:absolute;left:10px;top:10px;font-size:10px;background:rgba(255,255,255,.92);color:#101828;padding:3px 8px;border-radius:999px;font-weight:900}
+.mod-body{padding:11px 12px}
+.mod-body b{font-size:13px;display:block}
+.mod-body span{font-size:11px;color:var(--p-muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .mod-card{width:196px;flex:none}
+.row{display:flex;gap:11px;align-items:center;background:var(--p-surface);border:1px solid var(--p-line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
+.row .thumb{width:52px;height:66px;border-radius:9px;background:linear-gradient(160deg,#dbeafe,#eff6ff);border:1px solid var(--p-line);display:grid;place-items:center;color:var(--p-primary);flex:none;font-size:9px;font-weight:900;text-align:center;padding:4px}
+.row .thumb svg{width:20px;height:20px}
+.row b{font-size:13px;display:block;line-height:1.3}
+.row span{font-size:11px;color:var(--p-muted)}
+.row .grow{flex:1;min-width:0}
+.pdf-badge{font-size:9px;font-weight:900;background:var(--p-soft);color:var(--p-primary);padding:3px 7px;border-radius:6px;letter-spacing:.06em}
+.cat{font-size:11px;font-weight:800;color:var(--p-teal,#0f766e)}
+.dl-btn{width:38px;height:38px;border-radius:50%;background:var(--p-primary);color:#fff;display:grid;place-items:center;flex:none;border:0;cursor:pointer}
+.dl-btn svg{width:18px;height:18px}
+.star{color:var(--p-accent,#c8a24a);flex:none}
+.star svg{width:20px;height:20px}
+.progress{height:6px;border-radius:99px;background:var(--p-line);overflow:hidden;margin-top:6px}
+.progress i{display:block;height:100%;background:var(--p-primary);border-radius:99px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.stat-card{background:var(--p-surface);border:1px solid var(--p-line);border-radius:14px;padding:11px;text-align:center}
+.stat-card b{font-size:18px;display:block}
+.stat-card span{font-size:10px;color:var(--p-muted);font-weight:700}
+.continue{display:flex;gap:11px;align-items:center;background:var(--p-surface);border:1px solid var(--p-line);border-radius:16px;padding:12px;margin-bottom:10px}
+.ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none;background:conic-gradient(var(--p-primary) 65%,var(--p-line) 0)}
+.ring i{width:40px;height:40px;border-radius:50%;background:var(--p-surface);display:grid;place-items:center;font-style:normal}
+.crumb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.crumb span{font-size:11px;font-weight:700;background:var(--p-surface);border:1px solid var(--p-line);padding:5px 9px;border-radius:999px}
+.crumb span.on{background:var(--p-primary);color:#fff;border-color:var(--p-primary)}
+.storage{display:flex;gap:12px;align-items:center;background:var(--p-surface);border:1px solid var(--p-line);border-radius:16px;padding:13px;margin-bottom:12px}
+.profile-hero{border-radius:20px;padding:16px;background:linear-gradient(135deg,var(--p-hero1,#0b1f3a),var(--p-hero2,#1d4ed8));color:#fff;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--p-accent,#c8a24a);color:#1a1405;display:grid;place-items:center;font-weight:900;font-size:20px;flex:none}
+.menu-row{display:flex;gap:11px;align-items:center;background:var(--p-surface);border:1px solid var(--p-line);border-radius:14px;padding:12px;margin-bottom:8px}
+.menu-row .ic{width:36px;height:36px;border-radius:11px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;flex:none}
+.menu-row b{font-size:13px;display:block}
+.menu-row span{font-size:11px;color:var(--p-muted)}
+.empty{text-align:center;padding:26px 16px;color:var(--p-muted)}
+.empty b{color:var(--p-ink);display:block;font-size:15px;margin-bottom:4px}
+.viewer{border-radius:16px;background:#111827;color:#e5e7eb;padding:14px;text-align:center}
+.viewer .page{background:#fff;color:#111;border-radius:8px;padding:18px 12px;margin:10px 0;font-size:12px;text-align:left;min-height:180px}
+.viewer .page b{font-size:14px}
+/* Details panel */
+.details{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px}
+.details h3{margin:0 0 6px;font-size:22px}
+.details .tagline{color:var(--muted);margin:0 0 14px}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;padding:0;font:inherit;text-align:left}
+.sw i{display:block;height:44px}
+.sw span{display:block;font-size:10px;font-weight:800;padding:6px 7px;line-height:1.3}
+.sw small{display:block;font-size:10px;color:var(--muted);padding:0 7px 7px;font-family:ui-monospace,monospace}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:14px;margin:14px 0}
+.kv dt{font-weight:800;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.kv dd{margin:0}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.pros div{border-radius:14px;padding:14px;border:1px solid var(--line)}
+.pros .good{background:#f0fdf4;border-color:#bbf7d0}
+.pros .watch{background:#fffbeb;border-color:#fde68a}
+.pros b{display:block;margin-bottom:6px}
+.pros ul{margin:0;padding-left:18px;font-size:13px;color:#374151}
+.map{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+.map th,.map td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.map th{background:var(--paper)}
+.map code{font-family:ui-monospace,monospace;font-size:12px;background:var(--paper);padding:2px 5px;border-radius:6px}
+.choose{width:100%;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:15px;cursor:pointer;background:var(--navy);color:#fff}
+.choose:hover{background:var(--blue)}
+.choose.picked{background:#1b7f4b}
+/* Comparison */
+table.cmp{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--navy);color:#fff}
+table.cmp tr:nth-child(even) td{background:#fbfcfe}
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.phase{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.phase .p{font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--blue)}
+.phase h4{margin:6px 0 8px}
+.phase ol{margin:0;padding-left:18px;font-size:13px;color:#374151}
+.findings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.find{background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:14px;padding:14px 16px}
+.find.p0{border-left-color:#b42318}
+.find.p1{border-left-color:#f79009}
+.find b{display:block}
+.find p{margin:6px 0 0;font-size:13px;color:#374151}
+.find code{font-family:ui-monospace,monospace;font-size:12px}
+.pickbar{position:sticky;bottom:14px;background:var(--navy);color:#fff;border-radius:18px;padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 16px 40px rgba(11,31,58,.35);margin-top:22px}
+.pickbar b{font-size:16px}
+.pickbar p{margin:2px 0 0;font-size:13px;opacity:.9}
+.pickbar .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pickbar button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:pointer}
+.pickbar .copy{background:#fff;color:var(--navy)}
+.pickbar .top{background:var(--gold);color:#1a1405}
+.foot{color:var(--muted);font-size:13px;text-align:center;padding:26px 0 40px}
+@media(max-width:980px){
+  .picker,.phases{grid-template-columns:1fr 1fr}
+  .stage{grid-template-columns:1fr}
+  .phone-col{position:static}
+  .how,.findings,.pros{grid-template-columns:1fr}
+  .swatches{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:560px){.picker,.phases{grid-template-columns:1fr}.screen{height:640px}}
+</style>
+</head>
+<body data-template="a">
+
+<header class="topbar"><div class="wrap topbar-in">
+  <div class="logo"><span class="logo-mark">S</span> Studymate <span style="color:var(--muted);font-weight:600">UI Upgrade</span></div>
+  <span class="badge">✓ Inspection only — app workflow untouched</span>
+  <nav>
+    <a href="#templates">Templates</a><a href="#compare">Compare</a><a href="#suggest">What to add</a><a href="#findings">Findings</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="badge warn">Studymate 2.4.0 · Kotlin + Compose + Material 3 + Supabase · 29 routes · 9,599 lines inspected</span>
+    <h1>Your app, upgraded.<br><em>Choose how it should look.</em></h1>
+    <p class="lead">I inspected every screen, card, and navigation path in your Android app — <b>without changing any workflow or functionality</b>. Below are four complete design templates built from your real content (FOR3701, CMP3701, study guides, tutorial letters…). Tap through the phone, compare, and pick one. Implementation will then be UI-only: same routes, same back-stack, same backend.</p>
+    <div class="stats">
+      <div class="stat"><b>29</b><span>Routes in Nav.kt</span></div>
+      <div class="stat"><b>5</b><span>Tabs defined — but bottom bar is never shown</span></div>
+      <div class="stat"><b>28</b><span>Original illustrations (keep)</span></div>
+      <div class="stat"><b>0</b><span>Workflow changes in this step</span></div>
+    </div>
+    <div class="how">
+      <div><b><span class="num">1</span> Tap the phone</b><p>Switch Home / Modules / Folder / Downloads / Profile inside the mockup. Click a module card to open its documents — just like the real flow.</p></div>
+      <div><b><span class="num">2</span> Compare templates</b><p>Each template re-skins the <i>same</i> screens. Check colours, navigation, and cards in the details panel and comparison table.</p></div>
+      <div><b><span class="num">3</span> Pick &amp; tell me</b><p>Press “Choose this template”, copy your choice, and paste it in chat — e.g. “I choose Template B”. Mixes are welcome too.</p></div>
+    </div>
+  </section>
+
+  <h2 id="templates">The four templates — as images</h2>
+  <p class="sub">All four fix the same core issue — primary navigation currently lives in a text-only drawer while the 5-tab bottom bar sits unused in code. They differ in brand, density, and feel. Tap a card below to see it in the interactive phone.</p>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px" class="img-gallery">
+    <figure style="margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden"><img src="template-a-home.png" alt="Template A Proper App home screen" style="width:100%;display:block"><figcaption style="padding:12px"><b>A · Proper App</b><br><span style="font-size:13px;color:var(--muted)">Clean blue Material 3. Safest upgrade.</span></figcaption></figure>
+    <figure style="margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden"><img src="template-b-home.png" alt="Template B Academic Prestige home screen" style="width:100%;display:block"><figcaption style="padding:12px"><b>B · Academic Prestige</b><br><span style="font-size:13px;color:var(--muted)">Navy + gold + serif. Premium brand.</span></figcaption></figure>
+    <figure style="margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden"><img src="template-c-home.png" alt="Template C Clean Library home screen" style="width:100%;display:block"><figcaption style="padding:12px"><b>C · Clean Library</b><br><span style="font-size:13px;color:var(--muted)">Minimal list-first. Fastest search.</span></figcaption></figure>
+    <figure style="margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden"><img src="template-d-home.png" alt="Template D Study OS dark home screen" style="width:100%;display:block"><figcaption style="padding:12px"><b>D · Study OS (Dark)</b><br><span style="font-size:13px;color:var(--muted)">Dark dashboard + streaks. Most motivating.</span></figcaption></figure>
+  </div>
+  <style>@media(max-width:900px){.img-gallery{grid-template-columns:1fr 1fr!important}}</style>
+  <div class="picker" id="picker"></div>
+
+  <div class="stage">
+    <div class="phone-col">
+      <div class="screen-pills" id="screenPills"></div>
+      <div class="phone"><div class="screen" id="phoneScreen"></div></div>
+      <p style="text-align:center;color:var(--muted);font-size:13px;margin:12px 0 0">Interactive mockup — not the Android app. Real data names are used so you can judge density honestly.</p>
+    </div>
+    <aside class="details" id="details"></aside>
+  </div>
+
+  <h2 id="compare">Side-by-side comparison</h2>
+  <p class="sub">Same screens, same workflow — only the design language changes.</p>
+  <div style="overflow-x:auto"><table class="cmp">
+    <tr><th>Decision</th><th>A · Proper App ⭐</th><th>B · Academic Prestige</th><th>C · Clean Library</th><th>D · Study OS (Dark)</th></tr>
+    <tr><td><b>Navigation</b></td><td>Bottom bar (5 tabs) + top search. Drawer becomes “More”.</td><td>Bottom bar (navy/gold) + drawer “More”. Keeps brand menu.</td><td>Bottom bar minimal + prominent top search. No drawer on main tabs.</td><td>Bottom bar + centre search FAB. Dashboard-first.</td></tr>
+    <tr><td><b>Home</b></td><td>Greeting → search → tiles → Continue studying → Recent.</td><td>Navy hero + gold stats → Recent → Services.</td><td>Search-first → category chips → list rows. Calmest.</td><td>Streak ring + stats → Continue (progress) → Recent.</td></tr>
+    <tr><td><b>Module cards</b></td><td>Art header + code badge + star. 2-col grid.</td><td>Art header + gold star + serif title.</td><td>Compact list rows (code + name + chevron). Fastest scan.</td><td>Dark cards + progress bar per module.</td></tr>
+    <tr><td><b>Documents</b></td><td>Thumbnail + category chip + download button.</td><td>Thumbnail + teal category + gold accents.</td><td>List-first, category colour bar, minimal chrome.</td><td>Dark rows + live download progress.</td></tr>
+    <tr><td><b>Brand feel</b></td><td>Modern Play Store app. Blue/white.</td><td>Premium university. Navy/gold/serif.</td><td>Google Drive / Notion. Quiet &amp; focused.</td><td>Duolingo / Spotify energy. Dark &amp; motivating.</td></tr>
+    <tr><td><b>Dark mode</b></td><td>Add in Phase 3.</td><td>Hero is dark; body light.</td><td>Light only (by design).</td><td>Dark-first (light optional).</td></tr>
+    <tr><td><b>Effort / risk</b></td><td>Low · safest</td><td>Medium · new serif + palette fix</td><td>Low–Medium · layout change</td><td>Medium–High · new dashboard widgets</td></tr>
+  </table></div>
+
+  <h2 id="suggest">What we can add (suggested roadmap)</h2>
+  <p class="sub">Additive only — every item reuses your existing backend calls and routes. Phase 1 ships with whichever template you pick.</p>
+  <div class="phases">
+    <div class="phase"><span class="p">PHASE 1 · WITH TEMPLATE</span><h4>Proper-app foundation</h4><ol><li>Restore bottom bar in Scaffold; drawer → “More”</li><li>Simplify top bar (search + avatar)</li><li>Card hierarchy + category art/colours</li><li>Home: Continue studying + category chips</li><li>Continuous doc list (drop Previous/Next)</li><li>Pull-to-refresh + skeletons</li></ol></div>
+    <div class="phase"><span class="p">PHASE 2 · STUDY</span><h4>Study experience</h4><ol><li>Recently viewed / Continue studying</li><li>PDF bookmarks, page, share, restore position</li><li>Download manager (storage, search, swipe-delete)</li><li>Search history + category filters</li><li>Offline badge + offline library</li></ol></div>
+    <div class="phase"><span class="p">PHASE 3 · ENGAGE</span><h4>Retention</h4><ol><li>Notifications (new material, requests)</li><li>Streaks / goals / progress rings</li><li>Dark mode (except D, already dark)</li><li>Request tracking + review ratings</li><li>Guide favourites + native YouTube list</li></ol></div>
+    <div class="phase"><span class="p">PHASE 4 · GROWTH</span><h4>Optional</h4><ol><li>Admin analytics (needs backend table)</li><li>Share module / app deep links</li><li>Home-screen widgets</li><li>Multi-language (EN/AF/ZU…)</li></ol></div>
+  </div>
+
+  <h2 id="findings">Inspection findings (why the upgrade matters)</h2>
+  <div class="findings">
+    <div class="find p0"><b>🔴 P0 · Bottom bar is dead code</b><p><code>HubBottomBar</code> (<code>ScreenComponents.kt:243</code>) is never added to the <code>Scaffold</code> in <code>MainActivity.kt</code>. Users navigate via a 10-item text drawer. The emulator test expecting “Modules tab” etc. no longer matches the UI.</p></div>
+    <div class="find p1"><b>🟠 P1 · All cards look the same</b><p>Module, document, service, and catalogue cards share one white + hairline style and one <code>MenuBook</code> icon. Study Guide vs Assignment vs Past Paper are indistinguishable. Category art exists but is unused.</p></div>
+    <div class="find p1"><b>🟠 P1 · Home is a long scroll</b><p>Hero → tiles → stats → recent → banner → 4 services. No Continue Studying, no categories, no progress. Students must hunt.</p></div>
+    <div class="find p1"><b>🟡 P2 · Palette contradicts the brand</b><p><code>Gold = #2563EB</code> (blue), <code>Navy = #08090B</code> (black), all type is sans-serif — while docs promise navy + gold + serif prestige. Templates fix this by picking one identity.</p></div>
+    <div class="find p1"><b>🟡 P2 · Folder uses Previous/Next pagination</b><p>8 docs per page with buttons feels like a website. Continuous list + category chips is the phone pattern. “Thumbnails/List” only resizes the thumbnail.</p></div>
+    <div class="find p1"><b>🟡 P2 · Chrome on every screen</b><p>Legal footer + floating contact FAB + wave background render everywhere, stealing space. They belong in Settings / “More”, not on every screen.</p></div>
+  </div>
+  <p style="color:var(--muted);font-size:13px">Full report with file references: <code>ui-upgrade/INSPECTION_AND_SUGGESTIONS.md</code> in the repo. What stays untouched: <code>Nav.kt</code> back-stack, <code>Backend.kt</code>, all callbacks, caching, auth, downloads, admin.</p>
+
+  <div class="pickbar">
+    <div><b id="pickTitle">Your pick: Template A — Proper App (Material 3)</b><p id="pickText">Tap through the phone above, then copy your choice and paste it in chat.</p></div>
+    <div class="acts"><button class="copy" id="copyBtn">📋 Copy my choice</button><button class="top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Back to templates</button></div>
+  </div>
+  <p class="foot">Studymate UI Upgrade · Templates are design mockups for selection only — the Android app was not modified. · Independent student-support resource, not affiliated with UNISA.</p>
+</main>
+
+<script>
+const ICONS = {
+  home:'<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+  download:'<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell:'<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file:'<path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/>',
+  chev:'<path d="m9 6 6 6-6 6"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  support:'<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="1"/><rect x="17" y="13" width="4" height="6" rx="1"/><path d="M20 19a3 3 0 0 1-3 3h-3"/>',
+  video:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  check:'<path d="m5 13 4 4L19 7"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flame:'<path d="M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c0-1-.5-2-.5-2s3 1.5 3 5a5.5 5.5 0 0 1-11 0c0-4 4-6 6.5-10z"/>'
+};
+function ic(name, cls){ return '<svg class="'+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||'')+'</svg>'; }
+function icFill(name){ return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(ICONS[name]||'')+'</svg>'; }
+
+const MODULES = [
+  {code:'FOR3701', name:'Forensic Science', meta:'Updated 10 Jan 2026', art:'linear-gradient(135deg,#1d4ed8,#2563eb)', prog:65},
+  {code:'CMP3701', name:'Computer Science', meta:'Updated 11 Jan 2026', art:'linear-gradient(135deg,#0f766e,#14b8a6)', prog:40},
+  {code:'MAC3701', name:'Mathematics', meta:'Updated 12 Jan 2026', art:'linear-gradient(135deg,#7c3aed,#a78bfa)', prog:20},
+  {code:'BUS101', name:'Intro to Management', meta:'Study module', art:'linear-gradient(135deg,#b45309,#f59e0b)', prog:0},
+];
+const DOCS = [
+  {title:'Study Guide', cat:'Study guide', size:'2.4 MB', thumb:'SG'},
+  {title:'Tutorial Letter 01', cat:'Tutorial letter', size:'840 KB', thumb:'TL'},
+  {title:'Assignment 01', cat:'Assignment', size:'512 KB', thumb:'A1'},
+  {title:'Past Paper 2024 + Memo', cat:'Past paper', size:'3.1 MB', thumb:'PP'},
+  {title:'Lecture Notes — Week 3', cat:'Lecture notes', size:'1.2 MB', thumb:'LN'},
+];
+
+const TEMPLATES = {
+  a:{ letter:'A', name:'Proper App (Material 3)', tagline:'The safe, native upgrade. Clean blue, white cards, soft elevation — feels like a top Play Store study app.',
+    colors:[['Primary','#1D4ED8'],['Surface','#FFFFFF'],['Background','#F3F5F8'],['Soft tint','#EFF6FF'],['Ink','#101828']],
+    nav:'Bottom bar (5 tabs) + top search bar. Drawer demoted to “More” (Guide, Services, Contact, Settings).',
+    type:'Sans (system) · 15/13/12 scale · 18 dp cards · 12 dp buttons',
+    pros:['Fastest to ship — reuses HubBottomBar as-is','Familiar to every Android user','Lowest risk, easiest to maintain'],
+    watch:['Least distinctive brand','Needs Phase 3 for dark mode'],
+    effort:'Low', best:'Best if you want a “proper app” quickly and safely.',
+    map:[['ui/Theme.kt','Palette + shapes only'],['MainActivity.kt','Add Scaffold bottomBar (gated by showsBottomBar)'],['ui/ScreenComponents.kt','Card hierarchy; keep callbacks'],['screens/*.kt','Layout only — same params']],
+    vars:{'--p-bg':'#f3f5f8','--p-surface':'#ffffff','--p-ink':'#101828','--p-muted':'#55657d','--p-line':'#dbe3ee','--p-primary':'#1d4ed8','--p-soft':'#eff6ff','--p-teal':'#0f766e','--p-accent':'#2563eb','--p-hero1':'#1d4ed8','--p-hero2':'#2563eb'} },
+  b:{ letter:'B', name:'Academic Prestige', tagline:'Deep navy + real gold + serif display. A premium university identity that finally matches your docs and artwork.',
+    colors:[['Navy','#0B1F3A'],['Gold','#C8A24A'],['Blue','#1E56A0'],['Teal','#0F7A6C'],['Paper','#F6F8FB']],
+    nav:'Bottom bar (navy, gold active) + drawer “More”. Navy top bar with gold search — as originally designed.',
+    type:'Serif display (headlines) + sans UI · gold rules & badges · 24 dp hero panels',
+    pros:['Most distinctive, premium brand','Uses your existing navy/gold art perfectly','Students feel “university quality”'],
+    watch:['Needs a real serif font + palette fix in Theme.kt','Gold must pass contrast (use AccentText on white)'],
+    effort:'Medium', best:'Best if brand/prestige matters most.',
+    map:[['ui/Theme.kt','Real navy/gold + serif display face'],['MainActivity.kt','Scaffold bottomBar + navy top bar'],['ui/ScreenComponents.kt','Gold/teal card accents, serif titles'],['screens/*.kt','Hero + section headers restyled']],
+    vars:{'--p-bg':'#f6f8fb','--p-surface':'#ffffff','--p-ink':'#101828','--p-muted':'#55657d','--p-line':'#dce3ee','--p-primary':'#1e56a0','--p-soft':'#e7effb','--p-teal':'#0f7a6c','--p-accent':'#c8a24a','--p-hero1':'#0b1f3a','--p-hero2':'#14304f'} },
+  c:{ letter:'C', name:'Clean Library', tagline:'Minimal light, Drive/Notion-like. Search-first, list-first, category chips — the calmest way to find a PDF in 5 seconds.',
+    colors:[['Primary','#2563EB'],['Surface','#FFFFFF'],['Background','#FAFAFA'],['Line','#E5E7EB'],['Ink','#111827']],
+    nav:'Minimal bottom bar + large top search. No drawer on main tabs; “More” lives in Profile.',
+    type:'Sans, generous whitespace · list rows over cards · 12 dp radii',
+    pros:['Fastest scanning & searching','Calm, study-focused, accessible','Great for large libraries'],
+    watch:['Less visual “wow” on first open','Light-only by design'],
+    effort:'Low–Medium', best:'Best if students mainly need to find documents fast.',
+    map:[['ui/Theme.kt','Light palette, tighter radii'],['MainActivity.kt','Scaffold bottomBar (minimal style)'],['ui/ScreenComponents.kt','List-row system + category colour bars'],['screens/*.kt','Search + chips lead every screen']],
+    vars:{'--p-bg':'#fafafa','--p-surface':'#ffffff','--p-ink':'#111827','--p-muted':'#6b7280','--p-line':'#e5e7eb','--p-primary':'#2563eb','--p-soft':'#eff6ff','--p-teal':'#0f766e','--p-accent':'#2563eb','--p-hero1':'#2563eb','--p-hero2':'#60a5fa'} },
+  d:{ letter:'D', name:'Study OS (Dark Dashboard)', tagline:'Dark dashboard with streaks, stats, and Continue Studying progress. The most motivating — and the biggest change.',
+    colors:[['Background','#0B1220'],['Surface','#151E32'],['Primary','#3B82F6'],['Accent','#F59E0B'],['Text','#F1F5F9']],
+    nav:'Bottom bar + centre search FAB. Home is a dashboard (streak, stats, continue).',
+    type:'Sans, bold numerals · progress rings/bars · dark-first',
+    pros:['Highest engagement (streaks, progress)','Stands out in the Play Store','Excellent in low light / night study'],
+    watch:['Most new UI (dashboard widgets)','Needs light-mode pass later'],
+    effort:'Medium–High', best:'Best if you want a standout, motivating app.',
+    map:[['ui/Theme.kt','Dark scheme + light variant later'],['MainActivity.kt','Scaffold bottomBar + centre FAB'],['ui/ScreenComponents.kt','Stat cards, rings, progress rows'],['screens/HomeScreens.kt','Dashboard layout (new composition)']],
+    vars:{'--p-bg':'#0b1220','--p-surface':'#151e32','--p-ink':'#f1f5f9','--p-muted':'#94a3b8','--p-line':'#24314d','--p-primary':'#3b82f6','--p-soft':'#1e3a5f','--p-teal':'#2dd4bf','--p-accent':'#f59e0b','--p-hero1':'#1e3a5f','--p-hero2':'#2563eb'} }
+};
+
+function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+let currentTemplate = storeGet('studymate-template') || 'a';
+if(!TEMPLATES[currentTemplate]) currentTemplate = 'a';
+let currentScreen = 'home';
+const SCREENS = [['home','Home'],['modules','Modules'],['folder','Folder'],['downloads','Downloads'],['profile','Profile']];
+
+function modCard(m, wide){
+  return '<div class="mod-card" onclick="goScreen(\'folder\')"><div class="mod-art" style="background:'+m.art+'"><span class="code">'+m.code+'</span><span style="opacity:.9">'+ic('book')+'</span></div><div class="mod-body"><b>'+m.name+'</b><span>'+m.meta+'</span>'+(m.prog?'<div class="progress"><i style="width:'+m.prog+'%"></i></div><span>'+m.prog+'% studied</span>':'')+'</div></div>';
+}
+function modRow(m){
+  return '<div class="row" onclick="goScreen(\'folder\')"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;flex:none">'+ic('book')+'</span><span class="grow"><b>'+m.code+' · '+m.name+'</b><span>'+m.meta+'</span></span><span class="star">'+icFill('star')+'</span></div>';
+}
+function docRow(d){
+  return '<div class="row"><span class="thumb">'+d.thumb+'<br>PDF</span><span class="grow"><b>'+d.title+'</b><span class="cat">'+d.cat+'</span><br><span>'+d.size+' · PDF</span></span><button class="dl-btn" aria-label="Download">'+ic('download')+'</button></div>';
+}
+function tile(icon,title,sub){ return '<div class="tile" onclick="goScreen(\'modules\')"><span class="ic">'+ic(icon)+'</span><b>'+title+'</b><span>'+sub+'</span></div>'; }
+function serviceRow(icon,title,sub){ return '<div class="row"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;flex:none">'+ic(icon)+'</span><span class="grow"><b>'+title+'</b><span>'+sub+'</span></span>'+ic('chev')+'</div>'; }
+
+function renderHome(t){
+  if(t==='d'){
+    return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+    +'<div class="appbar"><span class="mark">S</span><span><span class="t">Good evening, Student</span><br><span class="s">Keep your streak going</span></span><span class="sp"></span><span class="iconbtn">'+ic('bell')+'</span></div>'
+    +'<div class="viewport">'
+    +'<div class="stats-grid"><div class="stat-card"><b>🔥 6</b><span>Day streak</span></div><div class="stat-card"><b>3</b><span>Favourites</span></div><div class="stat-card"><b>12</b><span>Downloads</span></div></div>'
+    +'<div class="continue"><span class="ring"><i>65%</i></span><span class="grow"><b>Continue: FOR3701</b><br><span style="font-size:12px;color:var(--p-muted)">Study Guide · Page 14 of 22</span><div class="progress"><i style="width:65%"></i></div></span><button class="btn">Resume</button></div>'
+    +'<div class="sec-head"><b>Recent modules</b><span>View all</span></div><div class="hscroll">'+MODULES.slice(0,3).map(m=>modCard(m)).join('')+'</div>'
+    +'<div class="sec-head"><b>Quick access</b></div>'+serviceRow('video','Student videos','PerfectZA lessons')+serviceRow('support','Contact & support','WhatsApp · Email · Telegram')
+    +'</div>'+bottomNav(t);
+  }
+  if(t==='b'){
+    return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+    +'<div class="appbar" style="background:var(--p-hero1);color:#fff;border:0"><span class="mark" style="background:var(--p-accent);color:#1a1405">S</span><span><span class="t">Studymate</span><br><span class="s" style="color:#e8ce93">Learn · Access · Succeed</span></span><span class="sp"></span><span class="iconbtn" style="background:rgba(255,255,255,.14);color:var(--p-accent)">'+ic('search')+'</span></div>'
+    +'<div class="viewport">'
+    +'<div class="hero-card"><span class="k">STUDY MATE</span><div class="h">Hello, Student</div><div class="p">Your learning journey starts here.</div><div style="margin-top:10px"><button class="btn gold">Browse modules</button></div></div>'
+    +'<div class="search">'+ic('search')+'<span>Search modules, codes and materials</span></div>'
+    +'<div class="tiles">'+tile('book','Modules','Browse & study')+tile('star','Favourites','3 saved')+tile('download','Downloads','Offline access')+tile('support','Services','Student support')+'</div>'
+    +'<div class="sec-head"><b>Recent modules</b><span>View all</span></div><div class="hscroll">'+MODULES.slice(0,3).map(m=>modCard(m)).join('')+'</div>'
+    +'<div class="sec-head"><b>Services</b></div>'+serviceRow('mail','Request a module','Tell us what is missing')+serviceRow('video','Student videos','PerfectZA guidance')
+    +'</div>'+bottomNav(t);
+  }
+  if(t==='c'){
+    return '<div class="statusbar"><span>9:41</span><span>Library</span><span>●●●</span></div>'
+    +'<div class="appbar"><span><span class="t">Library</span><br><span class="s">Good evening, Student</span></span><span class="sp"></span><span class="iconbtn">'+ic('bell')+'</span></div>'
+    +'<div class="viewport">'
+    +'<div class="search" style="border-radius:999px">'+ic('search')+'<span>Search modules or documents…</span></div>'
+    +'<div class="chips"><span class="chip on">All</span><span class="chip">Study Guides</span><span class="chip">Assignments</span><span class="chip">Past Papers</span><span class="chip">Tutorial Letters</span></div>'
+    +'<div class="sec-head"><b>Continue studying</b></div><div class="continue"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;flex:none">'+ic('book')+'</span><span class="grow"><b>FOR3701 · Study Guide</b><br><span style="font-size:12px;color:var(--p-muted)">Page 14 of 22 · 2 min ago</span></span>'+ic('chev')+'</div>'
+    +'<div class="sec-head"><b>Recent modules</b><span>View all</span></div>'+MODULES.slice(0,3).map(modRow).join('')
+    +'<div class="sec-head"><b>Services</b></div>'+serviceRow('mail','Request a module','Ask for missing material')+serviceRow('support','Contact & support','Help & questions')
+    +'</div>'+bottomNav(t);
+  }
+  // A
+  return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+  +'<div class="appbar"><span class="mark">S</span><span><span class="t">Studymate</span><br><span class="s">Home</span></span><span class="sp"></span><span class="iconbtn">'+ic('search')+'</span><span class="iconbtn" style="background:var(--p-accent);color:#fff">N</span></div>'
+  +'<div class="viewport">'
+  +'<p class="greet">Hello, Student 👋</p><p class="greet-sub">Your learning journey starts here.</p>'
+  +'<div class="search">'+ic('search')+'<span>Search modules, codes and materials</span></div>'
+  +'<div class="tiles">'+tile('book','Modules','Browse & study')+tile('star','Favourites','3 saved')+tile('download','Downloads','Offline access')+tile('support','Services','Student support')+'</div>'
+  +'<div class="continue"><span class="ring"><i>65%</i></span><span class="grow"><b>Continue: FOR3701</b><br><span style="font-size:12px;color:var(--p-muted)">Study Guide · Page 14</span></span><button class="btn">Resume</button></div>'
+  +'<div class="sec-head"><b>Recent modules</b><span>View all</span></div><div class="hscroll">'+MODULES.slice(0,3).map(m=>modCard(m)).join('')+'</div>'
+  +'<div class="sec-head"><b>Services</b></div>'+serviceRow('mail','Request a module','Tell us what is missing')+serviceRow('video','Student videos','PerfectZA lessons')
+  +'</div>'+bottomNav(t);
+}
+function renderModules(t){
+  const head = t==='c'
+    ? '<div class="search" style="border-radius:999px">'+ic('search')+'<span>Search module code or name</span></div><div class="chips"><span class="chip on">All</span><span class="chip">★ Favourites</span><span class="chip">A–Z</span><span class="chip">Recent</span></div>'
+    : '<div class="search">'+ic('search')+'<span>Search module code or name</span></div><div class="chips"><span class="chip on">Recently updated</span><span class="chip">A to Z</span><span class="chip">Z to A</span></div>';
+  const body = t==='c' ? MODULES.map(modRow).join('') : '<div class="grid2">'+MODULES.map(m=>modCard(m)).join('')+'</div>';
+  return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+  +'<div class="appbar"><span class="mark">S</span><span><span class="t">Study modules</span><br><span class="s">Every material, organised by module</span></span><span class="sp"></span><span class="iconbtn">'+ic('search')+'</span></div>'
+  +'<div class="viewport"><p class="greet" style="font-size:19px">Study modules</p><p class="greet-sub">Open a module to explore its folders and PDFs.</p>'+head+'<div style="height:10px"></div>'+body+'</div>'+bottomNav(t);
+}
+function renderFolder(t){
+  return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+  +'<div class="appbar"><span class="iconbtn">'+ic('back')+'</span><span><span class="t">FOR3701 · Materials</span><br><span class="s">5 PDFs · 2 folders</span></span><span class="sp"></span><span class="iconbtn">'+ic('search')+'</span></div>'
+  +'<div class="viewport">'
+  +'<div class="crumb"><span>Modules</span><span>›</span><span class="on">FOR3701</span></div>'
+  +'<div class="chips"><span class="chip on">All</span><span class="chip">Study Guides</span><span class="chip">Tutorial Letters</span><span class="chip">Assignments</span><span class="chip">Past Papers</span></div>'
+  +'<div class="sec-head"><b>Folders</b><span>2</span></div>'
+  +'<div class="row" onclick="goScreen(\'folder\')"><span class="ic" style="width:42px;height:42px;border-radius:12px;background:var(--p-soft);color:var(--p-primary);display:grid;place-items:center;flex:none">'+ic('folder')+'</span><span class="grow"><b>Week 1–4</b><span>Subfolder · 12 files</span></span>'+ic('chev')+'</div>'
+  +'<div class="sec-head"><b>Documents</b><span>5 PDFs</span></div>'+DOCS.map(docRow).join('')
+  +'<div class="viewer"><b>Tap a document to preview</b><div class="page"><b>Study Guide — FOR3701</b><br><br>Preview pages appear here (3-page Drive preview). Download saves to the folder you choose.<br><br><span class="pdf-badge">PDF · 2.4 MB</span></div><button class="btn">Choose folder &amp; download</button></div>'
+  +'</div>'+bottomNav(t);
+}
+function renderDownloads(t){
+  return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+  +'<div class="appbar"><span class="mark">S</span><span><span class="t">Downloads</span><br><span class="s">My files · offline access</span></span></div>'
+  +'<div class="viewport">'
+  +'<div class="storage"><span class="ring"><i>18%</i></span><span class="grow"><b>36 MB of 200 MB</b><br><span style="font-size:12px;color:var(--p-muted)">12 PDFs saved on this device</span><div class="progress"><i style="width:18%"></i></div></span></div>'
+  +'<div class="search">'+ic('search')+'<span>Search saved files</span></div>'
+  +DOCS.slice(0,4).map(d=>'<div class="row"><span class="thumb">'+d.thumb+'<br>PDF</span><span class="grow"><b>'+d.title+'</b><span>'+d.size+' · Saved 5 Dec</span></span><span class="cat" style="color:var(--p-teal)">'+ic('check')+'</span></div>').join('')
+  +'<button class="btn ghost" style="width:100%;justify-content:center;color:#b42318">Clear saved files</button><p style="font-size:12px;color:var(--p-muted);text-align:center">Clearing removes on-device copies only.</p>'
+  +'</div>'+bottomNav(t);
+}
+function renderProfile(t){
+  return '<div class="statusbar"><span>9:41</span><span>Studymate</span><span>●●●</span></div>'
+  +'<div class="appbar"><span class="mark">S</span><span><span class="t">My profile</span></span><span class="sp"></span><span class="iconbtn">'+ic('settings')+'</span></div>'
+  +'<div class="viewport">'
+  +'<div class="profile-hero"><span class="avatar">S</span><span><b style="font-size:17px">Student</b><br><span style="font-size:12px;opacity:.9">student@example.com</span><br><span class="pdf-badge" style="background:var(--p-accent);color:#1a1405">STUDENT</span></span></div>'
+  +'<div class="menu-row"><span class="ic">'+ic('star')+'</span><span class="grow"><b>Favourites</b><span>3 saved modules</span></span>'+ic('chev')+'</div>'
+  +'<div class="menu-row"><span class="ic">'+ic('book')+'</span><span class="grow"><b>Browse the catalogue</b><span>Colleges · Qualifications · Modules</span></span>'+ic('chev')+'</div>'
+  +'<div class="menu-row"><span class="ic">'+ic('settings')+'</span><span class="grow"><b>Settings</b><span>Files · Privacy · Updates</span></span>'+ic('chev')+'</div>'
+  +'<div class="menu-row"><span class="ic">'+ic('support')+'</span><span class="grow"><b>Contact &amp; support</b><span>WhatsApp · Email · Telegram</span></span>'+ic('chev')+'</div>'
+  +'<button class="btn" style="width:100%;justify-content:center;background:#b42318;margin-top:8px">Sign out</button>'
+  +'<p style="font-size:11px;color:var(--p-muted);text-align:center;margin-top:12px">Studymate 2.4.0 · Independent student-support resource</p>'
+  +'</div>'+bottomNav(t);
+}
+function bottomNav(t){
+  const tabs = [['home','Home','home'],['modules','Modules','book'],['favorites','Favourites','star'],['downloads','Downloads','download'],['profile','Profile','user']];
+  const activeMap = {home:'home',modules:'modules',folder:'modules',downloads:'downloads',profile:'profile'};
+  const active = activeMap[currentScreen]||'home';
+  if(t==='d'){
+    return '<div class="bottomnav"><button class="navbtn '+(active==='home'?'on':'')+'" onclick="goScreen(\'home\')"><span class="pill">'+ic('home')+'</span>Home</button><button class="navbtn '+(active==='modules'?'on':'')+'" onclick="goScreen(\'modules\')"><span class="pill">'+ic('book')+'</span>Modules</button><button class="fab" onclick="goScreen(\'modules\')" aria-label="Search">'+ic('search')+'</button><button class="navbtn '+(active==='downloads'?'on':'')+'" onclick="goScreen(\'downloads\')"><span class="pill">'+ic('download')+'</span>Files</button><button class="navbtn '+(active==='profile'?'on':'')+'" onclick="goScreen(\'profile\')"><span class="pill">'+ic('user')+'</span>Profile</button></div>';
+  }
+  return '<div class="bottomnav">'+tabs.map(([id,label,icon])=>'<button class="navbtn '+(active===id?'on':'')+'" onclick="goScreen(\''+id+'\')"><span class="pill">'+ic(icon)+'</span>'+label+'</button>').join('')+'</div>';
+}
+function renderPhone(){
+  const t = currentTemplate;
+  const el = document.getElementById('phoneScreen');
+  Object.entries(TEMPLATES[t].vars).forEach(([k,v])=>el.style.setProperty(k,v));
+  const fn = {home:renderHome,modules:renderModules,folder:renderFolder,downloads:renderDownloads,profile:renderProfile}[currentScreen]||renderHome;
+  el.innerHTML = fn(t);
+  document.querySelectorAll('#screenPills button').forEach(b=>b.classList.toggle('on', b.dataset.s===currentScreen));
+}
+function goScreen(s){
+  if(s==='favorites') s='modules';
+  currentScreen = s;
+  renderPhone();
+}
+function renderPicker(){
+  const p = document.getElementById('picker');
+  p.innerHTML = Object.entries(TEMPLATES).map(([id,t])=>{
+    const bg = {a:'linear-gradient(135deg,#1d4ed8,#2563eb)',b:'linear-gradient(135deg,#0b1f3a,#c8a24a)',c:'linear-gradient(135deg,#2563eb,#93c5fd)',d:'linear-gradient(135deg,#0b1220,#3b82f6)'}[id];
+    return '<button class="tcard '+(id===currentTemplate?'sel':'')+'" onclick="selectTemplate(\''+id+'\')">'
+    +'<span class="letter" style="background:'+bg+'">'+t.letter+'</span><h3>'+t.name+'</h3><p>'+t.tagline+'</p>'
+    +'<span class="dots">'+t.colors.map(c=>'<i style="background:'+c[1]+'"></i>').join('')+'</span>'
+    +'<span class="meta"><span>'+t.effort+' effort</span>'+(id==='a'?'<span class="rec">⭐ Recommended</span>':'')+'</span></button>';
+  }).join('');
+}
+function renderDetails(){
+  const t = TEMPLATES[currentTemplate];
+  document.getElementById('details').innerHTML =
+    '<span class="badge">Template '+t.letter+' · '+t.effort+' effort</span>'
+    +'<h3 style="margin-top:10px">'+t.name+'</h3><p class="tagline">'+t.tagline+'</p>'
+    +'<b>Palette</b> <span style="color:var(--muted);font-size:12px">(tap a swatch to copy)</span>'
+    +'<div class="swatches">'+t.colors.map(c=>'<button class="sw" onclick="copyHex(\''+c[1]+'\')"><i style="background:'+c[1]+'"></i><span>'+c[0]+'</span><small>'+c[1]+'</small></button>').join('')+'</div>'
+    +'<dl class="kv"><dt>Navigation</dt><dd>'+t.nav+'</dd><dt>Typography</dt><dd>'+t.type+'</dd><dt>Best for</dt><dd>'+t.best+'</dd></dl>'
+    +'<div class="pros"><div class="good"><b>✅ Strengths</b><ul>'+t.pros.map(x=>'<li>'+x+'</li>').join('')+'</ul></div><div class="watch"><b>⚠️ Watch-outs</b><ul>'+t.watch.map(x=>'<li>'+x+'</li>').join('')+'</ul></div></div>'
+    +'<b>How it maps to your Kotlin (UI-only)</b><table class="map"><tr><th>File</th><th>Change</th></tr>'+t.map.map(r=>'<tr><td><code>'+r[0]+'</code></td><td>'+r[1]+'</td></tr>').join('')+'</table>'
+    +'<p style="font-size:13px;color:var(--muted)">Workflow guarantee: <code>Nav.kt</code>, <code>Backend.kt</code>, routes, back-stack, and all callbacks stay identical.</p>'
+    +'<button class="choose" id="chooseBtn" onclick="chooseTemplate()">Choose Template '+t.letter+' — '+t.name+'</button>';
+  updatePick();
+}
+function selectTemplate(id){
+  currentTemplate = id;
+  storeSet('studymate-template', id);
+  document.body.dataset.template = id;
+  renderPicker(); renderDetails(); renderPhone();
+}
+function chooseTemplate(){
+  storeSet('studymate-template', currentTemplate);
+  const b = document.getElementById('chooseBtn');
+  b.textContent = '✓ Template '+TEMPLATES[currentTemplate].letter+' selected — copy your choice below';
+  b.classList.add('picked');
+  updatePick();
+  document.querySelector('.pickbar').scrollIntoView({behavior:'smooth', block:'center'});
+}
+function updatePick(){
+  const t = TEMPLATES[currentTemplate];
+  document.getElementById('pickTitle').textContent = 'Your pick: Template '+t.letter+' — '+t.name;
+  document.getElementById('pickText').textContent = t.best+' Effort: '+t.effort+'. Paste your choice in chat to start implementation.';
+}
+function copyHex(hex){
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(hex); }catch(e){}
+  var el = document.getElementById('pickText');
+  if(el) el.textContent = 'Copied ' + hex + ' — tap any swatch to copy its hex.';
+}
+document.getElementById('screenPills').innerHTML = SCREENS.map(([id,label])=>'<button data-s="'+id+'" onclick="goScreen(\''+id+'\')">'+label+'</button>').join('');
+document.getElementById('copyBtn').addEventListener('click', ()=>{
+  const t = TEMPLATES[currentTemplate];
+  const text = 'I choose Template '+t.letter+' — '+t.name+'. '+t.best+' Please implement this UI upgrade (UI-only, no workflow changes).';
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(text); }catch(e){}
+  var el = document.getElementById('pickText');
+  if(el) el.textContent = '✓ Copied! Paste this in chat: "' + text + '"';
+});
+try{ renderPicker(); renderDetails(); renderPhone(); }
+catch(e){
+  var ph = document.getElementById('phoneScreen');
+  if(ph) ph.innerHTML = '<div style="padding:24px;text-align:center"><b>Preview needs JavaScript.</b><p>Please open this page in a normal browser (Chrome/Safari) — it works offline as a single file.</p></div>';
+}
+</script>
+</body>
+</html>

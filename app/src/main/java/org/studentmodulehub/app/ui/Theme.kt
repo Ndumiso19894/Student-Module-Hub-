@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,71 +15,81 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Studymate — clean blue and slate design system.
- * Bright blue carries actions, teal marks positive states, and light surfaces
- * keep cards readable without metallic accents or black panels.
+ * Studymate — Template D "Study OS" dark design system.
+ *
+ * Dark navy foundation (#0B1220), dark slate cards (#151E32), bright blue
+ * primary actions (#3B82F6), amber accent (#F59E0B) for stars/progress,
+ * teal for positive states, and light text (#F1F5F9) throughout.
+ *
+ * Token semantics (unchanged names, dark values):
+ * - [Navy] is the dark background / hero colour (not a text colour).
+ * - [Ink] is the primary text colour on dark surfaces.
+ * - [Surface] is the dark card colour; [Pale] is the dark page background.
+ * - [Muted] is secondary text on dark; [Hairline] is borders on dark.
+ *
+ * UI-only change: navigation, routes, backend and workflows are untouched.
  */
 
 // ---- Foundation -----------------------------------------------------------
-val Navy = Color(0xFF08090B)
-val NavyDeep = Color(0xFF050505)
-val NavySecondary = Color(0xFF17191D)
-val NavyElevated = Color(0xFF26292F)
-val NavyMist = Color(0xFFE9EAED)
+val Navy = Color(0xFF0B1220)
+val NavyDeep = Color(0xFF070D18)
+val NavySecondary = Color(0xFF151E32)
+val NavyElevated = Color(0xFF1E2A44)
+val NavyMist = Color(0xFF1E3A5F)
 
 // ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFF2563EB) // compatibility alias; blue is used throughout the UI
-val SoftGold = Color(0xFFDBEAFE)
-val PaleGold = Color(0xFFEFF6FF)
-val AccentText = Color(0xFF1D4ED8)
+val Gold = Color(0xFFF59E0B)
+val SoftGold = Color(0xFFFCD34D)
+val PaleGold = Color(0xFF422006)
+val AccentText = Color(0xFF93C5FD)
 
 // ---- Action ---------------------------------------------------------------
-val Blue = Color(0xFF1D4ED8)
-val BlueBright = Color(0xFF2563EB)
-val BlueMist = Color(0xFFEFF6FF)
+val Blue = Color(0xFF3B82F6)
+val BlueBright = Color(0xFF60A5FA)
+val BlueMist = Color(0xFF1E3A5F)
 
 // ---- Interactive highlight -------------------------------------------------
-val Teal = Color(0xFF0F766E)
-val TealMist = Color(0xFFCCFBF1)
+val Teal = Color(0xFF2DD4BF)
+val TealMist = Color(0xFF134E4A)
 
 // ---- Neutrals -------------------------------------------------------------
-val Ink = Color(0xFF101828)
-val Pale = Color(0xFFF3F5F8)
-val Surface = Color(0xFFFFFFFF)
-val Muted = Color(0xFF55657D)
-val Hairline = Color(0xFFDCE3EE)
+val Ink = Color(0xFFF1F5F9)
+val Pale = Color(0xFF0B1220)
+val Surface = Color(0xFF151E32)
+val Muted = Color(0xFF94A3B8)
+val Hairline = Color(0xFF24314D)
 
 // ---- Status ---------------------------------------------------------------
-val Success = Color(0xFF1B7F4B)
-val SuccessMist = Color(0xFFE4F4EA)
-val Warning = Color(0xFF9A6100)
-val WarningMist = Color(0xFFFDF2DC)
-val Danger = Color(0xFFB42318)
-val DangerMist = Color(0xFFFDECEA)
+val Success = Color(0xFF34D399)
+val SuccessMist = Color(0xFF064E3B)
+val Warning = Color(0xFFFBBF24)
+val WarningMist = Color(0xFF451A03)
+val Danger = Color(0xFFF87171)
+val DangerMist = Color(0xFF450A0A)
 
-val HubColorScheme = lightColorScheme(
+val HubColorScheme = darkColorScheme(
     primary = Blue,
     onPrimary = Color.White,
     primaryContainer = BlueMist,
-    onPrimaryContainer = Navy,
-    secondary = Navy,
-    onSecondary = Color.White,
+    onPrimaryContainer = Ink,
+    secondary = NavySecondary,
+    onSecondary = Ink,
     secondaryContainer = NavyMist,
-    onSecondaryContainer = Navy,
+    onSecondaryContainer = Ink,
     tertiary = Teal,
-    onTertiary = Color.White,
+    onTertiary = Navy,
     tertiaryContainer = TealMist,
-    onTertiaryContainer = Navy,
+    onTertiaryContainer = Ink,
     background = Pale,
     onBackground = Ink,
     surface = Surface,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFEDF1F7),
+    surfaceVariant = NavyElevated,
     onSurfaceVariant = Muted,
-    outline = Color(0xFFC6D0DF),
+    outline = Hairline,
     outlineVariant = Hairline,
     error = Danger,
-    onError = Color.White
+    onError = Navy
 )
 
 val HubShapes = Shapes(

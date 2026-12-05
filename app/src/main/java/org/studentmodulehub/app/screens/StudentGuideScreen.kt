@@ -355,11 +355,11 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
             )
             Text(
                 "The topics below are kept closed to make this page easier to scan. Tap Application, Registration or another topic to open its guide. You can close it again when you are finished.",
-                color = Navy,
+                color = Ink,
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        Text("Quick links", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text("Quick links", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             HubButton("Application", { openExternalLink(guideItems[0].url) })
             HubButton("Registration", { openExternalLink(guideItems[1].url) }, variant = HubButtonVariant.Secondary)
@@ -401,7 +401,7 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                     ) {
                         Text(
                             (index + 1).toString(),
-                            color = Navy,
+                            color = Ink,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -409,7 +409,7 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             item.title.substringAfter(". "),
-                            color = Navy,
+                            color = Ink,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -562,7 +562,7 @@ fun StudentGuideScreen(openExternalLink: (String) -> Unit) {
             )
             Text(
                 "UNISA may change application periods, registration dates, fees, portal layouts, assessment methods and support procedures. Always follow the latest instructions displayed on the official UNISA website and in your myLife email. If a screen looks different from the description here, read the current on-screen instructions before continuing. Student Module Hub is an independent student-support app and is not an official UNISA publication.",
-                color = Navy,
+                color = Ink,
                 style = MaterialTheme.typography.bodySmall
             )
         }

@@ -90,7 +90,7 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
     if (notice.isNotBlank()) Notice(notice, true)
 
     if (profile.role != "admin") {
-        Text("Your rating", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text("Your rating", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..5).forEach { value ->
                 TextButton(onClick = { rating = value }, enabled = !busy) {
@@ -133,7 +133,7 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
             }
         ) { Text("Submit review") }
     } else {
-        Text("Administrator moderation", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text("Administrator moderation", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
         Text("Approve genuine student submissions before they appear to everyone.", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 
@@ -146,10 +146,10 @@ fun StudentReviewsScreen(backend: Backend, profile: Profile, onBack: () -> Unit)
         HubSurface {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(review.displayName, color = Navy, fontWeight = FontWeight.Bold)
+                    Text(review.displayName, color = Ink, fontWeight = FontWeight.Bold)
                     Text("★".repeat(review.rating.coerceIn(1, 5)), color = Gold)
                 }
-                Text(review.comment, color = Navy)
+                Text(review.comment, color = Ink)
                 Text(review.createdAt.take(10), color = Muted, style = MaterialTheme.typography.labelSmall)
                 if (profile.role == "admin" && !review.approved) {
                     Text("Awaiting approval", color = Warning, style = MaterialTheme.typography.labelSmall)

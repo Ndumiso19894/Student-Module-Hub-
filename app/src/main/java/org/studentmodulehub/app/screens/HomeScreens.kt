@@ -185,20 +185,20 @@ fun HomeScreen(
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                             Text("SAVED FOR STUDY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text("$favoriteCount favourites", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("$favoriteCount favourites", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         Box(Modifier.width(1.dp).height(38.dp).background(Hairline))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                             Text("OFFLINE LIBRARY", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            Text("$downloadCount saved files", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("$downloadCount saved files", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
             item {
                 SectionHeader(
-                    title = "Recent modules",
-                    subtitle = if (recentFolders.isEmpty()) "Your module folders will appear here" else "Continue where you left off",
+                    title = "Continue studying",
+                    subtitle = if (recentFolders.isEmpty()) "Your module folders will appear here" else "Pick up with a recently updated module",
                     actionLabel = "View all",
                     onAction = onOpenModules
                 )
@@ -304,7 +304,7 @@ private fun QuickTile(
         ) {
             androidx.compose.material3.Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
         }
-        Text(title, color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(title, color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -367,7 +367,7 @@ fun ContactScreen(openExternalLink: (String) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
             HubSurface {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("WhatsApp support", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+                    Text("WhatsApp support", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
                     Text("Chat directly for support or questions about your studies.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     HubButton(
                         label = "Open WhatsApp",
@@ -378,7 +378,7 @@ fun ContactScreen(openExternalLink: (String) -> Unit) {
             }
             HubSurface {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("Email support", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+                    Text("Email support", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
                     Text("Send a detailed message; you will get a reply as soon as possible.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     HubButton(
                         label = "Send email",
@@ -389,7 +389,7 @@ fun ContactScreen(openExternalLink: (String) -> Unit) {
             }
             HubSurface {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    Text("Telegram support", style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+                    Text("Telegram support", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
                     Text("Message the administrator on Telegram for quick questions.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     HubButton(
                         label = "Open Telegram",

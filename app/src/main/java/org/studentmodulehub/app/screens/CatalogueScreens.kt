@@ -251,7 +251,7 @@ fun ModuleRecordScreen(
             HubSurface(color = Surface, border = Hairline, radius = Radius.panel) {
                 Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     if (module.code.isNotBlank()) HubBadge(text = module.code, color = Blue, background = BlueMist)
-                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = Navy)
+                    Text(module.title, style = MaterialTheme.typography.headlineSmall, color = Ink)
                     if (module.description.isNotBlank()) {
                         Text(module.description, style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
@@ -339,7 +339,7 @@ private fun DocumentRecordRow(
             .padding(Space.md)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy)
+            Text(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Ink)
             val details = listOf(
                 doc.academicYear?.let { "Academic year $it" }.orEmpty(),
                 doc.semester.takeIf { it.isNotBlank() }?.let { "Semester $it" }.orEmpty()

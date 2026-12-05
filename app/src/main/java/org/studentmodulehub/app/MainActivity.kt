@@ -88,8 +88,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(5, 5, 5)
-        window.navigationBarColor = android.graphics.Color.rgb(5, 5, 5)
+        window.statusBarColor = android.graphics.Color.rgb(11, 18, 32)
+        window.navigationBarColor = android.graphics.Color.rgb(21, 30, 50)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -761,6 +761,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         containerColor = if (authScreen) Navy else Pale,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = if (isImmersive(current.route)) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+        bottomBar = {
+            if (!authScreen && showsBottomBar(current.route)) {
+                HubBottomBar(
+                    selected = HubTab.of(current.route),
+                    onSelect = { tab -> switchTab(tab) }
+                )
+            }
+        },
         topBar = {
             if (!authScreen && !isImmersive(current.route)) {
                 HubTopBar(

@@ -82,15 +82,15 @@ fun HubButton(
 ) {
     val active = enabled && !loading
     val background = when (variant) {
-        HubButtonVariant.Primary -> if (active) Navy else Navy.copy(alpha = 0.45f)
+        HubButtonVariant.Primary -> if (active) Blue else Blue.copy(alpha = 0.45f)
         HubButtonVariant.Secondary -> Surface
         HubButtonVariant.Quiet -> Color.Transparent
         HubButtonVariant.Danger -> if (active) Danger else Danger.copy(alpha = 0.35f)
     }
     val content = when (variant) {
-        HubButtonVariant.Primary -> Gold
+        HubButtonVariant.Primary -> Color.White
         HubButtonVariant.Danger -> Color.White
-        HubButtonVariant.Secondary -> Navy
+        HubButtonVariant.Secondary -> Ink
         HubButtonVariant.Quiet -> AccentText
     }
     val shape = RoundedCornerShape(Radius.small)
@@ -178,7 +178,7 @@ fun SectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Muted)
         }
         if (actionLabel != null && onAction != null) {
@@ -212,8 +212,8 @@ fun HubBadge(text: String, color: Color = Teal, background: Color = TealMist) {
 
 @Composable
 fun HubChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) Navy else Surface
-    val fg = if (selected) Color.White else Navy
+    val bg = if (selected) Blue else Surface
+    val fg = if (selected) Color.White else Ink
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -222,7 +222,7 @@ fun HubChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(Radius.chip))
             .background(bg)
-            .border(BorderStroke(1.dp, if (selected) Navy else Hairline), RoundedCornerShape(Radius.chip))
+            .border(BorderStroke(1.dp, if (selected) Blue else Hairline), RoundedCornerShape(Radius.chip))
             .clickable(onClickLabel = text, onClick = onClick)
             .padding(horizontal = Space.md, vertical = Space.sm)
     )
@@ -277,11 +277,11 @@ fun HubTextField(
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             keyboardActions = KeyboardActions.Default,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Navy,
+                focusedBorderColor = Blue,
                 unfocusedBorderColor = Hairline,
                 errorBorderColor = Danger,
-                focusedLabelColor = Navy,
-                cursorColor = Navy,
+                focusedLabelColor = Blue,
+                cursorColor = Blue,
                 focusedContainerColor = Surface,
                 unfocusedContainerColor = Surface
             )
@@ -333,12 +333,12 @@ fun HubDropdown(
                 Text(
                     value,
                     style = MaterialTheme.typography.titleSmall,
-                    color = Navy,
+                    color = Ink,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Navy, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
             }
         }
         DropdownMenu(
@@ -439,7 +439,7 @@ fun HubStatePanel(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         if (kind == HubStateKind.Loading) {
-            CircularProgressIndicator(color = Navy, strokeWidth = 2.5.dp, modifier = Modifier.size(30.dp))
+            CircularProgressIndicator(color = Blue, strokeWidth = 2.5.dp, modifier = Modifier.size(30.dp))
         } else {
             val art = when (kind) {
                 HubStateKind.Empty -> R.drawable.smh_empty_study
@@ -453,7 +453,7 @@ fun HubStatePanel(
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, color = Navy, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
         Text(
             message,
             style = MaterialTheme.typography.bodyMedium,
@@ -523,7 +523,7 @@ fun HubDot(color: Color = Gold, size: androidx.compose.ui.unit.Dp = 8.dp) {
 @Composable
 fun ScreenLead(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = Navy)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Ink)
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Muted)
     }
 }

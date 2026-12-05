@@ -1067,7 +1067,7 @@ private fun AdminMetric(label: String, value: String, modifier: Modifier = Modif
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(value, style = MaterialTheme.typography.titleLarge, color = Navy)
+            Text(value, style = MaterialTheme.typography.titleLarge, color = Ink)
             Text(label, style = MaterialTheme.typography.labelSmall, color = Muted)
         }
     }

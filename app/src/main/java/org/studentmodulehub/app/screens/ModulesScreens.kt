@@ -90,7 +90,7 @@ fun ModulesScreen(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("YOUR STUDY LIBRARY", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Everything in its place.", color = Navy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Everything in its place.", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("Open a module to explore its folders and learning materials.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
@@ -260,7 +260,7 @@ fun FolderScreen(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Find what you need.", color = Navy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Find what you need.", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text("Browse folders and open your study files.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
