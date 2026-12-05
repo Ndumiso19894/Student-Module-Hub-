@@ -154,8 +154,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     var allModules by remember { mutableStateOf<List<Module>>(emptyList()) }
     var catalogueLoaded by remember { mutableStateOf(false) }
 
-    var driveModules by remember { mutableStateOf<List<DriveModuleFolder>>(emptyList()) }
-    var driveModulesLoaded by remember { mutableStateOf(false) }
+    var driveModules by remember { mutableStateOf(loadCachedDriveModules(prefs)) }
+    var driveModulesLoaded by remember { mutableStateOf(driveModules.isNotEmpty()) }
     var favoriteDriveIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val folderContents = remember { mutableStateMapOf<String, DriveFolderContents>() }
@@ -237,9 +237,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     fun ensureDriveModules(force: Boolean = false) {
         if (demo) return
         if (!backend.configured) return
-        if (driveModulesLoaded && !force) return
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("drive_modules_cache_time", 0L)
+        if (driveModulesLoaded && !force && cacheAge < 6L * 60L * 60L * 1000L) return
         run {
             driveModules = backend.driveModuleFolders()
+            saveCachedDriveModules(prefs, driveModules)
             driveModulesLoaded = true
         }
     }
@@ -255,15 +257,22 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             )
             return
         }
-        if (folderContents.containsKey(folder.id)) return
+        val cachedAt = prefs.getLong("folder_cache_time_" + folder.id, 0L)
+        val cacheIsFresh = cachedAt > 0L && System.currentTimeMillis() - cachedAt < 12L * 60L * 60L * 1000L
+        if (folderContents.containsKey(folder.id) && cacheIsFresh) return
+        if (!folderContents.containsKey(folder.id)) {
+            loadCachedFolderContents(prefs, folder.id)?.let { folderContents[folder.id] = it }
+        }
         if (loadingFolders[folder.id] == true) return
         loadingFolders[folder.id] = true
         folderErrors.remove(folder.id)
         scope.launch {
             try {
-                folderContents[folder.id] = backend.driveFolderContents(folder.id)
+                val fresh = backend.driveFolderContents(folder.id)
+                folderContents[folder.id] = fresh
+                saveCachedFolderContents(prefs, folder.id, fresh)
             } catch (e: Exception) {
-                folderErrors[folder.id] = errorMessage(e)
+                if (!folderContents.containsKey(folder.id)) folderErrors[folder.id] = errorMessage(e)
             } finally {
                 loadingFolders.remove(folder.id)
             }
@@ -669,6 +678,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
         if (current.route == Routes.HOME && !demo && backend.configured && driveModules.isEmpty()) {
             try {
                 driveModules = backend.driveModuleFolders()
+                saveCachedDriveModules(prefs, driveModules)
                 driveModulesLoaded = true
             } catch (_: Exception) {
                 driveModules = emptyList()
@@ -1194,6 +1204,49 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
             }
         )
     }
+}
+
+private fun loadCachedDriveModules(prefs: android.content.SharedPreferences): List<DriveModuleFolder> = try {
+    val rows = org.json.JSONArray(prefs.getString("drive_modules_cache", "[]"))
+    (0 until rows.length()).map { index ->
+        val row = rows.getJSONObject(index)
+        DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedAt"))
+    }
+} catch (_: Exception) { emptyList() }
+
+private fun saveCachedDriveModules(prefs: android.content.SharedPreferences, folders: List<DriveModuleFolder>) {
+    val rows = org.json.JSONArray()
+    folders.forEach { folder ->
+        rows.put(org.json.JSONObject().put("id", folder.id).put("name", folder.name).put("modifiedAt", folder.modifiedAt))
+    }
+    prefs.edit().putString("drive_modules_cache", rows.toString())
+        .putLong("drive_modules_cache_time", System.currentTimeMillis()).apply()
+}
+
+private fun loadCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String): DriveFolderContents? = try {
+    val raw = prefs.getString("folder_cache_" + folderId, null) ?: return null
+    val root = org.json.JSONObject(raw)
+    val folders = root.optJSONArray("folders") ?: org.json.JSONArray()
+    val pdfs = root.optJSONArray("pdfs") ?: org.json.JSONArray()
+    DriveFolderContents(
+        (0 until folders.length()).map { index ->
+            val item = folders.getJSONObject(index)
+            DriveModuleFolder(item.getString("id"), item.getString("name"), item.optString("modifiedAt"))
+        },
+        (0 until pdfs.length()).map { index ->
+            val item = pdfs.getJSONObject(index)
+            DriveFolderPdf(item.getString("id"), item.getString("name"), item.optString("sizeBytes"), item.optString("modifiedAt"))
+        }
+    )
+} catch (_: Exception) { null }
+
+private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String, contents: DriveFolderContents) {
+    val folders = org.json.JSONArray()
+    contents.folders.forEach { folders.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("modifiedAt", it.modifiedAt)) }
+    val pdfs = org.json.JSONArray()
+    contents.pdfs.forEach { pdfs.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("sizeBytes", it.sizeBytes).put("modifiedAt", it.modifiedAt)) }
+    prefs.edit().putString("folder_cache_" + folderId, org.json.JSONObject().put("folders", folders).put("pdfs", pdfs).toString())
+        .putLong("folder_cache_time_" + folderId, System.currentTimeMillis()).apply()
 }
 
 private fun sampleDriveModules(): List<DriveModuleFolder> = listOf(
