@@ -467,13 +467,16 @@ class Backend(private val context: Context) {
                         val width = (page.width * scale).toInt().coerceAtLeast(1)
                         val height = (page.height * scale).toInt().coerceAtLeast(1)
                         val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.RGB_565)
-                        page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        destination.outputStream().buffered().use { output ->
-                            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
-                                "Could not create the document thumbnail."
+                        try {
+                            page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            destination.outputStream().buffered().use { output ->
+                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
+                                    "Could not create the document thumbnail."
+                                }
                             }
+                        } finally {
+                            if (!bitmap.isRecycled) bitmap.recycle()
                         }
-                        bitmap.recycle()
                     } finally {
                         page.close()
                     }
