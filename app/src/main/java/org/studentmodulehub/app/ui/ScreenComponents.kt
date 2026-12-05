@@ -762,7 +762,7 @@ internal fun Brand(onDark: Boolean = false) {
 @Composable
 internal fun GoldDivider(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.decor_divider),
+        painter = painterResource(R.drawable.studymate_divider),
         contentDescription = null,
         modifier = modifier.width(132.dp).height(26.dp),
         contentScale = ContentScale.Fit
