@@ -93,6 +93,31 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
+            Box(
+                Modifier.fillMaxWidth().height(132.dp)
+                    .clip(RoundedCornerShape(Radius.card))
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.studymate_community_art),
+                    contentDescription = "University students studying together",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC10243A)))
+                    )
+                )
+                Text(
+                    "Your goals. Your pace. Your future.",
+                    modifier = Modifier.align(Alignment.BottomStart).padding(Space.lg),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
                 verticalAlignment = Alignment.CenterVertically
