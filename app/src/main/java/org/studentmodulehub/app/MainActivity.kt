@@ -740,7 +740,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         drawerState = drawerState,
         gesturesEnabled = !authScreen && !isImmersive(current.route),
         drawerContent = {
-            HubNavigationDrawer(currentRoute = current.route) { action ->
+            HubNavigationDrawer(currentRoute = current.route, isAdmin = !demo && profile?.role == "admin") { action ->
                 scope.launch { drawerState.close() }
                 when (action) {
                     "home" -> switchTab(HubTab.Home)
@@ -749,6 +749,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     "downloads" -> openDownloadsTab()
                     "guide" -> openStudentGuide()
                     "services" -> openServices()
+                    "request" -> openRequest()
+                    "reviews" -> openReviews()
+                    "youtube" -> openYoutube()
+                    "admin" -> openAdmin()
                     "contact" -> openContact()
                     "profile" -> openProfile()
                     "settings" -> openSettings()
@@ -908,10 +912,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
                         Routes.HOME -> HomeScreen(
                             profile = profile,
+                            avatarUri = avatarUri,
+                            totalModuleCount = driveModules.size,
                             recentFolders = driveModules.take(6),
                             favoriteCount = favoriteDriveIds.size,
                             downloadCount = localDownloads.size,
                             onSearch = { openSearch() },
+                            onOpenProfile = { openProfile() },
                             onOpenModules = { openModulesTab() },
                             onOpenFavorites = { openFavorites() },
                             onOpenDownloads = { openDownloadsTab() },
