@@ -283,7 +283,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, clearCallback: () 
     }
 
     fun clearDownloads() {
-        val folder = File(context.cacheDir, "study-materials")
+        val folder = File(context.filesDir, "studymate-downloads")
         folder.listFiles()?.forEach { it.delete() }
         refreshDownloads()
         message = "Saved files cleared from this device."
