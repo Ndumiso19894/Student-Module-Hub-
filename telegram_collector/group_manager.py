@@ -356,11 +356,17 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
         )
-        # Process only the next pending batch; later runs resume automatically.
+        # Module requests are processed before the general catalogue.
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
-            params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
+            params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "search_status": "neq.searching", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
         )
+        if not targets:
+            # Process only the next pending catalogue batch; later runs resume automatically.
+            targets = supabase_request(
+                "GET", "telegram_module_catalogue",
+                params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
+            )
     else:
         targets = supabase_request(
             "GET", "telegram_module_catalogue",
@@ -430,9 +436,10 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                 "last_searched_at": now_iso(), "updated_at": now_iso(),
             }, {"module_code": f"eq.{code}"})
             errors += 1
-        if scope != "all":
-            supabase_request("PATCH", "telegram_module_catalogue",
-                {"selected_for_search": False}, {"module_code": f"eq.{code}"})
+        # A selected module is consumed once its group search has completed,
+        # including when the request is handled by the automatic pipeline.
+        supabase_request("PATCH", "telegram_module_catalogue",
+            {"selected_for_search": False}, {"module_code": f"eq.{code}"})
         completed += 1
         _progress(supabase_request, "module_search", total, completed, code)
         if _search_stop_requested(supabase_request):
