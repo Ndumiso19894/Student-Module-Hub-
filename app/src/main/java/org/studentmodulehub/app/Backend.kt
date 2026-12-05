@@ -339,7 +339,7 @@ class Backend(private val context: Context) {
             replacePreviewCacheFile(partial, destination)
             check(isValidPdfPreviewSource(destination)) { "The PDF preview file could not be saved correctly." }
             destination.setLastModified(System.currentTimeMillis())
-            trimStudymateCache(context)
+            withContext(kotlinx.coroutines.Dispatchers.IO) { trimStudymateCache(context) }
         } catch (error: Exception) {
             partial.delete()
             destination.delete()
