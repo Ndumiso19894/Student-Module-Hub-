@@ -452,27 +452,6 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                             }
                         }, modifier = Modifier.weight(1f)) { Text("Pause collection") }
                     }
-                    OutlinedButton(enabled = !busy, onClick = { showTelegramDiagnostics = !showTelegramDiagnostics }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (showTelegramDiagnostics) "Hide statistics & diagnostics" else "Statistics & diagnostics")
-                    }
-                    if (showTelegramDiagnostics) {
-                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("COLLECTION DIAGNOSTICS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                Text("Modules: $modulesDone / $modulesTotal · Groups: $groupsDone / $groupsTotal")
-                                Text("Documents: $found found · $saved saved · $skipped skipped · $failed failed")
-                                Text("Queue: ${telegramWorkerOverview?.queuedJobs ?: 0} queued · ${telegramWorkerOverview?.runningJobs ?: 0} running · ${telegramWorkerOverview?.failedJobs ?: 0} failed")
-                                Text("Worker: ${telegramWorkerOverview?.workerStatus ?: "unknown"} · Session: ${telegramWorkerOverview?.sessionStatus ?: "unknown"}")
-                                Text("Heartbeat: ${telegramWorkerOverview?.lastHeartbeat?.ifBlank { "not received" } ?: "not received"}", style = MaterialTheme.typography.bodySmall)
-                                if (!telegramWorkerOverview?.lastError.isNullOrBlank()) Text("Latest worker error: ${telegramWorkerOverview?.lastError}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                                if (currentGroup.isNotBlank()) Text("Current group: $currentGroup", style = MaterialTheme.typography.bodySmall)
-                                if (currentFile.isNotBlank()) Text("Current file: $currentFile", style = MaterialTheme.typography.bodySmall)
-                                Text("Phase: $phase", style = MaterialTheme.typography.bodySmall)
-                                Text("Last run: ${telegramControl?.lastRunSummary?.ifBlank { "No summary reported" } ?: "No summary reported"}", style = MaterialTheme.typography.bodySmall)
-                                OutlinedButton(enabled = !busy, onClick = { job { telegramWorkerOverview = backend.telegramWorkerOverview(); telegramControl = backend.telegramCollectionControl() } }) { Text("Refresh diagnostics") }
-                            }
-                        }
-                    }
                     if (telegramControl?.enabled == false) {
                         Button(
                             enabled = !busy && !workerBusy,
@@ -518,6 +497,27 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val chatsDeleted = liveProgress.optInt("chats_deleted", 0)
                     val currentGroup = liveProgress.optString("current_group")
                     val currentFile = liveProgress.optString("current_file")
+                    OutlinedButton(enabled = !busy, onClick = { showTelegramDiagnostics = !showTelegramDiagnostics }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (showTelegramDiagnostics) "Hide statistics & diagnostics" else "Statistics & diagnostics")
+                    }
+                    if (showTelegramDiagnostics) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("COLLECTION DIAGNOSTICS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text("Modules: $modulesDone / $modulesTotal · Groups: $groupsDone / $groupsTotal")
+                                Text("Documents: $found found · $saved saved · $skipped skipped · $failed failed")
+                                Text("Queue: ${telegramWorkerOverview?.queuedJobs ?: 0} queued · ${telegramWorkerOverview?.runningJobs ?: 0} running · ${telegramWorkerOverview?.failedJobs ?: 0} failed")
+                                Text("Worker: ${telegramWorkerOverview?.workerStatus ?: "unknown"} · Session: ${telegramWorkerOverview?.sessionStatus ?: "unknown"}")
+                                Text("Heartbeat: ${telegramWorkerOverview?.lastHeartbeat?.ifBlank { "not received" } ?: "not received"}", style = MaterialTheme.typography.bodySmall)
+                                if (!telegramWorkerOverview?.lastError.isNullOrBlank()) Text("Latest worker error: ${telegramWorkerOverview?.lastError}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                if (currentGroup.isNotBlank()) Text("Current group: $currentGroup", style = MaterialTheme.typography.bodySmall)
+                                if (currentFile.isNotBlank()) Text("Current file: $currentFile", style = MaterialTheme.typography.bodySmall)
+                                Text("Phase: $phase", style = MaterialTheme.typography.bodySmall)
+                                Text("Last run: ${telegramControl?.lastRunSummary?.ifBlank { "No summary reported" } ?: "No summary reported"}", style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(enabled = !busy, onClick = { job { telegramWorkerOverview = backend.telegramWorkerOverview(); telegramControl = backend.telegramCollectionControl() } }) { Text("Refresh diagnostics") }
+                            }
+                        }
+                    }
                     val isModuleSearch = phase == "module_search"
                     val isGroupAccess = phase == "joining_groups" || phase == "leaving_groups"
                     val stageTitle = when {
