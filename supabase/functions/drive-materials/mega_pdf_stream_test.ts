@@ -37,3 +37,10 @@ Deno.test("fails a truncated transfer instead of silently closing", async () => 
     "transfer was incomplete",
   );
 });
+
+Deno.test("accepts a complete MEGA stream when metadata size is not used for framing", async () => {
+  const bytes = new TextEncoder().encode("%PDF-1.7\\nbody\\n%%EOF");
+  const stream = await createValidatedPdfStream(chunks(Array.from(bytes)), 0);
+  const actual = new Uint8Array(await new Response(stream).arrayBuffer());
+  assertEquals(Array.from(actual), Array.from(bytes));
+});
