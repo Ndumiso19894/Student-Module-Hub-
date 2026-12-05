@@ -15,8 +15,8 @@ android {
         applicationId = "org.studentmodulehub.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.5.0"
+        versionCode = 17
+        versionName = "2.5.1"
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
@@ -25,6 +25,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "missing-release-key.jks")
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
             storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
             keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "studentmodulehub"
             keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
