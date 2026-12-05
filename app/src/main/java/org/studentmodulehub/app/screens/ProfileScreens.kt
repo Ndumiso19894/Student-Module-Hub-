@@ -99,7 +99,7 @@ fun ProfileScreen(
                 .clip(RoundedCornerShape(Radius.panel))
         ) {
             Image(
-                painter = painterResource(R.drawable.profile_frame),
+                painter = painterResource(R.drawable.studymate_profile_art),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
