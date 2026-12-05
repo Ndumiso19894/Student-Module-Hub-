@@ -705,6 +705,11 @@ internal fun DrivePdfPreviewThumbnail(
             }
         }
     }
+    androidx.compose.runtime.DisposableEffect(preview) {
+        onDispose {
+            preview?.let { if (!it.isRecycled) it.recycle() }
+        }
+    }
     val label = "Open preview of ${cleanDrivePdfTitle(pdf.name, "")}"
     if (preview != null) {
         Image(
