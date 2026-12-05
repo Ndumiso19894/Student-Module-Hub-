@@ -174,7 +174,7 @@ internal fun defaultTitle(route: String): String = when (route) {
     Routes.MODULE_RECORD -> "Module"
     Routes.SEARCH -> "Search"
     Routes.FAVORITES -> "Favourites"
-    else -> "Student Module Hub"
+    else -> "Studymate"
 }
 
 @Composable
@@ -203,7 +203,7 @@ internal fun HubTopBar(
         } else {
             Image(
                 painter = painterResource(R.drawable.ic_studymate),
-                contentDescription = "Student Module Hub home",
+                contentDescription = "Studymate home",
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(11.dp))
@@ -734,7 +734,7 @@ internal fun DrivePdfPreviewThumbnail(
 internal fun Brand(onDark: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Image(
-            painter = painterResource(R.mipmap.ic_hub),
+            painter = painterResource(R.drawable.ic_studymate),
             contentDescription = "Studymate graduation cap logo",
             modifier = Modifier
                 .size(54.dp)
