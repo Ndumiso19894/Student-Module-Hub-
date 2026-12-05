@@ -325,11 +325,11 @@ class Backend(private val context: Context) {
         }
     }
 
-    suspend fun ensureDrivePdfPreviewSource(fileId: String, folderId: String, destination: java.io.File) {
+    suspend fun ensureDrivePdfPreviewSource(fileId: String, folderId: String, destination: java.io.File, forceRefresh: Boolean = false) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         destination.parentFile?.mkdirs()
-        if (isValidPdfPreviewSource(destination)) {
+        if (!forceRefresh && isValidPdfPreviewSource(destination)) {
             destination.setLastModified(System.currentTimeMillis())
             return
         }
@@ -390,35 +390,59 @@ class Backend(private val context: Context) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         destination.parentFile?.mkdirs()
-        if (isValidPreviewImage(destination)) return
+        if (isValidPreviewImage(destination)) {
+            destination.setLastModified(System.currentTimeMillis())
+            return
+        }
         destination.delete()
 
-        val gatewayFile = java.io.File(destination.parentFile, destination.name + ".gateway")
         val renderedFile = java.io.File(destination.parentFile, destination.name + ".render")
-        gatewayFile.delete()
+        val gatewayFile = java.io.File(destination.parentFile, destination.name + ".gateway")
         renderedFile.delete()
+        gatewayFile.delete()
+        var localFailure: Exception? = null
         try {
+            // Prefer a thumbnail rendered from the actual PDF bytes. Drive's
+            // thumbnailLink is frequently absent, stale or not accessible to
+            // the app's delegated folder token.
+            try {
+                renderPdfThumbnailLocally(fileId, folderId, renderedFile)
+                check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
+                replacePreviewCacheFile(renderedFile, destination)
+                check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
+                destination.setLastModified(System.currentTimeMillis())
+                trimStudymateCache(context)
+                return
+            } catch (error: Exception) {
+                localFailure = error
+                renderedFile.delete()
+                android.util.Log.w("Studymate", "Local PDF thumbnail rendering failed; trying the Drive thumbnail service.", error)
+            }
+
             if (!fileId.startsWith("mega_") && !fileId.startsWith("mega2_")) {
                 try {
                     downloadDrivePdfThumbnailFromGateway(fileId, folderId, gatewayFile)
                     check(isValidPreviewImage(gatewayFile)) { "Google Drive returned an unreadable thumbnail." }
                     replacePreviewCacheFile(gatewayFile, destination)
-                    if (isValidPreviewImage(destination)) return
+                    check(isValidPreviewImage(destination)) { "The Google Drive thumbnail could not be saved correctly." }
+                    destination.setLastModified(System.currentTimeMillis())
+                    trimStudymateCache(context)
+                    return
                 } catch (error: Exception) {
-                    android.util.Log.w("StudentModuleHub", "Drive thumbnail unavailable; rendering the PDF locally.", error)
-                    gatewayFile.delete()
-                    destination.delete()
+                    android.util.Log.w("Studymate", "Drive thumbnail service also failed.", error)
+                    throw java.io.IOException(
+                        "A preview thumbnail could not be created. Open the PDF preview or download the file instead.",
+                        localFailure ?: error
+                    )
                 }
             }
-            renderPdfThumbnailLocally(fileId, folderId, renderedFile)
-            check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
-            replacePreviewCacheFile(renderedFile, destination)
-            check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
-            destination.setLastModified(System.currentTimeMillis())
-            trimStudymateCache(context)
+            throw java.io.IOException(
+                "A preview thumbnail could not be created. Open the PDF preview or download the file instead.",
+                localFailure
+            )
         } finally {
-            gatewayFile.delete()
             renderedFile.delete()
+            gatewayFile.delete()
         }
     }
 
