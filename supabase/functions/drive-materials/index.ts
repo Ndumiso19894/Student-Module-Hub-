@@ -85,7 +85,7 @@ async function listDriveAll(query: string, token: string, fields: string, pageSi
 async function moduleRootForFolder(folderId: string, token: string, rootId: string): Promise<string | null> {
   let currentId = folderId;
   for (let depth = 0; depth < 20; depth++) {
-    const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(currentId) + "?fields=id,mimeType,parents", {
+    const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(currentId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
       headers: { Authorization: "Bearer " + token },
     });
     if (!response.ok) return null;
@@ -407,7 +407,7 @@ Deno.serve(async (req) => {
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,name,mimeType,parents", {
+      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,name,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
@@ -449,7 +449,7 @@ Deno.serve(async (req) => {
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const token = await googleAccessToken();
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
+      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
@@ -457,7 +457,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
@@ -495,7 +495,7 @@ Deno.serve(async (req) => {
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
+      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
@@ -503,7 +503,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents,thumbnailLink", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents&supportsAllDrives=true,thumbnailLink", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
@@ -535,7 +535,7 @@ Deno.serve(async (req) => {
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents", {
+      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
@@ -543,7 +543,7 @@ Deno.serve(async (req) => {
       if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
         return json({ error: "Invalid module folder." }, 403);
       }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents,size", {
+      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents&supportsAllDrives=true,size", {
         headers: { Authorization: "Bearer " + token },
       });
       if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
@@ -595,7 +595,7 @@ Deno.serve(async (req) => {
       const token = await googleAccessToken();
       const fileResponse = await fetch(
         "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) +
-          "?fields=id,name,mimeType,size,modifiedTime,parents",
+          "?fields=id,name,mimeType,size,modifiedTime,parents&supportsAllDrives=true",
         { headers: { Authorization: "Bearer " + token } },
       );
       if (!fileResponse.ok) return json({ error: "Drive file not found or not accessible." }, 404);
