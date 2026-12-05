@@ -1,10 +1,8 @@
 name: Student Module Hub - Telegram document collector
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/telegram-collector.yml'
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       mode:
