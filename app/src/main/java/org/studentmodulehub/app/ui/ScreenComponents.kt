@@ -202,7 +202,7 @@ internal fun HubTopBar(
             }
         } else {
             Image(
-                painter = painterResource(R.mipmap.ic_hub),
+                painter = painterResource(R.drawable.ic_studymate),
                 contentDescription = "Student Module Hub home",
                 modifier = Modifier
                     .size(36.dp)
@@ -399,7 +399,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
             )
         }
         Text(
-            "Established 2026  ·  © 2026 Student Module Hub",
+            "Established 2026  ·  © 2026 Studymate",
             color = Muted,
             style = MaterialTheme.typography.labelSmall
         )
@@ -735,7 +735,7 @@ internal fun Brand(onDark: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Image(
             painter = painterResource(R.mipmap.ic_hub),
-            contentDescription = "Student Module Hub app icon",
+            contentDescription = "Studymate graduation cap logo",
             modifier = Modifier
                 .size(54.dp)
                 .clip(RoundedCornerShape(16.dp))
@@ -743,8 +743,8 @@ internal fun Brand(onDark: Boolean = false) {
             contentScale = ContentScale.Crop
         )
         Column {
-            Text("STUDENT", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
-            Text("MODULE HUB", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
+            Text("STUDY", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Navy, style = MaterialTheme.typography.labelLarge)
+            Text("MATE", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
             Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
         }
     }
@@ -945,7 +945,7 @@ private fun ContactActionRow(
 internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
     ModalDrawerSheet(drawerContainerColor = Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
-            Text("STUDENT MODULE HUB", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("STUDYMATE", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = Hairline)
