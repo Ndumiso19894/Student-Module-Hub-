@@ -165,16 +165,44 @@ class NavigationFlowTest {
     }
 
     @Test
+    fun homeSearchAndProfileShortcutsOpenTheirExistingRoutes() {
+        enterSampleMode()
+
+        rule.onNodeWithContentDescription("Search modules").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Search").assertExists()
+
+        systemBack()
+        rule.onNodeWithContentDescription("Open profile").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Sample student").assertExists()
+    }
+
+    @Test
+    fun navigationDrawerKeepsStudyAndSupportDestinationsReachable() {
+        enterSampleMode()
+        rule.onNodeWithContentDescription("Open navigation menu").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("UNISA Student Guide").assertExists()
+        rule.onNodeWithText("Request a module").assertExists()
+        rule.onNodeWithText("Contact & support").assertExists()
+        rule.onNodeWithText("UNISA Student Guide").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("UNISA Student Guide").assertExists()
+    }
+
+    @Test
     fun servicesContactScreenOpensAndBacksOut() {
         enterSampleMode()
-        rule.onNodeWithText("Contact support").performClick()
+        rule.onNodeWithContentDescription("Open navigation menu").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Contact & support").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("WhatsApp support").assertExists()
 
         systemBack()
         rule.onNodeWithText("Welcome back,").assertExists()
     }
-
     @Test
     fun sortDropdownClosesOnSelectionAndShowsChoice() {
         enterSampleMode()

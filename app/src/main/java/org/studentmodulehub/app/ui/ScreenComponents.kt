@@ -74,7 +74,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -247,77 +246,48 @@ internal fun HubBottomBar(
     onSearch: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(12.dp)
-            .background(Surface)
-            .navigationBarsPadding()
+        modifier = Modifier.fillMaxWidth().shadow(10.dp).background(Surface).navigationBarsPadding()
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(
-            Modifier.fillMaxWidth().height(68.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HubBottomItem(HubTab.Home, selected == HubTab.Home, "Home", onSelect, Modifier.weight(1f))
-            HubBottomItem(HubTab.Modules, selected == HubTab.Modules, "Modules", onSelect, Modifier.weight(1f))
-            Box(
-                Modifier.weight(1f).height(68.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                FloatingActionButton(
-                    onClick = onSearch,
-                    modifier = Modifier.offset(y = (-14).dp).size(56.dp),
-                    containerColor = Blue,
-                    contentColor = Color.White,
-                    shape = CircleShape
+        Row(Modifier.fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
+            HubTab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                Column(
+                    modifier = Modifier.weight(1f).heightIn(min = TouchTarget)
+                        .clickable(onClickLabel = "${tab.label} tab", onClick = { onSelect(tab) })
+                        .semantics { contentDescription = "${tab.label} tab" }
+                        .padding(vertical = Space.xs),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(Icons.Filled.Search, contentDescription = "Search modules", modifier = Modifier.size(26.dp))
+                    Box(
+                        modifier = Modifier.size(width = 48.dp, height = 28.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(if (isSelected) BlueMist else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(tabIcon(tab), contentDescription = null,
+                            tint = if (isSelected) BlueBright else Muted, modifier = Modifier.size(21.dp))
+                    }
+                    Text(tab.label, style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isSelected) BlueBright else Muted, maxLines = 1)
+                }
+                if (tab == HubTab.Favorites) {
+                    Box(Modifier.width(58.dp).height(64.dp), contentAlignment = Alignment.Center) {
+                        FloatingActionButton(
+                            onClick = onSearch,
+                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Search modules" },
+                            shape = CircleShape,
+                            containerColor = BlueBright,
+                            contentColor = Color.White
+                        ) {
+                            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(24.dp))
+                        }
+                    }
                 }
             }
-            HubBottomItem(HubTab.Downloads, selected == HubTab.Downloads, "Files", onSelect, Modifier.weight(1f))
-            HubBottomItem(HubTab.Profile, selected == HubTab.Profile, "Profile", onSelect, Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun HubBottomItem(
-    tab: HubTab,
-    selected: Boolean,
-    label: String,
-    onSelect: (HubTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .heightIn(min = TouchTarget)
-            .clickable(onClickLabel = "$label tab", onClick = { onSelect(tab) })
-            .semantics { contentDescription = "$label tab" }
-            .padding(vertical = Space.xs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 52.dp, height = 30.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .background(if (selected) BlueMist else Color.Transparent),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                tabIcon(tab),
-                contentDescription = null,
-                tint = if (selected) BlueBright else Muted,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) BlueBright else Muted,
-            maxLines = 1
-        )
     }
 }
 
@@ -986,36 +956,64 @@ private fun ContactActionRow(
 }
 
 @Composable
-internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
+internal fun HubNavigationDrawer(
+    currentRoute: String,
+    isAdmin: Boolean = false,
+    onSelect: (String) -> Unit
+) {
     ModalDrawerSheet(drawerContainerColor = Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
             Text("STUDYMATE", color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = Hairline)
-        val destinations = listOf(
-            "Home" to "home", "Modules" to "modules", "Favourites" to "favorites",
-            "Downloads" to "downloads", "Student Guide" to "guide", "Student services" to "services",
-            "Contact & support" to "contact", "My profile" to "profile", "Settings" to "settings",
-            "About the founder" to "founder"
-        )
-        destinations.forEach { (label, action) ->
-            val route = when (action) {
-                "home" -> Routes.HOME; "modules" -> Routes.MODULES; "favorites" -> Routes.FAVORITES
-                "downloads" -> Routes.DOWNLOADS; "guide" -> Routes.STUDENT_GUIDE; "services" -> Routes.SERVICES
-                "contact" -> Routes.CONTACT; "profile" -> Routes.PROFILE; "settings" -> Routes.SETTINGS
-                else -> "founder"
-            }
-            NavigationDrawerItem(
-                label = { Text(label) },
-                selected = currentRoute == route,
-                onClick = { onSelect(action) },
-                modifier = Modifier.padding(horizontal = Space.sm, vertical = 1.dp)
+        val groups = buildList {
+            add("STUDY" to listOf(
+                "Home" to ("home" to Routes.HOME),
+                "Modules" to ("modules" to Routes.MODULES),
+                "Favourites" to ("favorites" to Routes.FAVORITES),
+                "Downloads" to ("downloads" to Routes.DOWNLOADS),
+                "UNISA Student Guide" to ("guide" to Routes.STUDENT_GUIDE)
+            ))
+            add("SUPPORT" to listOf(
+                "Student services" to ("services" to Routes.SERVICES),
+                "Request a module" to ("request" to Routes.REQUEST),
+                "Student reviews" to ("reviews" to Routes.REVIEWS),
+                "Student videos" to ("youtube" to Routes.YOUTUBE),
+                "Contact & support" to ("contact" to Routes.CONTACT)
+            ))
+            add("ACCOUNT" to listOf(
+                "My profile" to ("profile" to Routes.PROFILE),
+                "Settings" to ("settings" to Routes.SETTINGS),
+                "About the founder" to ("founder" to Routes.FOUNDER)
+            ))
+            if (isAdmin) add("ADMIN" to listOf("Admin control center" to ("admin" to Routes.ADMIN)))
+        }
+        groups.forEach { (heading, destinations) ->
+            Text(
+                heading,
+                color = AccentText,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = Space.lg, top = Space.md, bottom = Space.xs)
             )
+            destinations.forEach { (label, destination) ->
+                val (action, route) = destination
+                NavigationDrawerItem(
+                    label = { Text(label) },
+                    selected = currentRoute == route,
+                    onClick = { onSelect(action) },
+                    modifier = Modifier.padding(horizontal = Space.sm, vertical = 1.dp)
+                )
+            }
         }
         Spacer(Modifier.height(Space.md))
         androidx.compose.material3.HorizontalDivider(color = Hairline)
-        Text("Independent student-support resource · Not affiliated with UNISA", color = Muted,
-            style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(Space.lg))
+        Text(
+            "Independent student-support resource · Not affiliated with UNISA",
+            color = Muted,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(Space.lg)
+        )
     }
 }

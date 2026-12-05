@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContactMail
@@ -42,8 +43,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -58,10 +62,13 @@ import java.io.File
 @Composable
 fun HomeScreen(
     profile: Profile?,
+    avatarUri: String?,
+    totalModuleCount: Int,
     recentFolders: List<DriveModuleFolder>,
     favoriteCount: Int,
     downloadCount: Int,
     onSearch: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenModules: () -> Unit,
     onOpenFavorites: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -74,96 +81,58 @@ fun HomeScreen(
     onStudentGuide: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    val studentName = profile?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: "Student"
+    val firstName = profile?.name?.trim()?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"
+    val continueFolder = recentFolders.firstOrNull()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = Space.gutter, end = Space.gutter, top = Space.lg, bottom = Space.xxl
+            start = Space.gutter, end = Space.gutter, top = Space.md, bottom = Space.xl
         ),
-        verticalArrangement = Arrangement.spacedBy(Space.lg)
+        verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                    Text("Welcome back,", color = Muted, style = MaterialTheme.typography.bodyMedium)
-                    Text(studentName, color = Ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("Welcome back,", color = Muted, style = MaterialTheme.typography.titleMedium)
+                    Text(firstName, color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text("Your study space is ready.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                Monogram(profile?.name?.takeIf { it.isNotBlank() } ?: "Student", size = 50)
+                HomeProfileAvatar(profile?.name, avatarUri, onOpenProfile)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                HubSurface(
-                    modifier = Modifier.weight(1f),
-                    color = NavyElevated,
-                    radius = Radius.card,
-                    onClick = onOpenFavorites
-                ) {
-                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = SoftGold, modifier = Modifier.size(22.dp))
-                        Text(favoriteCount.toString(), color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text("Favourites", color = Muted, style = MaterialTheme.typography.labelMedium)
-                        Text("Saved folders", color = Muted, style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            "Open",
-                            color = BlueBright,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.clickable(onClickLabel = "Open favourites", onClick = onOpenFavorites)
-                        )
-                    }
-                }
-                HubSurface(
-                    modifier = Modifier.weight(1f),
-                    color = NavyElevated,
-                    radius = Radius.card,
-                    onClick = onOpenDownloads
-                ) {
-                    Column(Modifier.padding(Space.md), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        Icon(Icons.Filled.Download, contentDescription = null, tint = BlueBright, modifier = Modifier.size(22.dp))
-                        Text(downloadCount.toString(), color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text("Downloads", color = Muted, style = MaterialTheme.typography.labelMedium)
-                        Text("Offline files", color = Muted, style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            "Open",
-                            color = BlueBright,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.clickable(onClickLabel = "Open downloads", onClick = onOpenDownloads)
-                        )
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                HomeStatTile("Modules", totalModuleCount.toString(), Icons.Filled.MenuBook, Modifier.weight(1f), onOpenModules)
+                HomeStatTile("Saved", favoriteCount.toString(), Icons.Filled.Star, Modifier.weight(1f), onOpenFavorites)
+                HomeStatTile("Offline", downloadCount.toString(), Icons.Filled.Download, Modifier.weight(1f), onOpenDownloads)
             }
         }
         item {
-            HubSurface(color = NavyElevated, border = BlueMist, radius = Radius.panel) {
+            HubSurface {
                 Column(
                     Modifier.fillMaxWidth().padding(Space.lg),
-                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                    verticalArrangement = Arrangement.spacedBy(Space.sm)
                 ) {
-                    Text("CONTINUE STUDYING", color = BlueBright, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
-                    Text("Choose where to continue", color = Ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Open your module library to find study guides, assignments and other learning materials.",
-                        color = Muted,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    HubButton(
-                        label = "Browse modules",
-                        onClick = onOpenModules,
-                        icon = Icons.Filled.MenuBook,
-                        fullWidth = false
-                    )
+                    Text("CONTINUE STUDYING", color = AccentText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    if (continueFolder == null) {
+                        Text("Choose a module to get started", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Your study folders will appear here for quick access.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        HubButton(label = "Browse modules", onClick = onOpenModules)
+                    } else {
+                        Text(continueFolder.name, color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Open the latest available study materials in this module.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        HubButton(label = "Open module", onClick = { onOpenFolder(continueFolder) }, icon = Icons.Filled.MenuBook)
+                    }
                 }
             }
         }
         item {
             SectionHeader(
-                title = "Your modules",
-                subtitle = "Open a module to browse its study materials",
+                title = "Recent modules",
+                subtitle = if (recentFolders.isEmpty()) "Your modules will appear here" else "Recently available study folders",
                 actionLabel = "View all",
                 onAction = onOpenModules
             )
@@ -172,75 +141,86 @@ fun HomeScreen(
             item {
                 HubStatePanel(
                     kind = HubStateKind.Empty,
-                    title = "Your library is ready",
-                    message = "Browse study modules to find the materials you need.",
+                    title = "No modules loaded yet",
+                    message = "Browse the study library to view available module folders.",
                     actionLabel = "Browse modules",
                     onAction = onOpenModules,
                     compact = true
                 )
             }
         } else {
-            items(recentFolders.take(3), key = { it.id }) { folder ->
-                CatalogueRow(
-                    title = folder.name,
-                    subtitle = "Module materials · Open folder",
-                    icon = Icons.Filled.MenuBook,
-                    actionLabel = "Open ${folder.name}",
-                    onClick = { onOpenFolder(folder) }
+            items(recentFolders.take(4), key = { it.id }) { folder ->
+                ModuleRow(
+                    folder = folder,
+                    favorite = false,
+                    onOpen = { onOpenFolder(folder) },
+                    onToggleFavorite = {}
                 )
             }
         }
         item {
-            SectionHeader(title = "Quick access", subtitle = "Student tools and support")
-        }
-        item {
             ServiceTile(
                 "Student services",
-                "Requests, reviews and student support",
+                "Requests, student guide, videos, reviews and support",
                 Icons.Filled.SupportAgent,
                 onClick = onOpenServices
             )
         }
-        item {
-            ServiceTile(
-                "UNISA Student Guide",
-                "Applications, registration and student guidance",
-                Icons.Filled.MenuBook,
-                onClick = onStudentGuide
-            )
+    }
+}
+
+@Composable
+private fun HomeProfileAvatar(name: String?, avatarUri: String?, onClick: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, avatarUri) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                avatarUri?.takeIf { it.isNotBlank() }?.let { uri ->
+                    context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use {
+                        android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+                    }
+                }
+            } catch (_: Exception) { null }
         }
-        item {
-            ServiceTile(
-                "Student videos",
-                "Watch study support lessons",
-                Icons.Filled.OndemandVideo,
-                onClick = onYoutube
-            )
+    }
+    Box(
+        Modifier.size(54.dp).clip(CircleShape)
+            .background(BlueMist)
+            .border(2.dp, BlueBright, CircleShape)
+            .clickable(onClickLabel = "Open profile", onClick = onClick)
+            .semantics { contentDescription = "Open profile" },
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(bitmap = bitmap!!, contentDescription = "Open profile", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            val initials = name.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+                .take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "S" }
+            Text(initials, color = BlueBright, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        item {
-            ServiceTile(
-                "Request a module",
-                "Ask for a module to be added to the library",
-                Icons.Filled.PostAdd,
-                onClick = onRequest
-            )
-        }
-        item {
-            ServiceTile(
-                "Contact support",
-                "WhatsApp, Telegram and email",
-                Icons.Filled.ContactMail,
-                onClick = onContact
-            )
-        }
-        item {
-            ServiceTile(
-                "Leave a review",
-                "Share feedback about Studymate",
-                Icons.Filled.RateReview,
-                onClick = onOpenReviews
-            )
-        }
+    }
+}
+
+@Composable
+private fun HomeStatTile(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(Radius.card))
+            .background(Surface)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
+            .clickable(onClickLabel = "Open $label", onClick = onClick)
+            .padding(vertical = Space.md, horizontal = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.xxs)
+    ) {
+        Icon(icon, contentDescription = null, tint = BlueBright, modifier = Modifier.size(20.dp))
+        Text(value, color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(label, color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
