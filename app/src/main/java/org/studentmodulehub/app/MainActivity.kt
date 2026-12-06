@@ -1036,7 +1036,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 )
             }
             if (accessBlocked) {
-                AccessLockScreen(accessController) { }
+                AccessLockScreen(controller = accessController, onUnlocked = { })
             } else Column(Modifier.fillMaxSize()) {
                 if (accessController.status.phase == "grace") {
                     AccessLockScreen(
