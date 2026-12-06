@@ -429,7 +429,7 @@ class Backend(private val context: Context) {
                 android.util.Log.w("Studymate", "Local PDF thumbnail rendering failed; trying the Drive thumbnail service.", error)
             }
 
-            if (!fileId.startsWith("mega_") && !fileId.startsWith("mega2_")) {
+            if (!fileId.startsWith("mega_") && !fileId.startsWith("mega2_") && !fileId.startsWith("mega3_")) {
                 try {
                     downloadDrivePdfThumbnailFromGateway(fileId, folderId, gatewayFile)
                     check(isValidPreviewImage(gatewayFile)) { "Google Drive returned an unreadable thumbnail." }
