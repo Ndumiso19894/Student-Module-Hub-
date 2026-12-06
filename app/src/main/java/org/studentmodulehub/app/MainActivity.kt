@@ -305,7 +305,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     fun ensureDriveModules(force: Boolean = false) {
         if (demo) return
         if (!backend.configured) return
-        val cacheAge = System.currentTimeMillis() - prefs.getLong("drive_modules_cache_time", 0L)
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("mega_modules_cache_time", 0L)
         if (driveModulesLoaded && !force && cacheAge < 2L * 60L * 1000L) return
         run {
             driveModules = backend.driveModuleFolders()
@@ -681,7 +681,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     fun toggleFavorite(folder: DriveModuleFolder) {
         val next = if (folder.id in favoriteDriveIds) favoriteDriveIds - folder.id else favoriteDriveIds + folder.id
         favoriteDriveIds = next
-        prefs.edit().putStringSet("favorite_drive_ids", next).apply()
+        prefs.edit().putStringSet("favorite_mega_ids", next).apply()
     }
 
     // --- Authentication ------------------------------------------------------
@@ -781,7 +781,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     // --- Startup, deep links, home refresh ----------------------------------
     LaunchedEffect(Unit) {
         refreshDownloads()
-        favoriteDriveIds = prefs.getStringSet("favorite_drive_ids", emptySet())?.toSet() ?: emptySet()
+        favoriteDriveIds = prefs.getStringSet("favorite_mega_ids", emptySet())?.toSet() ?: emptySet()
         if (backend.configured && callback == null) {
             busy = true
             try {
@@ -1389,7 +1389,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 }
 
 private fun loadCachedDriveModules(prefs: android.content.SharedPreferences): List<DriveModuleFolder> = try {
-    val rows = org.json.JSONArray(prefs.getString("drive_modules_cache", "[]"))
+    val rows = org.json.JSONArray(prefs.getString("mega_modules_cache", "[]"))
     (0 until rows.length()).map { index ->
         val row = rows.getJSONObject(index)
         DriveModuleFolder(row.getString("id"), row.getString("name"), row.optString("modifiedAt"))
@@ -1401,13 +1401,13 @@ private fun saveCachedDriveModules(prefs: android.content.SharedPreferences, fol
     folders.forEach { folder ->
         rows.put(org.json.JSONObject().put("id", folder.id).put("name", folder.name).put("modifiedAt", folder.modifiedAt))
     }
-    prefs.edit().putString("drive_modules_cache", rows.toString())
-        .putLong("drive_modules_cache_time", System.currentTimeMillis()).apply()
+    prefs.edit().putString("mega_modules_cache", rows.toString())
+        .putLong("mega_modules_cache_time", System.currentTimeMillis()).apply()
 }
 
 private fun loadCachedFolderContents(prefs: android.content.SharedPreferences, folderId: String): DriveFolderContents? {
     return try {
-        val raw = prefs.getString("folder_cache_" + folderId, null) ?: return null
+        val raw = prefs.getString("mega_folder_cache_" + folderId, null) ?: return null
         val root = org.json.JSONObject(raw)
         val folders = root.optJSONArray("folders") ?: org.json.JSONArray()
         val pdfs = root.optJSONArray("pdfs") ?: org.json.JSONArray()
@@ -1429,7 +1429,7 @@ private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, f
     contents.folders.forEach { folders.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("modifiedAt", it.modifiedAt)) }
     val pdfs = org.json.JSONArray()
     contents.pdfs.forEach { pdfs.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("sizeBytes", it.sizeBytes).put("modifiedAt", it.modifiedAt)) }
-    prefs.edit().putString("folder_cache_" + folderId, org.json.JSONObject().put("folders", folders).put("pdfs", pdfs).toString())
+    prefs.edit().putString("mega_folder_cache_" + folderId, org.json.JSONObject().put("folders", folders).put("pdfs", pdfs).toString())
         .putLong("folder_cache_time_" + folderId, System.currentTimeMillis()).apply()
 }
 
