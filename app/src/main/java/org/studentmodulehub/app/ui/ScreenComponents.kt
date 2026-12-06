@@ -614,8 +614,8 @@ internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active:
 }
 
 /**
- * Document row for Drive study materials. Every document action downloads
- * the file and hands it to Android's app chooser.
+ * Document row for study materials with separate Download and open and
+ * Save to device actions.
  */
 @Composable
 internal fun DocumentRow(
