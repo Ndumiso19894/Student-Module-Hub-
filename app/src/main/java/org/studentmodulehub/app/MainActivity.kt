@@ -70,7 +70,8 @@ private data class PendingStudyDownload(
     val id: String,
     val title: String,
     val folderId: String? = null,
-    val isDrivePdf: Boolean
+    val isMegaFile: Boolean,
+    val expectedSize: Long = 0L
 )
 
 class MainActivity : ComponentActivity() {
@@ -585,8 +586,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         savePdfLauncher.launch(suggested)
     }
 
-    fun downloadAndOpenDrivePdf(pdf: DriveFolderPdf, folderId: String) {
-        requestPdfSave(PendingStudyDownload(pdf.id, pdf.name, folderId, true))
+    fun downloadAndOpenMegaPdf(pdf: DriveFolderPdf, folderId: String) {
+        requestPdfSave(
+            PendingStudyDownload(
+                id = pdf.id,
+                title = pdf.name,
+                folderId = folderId,
+                isMegaFile = true,
+                expectedSize = pdf.size.toLongOrNull() ?: 0L
+            )
+        )
     }
 
     fun downloadAndOpenDocument(doc: Document) {
@@ -616,8 +625,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         val staging = File(folder, "." + stamp + "-" + safeName + ".part")
         val saved = File(folder, stamp.toString() + "-" + safeName)
         try {
-            if (pending.isDrivePdf) {
-                backend.downloadDrivePdf(pending.id, pending.folderId ?: error("Module folder is missing."), staging) { received, total ->
+            if (pending.isMegaFile) {
+                backend.downloadDrivePdf(
+                    pending.id,
+                    pending.folderId ?: error("Module folder is missing."),
+                    staging,
+                    expectedSize = pending.expectedSize
+                ) { received, total ->
                     downloadProgress[pending.id] = received to total
                 }
             } else {
@@ -627,7 +641,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             }
             val output = context.contentResolver.openOutputStream(destinationUri, "w")
                 ?: throw java.io.IOException("Android could not open the selected save location.")
-            output.use { stream -> staging.inputStream().buffered().use { input -> input.copyTo(stream) } }
+            val copiedBytes = output.use { stream ->
+                staging.inputStream().buffered().use { input -> input.copyTo(stream) }
+            }
+            check(copiedBytes == staging.length()) {
+                "Android saved only $copiedBytes of ${staging.length()} PDF bytes."
+            }
             if (!staging.renameTo(saved)) {
                 staging.copyTo(saved, overwrite = true)
                 staging.delete()
@@ -647,7 +666,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             staging.delete()
             saved.delete()
             downloadProgress.remove(pending.id)
-            message = errorMessage(e)
+            try {
+                context.contentResolver.delete(destinationUri, null, null)
+            } catch (_: Exception) {
+                // Some document providers do not support deleting a failed placeholder.
+            }
+            message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
         } finally {
             activeDownloadIds.remove(pending.id)
         }
@@ -1078,7 +1102,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 onOpenSubfolder = { openSubfolder(entry, it) },
                                 onOpenViewer = { openViewer(it, entry) },
                                 onDownload = { pdf ->
-                                    downloadAndOpenDrivePdf(pdf, entry.arg.orEmpty())
+                                    downloadAndOpenMegaPdf(pdf, entry.arg.orEmpty())
                                 },
                                 onRetry = {
                                     folderContents.remove(entry.arg.orEmpty())
@@ -1094,7 +1118,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                             onBack = { pop() },
                             onDownload = {
                                 current.viewer?.let { pdf ->
-                                    downloadAndOpenDrivePdf(pdf, current.trail.lastOrNull()?.id.orEmpty())
+                                    downloadAndOpenMegaPdf(pdf, current.trail.lastOrNull()?.id.orEmpty())
                                 }
                             }
                         )
