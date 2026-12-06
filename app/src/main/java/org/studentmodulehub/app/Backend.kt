@@ -275,9 +275,9 @@ class Backend(private val context: Context) {
             .put("file_id", fileId)
             .put("folder_id", folderId))
         val totalSize = info.optLong("size", 0L)
-        if (totalSize <= 32L) throw java.io.IOException("MEGA returned an invalid PDF size.")
+        if (totalSize <= 0L) throw java.io.IOException("MEGA returned an invalid file size.")
         if (expectedSize > 0L && expectedSize != totalSize) {
-            throw java.io.IOException("The PDF changed in MEGA. Refresh the module folder and try again.")
+            throw java.io.IOException("The file changed in MEGA. Refresh the module folder and try again.")
         }
         downloadPdfInVerifiedChunks(
             totalSize = totalSize,
@@ -301,7 +301,7 @@ class Backend(private val context: Context) {
         onProgress: (Long, Long) -> Unit,
         requestPayload: (Long, Long) -> org.json.JSONObject
     ) {
-        require(totalSize > 32L) { "The PDF size is invalid." }
+        require(totalSize > 0L) { "The file size is invalid." }
         withContext(kotlinx.coroutines.Dispatchers.IO) {
             destination.parentFile?.mkdirs()
             destination.delete()
@@ -319,13 +319,13 @@ class Backend(private val context: Context) {
                     for (attempt in 1..3) {
                         blockFile.delete()
                         if (start > 0L && !destination.exists()) {
-                            throw java.io.IOException("The partial PDF staging file disappeared during download.")
+                            throw java.io.IOException("The partial file disappeared during download.")
                         }
                         if (destination.exists() && destination.length() != start) {
                             if (destination.length() > start) {
                                 java.io.RandomAccessFile(destination, "rw").use { it.setLength(start) }
                             } else {
-                                throw java.io.IOException("The partial PDF staging file was unexpectedly shortened.")
+                                throw java.io.IOException("The partial file was unexpectedly shortened.")
                             }
                         }
                         val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/mega-materials")
@@ -337,7 +337,7 @@ class Backend(private val context: Context) {
                             connection.doOutput = true
                             connection.useCaches = false
                             connection.setRequestProperty("Content-Type", "application/json")
-                            connection.setRequestProperty("Accept", "application/pdf")
+                            connection.setRequestProperty("Accept", "*/*")
                             connection.setRequestProperty("Accept-Encoding", "identity")
                             connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                             val accessToken = client.auth.currentSessionOrNull()?.accessToken
@@ -353,9 +353,6 @@ class Backend(private val context: Context) {
                                 val reason = try { org.json.JSONObject(errorBody).optString("error") } catch (_: Exception) { "" }
                                 throw java.io.IOException(reason.ifBlank { "$label block failed (HTTP $status)." })
                             }
-                            check(connection.contentType?.contains("application/pdf", true) == true) {
-                                "The MEGA service returned a non-PDF response."
-                            }
                             val declaredLength = connection.contentLengthLong
                             if (declaredLength > 0L && declaredLength != expectedBlockBytes) {
                                 throw java.io.IOException("The MEGA service declared an incorrect block size.")
@@ -363,7 +360,7 @@ class Backend(private val context: Context) {
                             val expectedRange = "bytes $start-$end/$totalSize"
                             val returnedRange = connection.getHeaderField("Content-Range").orEmpty().trim()
                             if (returnedRange.isNotEmpty() && !returnedRange.equals(expectedRange, true)) {
-                                throw java.io.IOException("The MEGA service returned the wrong PDF byte range.")
+                                throw java.io.IOException("The MEGA service returned the wrong file byte range.")
                             }
 
                             var received = 0L
@@ -385,11 +382,6 @@ class Backend(private val context: Context) {
                                 throw java.io.IOException(
                                     "$label block was incomplete: received $received of $expectedBlockBytes bytes."
                                 )
-                            }
-                            if (start == 0L) {
-                                check(isValidPdfPreviewSource(blockFile)) {
-                                    "The MEGA file does not begin with a valid PDF header."
-                                }
                             }
                             java.io.FileOutputStream(destination, true).use { output ->
                                 blockFile.inputStream().buffered().use { input -> input.copyTo(output) }
@@ -420,9 +412,6 @@ class Backend(private val context: Context) {
 
                 check(destination.exists() && destination.length() == totalSize) {
                     "$label is incomplete: saved ${destination.length()} of $totalSize bytes."
-                }
-                check(isValidPdfPreviewSource(destination)) {
-                    "$label failed final PDF validation."
                 }
             } catch (error: Exception) {
                 destination.delete()
@@ -641,7 +630,7 @@ class Backend(private val context: Context) {
             .put("action", "document_info")
             .put("document_id", documentId))
         val totalSize = info.optLong("size", 0L)
-        if (totalSize <= 32L) throw java.io.IOException("The document has an invalid file size.")
+        if (totalSize <= 0L) throw java.io.IOException("The document has an invalid file size.")
 
         if (info.optString("provider") == "legacy_archive") {
             downloadArchivedDocument(documentId, totalSize, destination, onProgress)
@@ -697,9 +686,6 @@ class Backend(private val context: Context) {
                     val detail = try { org.json.JSONObject(errorBody).optString("error") } catch (_: Exception) { "" }
                     throw java.io.IOException(detail.ifBlank { "Archived document download failed (HTTP $status)." })
                 }
-                check(connection.contentType?.contains("application/pdf", true) == true) {
-                    "The archive did not return a PDF."
-                }
                 val declared = connection.contentLengthLong
                 if (declared > 0L && declared != expectedSize) {
                     throw java.io.IOException("The archived PDF size does not match its catalogue record.")
@@ -719,8 +705,8 @@ class Backend(private val context: Context) {
                         }
                     }
                 }
-                check(received == expectedSize && isValidPdfPreviewSource(destination)) {
-                    "The archived PDF transfer was incomplete or invalid."
+                check(received == expectedSize && destination.isFile) {
+                    "The archived document transfer was incomplete or invalid."
                 }
                 withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(received, expectedSize) }
             } catch (error: Exception) {
