@@ -1,6 +1,11 @@
 name: Student Module Hub - MEGA3 connection and quota verification
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/mega3-connection-test.yml"
   workflow_dispatch:
 
 permissions:
@@ -48,9 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           rclone lsd mega3: >/dev/null
-          rclone mkdir mega3:student-module-hub
-          rclone lsd mega3:student-module-hub >/dev/null
-          echo "MEGA3 login and student-module-hub library access succeeded."
+          echo "MEGA3 login and root library access succeeded."
 
       - name: Verify MEGA3 quota and activate the storage account
         env:
