@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.io.File
 
 private val pdfRendererMutex = Mutex()
@@ -55,7 +56,7 @@ private suspend fun renderStudymatePdfPage(source: File, pageIndex: Int): Bitmap
                         val scale = minOf(1200f / page.width.toFloat(), 1800f / page.height.toFloat())
                         val width = (page.width * scale).toInt().coerceAtLeast(1)
                         val height = (page.height * scale).toInt().coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                         try {
                             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             bitmap
@@ -78,18 +79,20 @@ private suspend fun renderStudymatePdfPage(source: File, pageIndex: Int): Bitmap
 @Composable
 private fun StudymatePdfPage(source: File, pageIndex: Int) {
     var bitmap by remember(source.absolutePath, pageIndex) { mutableStateOf<Bitmap?>(null) }
-    var loadError by remember(source.absolutePath, pageIndex) { mutableStateOf(false) }
+    var loadError by remember(source.absolutePath, pageIndex) { mutableStateOf("") }
     var retry by remember(source.absolutePath, pageIndex) { mutableIntStateOf(0) }
     var zoom by remember(source.absolutePath, pageIndex) { mutableFloatStateOf(1f) }
 
     LaunchedEffect(source.absolutePath, pageIndex, retry) {
         bitmap?.let { if (!it.isRecycled) it.recycle() }
         bitmap = null
-        loadError = false
+        loadError = ""
         try {
             bitmap = renderStudymatePdfPage(source, pageIndex)
         } catch (error: Exception) {
-            loadError = true
+            if (error is CancellationException) throw error
+            loadError = error.message?.takeIf { it.isNotBlank() }
+                ?: "Android could not render this PDF page."
             android.util.Log.w("Studymate", "Could not render PDF page " + (pageIndex + 1) + ".", error)
         }
     }
@@ -130,7 +133,10 @@ private fun StudymatePdfPage(source: File, pageIndex: Int) {
                     TextButton(onClick = { zoom = 1f }) { Text("Reset zoom") }
                 }
             }
-            loadError -> TextButton(onClick = { retry++ }) { Text("Page failed to load. Tap to retry.") }
+            loadError.isNotBlank() -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Page failed to load: " + loadError, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { retry++ }) { Text("Tap to retry") }
+            }
             else -> LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }
@@ -174,6 +180,7 @@ fun DrivePdfPreviewScreen(
             }
             source = cachedSource
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             android.util.Log.e("StudentModuleHub", "PDF preview failed for " + pdf.id, error)
             loadError = error.message?.takeIf { it.isNotBlank() }
                 ?: "We could not display this PDF. Check your connection and try again, or download the document."
