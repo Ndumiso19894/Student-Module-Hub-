@@ -4,55 +4,135 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private fun renderStudymatePdfPages(source: File): List<Bitmap> {
-    val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
-    val rendered = ArrayList<Bitmap>()
-    try {
-        val renderer = PdfRenderer(descriptor)
-        try {
-            val pageCount = minOf(3, renderer.pageCount)
-            check(pageCount > 0) { "This PDF has no pages." }
-            for (index in 0 until pageCount) {
-                val page = renderer.openPage(index)
+private val pdfRendererMutex = Mutex()
+
+private suspend fun readStudymatePdfPageCount(source: File): Int =
+    pdfRendererMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
+            try {
+                val renderer = PdfRenderer(descriptor)
                 try {
-                    val scale = minOf(720f / page.width.toFloat(), 1800f / page.height.toFloat())
-                    val targetWidth = (page.width * scale).toInt().coerceAtLeast(1)
-                    val targetHeight = (page.height * scale).toInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.RGB_565)
+                    renderer.pageCount.also { check(it > 0) { "This PDF has no pages." } }
+                } finally {
+                    renderer.close()
+                }
+            } finally {
+                descriptor.close()
+            }
+        }
+    }
+
+private suspend fun renderStudymatePdfPage(source: File, pageIndex: Int): Bitmap =
+    pdfRendererMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
+            try {
+                val renderer = PdfRenderer(descriptor)
+                try {
+                    require(pageIndex in 0 until renderer.pageCount) { "This PDF page is unavailable." }
+                    val page = renderer.openPage(pageIndex)
                     try {
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        rendered.add(bitmap)
-                    } catch (error: Exception) {
-                        bitmap.recycle()
-                        throw error
+                        val scale = minOf(1200f / page.width.toFloat(), 1800f / page.height.toFloat())
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+                        try {
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bitmap
+                        } catch (error: Exception) {
+                            bitmap.recycle()
+                            throw error
+                        }
+                    } finally {
+                        page.close()
                     }
                 } finally {
-                    page.close()
+                    renderer.close()
+                }
+            } finally {
+                descriptor.close()
+            }
+        }
+    }
+
+@Composable
+private fun StudymatePdfPage(source: File, pageIndex: Int) {
+    var bitmap by remember(source.absolutePath, pageIndex) { mutableStateOf<Bitmap?>(null) }
+    var loadError by remember(source.absolutePath, pageIndex) { mutableStateOf(false) }
+    var retry by remember(source.absolutePath, pageIndex) { mutableIntStateOf(0) }
+    var zoom by remember(source.absolutePath, pageIndex) { mutableFloatStateOf(1f) }
+
+    LaunchedEffect(source.absolutePath, pageIndex, retry) {
+        bitmap?.let { if (!it.isRecycled) it.recycle() }
+        bitmap = null
+        loadError = false
+        try {
+            bitmap = renderStudymatePdfPage(source, pageIndex)
+        } catch (error: Exception) {
+            loadError = true
+            android.util.Log.w("Studymate", "Could not render PDF page " + (pageIndex + 1) + ".", error)
+        }
+    }
+    DisposableEffect(bitmap) {
+        onDispose { bitmap?.let { if (!it.isRecycled) it.recycle() } }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            "Page " + (pageIndex + 1),
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        when {
+            bitmap != null && !bitmap!!.isRecycled -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    shadowElevation = 2.dp,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Image(
+                        bitmap = bitmap!!.asImageBitmap(),
+                        contentDescription = "PDF page " + (pageIndex + 1),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pointerInput(pageIndex) {
+                                detectTransformGestures { _, _, zoomChange, _ ->
+                                    zoom = (zoom * zoomChange).coerceIn(1f, 4f)
+                                }
+                            }
+                            .graphicsLayer(scaleX = zoom, scaleY = zoom),
+                        contentScale = ContentScale.FillWidth
+                    )
+                }
+                if (zoom > 1f) {
+                    TextButton(onClick = { zoom = 1f }) { Text("Reset zoom") }
                 }
             }
-            return rendered
-        } catch (error: Exception) {
-            rendered.forEach { if (!it.isRecycled) it.recycle() }
-            throw error
-        } finally {
-            renderer.close()
+            loadError -> TextButton(onClick = { retry++ }) { Text("Page failed to load. Tap to retry.") }
+            else -> LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-    } finally {
-        descriptor.close()
     }
 }
 
@@ -65,12 +145,8 @@ fun DrivePdfPreviewScreen(
     onDownload: () -> Unit
 ) {
     val context = LocalContext.current
-    var pages by remember(pdf.id, folderId) { mutableStateOf<List<Bitmap>>(emptyList()) }
-    DisposableEffect(pdf.id, folderId) {
-        onDispose {
-            pages.forEach { if (!it.isRecycled) it.recycle() }
-        }
-    }
+    var source by remember(pdf.id, folderId) { mutableStateOf<File?>(null) }
+    var pageCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
     var loading by remember(pdf.id, folderId) { mutableStateOf(true) }
     var accessReady by remember(pdf.id, folderId) { mutableStateOf(false) }
     var loadError by remember(pdf.id, folderId) { mutableStateOf("") }
@@ -79,37 +155,26 @@ fun DrivePdfPreviewScreen(
     LaunchedEffect(pdf.id, folderId, retryCount) {
         loading = true
         loadError = ""
-        pages.forEach { if (!it.isRecycled) it.recycle() }
-        pages = emptyList()
+        source = null
+        pageCount = 0
         accessReady = false
         try {
             backend.currentAccessToken()
             accessReady = true
-            pages = withContext(Dispatchers.IO) {
-                val cache = studymateCacheDirectory(context, "pdf-preview-source")
-                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
-                val source = File(cache, "$safeId.pdf")
-                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source)
-                try {
-                    renderStudymatePdfPages(source)
-                } catch (cachedError: Exception) {
-                    // A cached PDF can have a valid header and EOF marker but
-                    // still be unreadable by Android PdfRenderer. Evict it,
-                    // download a clean copy once, then retry the renderer.
-                    source.delete()
-                    backend.ensureDrivePdfPreviewSource(pdf.id, folderId, source, forceRefresh = true)
-                    try {
-                        renderStudymatePdfPages(source)
-                    } catch (freshError: Exception) {
-                        throw java.io.IOException(
-                            "This PDF could not be rendered on this device. Download it to open it in a PDF reader.",
-                            freshError
-                        )
-                    }
-                }
+            val cache = studymateCacheDirectory(context, "pdf-preview-source")
+            val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
+            val cachedSource = File(cache, safeId + ".pdf")
+            try {
+                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, cachedSource, forceRefresh = retryCount > 0)
+                pageCount = readStudymatePdfPageCount(cachedSource)
+            } catch (cachedError: Exception) {
+                cachedSource.delete()
+                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, cachedSource, forceRefresh = true)
+                pageCount = readStudymatePdfPageCount(cachedSource)
             }
+            source = cachedSource
         } catch (error: Exception) {
-            android.util.Log.e("StudentModuleHub", "PDF preview failed for ${pdf.id}", error)
+            android.util.Log.e("StudentModuleHub", "PDF preview failed for " + pdf.id, error)
             loadError = error.message?.takeIf { it.isNotBlank() }
                 ?: "We could not display this PDF. Check your connection and try again, or download the document."
         } finally {
@@ -122,7 +187,7 @@ fun DrivePdfPreviewScreen(
             loading -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(
-                    "Preparing the first pages of this document…",
+                    "Downloading and preparing your PDF…",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -133,40 +198,21 @@ fun DrivePdfPreviewScreen(
                     TextButton(onClick = { retryCount++ }) { Text("Retry preview") }
                 }
             }
-            else -> {
-                Text(
-                    "Preview pages: ${pages.size}. Scroll to read",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            source != null && pageCount > 0 -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(pageCount.toString() + " pages", style = MaterialTheme.typography.labelMedium)
+                    Text("Pinch a page to zoom", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    itemsIndexed(pages) { index, bitmap ->
-                        Column {
-                            Text(
-                                "Page ${index + 1}",
-                                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.medium,
-                                shadowElevation = 2.dp,
-                                color = MaterialTheme.colorScheme.surface
-                            ) {
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "PDF page ${index + 1}",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentScale = ContentScale.FillWidth
-                                )
-                            }
-                        }
+                    items((0 until pageCount).toList(), key = { it }) { index ->
+                        StudymatePdfPage(source!!, index)
                     }
                 }
             }
