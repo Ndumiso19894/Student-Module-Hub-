@@ -126,7 +126,16 @@ function findNode(root: any, nodeId: string): any | null {
   }
   return null;
 }
-function safePdfName(value: string): string {
+function safeDocumentName(value: string): string {
+  return String(value || "study-material").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
+}
+function documentHeaders(name: string, mimeType: string, totalSize: number, start: number, end: number): Headers {
+  const safeName = safeDocumentName(name);
+  const asciiName = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
+  const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
+    "%" + char.charCodeAt(0).toString(16).toUpperCase()
+  );
+  const safeMime = /^[a-zA-Z0-9!#function safePdfName(value: string): string {
   return String(value || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
 }
 function pdfHeaders(name: string, totalSize: number, start: number, end: number): Headers {
@@ -137,6 +146,36 @@ function pdfHeaders(name: string, totalSize: number, start: number, end: number)
   );
   const headers = new Headers(cors);
   headers.set("Content-Type", "application/pdf");
+  headers.set("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + utf8Name);
+  headers.set("Cache-Control", "private, no-store, no-transform");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Content-Length", String(end - start + 1));
+  headers.set("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
+  headers.set("X-File-Size", String(totalSize));
+  return headers;
+}^_.+-]+\/[a-zA-Z0-9!#function safePdfName(value: string): string {
+  return String(value || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
+}
+function pdfHeaders(name: string, totalSize: number, start: number, end: number): Headers {
+  const safeName = safePdfName(name);
+  const asciiName = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
+  const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
+    "%" + char.charCodeAt(0).toString(16).toUpperCase()
+  );
+  const headers = new Headers(cors);
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + utf8Name);
+  headers.set("Cache-Control", "private, no-store, no-transform");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Content-Length", String(end - start + 1));
+  headers.set("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
+  headers.set("X-File-Size", String(totalSize));
+  return headers;
+}^_.+-]+$/.test(mimeType)
+    ? mimeType
+    : "application/octet-stream";
+  const headers = new Headers(cors);
+  headers.set("Content-Type", safeMime);
   headers.set("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + utf8Name);
   headers.set("Cache-Control", "private, no-store, no-transform");
   headers.set("Accept-Ranges", "bytes");
@@ -395,8 +434,8 @@ async function documentAccess(admin: any, documentId: string, isAdmin: boolean):
   const { data: source, error: sourceError } = await admin
     .from("document_sources").select("provider,external_file_id,mime_type,storage_path,size_bytes")
     .eq("document_id", documentId).maybeSingle();
-  if (sourceError || !source || source.mime_type !== "application/pdf") {
-    return json({ error: "PDF has not been linked to this material yet." }, 404);
+  if (sourceError || !source || typeof source.mime_type !== "string" || !source.mime_type.trim()) {
+    return json({ error: "This document has not been linked to a downloadable file." }, 404);
   }
   return { document, source };
 }
@@ -406,10 +445,11 @@ async function documentInfo(admin: any, documentId: string, isAdmin: boolean): P
   const { document, source } = resolved;
   if (source.provider === "mega") {
     const { file } = await getMegaFile(String(source.external_file_id || ""));
-    return json({ document_id: document.id, title: document.title, size: Number(file.size || 0), provider: "mega" });
+    return json({ document_id: document.id, title: document.title, name: String(file.name || document.title), mime_type: source.mime_type, size: Number(file.size || 0), provider: "mega" });
   }
   if (source.storage_path) {
-    return json({ document_id: document.id, title: document.title, size: Number(source.size_bytes || 0), provider: "legacy_archive" });
+    const name = String(source.storage_path).split("/").pop() || document.title;
+    return json({ document_id: document.id, title: document.title, name, mime_type: source.mime_type, size: Number(source.size_bytes || 0), provider: "legacy_archive" });
   }
   return json({ error: "This older Google Drive document has not been migrated to MEGA." }, 410);
 }
@@ -426,7 +466,7 @@ async function streamDocumentChunk(admin: any, documentId: string, isAdmin: bool
       range.length,
       range.start === 0,
     );
-    return new Response(body, { status: 206, headers: pdfHeaders(document.title + ".pdf", size, range.start, range.end) });
+    return new Response(body, { status: 206, headers: documentHeaders(String(file.name || document.title), source.mime_type, size, range.start, range.end) });
   }
   if (source.storage_path) {
     const { data: blob, error } = await admin.storage.from("study-materials").download(source.storage_path);
@@ -435,7 +475,7 @@ async function streamDocumentChunk(admin: any, documentId: string, isAdmin: bool
     const range = validateRange(startValue, endValue, size);
     return new Response(blob.slice(range.start, range.end + 1).stream(), {
       status: 206,
-      headers: pdfHeaders(document.title + ".pdf", size, range.start, range.end),
+      headers: documentHeaders(String(source.storage_path).split("/").pop() || document.title, source.mime_type, size, range.start, range.end),
     });
   }
   return json({ error: "This older Google Drive document has not been migrated to MEGA." }, 410);
@@ -449,7 +489,7 @@ async function streamMegaFileChunk(fileId: string, folderId: string, startValue:
     range.length,
     range.start === 0,
   );
-  return new Response(body, { status: 206, headers: pdfHeaders(file.name, size, range.start, range.end) });
+  return new Response(body, { status: 206, headers: documentHeaders(file.name, String((file as any).mime || (file as any).type || "application/octet-stream"), size, range.start, range.end) });
 }
 
 Deno.serve(async (req) => {
@@ -493,7 +533,7 @@ Deno.serve(async (req) => {
       const fileId = String(body.file_id || "");
       const folderId = String(body.folder_id || "");
       const { file } = await getMegaFile(fileId, folderId);
-      return json({ file_id: fileId, name: String(file.name || "study-material.pdf"), size: Number(file.size || 0) });
+      return json({ file_id: fileId, name: String(file.name || "study-material"), mime_type: String((file as any).mime || (file as any).type || "application/octet-stream"), size: Number(file.size || 0) });
     }
     if (action === "download_chunk") {
       return await streamMegaFileChunk(
