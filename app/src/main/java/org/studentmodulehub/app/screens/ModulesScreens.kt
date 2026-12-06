@@ -210,10 +210,12 @@ fun FolderScreen(
     moduleName: String,
     downloadProgress: Map<String, Pair<Long, Long>>,
     activeDownloads: Set<String>,
+    pausedDownloads: Set<String>,
     canDownload: Boolean,
     onOpenSubfolder: (DriveModuleFolder) -> Unit,
     onOpenViewer: (DriveFolderPdf) -> Unit,
     onDownload: (DriveFolderPdf) -> Unit,
+    onTogglePauseDownload: (String) -> Unit,
     onRetry: () -> Unit,
     onOpenParent: () -> Unit
 ) {
@@ -257,7 +259,7 @@ fun FolderScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                     Text("Find what you need.", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("${folders.size} folders · ${pdfs.size} PDFs available.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("${folders.size} folders · ${pdfs.size} documents available.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
                     painter = painterResource(R.drawable.studymate_dashboard_art),
@@ -313,9 +315,9 @@ fun FolderScreen(
                 }
                 // Only show the documents section when it has content or the user is searching.
                 // A folder containing subfolders is not an empty module just because this level
-                // has no PDFs of its own.
+                // has no documents of its own.
                 if (pdfs.isNotEmpty() || query.isNotBlank()) {
-                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} PDF${if (pdfs.size == 1) "" else "s"} in this module") }
+                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module") }
                 }
                 if (pdfs.isEmpty() && query.isNotBlank()) {
                     item {
@@ -335,10 +337,12 @@ fun FolderScreen(
                         moduleName = moduleName,
                         progress = downloadProgress[pdf.id],
                         active = pdf.id in activeDownloads,
+                        paused = pdf.id in pausedDownloads,
                         enabled = canDownload,
                         compact = display == "List",
                         onPreview = { onDownload(pdf) },
-                        onDownload = { onDownload(pdf) }
+                        onDownload = { onDownload(pdf) },
+                        onTogglePause = { onTogglePauseDownload(pdf.id) }
                     )
                 }
 
@@ -370,55 +374,21 @@ fun ViewerScreen(
     onDownloaded: (File) -> Unit
 ) {
     val localFile = entry.localPdfPath?.let(::File)
-    val drivePdf = entry.viewer
-    if (localFile == null && drivePdf == null) return
-    val title = localFile?.name ?: drivePdf!!.name
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Navy)
-                    .statusBarsPadding()
-                    .padding(end = Space.md),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                androidx.compose.material3.IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Close viewer and go back", tint = androidx.compose.ui.graphics.Color.White)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        cleanDrivePdfTitle(title, ""),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        maxLines = 1
-                    )
-                    Text(
-                        "In-app PDF viewer · PDFium",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SoftGold
-                    )
-                }
-            }
-            Box(Modifier.weight(1f)) {
-                if (localFile != null) {
-                    LocalPdfPreviewScreen(
-                        file = localFile,
-                        onBack = onBack,
-                        onDownloaded = onDownloaded,
-                        onSaveToDevice = onSaveToDevice
-                    )
-                } else {
-                    DrivePdfPreviewScreen(
-                        pdf = drivePdf!!,
-                        folderId = entry.trail.lastOrNull()?.id.orEmpty(),
-                        backend = backend,
-                        onBack = onBack,
-                        onDownloaded = onDownloaded,
-                        onSaveToDevice = onSaveToDevice
-                    )
-                }
+    val title = localFile?.name ?: entry.viewer?.name.orEmpty()
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Studymate no longer renders documents inside the app. Download the file and open it with an app installed on your device.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (localFile?.isFile == true) {
+            androidx.compose.material3.Button(onClick = { onSaveToDevice(localFile) }) {
+                Text("Open with")
             }
         }
+        androidx.compose.material3.TextButton(onClick = onBack) { Text("Back to materials") }
     }
 }

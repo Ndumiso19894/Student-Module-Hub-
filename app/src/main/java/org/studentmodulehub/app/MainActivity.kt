@@ -193,15 +193,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
     val activeDownloadIds = remember { mutableStateListOf<String>() }
+    val pausedDownloadIds = remember { mutableStateListOf<String>() }
     var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
-    var pendingSaveSource by remember { mutableStateOf<File?>(null) }
-    var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
-    val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri == null) {
-            pendingStudyDownload = null
-            pendingSaveSource = null
-        } else selectedSaveUri = uri
-    }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
     var updateBusy by remember { mutableStateOf(false) }
@@ -371,9 +364,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     fun refreshDownloads() {
         val folder = File(context.filesDir, "studymate-downloads")
         localDownloads = folder.listFiles()
-            ?.filter { it.isFile && it.extension.equals("pdf", true) }
+            ?.filter { it.isFile && !it.name.endsWith(".part", true) && !it.name.endsWith(".block", true) }
             ?.sortedByDescending { it.lastModified() }
-            ?.take(30) ?: emptyList()
+            ?.take(100) ?: emptyList()
     }
 
     fun clearDownloads() {
@@ -418,46 +411,49 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openViewer(pdf: DriveFolderPdf, entry: Screen) {
-        val moduleName = entry.trail.lastOrNull()?.name.orEmpty()
-        val title = cleanDrivePdfTitle(pdf.name, moduleName)
-        val trailJson = org.json.JSONArray().apply {
-            entry.trail.forEach { folder ->
-                put(org.json.JSONObject()
-                    .put("id", folder.id)
-                    .put("name", folder.name)
-                    .put("modifiedAt", folder.modifiedAt))
-            }
-        }.toString()
-        prefs.edit()
-            .putString("last_study_kind", "drive")
-            .putString("last_study_id", pdf.id)
-            .putString("last_study_name", pdf.name)
-            .putString("last_study_size", pdf.sizeBytes)
-            .putString("last_study_modified", pdf.modifiedAt)
-            .putString("last_study_trail", trailJson)
-            .putString("last_study_title", title)
-            .putString("last_study_subtitle", moduleName.ifBlank { "Last opened PDF" })
-            .remove("last_study_file_path")
-            .apply()
-        lastStudyTitle = title
-        lastStudySubtitle = moduleName.ifBlank { "Last opened PDF" }
-        push(Screen(Routes.VIEWER, pdf.id, title, trail = entry.trail, viewer = pdf))
+        if (!backend.configured || demo) {
+            message = "Sign in to download study materials."
+            return
+        }
+        pendingStudyDownload = PendingStudyDownload(
+            id = pdf.id,
+            title = pdf.name,
+            folderId = entry.trail.lastOrNull()?.id,
+            isMegaFile = true,
+            expectedSize = pdf.sizeBytes.toLongOrNull() ?: 0L
+        )
     }
 
     // --- Downloads -----------------------------------------------------------
     fun openDownloadedPdf(file: File) {
-        if (!file.isFile || file.length() < 32L) {
-            message = "This downloaded PDF is missing or incomplete. Download it again before opening."
+        if (!file.isFile || file.length() <= 0L) {
+            message = "This downloaded file is missing or incomplete. Download it again before opening."
             return
         }
-        push(
-            Screen(
-                route = Routes.VIEWER,
-                arg = file.absolutePath,
-                label = file.name,
-                localPdfPath = file.absolutePath
-            )
-        )
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+            val extension = file.extension.lowercase()
+            val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: when (extension) {
+                "doc" -> "application/msword"
+                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                "xls" -> "application/vnd.ms-excel"
+                "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                "ppt" -> "application/vnd.ms-powerpoint"
+                "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                "pdf" -> "application/pdf"
+                "txt" -> "text/plain"
+                else -> "*/*"
+            }
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(viewIntent, "Open with"))
+        } catch (error: android.content.ActivityNotFoundException) {
+            message = "No installed app can open this file type. Install a compatible app and try again."
+        } catch (error: Exception) {
+            message = error.message?.takeIf { it.isNotBlank() } ?: "Studymate could not open this downloaded file."
+        }
     }
 
     fun continueStudy() {
@@ -594,75 +590,20 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             return
         }
         pendingStudyDownload = pending
-        val suggested = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
-            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
-        savePdfLauncher.launch(suggested)
     }
 
-    fun saveDownloadedPdfToDevice(file: File) {
-        if (!file.isFile || file.length() <= 0L) {
-            message = "The downloaded PDF is not available to save. Please download it again."
-            return
-        }
-        pendingStudyDownload = null
-        pendingSaveSource = file
-        val suggested = file.name.take(140).ifBlank { "study-material.pdf" }
-        savePdfLauncher.launch(suggested)
-    }
+    fun saveDownloadedPdfToDevice(file: File) { openDownloadedPdf(file) }
 
     fun downloadAndOpenMegaPdf(pdf: DriveFolderPdf, folderId: String) {
-        requestPdfSave(
-            PendingStudyDownload(
-                id = pdf.id,
-                title = pdf.name,
-                folderId = folderId,
-                isMegaFile = true,
-                expectedSize = pdf.sizeBytes.toLongOrNull() ?: 0L
-            )
-        )
+        requestPdfSave(PendingStudyDownload(pdf.id, pdf.name, folderId, true, pdf.sizeBytes.toLongOrNull() ?: 0L))
     }
 
     fun downloadAndOpenDocument(doc: Document) {
         requestPdfSave(PendingStudyDownload(doc.id, doc.title, null, false))
     }
 
-    LaunchedEffect(selectedSaveUri) {
-        val destinationUri = selectedSaveUri ?: return@LaunchedEffect
-        val sourceFile = pendingSaveSource
-        if (sourceFile != null) {
-            selectedSaveUri = null
-            pendingSaveSource = null
-            try {
-                check(sourceFile.isFile && sourceFile.length() > 0L) {
-                    "The downloaded PDF is no longer available."
-                }
-                val copiedBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val output = context.contentResolver.openOutputStream(destinationUri, "w")
-                        ?: throw java.io.IOException("Android could not open the selected save location.")
-                    output.use { stream ->
-                        sourceFile.inputStream().buffered().use { input -> input.copyTo(stream) }
-                    }
-                }
-                check(copiedBytes == sourceFile.length()) {
-                    "Android saved only $copiedBytes of ${sourceFile.length()} PDF bytes."
-                }
-                message = "Saved " + sourceFile.name + " to the folder you selected."
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
-                throw e
-            } catch (e: Exception) {
-                try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
-                message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
-            }
-            return@LaunchedEffect
-        }
-        val pending = pendingStudyDownload
-        if (pending == null) {
-            selectedSaveUri = null
-            return@LaunchedEffect
-        }
-        selectedSaveUri = null
-        pendingStudyDownload = null
+    LaunchedEffect(pendingStudyDownload) {
+        val pending = pendingStudyDownload ?: return@LaunchedEffect
         if (pending.id in activeDownloadIds) return@LaunchedEffect
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
@@ -671,71 +612,57 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         activeDownloadIds.add(pending.id)
         downloadProgress[pending.id] = 0L to -1L
         val folder = File(context.filesDir, "studymate-downloads").apply { mkdirs() }
-        val safeName = pending.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140).ifBlank { "study-material.pdf" }
-            .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
-        val stamp = System.currentTimeMillis()
-        val staging = File(folder, "." + stamp + "-" + safeName + ".part")
-        val saved = File(folder, stamp.toString() + "-" + safeName)
+        val safeName = pending.title.trim().replace(Regex("""[\\/:*?"<>|]"""), "_")
+            .take(180).ifBlank { "study-material" }
+        val staging = File(folder, "." + pending.id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".part")
+        var saved = File(folder, safeName)
         try {
             if (pending.isMegaFile) {
                 backend.downloadDrivePdf(
                     pending.id,
                     pending.folderId ?: error("Module folder is missing."),
                     staging,
-                    expectedSize = pending.expectedSize
+                    expectedSize = pending.expectedSize,
+                    shouldPause = { pending.id in pausedDownloadIds }
                 ) { received, total ->
                     downloadProgress[pending.id] = received to total
                 }
             } else {
-                backend.downloadMaterial(pending.id, staging) { received, total ->
+                val originalName = backend.downloadMaterial(
+                    pending.id,
+                    staging,
+                    shouldPause = { pending.id in pausedDownloadIds }
+                ) { received, total ->
                     downloadProgress[pending.id] = received to total
                 }
+                if (originalName.isNotBlank()) {
+                    val preservedName = originalName.trim().replace(Regex("""[\\/:*?"<>|]"""), "_").take(180)
+                    if (preservedName.isNotBlank()) saved = File(folder, preservedName)
+                }
             }
-            val output = context.contentResolver.openOutputStream(destinationUri, "w")
-                ?: throw java.io.IOException("Android could not open the selected save location.")
-            val copiedBytes = output.use { stream ->
-                staging.inputStream().buffered().use { input -> input.copyTo(stream) }
-            }
-            check(copiedBytes == staging.length()) {
-                "Android saved only $copiedBytes of ${staging.length()} PDF bytes."
-            }
-            if (!staging.renameTo(saved)) {
-                staging.copyTo(saved, overwrite = true)
-                staging.delete()
-            }
+            check(staging.isFile && staging.length() > 0L) { "The downloaded file is empty." }
+            if (saved.exists() && !saved.delete()) throw java.io.IOException("An older file with this name could not be replaced.")
+            if (!staging.renameTo(saved)) { staging.copyTo(saved, overwrite = true); staging.delete() }
             downloadProgress[pending.id] = saved.length() to saved.length()
-            prefs.edit()
-                .putString("last_study_kind", "local")
+            prefs.edit().putString("last_study_kind", "local")
                 .putString("last_study_file_path", saved.absolutePath)
-                .putString("last_study_title", saved.name.substringBeforeLast('.'))
-                .putString("last_study_subtitle", "Downloaded PDF • available offline")
-                .apply()
-            lastStudyTitle = saved.name.substringBeforeLast('.')
-            lastStudySubtitle = "Downloaded PDF • available offline"
+                .putString("last_study_title", saved.name.substringBeforeLast('.', saved.name))
+                .putString("last_study_subtitle", "Downloaded file • available offline").apply()
+            lastStudyTitle = saved.name.substringBeforeLast('.', saved.name)
+            lastStudySubtitle = "Downloaded file • available offline"
             refreshDownloads()
-            message = "Saved " + saved.name + " to the folder you selected."
+            message = "Download complete. Choose an app to open " + saved.name + "."
+            openDownloadedPdf(saved)
         } catch (e: kotlinx.coroutines.CancellationException) {
-            staging.delete()
-            saved.delete()
-            downloadProgress.remove(pending.id)
-            try {
-                context.contentResolver.delete(destinationUri, null, null)
-            } catch (_: Exception) {
-                // Some document providers do not support deleting a failed placeholder.
-            }
-            throw e
+            staging.delete(); downloadProgress.remove(pending.id); throw e
         } catch (e: Exception) {
-            staging.delete()
-            saved.delete()
-            downloadProgress.remove(pending.id)
-            try {
-                context.contentResolver.delete(destinationUri, null, null)
-            } catch (_: Exception) {
-                // Some document providers do not support deleting a failed placeholder.
-            }
+            staging.delete(); downloadProgress.remove(pending.id)
+            saved.takeIf { it.exists() && it.length() == 0L }?.delete()
             message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
         } finally {
             activeDownloadIds.remove(pending.id)
+            pausedDownloadIds.remove(pending.id)
+            if (pendingStudyDownload?.id == pending.id) pendingStudyDownload = null
         }
     }
 
@@ -1160,10 +1087,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 moduleName = entry.trail.firstOrNull()?.name.orEmpty(),
                                 downloadProgress = downloadProgress.toMap(),
                                 activeDownloads = activeDownloadIds.toSet(),
+                                pausedDownloads = pausedDownloadIds.toSet(),
                                 canDownload = backend.configured && !demo,
                                 onOpenSubfolder = { openSubfolder(entry, it) },
-                                onOpenViewer = { openViewer(it, entry) },
-                                onDownload = { pdf -> openViewer(pdf, entry) },
+                                onOpenViewer = { downloadAndOpenMegaPdf(it, entry.trail.lastOrNull()?.id.orEmpty()) },
+                                onDownload = { pdf -> downloadAndOpenMegaPdf(pdf, entry.trail.lastOrNull()?.id.orEmpty()) },
+                                onTogglePauseDownload = { id ->
+                                    if (id in pausedDownloadIds) pausedDownloadIds.remove(id) else pausedDownloadIds.add(id)
+                                },
                                 onRetry = {
                                     folderContents.remove(entry.arg.orEmpty())
                                     entry.trail.lastOrNull()?.let { ensureFolderContents(it) }

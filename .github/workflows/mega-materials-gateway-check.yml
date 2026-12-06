@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/drive-materials/**"
+      - "supabase/functions/mega-materials/**"
       - ".github/workflows/mega-materials-gateway-check.yml"
   pull_request:
     paths:
       - "supabase/functions/drive-materials/**"
+      - "supabase/functions/mega-materials/**"
       - ".github/workflows/mega-materials-gateway-check.yml"
   workflow_dispatch:
 
@@ -23,5 +25,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check the existing materials gateway with pinned MEGA SDK
-        run: deno check --config supabase/functions/drive-materials/deno.json supabase/functions/drive-materials/index.ts
+      - name: Type-check Drive and MEGA materials gateways
+        run: |
+          deno check --config supabase/functions/drive-materials/deno.json supabase/functions/drive-materials/index.ts
+          deno check --config supabase/functions/mega-materials/deno.json supabase/functions/mega-materials/index.ts
