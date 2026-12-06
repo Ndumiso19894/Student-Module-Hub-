@@ -1,0 +1,50 @@
+name: Index study PDF text
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Re-index all published PDFs
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  index-pdfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Extract and index PDF text in batches
+        env:
+          SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FORCE_REINDEX: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY}" ]; then
+            echo "::error::The SUPABASE_SERVICE_ROLE_KEY GitHub Actions secret is missing."
+            exit 1
+          fi
+          for batch in $(seq 1 15); do
+            payload='{"action":"index_content","limit":2}'
+            if [ "${FORCE_REINDEX}" = "true" ]; then
+              payload='{"action":"index_content","limit":2,"force":true}'
+            fi
+            response=$(curl --fail-with-body --silent --show-error \
+              -X POST "${SUPABASE_URL}/functions/v1/study-content-indexer" \
+              -H "Content-Type: application/json" \
+              -H "x-study-indexer-secret: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              --data "${payload}")
+            echo "${response}"
+            remaining=$(echo "${response}" | python -c 'import json,sys; print(json.load(sys.stdin).get("remaining",0))')
+            if [ "${remaining}" -le 0 ]; then
+              echo "All eligible published PDFs have been processed."
+              break
+            fi
+            sleep 2
+          done
