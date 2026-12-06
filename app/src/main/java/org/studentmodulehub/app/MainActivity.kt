@@ -193,6 +193,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
     val activeDownloadIds = remember { mutableStateListOf<String>() }
+    val pausedDownloadIds = remember { mutableStateListOf<String>() }
     var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
@@ -616,13 +617,22 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         val staging = File(folder, "." + pending.id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".part")
         var saved = File(folder, safeName)
         try {
-            staging.delete()
             if (pending.isMegaFile) {
-                backend.downloadDrivePdf(pending.id, pending.folderId ?: error("Module folder is missing."), staging, pending.expectedSize) { received, total ->
+                backend.downloadDrivePdf(
+                    pending.id,
+                    pending.folderId ?: error("Module folder is missing."),
+                    staging,
+                    expectedSize = pending.expectedSize,
+                    shouldPause = { pending.id in pausedDownloadIds }
+                ) { received, total ->
                     downloadProgress[pending.id] = received to total
                 }
             } else {
-                val originalName = backend.downloadMaterial(pending.id, staging) { received, total ->
+                val originalName = backend.downloadMaterial(
+                    pending.id,
+                    staging,
+                    shouldPause = { pending.id in pausedDownloadIds }
+                ) { received, total ->
                     downloadProgress[pending.id] = received to total
                 }
                 if (originalName.isNotBlank()) {
@@ -651,6 +661,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
         } finally {
             activeDownloadIds.remove(pending.id)
+            pausedDownloadIds.remove(pending.id)
             if (pendingStudyDownload?.id == pending.id) pendingStudyDownload = null
         }
     }
