@@ -662,6 +662,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             lastStudySubtitle = "Downloaded PDF • available offline"
             refreshDownloads()
             message = "Saved " + saved.name + " to the folder you selected."
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            staging.delete()
+            saved.delete()
+            downloadProgress.remove(pending.id)
+            try {
+                context.contentResolver.delete(destinationUri, null, null)
+            } catch (_: Exception) {
+                // Some document providers do not support deleting a failed placeholder.
+            }
+            throw e
         } catch (e: Exception) {
             staging.delete()
             saved.delete()
