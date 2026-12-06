@@ -223,7 +223,13 @@ async function megaPdfResponse(file: any, attachment: boolean): Promise<Response
   const headers = new Headers(cors);
   headers.set("Content-Type", "application/pdf");
   headers.set("Cache-Control", "private, no-store");
-  if (attachment) headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
+  if (attachment) {
+    const asciiFallback = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
+    const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
+      "%" + char.charCodeAt(0).toString(16).toUpperCase()
+    );
+    headers.set("Content-Disposition", "attachment; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + utf8Name);
+  }
   // MEGA's node size is metadata, not a trustworthy HTTP framing length for
   // every file. Do not send it as Content-Length or reject a complete stream
   // when the streamed byte count differs from that metadata. Let the HTTP
@@ -347,6 +353,17 @@ Deno.serve(async (req) => {
 
     if (action === "modules") {
       const folders: any[] = [];
+      const latestUploadByFolder = new Map<string, string>();
+      const { data: recentUploadRows, error: recentUploadError } = await admin.rpc("get_module_recent_uploads");
+      if (recentUploadError) {
+        console.error("Could not load MEGA module upload timestamps", recentUploadError);
+      } else if (Array.isArray(recentUploadRows)) {
+        for (const row of recentUploadRows) {
+          const folderName = String(row.module_folder || "");
+          const latestUpload = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
+          if (folderName && latestUpload) latestUploadByFolder.set(folderName, latestUpload);
+        }
+      }
       for (const account of ["mega", "mega2", "mega3"] as MegaAccountKey[]) {
         if (!megaIsConfigured(account)) continue;
         try {
@@ -355,7 +372,7 @@ Deno.serve(async (req) => {
             id: megaPathId(String(item.nodeId || ""), account),
             name: String(item.name || ""),
             mimeType: "application/vnd.google-apps.folder",
-            modifiedTime: "",
+            modifiedTime: latestUploadByFolder.get(String(item.name || "")) || "",
             provider: account,
           })));
         } catch (error) {
