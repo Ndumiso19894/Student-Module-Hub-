@@ -616,7 +616,6 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
     LaunchedEffect(pendingStudyDownload) {
         val pending = pendingStudyDownload ?: return@LaunchedEffect
-        pendingStudyDownload = null
         if (pending.id in activeDownloadIds) return@LaunchedEffect
         if (activeDownloadIds.size >= 2) {
             message = "Two downloads are already running. Wait for one to finish before starting another."
@@ -657,7 +656,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             staging.delete(); downloadProgress.remove(pending.id)
             saved.takeIf { it.exists() && it.length() == 0L }?.delete()
             message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
-        } finally { activeDownloadIds.remove(pending.id) }
+        } finally {
+            activeDownloadIds.remove(pending.id)
+            if (pendingStudyDownload?.id == pending.id) pendingStudyDownload = null
+        }
     }
 
     // --- Favourites ----------------------------------------------------------
