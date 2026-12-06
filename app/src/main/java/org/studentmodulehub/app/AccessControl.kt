@@ -201,7 +201,8 @@ fun HomeBannerAd() {
                 )
                 loadAd(AdRequest.Builder().build())
             }
-        }
+        },
+        onRelease = { it.destroy() }
     )
 }
 
