@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install PDF text extractor
-        run: python -m pip install --disable-pip-version-check pypdf requests
+        run: python -m pip install --disable-pip-version-check pypdf
       - name: Extract and index published study PDFs
         env:
           SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
