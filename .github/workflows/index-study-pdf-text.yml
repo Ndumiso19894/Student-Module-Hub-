@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 
-# The indexer uses Python's standard library for HTTP and pypdf for extraction.
+# One-time full re-index with the expanded text limits.
 
 jobs:
   index-pdfs:
@@ -37,7 +37,7 @@ jobs:
         env:
           SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FORCE_REINDEX: ${{ inputs.force }}
+          FORCE_REINDEX: "true"
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_SERVICE_ROLE_KEY}" ]; then
