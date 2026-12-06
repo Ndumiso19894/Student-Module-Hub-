@@ -1197,6 +1197,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         Routes.DOWNLOADS -> DownloadsScreen(
                             files = localDownloads,
                             onOpen = { openDownloadedPdf(it) },
+                            onSaveToDevice = { saveDownloadedPdfToDevice(it) },
                             onClear = { clearDownloads() }
                         )
 
