@@ -305,7 +305,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (demo) return
         if (!backend.configured) return
         val cacheAge = System.currentTimeMillis() - prefs.getLong("drive_modules_cache_time", 0L)
-        if (driveModulesLoaded && !force && cacheAge < 6L * 60L * 60L * 1000L) return
+        if (driveModulesLoaded && !force && cacheAge < 2L * 60L * 1000L) return
         run {
             driveModules = backend.driveModuleFolders()
             saveCachedDriveModules(prefs, driveModules)
