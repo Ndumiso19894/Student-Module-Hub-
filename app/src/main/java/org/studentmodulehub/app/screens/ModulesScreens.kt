@@ -257,7 +257,7 @@ fun FolderScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                     Text("Find what you need.", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("${folders.size} folders · ${pdfs.size} PDFs available.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("${folders.size} folders · ${pdfs.size} documents available.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
                     painter = painterResource(R.drawable.studymate_dashboard_art),
@@ -313,9 +313,9 @@ fun FolderScreen(
                 }
                 // Only show the documents section when it has content or the user is searching.
                 // A folder containing subfolders is not an empty module just because this level
-                // has no PDFs of its own.
+                // has no documents of its own.
                 if (pdfs.isNotEmpty() || query.isNotBlank()) {
-                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} PDF${if (pdfs.size == 1) "" else "s"} in this module") }
+                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module") }
                 }
                 if (pdfs.isEmpty() && query.isNotBlank()) {
                     item {
