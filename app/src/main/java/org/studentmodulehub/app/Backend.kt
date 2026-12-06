@@ -336,6 +336,16 @@ class Backend(private val context: Context) {
 
                     for (attempt in 1..3) {
                         blockFile.delete()
+                        if (start > 0L && !destination.exists()) {
+                            throw java.io.IOException("The partial PDF staging file disappeared during download.")
+                        }
+                        if (destination.exists() && destination.length() != start) {
+                            if (destination.length() > start) {
+                                java.io.RandomAccessFile(destination, "rw").use { it.setLength(start) }
+                            } else {
+                                throw java.io.IOException("The partial PDF staging file was unexpectedly shortened.")
+                            }
+                        }
                         val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/mega-materials")
                             .openConnection() as java.net.HttpURLConnection
                         try {
