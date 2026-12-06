@@ -582,17 +582,18 @@ class Backend(private val context: Context) {
         documentId: String,
         destination: java.io.File,
         onProgress: (Long, Long) -> Unit = { _, _ -> }
-    ) {
+    ): String {
         require(documentId.matches(Regex("[0-9a-fA-F-]{36}")))
         val info = megaRequest(org.json.JSONObject()
             .put("action", "document_info")
             .put("document_id", documentId))
         val totalSize = info.optLong("size", 0L)
         if (totalSize <= 0L) throw java.io.IOException("The document has an invalid file size.")
+        val originalName = info.optString("name").ifBlank { info.optString("title") }
 
         if (info.optString("provider") == "legacy_archive") {
             downloadArchivedDocument(documentId, totalSize, destination, onProgress)
-            return
+            return originalName
         }
         if (info.optString("provider") != "mega") {
             throw java.io.IOException("This document is not available in MEGA storage.")
@@ -610,6 +611,7 @@ class Backend(private val context: Context) {
                 .put("start", start)
                 .put("end", end)
         }
+        return originalName
     }
 
     private suspend fun downloadArchivedDocument(
