@@ -266,6 +266,7 @@ class Backend(private val context: Context) {
         folderId: String,
         destination: java.io.File,
         expectedSize: Long = 0L,
+        shouldPause: () -> Boolean = { false },
         onProgress: (Long, Long) -> Unit = { _, _ -> }
     ) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
@@ -282,7 +283,8 @@ class Backend(private val context: Context) {
         downloadPdfInVerifiedChunks(
             totalSize = totalSize,
             destination = destination,
-            label = "MEGA PDF",
+            label = "MEGA document",
+            shouldPause = shouldPause,
             onProgress = onProgress
         ) { start, end ->
             org.json.JSONObject()
@@ -298,20 +300,33 @@ class Backend(private val context: Context) {
         totalSize: Long,
         destination: java.io.File,
         label: String,
+        shouldPause: () -> Boolean,
         onProgress: (Long, Long) -> Unit,
         requestPayload: (Long, Long) -> org.json.JSONObject
     ) {
         require(totalSize > 0L) { "The file size is invalid." }
         withContext(kotlinx.coroutines.Dispatchers.IO) {
             destination.parentFile?.mkdirs()
-            destination.delete()
             val blockFile = java.io.File(destination.parentFile, destination.name + ".block")
             blockFile.delete()
-            var completed = 0L
+            val blockSize = 1024L * 1024L
+            var completed = destination.length().coerceAtLeast(0L)
+            if (completed > totalSize) {
+                destination.delete()
+                completed = 0L
+            }
+            if (completed < totalSize && completed % blockSize != 0L) {
+                completed -= completed % blockSize
+                java.io.RandomAccessFile(destination, "rw").use { it.setLength(completed) }
+            }
             try {
+                withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(completed, totalSize) }
                 while (completed < totalSize) {
+                    while (withContext(kotlinx.coroutines.Dispatchers.Main) { shouldPause() }) {
+                        kotlinx.coroutines.delay(300L)
+                    }
                     val start = completed
-                    val end = minOf(totalSize - 1L, start + 1024L * 1024L - 1L)
+                    val end = minOf(totalSize - 1L, start + blockSize - 1L)
                     val expectedBlockBytes = end - start + 1L
                     var blockComplete = false
                     var lastError: Exception? = null
@@ -581,6 +596,7 @@ class Backend(private val context: Context) {
     suspend fun downloadMaterial(
         documentId: String,
         destination: java.io.File,
+        shouldPause: () -> Boolean = { false },
         onProgress: (Long, Long) -> Unit = { _, _ -> }
     ): String {
         require(documentId.matches(Regex("[0-9a-fA-F-]{36}")))
@@ -603,6 +619,7 @@ class Backend(private val context: Context) {
             totalSize = totalSize,
             destination = destination,
             label = "MEGA document",
+            shouldPause = shouldPause,
             onProgress = onProgress
         ) { start, end ->
             org.json.JSONObject()
