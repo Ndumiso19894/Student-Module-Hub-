@@ -580,8 +580,7 @@ internal fun ServiceTile(
 internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean, paused: Boolean = false) {
     val size = sizeBytes.toLongOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        val extension = sizeBytes.substringAfterLast('.', "").takeIf { it.isNotBlank() } ?: "FILE"
-        HubBadge(text = extension.uppercase().take(6), color = AccentText, background = PaleGold)
+        HubBadge(text = "FILE", color = AccentText, background = PaleGold)
         Text(
             if (size != null && size > 0L) formatFileSize(size) else "Document",
             style = MaterialTheme.typography.labelSmall,
