@@ -17,9 +17,9 @@ android {
         targetSdk = 35
         versionCode = 29
         versionName = "2.7.0"
-        buildConfigField("String", "SUPABASE_URL", "\\"$supabaseUrl\\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\\"$supabaseKey\\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\\"$googleWebClientId\\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
     signingConfigs {
         create("release") {
