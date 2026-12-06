@@ -135,43 +135,7 @@ function documentHeaders(name: string, mimeType: string, totalSize: number, star
   const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
     "%" + char.charCodeAt(0).toString(16).toUpperCase()
   );
-  const safeMime = /^[a-zA-Z0-9!#function safePdfName(value: string): string {
-  return String(value || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
-}
-function pdfHeaders(name: string, totalSize: number, start: number, end: number): Headers {
-  const safeName = safePdfName(name);
-  const asciiName = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
-  const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
-    "%" + char.charCodeAt(0).toString(16).toUpperCase()
-  );
-  const headers = new Headers(cors);
-  headers.set("Content-Type", "application/pdf");
-  headers.set("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + utf8Name);
-  headers.set("Cache-Control", "private, no-store, no-transform");
-  headers.set("Accept-Ranges", "bytes");
-  headers.set("Content-Length", String(end - start + 1));
-  headers.set("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
-  headers.set("X-File-Size", String(totalSize));
-  return headers;
-}^_.+-]+\/[a-zA-Z0-9!#function safePdfName(value: string): string {
-  return String(value || "study-material.pdf").replace(/[\\/:*?"<>|\r\n]/g, "_").slice(0, 180);
-}
-function pdfHeaders(name: string, totalSize: number, start: number, end: number): Headers {
-  const safeName = safePdfName(name);
-  const asciiName = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
-  const utf8Name = encodeURIComponent(safeName).replace(/['()*]/g, (char) =>
-    "%" + char.charCodeAt(0).toString(16).toUpperCase()
-  );
-  const headers = new Headers(cors);
-  headers.set("Content-Type", "application/pdf");
-  headers.set("Content-Disposition", "attachment; filename=\"" + asciiName + "\"; filename*=UTF-8''" + utf8Name);
-  headers.set("Cache-Control", "private, no-store, no-transform");
-  headers.set("Accept-Ranges", "bytes");
-  headers.set("Content-Length", String(end - start + 1));
-  headers.set("Content-Range", "bytes " + start + "-" + end + "/" + totalSize);
-  headers.set("X-File-Size", String(totalSize));
-  return headers;
-}^_.+-]+$/.test(mimeType)
+  const safeMime = /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(mimeType)
     ? mimeType
     : "application/octet-stream";
   const headers = new Headers(cors);
@@ -190,7 +154,7 @@ function validateRange(startValue: unknown, endValue: unknown, totalSize: number
   if (!Number.isSafeInteger(totalSize) || totalSize < 1 ||
       !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
       start < 0 || end < start || end >= totalSize) {
-    throw new Error("Invalid PDF byte range.");
+    throw new Error("Invalid document byte range.");
   }
   const length = end - start + 1;
   if (length > MAX_RANGE_BYTES) throw new Error("Requested download block is too large.");
@@ -205,8 +169,8 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   const file = "nodeId" in reference
     ? findNode(root, reference.nodeId)
     : root && (await getStorage(reference.account)).navigate(MEGA_LIBRARY_ROOT + "/" + reference.path);
-  if (!file || file.directory || !/\.pdf$/i.test(String(file.name || ""))) {
-    throw new Error("PDF not found in the selected MEGA library.");
+  if (!file || file.directory) {
+    throw new Error("File not found in the selected MEGA library.");
   }
   if (folderId) {
     const virtualFolder = decodeVirtualFolderId(folderId);
@@ -220,7 +184,7 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
       if (!folder || !folder.directory ||
           !Array.isArray(folder.children) ||
           !folder.children.some((child: any) => String(child.nodeId) === String(file.nodeId))) {
-        throw new Error("This PDF does not belong to the selected MEGA folder.");
+        throw new Error("This file does not belong to the selected MEGA folder.");
       }
     } else {
       const folderRef = decodeMegaId(folderId);
@@ -229,7 +193,7 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
       if (!folder || !folder.directory ||
           !Array.isArray(folder.children) ||
           !folder.children.some((child: any) => String(child.nodeId) === String(file.nodeId))) {
-        throw new Error("This PDF does not belong to the selected folder.");
+        throw new Error("This file does not belong to the selected folder.");
       }
     }
   }
@@ -338,7 +302,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
                 provider: "mega",
               });
         }
-      } else if (/\.pdf$/i.test(String(item.name || ""))) {
+      } else if (!item.directory) {
         fileCandidates.push({ account: source.account, item });
       }
     }
@@ -387,7 +351,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
       files.push({
         id: megaId(String(chosen.item.nodeId || ""), chosen.account),
         name: String(chosen.item.name || ""),
-        mimeType: "application/pdf",
+        mimeType: String((chosen.item as any).mime || "application/octet-stream"),
         size: String(chosen.item.size || 0),
         modifiedTime: indexed?.latestUpload ||
           (chosen.item.timestamp ? new Date(Number(chosen.item.timestamp) * 1000).toISOString() : ""),
@@ -399,7 +363,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
       files.push({
         id: megaId(String(candidate.item.nodeId || ""), candidate.account),
         name: String(candidate.item.name || ""),
-        mimeType: "application/pdf",
+        mimeType: String((candidate.item as any).mime || "application/octet-stream"),
         size: String(candidate.item.size || 0),
         modifiedTime: candidate.item.timestamp ? new Date(Number(candidate.item.timestamp) * 1000).toISOString() : "",
         provider: "mega",
