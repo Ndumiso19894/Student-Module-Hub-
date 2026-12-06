@@ -71,8 +71,29 @@ private data class PendingStudyDownload(
     val title: String,
     val folderId: String? = null,
     val isMegaFile: Boolean,
-    val expectedSize: Long = 0L
+    val expectedSize: Long = 0L,
+    val saveToDevice: Boolean = false
 )
+
+private fun studyDocumentMimeType(file: File): String {
+    val extension = file.extension.lowercase(java.util.Locale.ROOT)
+    return android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: when (extension) {
+        "doc" -> "application/msword"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        "xls" -> "application/vnd.ms-excel"
+        "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "ppt" -> "application/vnd.ms-powerpoint"
+        "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
+        "csv" -> "text/csv"
+        "rtf" -> "application/rtf"
+        "odt" -> "application/vnd.oasis.opendocument.text"
+        "ods" -> "application/vnd.oasis.opendocument.spreadsheet"
+        "odp" -> "application/vnd.oasis.opendocument.presentation"
+        else -> "*/*"
+    }
+}
 
 class MainActivity : ComponentActivity() {
     private var callback by mutableStateOf<Pair<String, String>?>(null)
@@ -195,6 +216,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val activeDownloadIds = remember { mutableStateListOf<String>() }
     val pausedDownloadIds = remember { mutableStateListOf<String>() }
     var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
+    var pendingSaveSource by remember { mutableStateOf<File?>(null) }
+    var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
+    val saveFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (uri == null) {
+            pendingSaveSource = null
+            message = "Save cancelled."
+        } else {
+            selectedSaveUri = uri
+        }
+    }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
     var updateBusy by remember { mutableStateOf(false) }
@@ -432,18 +464,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         }
         try {
             val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-            val extension = file.extension.lowercase()
-            val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: when (extension) {
-                "doc" -> "application/msword"
-                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                "xls" -> "application/vnd.ms-excel"
-                "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                "ppt" -> "application/vnd.ms-powerpoint"
-                "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                "pdf" -> "application/pdf"
-                "txt" -> "text/plain"
-                else -> "*/*"
-            }
+            val mime = studyDocumentMimeType(file)
             val viewIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mime)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -592,7 +613,33 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         pendingStudyDownload = pending
     }
 
-    fun saveDownloadedPdfToDevice(file: File) { openDownloadedPdf(file) }
+    fun saveDownloadedPdfToDevice(file: File) {
+        if (!file.isFile || file.length() <= 0L) {
+            message = "The downloaded file is not available to save. Please download it again."
+            return
+        }
+        pendingSaveSource = file
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = studyDocumentMimeType(file)
+            putExtra(Intent.EXTRA_TITLE, file.name)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        try {
+            saveFileLauncher.launch(intent)
+        } catch (error: Exception) {
+            pendingSaveSource = null
+            message = error.message?.takeIf { it.isNotBlank() } ?: "Android could not open the device save location."
+        }
+    }
+
+    fun saveMegaFileToDevice(pdf: DriveFolderPdf, folderId: String) {
+        requestPdfSave(PendingStudyDownload(
+            pdf.id, pdf.name, folderId, true,
+            pdf.sizeBytes.toLongOrNull() ?: 0L,
+            saveToDevice = true
+        ))
+    }
 
     fun downloadAndOpenMegaPdf(pdf: DriveFolderPdf, folderId: String) {
         requestPdfSave(PendingStudyDownload(pdf.id, pdf.name, folderId, true, pdf.sizeBytes.toLongOrNull() ?: 0L))
@@ -651,8 +698,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             lastStudyTitle = saved.name.substringBeforeLast('.', saved.name)
             lastStudySubtitle = "Downloaded file • available offline"
             refreshDownloads()
-            message = "Download complete. Choose an app to open " + saved.name + "."
-            openDownloadedPdf(saved)
+            if (pending.saveToDevice) {
+                message = "Download complete. Choose where to save " + saved.name + " on your device."
+                saveDownloadedPdfToDevice(saved)
+            } else {
+                message = "Download complete. Choose an app to open " + saved.name + "."
+                openDownloadedPdf(saved)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             staging.delete(); downloadProgress.remove(pending.id); throw e
         } catch (e: Exception) {
@@ -663,6 +715,36 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             activeDownloadIds.remove(pending.id)
             pausedDownloadIds.remove(pending.id)
             if (pendingStudyDownload?.id == pending.id) pendingStudyDownload = null
+        }
+    }
+
+    LaunchedEffect(selectedSaveUri) {
+        val destinationUri = selectedSaveUri ?: return@LaunchedEffect
+        val sourceFile = pendingSaveSource
+        selectedSaveUri = null
+        pendingSaveSource = null
+        if (sourceFile == null) return@LaunchedEffect
+        try {
+            check(sourceFile.isFile && sourceFile.length() > 0L) {
+                "The downloaded file is no longer available."
+            }
+            val copiedBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val output = context.contentResolver.openOutputStream(destinationUri, "w")
+                    ?: throw java.io.IOException("Android could not open the selected save location.")
+                output.use { stream ->
+                    sourceFile.inputStream().buffered().use { input -> input.copyTo(stream) }
+                }
+            }
+            check(copiedBytes == sourceFile.length()) {
+                "Android saved only $copiedBytes of ${sourceFile.length()} bytes."
+            }
+            message = "Saved " + sourceFile.name + " to your device."
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
+            throw error
+        } catch (error: Exception) {
+            try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
+            message = error.message?.takeIf { it.isNotBlank() } ?: "The file could not be saved to your device."
         }
     }
 
@@ -1092,6 +1174,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 onOpenSubfolder = { openSubfolder(entry, it) },
                                 onOpenViewer = { downloadAndOpenMegaPdf(it, entry.trail.lastOrNull()?.id.orEmpty()) },
                                 onDownload = { pdf -> downloadAndOpenMegaPdf(pdf, entry.trail.lastOrNull()?.id.orEmpty()) },
+                                onSaveToDevice = { pdf -> saveMegaFileToDevice(pdf, entry.trail.lastOrNull()?.id.orEmpty()) },
                                 onTogglePauseDownload = { id ->
                                     if (id in pausedDownloadIds) pausedDownloadIds.remove(id) else pausedDownloadIds.add(id)
                                 },
