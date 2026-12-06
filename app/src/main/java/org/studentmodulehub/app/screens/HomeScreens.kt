@@ -27,6 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContactMail
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PostAdd
@@ -446,6 +452,7 @@ fun RequestScreen(
 fun DownloadsScreen(
     files: List<File>,
     onOpen: (File) -> Unit,
+    onSaveToDevice: (File) -> Unit,
     onClear: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -485,8 +492,8 @@ fun DownloadsScreen(
         when {
             files.isEmpty() -> HubStatePanel(
                 kind = HubStateKind.Empty,
-                title = "No saved PDFs yet",
-                message = "When you save a study document, it will appear here for offline reading."
+                title = "No downloaded files yet",
+                message = "When you download a study document, it will appear here for offline reading."
             )
             visibleFiles.isEmpty() -> HubStatePanel(
                 kind = HubStateKind.Empty,
@@ -497,13 +504,24 @@ fun DownloadsScreen(
             else -> Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
                 SectionHeader(title = "Saved documents", subtitle = "${visibleFiles.size} file${if (visibleFiles.size == 1) "" else "s"}")
                 visibleFiles.forEach { file ->
+                    val fileType = file.extension.uppercase(java.util.Locale.ROOT).ifBlank { "FILE" }
+                    val fileIcon = when (fileType) {
+                        "PDF" -> Icons.Filled.PictureAsPdf
+                        "DOC", "DOCX", "RTF", "ODT", "TXT", "MD" -> Icons.Filled.Description
+                        "XLS", "XLSX", "CSV", "ODS" -> Icons.Filled.TableChart
+                        "PPT", "PPTX", "ODP" -> Icons.Filled.Slideshow
+                        else -> Icons.Filled.InsertDriveFile
+                    }
                     CatalogueRow(
                         title = file.name,
-                        subtitle = "PDF · ${formatFileSize(file.length())} · Saved ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ROOT).format(java.util.Date(file.lastModified()))}",
-                        icon = Icons.Filled.MenuBook,
-                        actionLabel = "Open PDF",
+                        subtitle = "$fileType · ${formatFileSize(file.length())} · Downloaded ${java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ROOT).format(java.util.Date(file.lastModified()))}",
+                        icon = fileIcon,
+                        actionLabel = "Open document",
                         onClick = { onOpen(file) }
                     )
+                    TextButton(onClick = { onSaveToDevice(file) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Save to device")
+                    }
                 }
                 HubButton(label = "Clear saved files", onClick = onClear, variant = HubButtonVariant.Danger)
                 Text(
