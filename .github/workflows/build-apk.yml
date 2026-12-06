@@ -10,6 +10,7 @@ on:
       - feature/professional-ui-2.2.4
       - feature/white-ui-profile-pdf-preview
       - fix/pdf-preview-thumbnails-safe-controls
+      - fix/2.6.2-download-open-inapp
       - feature/telegram-collection-controls-diagnostics
       - feature/studymate-branding-updates-cache-downloads
       - feature/studymate-ui-refresh-search-preview

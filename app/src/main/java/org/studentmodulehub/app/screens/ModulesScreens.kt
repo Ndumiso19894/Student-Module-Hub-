@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.io.File
 
 /* ------------------------------------------------------------------------- */
 /* Study modules (root of the Modules tab)                                    */
@@ -336,7 +337,7 @@ fun FolderScreen(
                         active = pdf.id in activeDownloads,
                         enabled = canDownload,
                         compact = display == "List",
-                        onPreview = { onOpenViewer(pdf) },
+                        onPreview = { onDownload(pdf) },
                         onDownload = { onDownload(pdf) }
                     )
                 }
@@ -365,7 +366,8 @@ fun ViewerScreen(
     entry: Screen,
     backend: Backend,
     onBack: () -> Unit,
-    onDownload: () -> Unit
+    onSaveToDevice: (File) -> Unit,
+    onDownloaded: (File) -> Unit
 ) {
     val pdf = entry.viewer ?: return
     Box(Modifier.fillMaxSize()) {
@@ -401,7 +403,8 @@ fun ViewerScreen(
                     folderId = entry.trail.lastOrNull()?.id.orEmpty(),
                     backend = backend,
                     onBack = onBack,
-                    onDownload = onDownload
+                    onDownloaded = onDownloaded,
+                    onSaveToDevice = onSaveToDevice
                 )
             }
         }
