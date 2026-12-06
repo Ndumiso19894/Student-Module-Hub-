@@ -123,6 +123,7 @@ fun HomeScreen(
                 )
             }
         }
+        item { HomeBannerAd() }
         item {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
