@@ -1087,10 +1087,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 moduleName = entry.trail.firstOrNull()?.name.orEmpty(),
                                 downloadProgress = downloadProgress.toMap(),
                                 activeDownloads = activeDownloadIds.toSet(),
+                                pausedDownloads = pausedDownloadIds.toSet(),
                                 canDownload = backend.configured && !demo,
                                 onOpenSubfolder = { openSubfolder(entry, it) },
                                 onOpenViewer = { downloadAndOpenMegaPdf(it, entry.trail.lastOrNull()?.id.orEmpty()) },
                                 onDownload = { pdf -> downloadAndOpenMegaPdf(pdf, entry.trail.lastOrNull()?.id.orEmpty()) },
+                                onTogglePauseDownload = { id ->
+                                    if (id in pausedDownloadIds) pausedDownloadIds.remove(id) else pausedDownloadIds.add(id)
+                                },
                                 onRetry = {
                                     folderContents.remove(entry.arg.orEmpty())
                                     entry.trail.lastOrNull()?.let { ensureFolderContents(it) }
