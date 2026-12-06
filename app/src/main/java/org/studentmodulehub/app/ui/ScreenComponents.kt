@@ -577,12 +577,13 @@ internal fun ServiceTile(
 /* ------------------------------------------------------------------------- */
 
 @Composable
-internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean) {
+internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean, paused: Boolean = false) {
     val size = sizeBytes.toLongOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        HubBadge(text = "PDF", color = AccentText, background = PaleGold)
+        val extension = sizeBytes.substringAfterLast('.', "").takeIf { it.isNotBlank() } ?: "FILE"
+        HubBadge(text = extension.uppercase().take(6), color = AccentText, background = PaleGold)
         Text(
-            if (size != null && size > 0L) formatFileSize(size) else "PDF document",
+            if (size != null && size > 0L) formatFileSize(size) else "Document",
             style = MaterialTheme.typography.labelSmall,
             color = Muted
         )
@@ -595,11 +596,12 @@ internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active:
         Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
             Text(
                 if (active) {
-                    if (known) "Downloading… $percent%" else "Downloading… ${formatFileSize(received)}"
+                    if (paused) "Paused · $percent%" else if (known) "Downloading… $percent%" else "Downloading… ${formatFileSize(received)}"
                 } else "Downloaded",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (active) Blue else Success
             )
+            if (known) Text("${formatFileSize(received)} / ${formatFileSize(total)}", style = MaterialTheme.typography.labelSmall, color = Muted)
             HubProgressBar(fraction = if (known) percent / 100f else null)
         }
     }
@@ -607,7 +609,7 @@ internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active:
 
 /**
  * Document row for Drive study materials. Every document action downloads
- * the file and opens it in the in-app viewer.
+ * the file and hands it to Android's app chooser.
  */
 @Composable
 internal fun DocumentRow(
@@ -617,11 +619,13 @@ internal fun DocumentRow(
     moduleName: String,
     progress: Pair<Long, Long>?,
     active: Boolean,
+    paused: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = true,
     onPreview: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onTogglePause: () -> Unit
 ) {
     Row(
         modifier = modifier
@@ -658,14 +662,19 @@ internal fun DocumentRow(
                 color = Teal,
                 fontWeight = FontWeight.SemiBold
             )
-            FileMetaRow(pdf.sizeBytes, progress, active)
+            FileMetaRow(pdf.sizeBytes, progress, active, paused)
             HubButton(
-                label = if (active) "Downloading…" else "Download and open",
+                label = if (active) { if (paused) "Paused" else "Downloading…" } else "Download and open",
                 onClick = onDownload,
                 enabled = enabled && !active,
                 variant = HubButtonVariant.Primary,
                 fullWidth = true
             )
+            if (active) {
+                androidx.compose.material3.TextButton(onClick = onTogglePause) {
+                    Text(if (paused) "Resume download" else "Pause download")
+                }
+            }
         }
     }
 }
