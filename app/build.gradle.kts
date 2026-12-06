@@ -15,8 +15,8 @@ android {
         applicationId = "org.studentmodulehub.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 24
-        versionName = "2.5.8"
+        versionCode = 25
+        versionName = "2.5.9"
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
