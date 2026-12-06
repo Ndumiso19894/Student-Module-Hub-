@@ -383,12 +383,12 @@ fun ViewerScreen(
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(
-            "Studymate no longer renders documents inside the app. Download the file and open it with an app installed on your device.",
+            "Save a downloaded copy to a folder on your device, or open the file with a compatible app.",
             style = MaterialTheme.typography.bodyMedium
         )
         if (localFile?.isFile == true) {
             androidx.compose.material3.Button(onClick = { onSaveToDevice(localFile) }) {
-                Text("Open with")
+                Text("Save to device")
             }
         }
         androidx.compose.material3.TextButton(onClick = onBack) { Text("Back to materials") }
