@@ -22,6 +22,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import java.io.File
 
 private val pdfRendererMutex = Mutex()
@@ -185,7 +187,7 @@ fun DrivePdfPreviewScreen(
             loadError = error.message?.takeIf { it.isNotBlank() }
                 ?: "We could not display this PDF. Check your connection and try again, or download the document."
         } finally {
-            loading = false
+            if (currentCoroutineContext().isActive) loading = false
         }
     }
 
