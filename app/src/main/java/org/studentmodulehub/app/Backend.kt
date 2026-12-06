@@ -297,21 +297,6 @@ class Backend(private val context: Context) {
         }
     }
 
-    private fun hasPdfEndMarker(file: java.io.File): Boolean {
-        if (!file.exists() || file.length() < 32L) return false
-        return try {
-            java.io.RandomAccessFile(file, "r").use { input ->
-                val tailLength = minOf(4096L, file.length()).toInt()
-                val tail = ByteArray(tailLength)
-                input.seek(file.length() - tailLength)
-                input.readFully(tail)
-                String(tail, Charsets.ISO_8859_1).contains("%%EOF")
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     private suspend fun downloadPdfInVerifiedChunks(
         totalSize: Long,
         destination: java.io.File,
@@ -439,8 +424,8 @@ class Backend(private val context: Context) {
                 check(destination.exists() && destination.length() == totalSize) {
                     "$label is incomplete: saved ${destination.length()} of $totalSize bytes."
                 }
-                check(isValidPdfPreviewSource(destination) && hasPdfEndMarker(destination)) {
-                    "$label failed final PDF validation or is missing its PDF end marker."
+                check(isValidPdfPreviewSource(destination)) {
+                    "$label failed final PDF validation."
                 }
             } catch (error: Exception) {
                 destination.delete()
@@ -455,7 +440,13 @@ class Backend(private val context: Context) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         destination.parentFile?.mkdirs()
-        if (!forceRefresh && isValidPdfPreviewSource(destination)) {
+        val info = megaRequest(org.json.JSONObject()
+            .put("action", "file_info")
+            .put("file_id", fileId)
+            .put("folder_id", folderId))
+        val expectedSize = info.optLong("size", 0L)
+        if (expectedSize <= 32L) throw java.io.IOException("MEGA returned an invalid PDF size.")
+        if (!forceRefresh && isValidPdfPreviewSource(destination) && destination.length() == expectedSize) {
             destination.setLastModified(System.currentTimeMillis())
             return
         }
@@ -463,10 +454,14 @@ class Backend(private val context: Context) {
         val partial = java.io.File(destination.parentFile, destination.name + ".part")
         partial.delete()
         try {
-            downloadDrivePdf(fileId, folderId, partial)
-            check(isValidPdfPreviewSource(partial)) { "The materials service returned an invalid PDF file." }
+            downloadDrivePdf(fileId, folderId, partial, expectedSize = expectedSize)
+            check(isValidPdfPreviewSource(partial) && partial.length() == expectedSize) {
+                "The materials service returned an incomplete or invalid PDF file."
+            }
             replacePreviewCacheFile(partial, destination)
-            check(isValidPdfPreviewSource(destination)) { "The PDF preview file could not be saved correctly." }
+            check(isValidPdfPreviewSource(destination) && destination.length() == expectedSize) {
+                "The PDF preview file could not be saved correctly."
+            }
             destination.setLastModified(System.currentTimeMillis())
             withContext(kotlinx.coroutines.Dispatchers.IO) { trimStudymateCache(context) }
         } catch (error: Exception) {
@@ -704,7 +699,7 @@ class Backend(private val context: Context) {
                         }
                     }
                 }
-                check(received == expectedSize && isValidPdfPreviewSource(destination) && hasPdfEndMarker(destination)) {
+                check(received == expectedSize && isValidPdfPreviewSource(destination)) {
                     "The archived PDF transfer was incomplete or invalid."
                 }
                 withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(received, expectedSize) }
