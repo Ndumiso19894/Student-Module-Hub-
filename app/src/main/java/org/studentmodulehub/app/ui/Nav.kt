@@ -78,7 +78,8 @@ data class Screen(
     val arg: String? = null,
     val label: String = "",
     val trail: List<DriveModuleFolder> = emptyList(),
-    val viewer: DriveFolderPdf? = null
+    val viewer: DriveFolderPdf? = null,
+    val localPdfPath: String? = null
 ) {
     /** Stable key for remembering scroll position and form state per entry. */
     val key: String get() = route + "|" + (arg ?: "") + "|" + trail.joinToString(">") { it.id }
