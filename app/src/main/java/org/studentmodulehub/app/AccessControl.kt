@@ -326,4 +326,9 @@ fun AccessLockScreen(
     }
 }
 
-private fun formatAccessTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L\n    val minutes = totalSeconds / 60L\n    val seconds = totalSeconds % 60L\n    return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)\n}\n
+private fun formatAccessTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)
+}
