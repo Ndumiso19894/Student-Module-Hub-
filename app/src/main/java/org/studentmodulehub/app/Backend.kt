@@ -297,6 +297,21 @@ class Backend(private val context: Context) {
         }
     }
 
+    private fun hasPdfEndMarker(file: java.io.File): Boolean {
+        if (!file.exists() || file.length() < 32L) return false
+        return try {
+            java.io.RandomAccessFile(file, "r").use { input ->
+                val tailLength = minOf(4096L, file.length()).toInt()
+                val tail = ByteArray(tailLength)
+                input.seek(file.length() - tailLength)
+                input.readFully(tail)
+                String(tail, Charsets.ISO_8859_1).contains("%%EOF")
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private suspend fun downloadPdfInVerifiedChunks(
         totalSize: Long,
         destination: java.io.File,
@@ -414,8 +429,8 @@ class Backend(private val context: Context) {
                 check(destination.exists() && destination.length() == totalSize) {
                     "$label is incomplete: saved ${destination.length()} of $totalSize bytes."
                 }
-                check(isValidPdfPreviewSource(destination)) {
-                    "$label failed final PDF validation."
+                check(isValidPdfPreviewSource(destination) && hasPdfEndMarker(destination)) {
+                    "$label failed final PDF validation or is missing its PDF end marker."
                 }
             } catch (error: Exception) {
                 destination.delete()
@@ -679,7 +694,7 @@ class Backend(private val context: Context) {
                         }
                     }
                 }
-                check(received == expectedSize && isValidPdfPreviewSource(destination)) {
+                check(received == expectedSize && isValidPdfPreviewSource(destination) && hasPdfEndMarker(destination)) {
                     "The archived PDF transfer was incomplete or invalid."
                 }
                 withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(received, expectedSize) }
