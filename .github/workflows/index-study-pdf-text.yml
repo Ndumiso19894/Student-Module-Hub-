@@ -18,6 +18,8 @@ on:
 permissions:
   contents: read
 
+# The indexer uses Python's standard library for HTTP and pypdf for extraction.
+
 jobs:
   index-pdfs:
     runs-on: ubuntu-latest
