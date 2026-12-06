@@ -1,8 +1,5 @@
 package org.studentmodulehub.app
 
-import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 
 import android.content.Context
 import android.app.Activity
@@ -543,41 +540,18 @@ class Backend(private val context: Context) {
         val pdfCache = studymateCacheDirectory(context, "pdf-preview-source").apply { mkdirs() }
         val source = java.io.File(pdfCache, "${drivePdfPreviewCacheKey(fileId, folderId)}.pdf")
         ensureDrivePdfPreviewSource(fileId, folderId, source)
-        withContext(kotlinx.coroutines.Dispatchers.IO) {
-            destination.parentFile?.mkdirs()
-            val descriptor = android.os.ParcelFileDescriptor.open(source, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
-            try {
-                val renderer = android.graphics.pdf.PdfRenderer(descriptor)
-                try {
-                    check(renderer.pageCount > 0) { "This PDF has no pages." }
-                    val page = renderer.openPage(0)
-                    try {
-                        val scale = minOf(520f / page.width.toFloat(), 900f / page.height.toFloat())
-                        val width = (page.width * scale).toInt().coerceAtLeast(1)
-                        val height = (page.height * scale).toInt().coerceAtLeast(1)
-                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-                        try {
-                            page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            destination.outputStream().buffered().use { output ->
-                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
-                                    "Could not create the document thumbnail."
-                                }
-                            }
-                        } finally {
-                            if (!bitmap.isRecycled) bitmap.recycle()
-                        }
-                    } finally {
-                        page.close()
+        destination.parentFile?.mkdirs()
+        val bitmap = StudymatePdfEngine.renderPage(context, source, 0, 520, 900)
+        try {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                destination.outputStream().buffered().use { output ->
+                    check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
+                        "Could not create the document thumbnail."
                     }
-                } finally {
-                    renderer.close()
                 }
-            } finally {
-                descriptor.close()
             }
-            check(destination.exists() && destination.length() > 0L) {
-                "Could not create the document thumbnail."
-            }
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
         }
     }
 

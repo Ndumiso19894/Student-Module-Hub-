@@ -1,8 +1,6 @@
 package org.studentmodulehub.app
 
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -17,69 +15,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import java.io.File
 
-private val pdfRendererMutex = Mutex()
-
-private suspend fun readStudymatePdfPageCount(source: File): Int =
-    pdfRendererMutex.withLock {
-        withContext(Dispatchers.IO) {
-            val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
-            try {
-                val renderer = PdfRenderer(descriptor)
-                try {
-                    renderer.pageCount.also { check(it > 0) { "This PDF has no pages." } }
-                } finally {
-                    renderer.close()
-                }
-            } finally {
-                descriptor.close()
-            }
-        }
-    }
-
-private suspend fun renderStudymatePdfPage(source: File, pageIndex: Int): Bitmap =
-    pdfRendererMutex.withLock {
-        withContext(Dispatchers.IO) {
-            val descriptor = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
-            try {
-                val renderer = PdfRenderer(descriptor)
-                try {
-                    require(pageIndex in 0 until renderer.pageCount) { "This PDF page is unavailable." }
-                    val page = renderer.openPage(pageIndex)
-                    try {
-                        val scale = minOf(900f / page.width.toFloat(), 1350f / page.height.toFloat())
-                        val width = (page.width * scale).toInt().coerceAtLeast(1)
-                        val height = (page.height * scale).toInt().coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                        try {
-                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            bitmap
-                        } catch (error: Exception) {
-                            bitmap.recycle()
-                            throw error
-                        }
-                    } finally {
-                        page.close()
-                    }
-                } finally {
-                    renderer.close()
-                }
-            } finally {
-                descriptor.close()
-            }
-        }
-    }
-
 @Composable
 private fun StudymatePdfPage(source: File, pageIndex: Int) {
+    val context = LocalContext.current
     var bitmap by remember(source.absolutePath, pageIndex) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(source.absolutePath, pageIndex) { mutableStateOf("") }
     var retry by remember(source.absolutePath, pageIndex) { mutableIntStateOf(0) }
@@ -90,11 +33,11 @@ private fun StudymatePdfPage(source: File, pageIndex: Int) {
         bitmap = null
         loadError = ""
         try {
-            bitmap = renderStudymatePdfPage(source, pageIndex)
+            bitmap = StudymatePdfEngine.renderPage(context, source, pageIndex, 900, 1350)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             loadError = error.message?.takeIf { it.isNotBlank() }
-                ?: "Android could not render this PDF page."
+                ?: "PDFium could not render this page."
             android.util.Log.w("Studymate", "Could not render PDF page " + (pageIndex + 1) + ".", error)
         }
     }
@@ -182,12 +125,12 @@ fun DrivePdfPreviewScreen(
                 downloadedFile,
                 forceRefresh = retryCount > 0
             )
-            pageCount = readStudymatePdfPageCount(downloadedFile)
+            pageCount = StudymatePdfEngine.pageCount(context, downloadedFile)
             source = downloadedFile
             onDownloaded(downloadedFile)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            android.util.Log.e("StudentModuleHub", "PDF preview failed for " + pdf.id, error)
+            android.util.Log.e("StudentModuleHub", "PDFium document open failed for " + pdf.id, error)
             loadError = error.message?.takeIf { it.isNotBlank() }
                 ?: "We could not download or open this PDF. Check your connection and try again."
         } finally {
@@ -200,7 +143,7 @@ fun DrivePdfPreviewScreen(
             loading -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(
-                    "Downloading and preparing your PDF…",
+                    "Downloading and opening with Studymate PDF engine…",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     style = MaterialTheme.typography.bodySmall
                 )

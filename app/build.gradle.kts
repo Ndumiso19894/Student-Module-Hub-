@@ -13,15 +13,14 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "org.studentmodulehub.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 35
-        versionCode = 28
-        versionName = "2.6.2"
+        versionCode = 29
+        versionName = "2.7.0"
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
-
     signingConfigs {
         create("release") {
             storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "missing-release-key.jks")
@@ -66,5 +65,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Use the stable PDFium binding compatible with this project's compile SDK.
+    implementation("io.legere:pdfiumandroid:1.0.35")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
