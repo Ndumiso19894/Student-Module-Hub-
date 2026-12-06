@@ -215,6 +215,7 @@ fun FolderScreen(
     onOpenSubfolder: (DriveModuleFolder) -> Unit,
     onOpenViewer: (DriveFolderPdf) -> Unit,
     onDownload: (DriveFolderPdf) -> Unit,
+    onSaveToDevice: (DriveFolderPdf) -> Unit,
     onTogglePauseDownload: (String) -> Unit,
     onRetry: () -> Unit,
     onOpenParent: () -> Unit
@@ -342,6 +343,7 @@ fun FolderScreen(
                         compact = display == "List",
                         onPreview = { onDownload(pdf) },
                         onDownload = { onDownload(pdf) },
+                        onSaveToDevice = { onSaveToDevice(pdf) },
                         onTogglePause = { onTogglePauseDownload(pdf.id) }
                     )
                 }
