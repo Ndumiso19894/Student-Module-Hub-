@@ -132,6 +132,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         context.getSharedPreferences("student_hub_preferences", android.content.Context.MODE_PRIVATE)
     }
     val stateHolder = rememberSaveableStateHolder()
+    var message by remember { mutableStateOf("") }
 
     // --- Navigation ---------------------------------------------------------
     val stack = remember {
@@ -141,16 +142,20 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
     var navVersion by remember { mutableIntStateOf(0) }
     fun push(screen: Screen) {
+        message = ""
         if (stack.push(screen)) navVersion++
     }
     fun pop() {
+        message = ""
         if (stack.pop() != null) navVersion++
     }
     fun switchTab(tab: HubTab) {
+        message = ""
         stack.switchTab(Screen(tab.route, label = tab.label))
         navVersion++
     }
     fun resetTo(screen: Screen) {
+        message = ""
         stack.reset(screen)
         navVersion++
     }
@@ -165,7 +170,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
+    var refreshingData by remember { mutableStateOf(false) }
 
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
@@ -196,7 +201,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
     var updateBusy by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
-    var downloadedUpdateApk by remember { mutableStateOf(File(context.cacheDir, "updates/studymate-update.apk").takeIf { it.isFile && it.length() > 1024L }) }
+    var downloadedUpdateApk by remember(availableUpdate?.versionName) {
+        mutableStateOf(availableUpdate?.let { StudymateUpdater.validCachedApk(context, it) })
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) availableUpdate?.let { StudymateUpdater.notifyIfNeeded(context, it) }
     }
@@ -238,6 +245,45 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 message = errorMessage(e)
             } finally {
                 busy = false
+            }
+        }
+    }
+
+    fun refreshData(showResult: Boolean) {
+        if (demo || !backend.configured || profile == null || refreshingData) {
+            if (showResult && (demo || profile == null)) scope.launch { snackbarHostState.showSnackbar("Sign in to refresh your study data.") }
+            return
+        }
+        refreshingData = true
+        scope.launch {
+            try {
+                val freshColleges = backend.colleges()
+                val freshQualifications = backend.qualifications()
+                val freshModules = backend.allModules()
+                val freshFolders = backend.driveModuleFolders()
+                colleges = freshColleges
+                qualifications = freshQualifications
+                allModules = freshModules
+                catalogueLoaded = true
+                driveModules = freshFolders
+                driveModulesLoaded = true
+                saveCachedDriveModules(prefs, freshFolders)
+                if (current.route == Routes.FOLDER) {
+                    val folderId = current.arg.orEmpty()
+                    val freshContents = backend.driveFolderContents(folderId)
+                    folderContents[folderId] = freshContents
+                    folderErrors.remove(folderId)
+                    saveCachedFolderContents(prefs, folderId, freshContents)
+                } else if (current.route == Routes.MODULE_RECORD) {
+                    val module = freshModules.firstOrNull { it.id == current.arg }
+                    if (module != null) documentsByModule[module.id] = backend.documents(module.id)
+                }
+                if (showResult) snackbarHostState.showSnackbar("Study data refreshed.")
+            } catch (error: Exception) {
+                if (showResult) snackbarHostState.showSnackbar(errorMessage(error))
+                android.util.Log.w("Studymate", "Data refresh failed; keeping the last available data.", error)
+            } finally {
+                refreshingData = false
             }
         }
     }
@@ -683,6 +729,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         }
     }
 
+    LaunchedEffect(updateCheckRequest, profile?.id, demo) {
+        if (updateCheckRequest > 0 && profile != null && !demo) refreshData(showResult = false)
+    }
+
     LaunchedEffect(updateCheckRequest) {
         try {
             val update = StudymateUpdater.checkLatest()
@@ -842,6 +892,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         Routes.HOME, Routes.MODULES, Routes.COLLEGES, Routes.QUALIFICATIONS, Routes.MODULE_LIST
                     ),
                     onSearch = { openSearch() },
+                    onRefresh = { refreshData(showResult = true) },
+                    refreshing = refreshingData,
                     onMenuSelect = { action ->
                         when (action) {
                             "drawer" -> scope.launch { drawerState.open() }
@@ -891,7 +943,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     message.contains("could not", ignoreCase = true) ||
                     message.contains("rejected", ignoreCase = true) ||
                     message.contains("denied", ignoreCase = true))
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blue)
+                if (busy || refreshingData) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blue)
 
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 stateHolder.SaveableStateProvider(current.key) {
@@ -1276,13 +1328,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             confirmButton = {
                 TextButton(enabled = !updateBusy, onClick = {
                     val existing = downloadedUpdateApk
-                    if (existing != null && existing.isFile) {
+                    if (existing != null && StudymateUpdater.isValidDownloadedApk(context, existing, update)) {
                         try {
                             if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
                                 context.startActivity(StudymateUpdater.installPermissionIntent(context))
-                                updateMessage = "Allow Studymate to install this update, return here, then tap Install update again."
+                                updateMessage = "Allow installs from Studymate in Android settings, return here, then tap Install update."
                             } else {
-                                StudymateUpdater.install(context, existing)
+                                StudymateUpdater.install(context, existing, update)
                             }
                         } catch (error: Exception) {
                             updateMessage = error.message ?: "Could not start the Android installer."
@@ -1290,17 +1342,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     } else {
                         scope.launch {
                             updateBusy = true
-                            updateMessage = ""
+                            updateMessage = "Downloading update…"
+                            downloadedUpdateApk = null
                             try {
                                 val apk = StudymateUpdater.download(context, update)
                                 downloadedUpdateApk = apk
-                                updateMessage = "Update downloaded. Tap Install update to continue."
-                                if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-                                    updateMessage = "Update downloaded. Allow installs from Studymate in Android settings, return here, then tap Install update."
-                                    context.startActivity(StudymateUpdater.installPermissionIntent(context))
-                                } else {
-                                    StudymateUpdater.install(context, apk)
-                                }
+                                updateMessage = "Download complete and verified. Tap Install update to continue."
                             } catch (error: Exception) {
                                 updateMessage = error.message ?: "The update could not be downloaded."
                             } finally {
@@ -1308,7 +1355,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                             }
                         }
                     }
-                }) { Text(if (downloadedUpdateApk != null) "Install update" else "Download and install") }
+                }) { Text(if (downloadedUpdateApk != null && StudymateUpdater.isValidDownloadedApk(context, downloadedUpdateApk!!, update)) "Install update" else "Download update") }
             },
             dismissButton = {
                 TextButton(enabled = !updateBusy, onClick = { dismissedUpdateVersion = update.versionName; availableUpdate = null }) { Text("Later") }

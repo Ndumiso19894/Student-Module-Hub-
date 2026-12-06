@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SupportAgent
@@ -186,6 +187,8 @@ internal fun HubTopBar(
     onTitleClick: () -> Unit,
     showSearch: Boolean,
     onSearch: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshing: Boolean,
     onMenuSelect: (String) -> Unit
 ) {
     Row(
@@ -225,6 +228,9 @@ internal fun HubTopBar(
                 onClick = onTitleClick
             )
         )
+        IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(TouchTarget)) {
+            Icon(Icons.Filled.Refresh, contentDescription = if (refreshing) "Refreshing study data" else "Refresh study data", tint = if (refreshing) Muted else Teal)
+        }
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
                 Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Teal)
