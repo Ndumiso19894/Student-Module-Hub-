@@ -593,7 +593,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 title = pdf.name,
                 folderId = folderId,
                 isMegaFile = true,
-                expectedSize = pdf.size.toLongOrNull() ?: 0L
+                expectedSize = pdf.sizeBytes.toLongOrNull() ?: 0L
             )
         )
     }
