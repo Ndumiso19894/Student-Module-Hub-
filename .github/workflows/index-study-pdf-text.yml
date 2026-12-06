@@ -1,6 +1,10 @@
 name: Index study PDF text
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/index-study-pdf-text.yml"
   workflow_dispatch:
     inputs:
       force:
