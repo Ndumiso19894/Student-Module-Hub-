@@ -1,0 +1,116 @@
+name: Student Module Hub - MEGA3 connection and quota verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mega3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install current official rclone release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone version
+
+      - name: Configure MEGA3 without exposing credentials
+        env:
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA3_EMAIL:-}" ] || [ -z "${MEGA3_PASSWORD:-}" ]; then
+            echo "::error::MEGA3_EMAIL and MEGA3_PASSWORD GitHub Actions secrets are required."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          obscured_password="$(rclone obscure "$MEGA3_PASSWORD")"
+          {
+            printf '[mega3]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA3_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA3_PASSWORD obscured_password
+          echo "MEGA3 remote configured."
+
+      - name: Verify MEGA3 login and study library
+        shell: bash
+        run: |
+          set -euo pipefail
+          rclone lsd mega3: >/dev/null
+          rclone mkdir mega3:student-module-hub
+          rclone lsd mega3:student-module-hub >/dev/null
+          echo "MEGA3 login and student-module-hub library access succeeded."
+
+      - name: Verify MEGA3 quota and activate the storage account
+        env:
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QUOTA_FILE: ${{ runner.temp }}/mega3-quota.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is required to activate MEGA3 in the app."
+            exit 1
+          fi
+          rclone about mega3: --json > "$QUOTA_FILE"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path(os.environ["QUOTA_FILE"]).read_text())
+          total = int(data.get("total") or 0)
+          used = int(data.get("used") or 0)
+          free = int(data.get("free") or 0)
+          if total <= 0 or used < 0 or free < 0 or used > total or free > total:
+              raise SystemExit("MEGA3 returned invalid or unverifiable quota information.")
+          print(f"MEGA3 quota verified: {free} bytes free of {total} bytes.")
+          PY
+          account_rows="$(curl --fail --silent --show-error --get "$SUPABASE_URL/rest/v1/storage_accounts" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --data-urlencode "provider=eq.mega" \
+            --data-urlencode "rclone_remote_name=eq.mega3:" \
+            --data-urlencode "select=id")"
+          account_id="$(python -c 'import json,sys; rows=json.load(sys.stdin); print(rows[0]["id"] if rows else "")' <<< "$account_rows")"
+          if [ -z "$account_id" ]; then
+            echo "::error::The MEGA3 storage_accounts record is missing."
+            exit 1
+          fi
+          payload="$(python - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          data = json.loads(Path(os.environ["QUOTA_FILE"]).read_text())
+          print(json.dumps({
+              "mega_email": os.environ["MEGA3_EMAIL"],
+              "connection_status": "connected",
+              "enabled": True,
+              "quota_bytes": int(data["total"]),
+              "total_bytes": int(data["total"]),
+              "used_bytes": int(data["used"]),
+              "free_bytes": int(data["free"]),
+              "last_verified_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "last_error": ""
+          }))
+          PY
+          )"
+          curl --fail --silent --show-error -X PATCH "$SUPABASE_URL/rest/v1/storage_accounts?id=eq.$account_id" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            -d "$payload"
+          echo "MEGA3 is connected, enabled and available to automatic storage routing."
