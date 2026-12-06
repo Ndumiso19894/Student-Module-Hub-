@@ -75,22 +75,35 @@ function decodeMegaFilePath(value: string): { path: string; account: MegaAccount
     return null;
   }
 }
-function encodeModuleId(name: string): string {
-  const bytes = new TextEncoder().encode(name);
+function encodeVirtualFolderId(moduleName: string, relativePath: string): string {
+  const raw = moduleName + "\n" + relativePath;
+  const bytes = new TextEncoder().encode(raw);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return "module_" + btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const prefix = relativePath ? "dir_" : "module_";
+  return prefix + btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
-function decodeModuleId(value: string): string | null {
-  const match = /^module_([A-Za-z0-9_-]{4,240})$/.exec(value);
+function decodeVirtualFolderId(value: string): { moduleName: string; relativePath: string } | null {
+  const match = /^(module|dir)_([A-Za-z0-9_-]{4,240})$/.exec(value);
   if (!match) return null;
   try {
-    const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
     const binary = atob(encoded + "=".repeat((4 - encoded.length % 4) % 4));
-    return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+    const decoded = new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+    const separator = decoded.indexOf("\n");
+    if (separator < 1) return null;
+    const moduleName = decoded.slice(0, separator);
+    const relativePath = decoded.slice(separator + 1);
+    const parts = relativePath ? relativePath.split("/") : [];
+    if (!moduleName || parts.some((part) => !part || part === "." || part === "..")) return null;
+    if ((match[1] === "module" && relativePath) || (match[1] === "dir" && !relativePath)) return null;
+    return { moduleName, relativePath };
   } catch {
     return null;
   }
+}
+function encodeModuleId(name: string): string {
+  return encodeVirtualFolderId(name, "");
 }
 async function getLibraryRoot(account: MegaAccount): Promise<any> {
   const storage = await getStorage(account);
@@ -157,11 +170,18 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
     throw new Error("PDF not found in the selected MEGA library.");
   }
   if (folderId) {
-    const moduleName = decodeModuleId(folderId);
-    if (moduleName !== null) {
-      const moduleFolder = root.children.find((item: any) => item.directory && String(item.name) === moduleName);
-      if (!moduleFolder || !findNode(moduleFolder, String(file.nodeId || ""))) {
-        throw new Error("This PDF does not belong to the selected module.");
+    const virtualFolder = decodeVirtualFolderId(folderId);
+    if (virtualFolder) {
+      let folder = root.children.find((item: any) =>
+        item.directory && String(item.name) === virtualFolder.moduleName
+      );
+      for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
+        folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
+      }
+      if (!folder || !folder.directory ||
+          !Array.isArray(folder.children) ||
+          !folder.children.some((child: any) => String(child.nodeId) === String(file.nodeId))) {
+        throw new Error("This PDF does not belong to the selected MEGA folder.");
       }
     } else {
       const folderRef = decodeMegaId(folderId);
@@ -215,18 +235,31 @@ async function listModules(admin: any): Promise<Response> {
   );
   return json({ folders, nextPageToken: null, providers: ["mega"] });
 }
-async function folderContents(folderId: string): Promise<Response> {
-  const moduleName = decodeModuleId(folderId);
-  const sources: Array<{ account: MegaAccount; folder: any }> = [];
-  if (moduleName !== null) {
+async function folderContents(folderId: string, admin: any): Promise<Response> {
+  const virtualFolder = decodeVirtualFolderId(folderId);
+  const sources: Array<{ account: MegaAccount; folder: any; moduleName: string; relativePath: string }> = [];
+
+  if (virtualFolder) {
     for (const account of ACCOUNTS) {
       if (!accountConfigured(account)) continue;
       try {
         const { root } = await getLibraryRoot(account);
-        const folder = root.children.find((item: any) => item.directory && String(item.name) === moduleName);
-        if (folder) sources.push({ account, folder });
+        let folder = root.children.find((item: any) =>
+          item.directory && String(item.name) === virtualFolder.moduleName
+        );
+        for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
+          folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
+        }
+        if (folder?.directory && Array.isArray(folder.children)) {
+          sources.push({
+            account,
+            folder,
+            moduleName: virtualFolder.moduleName,
+            relativePath: virtualFolder.relativePath,
+          });
+        }
       } catch (error) {
-        console.error("MEGA module folder read failed for " + account, error);
+        console.error("MEGA folder read failed for " + account, error);
       }
     }
   } else {
@@ -237,38 +270,111 @@ async function folderContents(folderId: string): Promise<Response> {
     if (!folder || !folder.directory || !Array.isArray(folder.children)) {
       return json({ error: "MEGA folder not found." }, 404);
     }
-    sources.push({ account: ref.account, folder });
+    sources.push({ account: ref.account, folder, moduleName: "", relativePath: "" });
   }
-  if (sources.length === 0) return json({ error: "MEGA module folder not found." }, 404);
 
-  const folders: any[] = [];
-  const files: any[] = [];
+  if (sources.length === 0) return json({ error: "MEGA folder not found." }, 404);
+
+  const folderMap = new Map<string, any>();
+  const fileCandidates: Array<{ account: MegaAccount; item: any }> = [];
   for (const source of sources) {
     for (const item of source.folder.children || []) {
       if (item.directory) {
-        folders.push({
-          id: megaId(String(item.nodeId || ""), source.account),
-          name: String(item.name || ""),
-          mimeType: "application/vnd.google-apps.folder",
-          modifiedTime: "",
-          provider: "mega",
-        });
+        const key = String(item.name || "").toLocaleLowerCase();
+        if (!folderMap.has(key)) {
+          const childPath = [source.relativePath, String(item.name || "")].filter(Boolean).join("/");
+          folderMap.set(key, source.moduleName
+            ? {
+                id: encodeVirtualFolderId(source.moduleName, childPath),
+                name: String(item.name || ""),
+                mimeType: "application/vnd.google-apps.folder",
+                modifiedTime: "",
+                provider: "mega",
+              }
+            : {
+                id: megaId(String(item.nodeId || ""), source.account),
+                name: String(item.name || ""),
+                mimeType: "application/vnd.google-apps.folder",
+                modifiedTime: "",
+                provider: "mega",
+              });
+        }
       } else if (/\.pdf$/i.test(String(item.name || ""))) {
-        files.push({
-          id: megaId(String(item.nodeId || ""), source.account),
-          name: String(item.name || ""),
-          mimeType: "application/pdf",
-          size: String(item.size || 0),
-          modifiedTime: item.timestamp ? new Date(Number(item.timestamp) * 1000).toISOString() : "",
-          provider: "mega",
-        });
+        fileCandidates.push({ account: source.account, item });
       }
     }
   }
-  folders.sort((a, b) => a.name.localeCompare(b.name));
+
+  const files: any[] = [];
+  if (virtualFolder) {
+    const prefix = virtualFolder.moduleName +
+      (virtualFolder.relativePath ? "/" + virtualFolder.relativePath : "") + "/";
+    const { data: uploadRows, error: uploadIndexError } = await admin.rpc(
+      "get_mega_folder_upload_index",
+      { p_relative_prefix: prefix },
+    );
+    if (uploadIndexError) console.error("MEGA folder upload index unavailable", uploadIndexError);
+
+    const latestByFile = new Map<string, { account: MegaAccount; latestUpload: string }>();
+    if (Array.isArray(uploadRows)) {
+      for (const row of uploadRows) {
+        const relativePath = String(row.relative_path || "");
+        if (!relativePath.startsWith(prefix)) continue;
+        const name = relativePath.slice(prefix.length);
+        if (!name || name.includes("/")) continue;
+        const size = Number(row.file_size_bytes || 0);
+        const key = name.toLocaleLowerCase() + "|" + size;
+        const remotePath = String(row.remote_path || "");
+        const account: MegaAccount = remotePath.startsWith("mega2:") ? "mega2" : "mega";
+        const latestUpload = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
+        const previous = latestByFile.get(key);
+        if (!previous || latestUpload > previous.latestUpload) {
+          latestByFile.set(key, { account, latestUpload });
+        }
+      }
+    }
+
+    const candidatesByKey = new Map<string, Array<{ account: MegaAccount; item: any }>>();
+    for (const candidate of fileCandidates) {
+      const key = String(candidate.item.name || "").toLocaleLowerCase() + "|" + Number(candidate.item.size || 0);
+      if (!candidatesByKey.has(key)) candidatesByKey.set(key, []);
+      candidatesByKey.get(key)!.push(candidate);
+    }
+    for (const [key, candidates] of candidatesByKey) {
+      const indexed = latestByFile.get(key);
+      const chosen = (indexed && candidates.find((candidate) => candidate.account === indexed.account)) ||
+        candidates.find((candidate) => candidate.account === "mega2") ||
+        candidates[0];
+      files.push({
+        id: megaId(String(chosen.item.nodeId || ""), chosen.account),
+        name: String(chosen.item.name || ""),
+        mimeType: "application/pdf",
+        size: String(chosen.item.size || 0),
+        modifiedTime: indexed?.latestUpload ||
+          (chosen.item.timestamp ? new Date(Number(chosen.item.timestamp) * 1000).toISOString() : ""),
+        provider: "mega",
+      });
+    }
+  } else {
+    for (const candidate of fileCandidates) {
+      files.push({
+        id: megaId(String(candidate.item.nodeId || ""), candidate.account),
+        name: String(candidate.item.name || ""),
+        mimeType: "application/pdf",
+        size: String(candidate.item.size || 0),
+        modifiedTime: candidate.item.timestamp ? new Date(Number(candidate.item.timestamp) * 1000).toISOString() : "",
+        provider: "mega",
+      });
+    }
+  }
+
+  const folders = [...folderMap.values()].sort((a, b) => a.name.localeCompare(b.name));
   files.sort((a, b) => a.name.localeCompare(b.name));
+  const currentName = virtualFolder
+    ? (virtualFolder.relativePath.split("/").pop() || virtualFolder.moduleName)
+    : String(sources[0].folder.name || "");
   return json({
-    folder: { id: folderId, name: moduleName || sources[0].folder.name },
+    folder: { id: folderId, name: currentName },
     folders,
     files,
     nextPageToken: null,
@@ -378,10 +484,10 @@ Deno.serve(async (req) => {
     if (action === "modules") return await listModules(admin);
     if (action === "folder_contents") {
       const folderId = String(body.folder_id || "");
-      if (!/^(module_[A-Za-z0-9_-]{4,240}|mega2?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
+      if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega2?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
         return json({ error: "Invalid MEGA folder reference." }, 400);
       }
-      return await folderContents(folderId);
+      return await folderContents(folderId, admin);
     }
     if (action === "file_info") {
       const fileId = String(body.file_id || "");
