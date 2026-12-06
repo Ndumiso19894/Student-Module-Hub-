@@ -495,53 +495,11 @@ class Backend(private val context: Context) {
     suspend fun downloadDrivePdfThumbnail(fileId: String, folderId: String, destination: java.io.File) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        destination.parentFile?.mkdirs()
         if (isValidPreviewImage(destination)) {
             destination.setLastModified(System.currentTimeMillis())
             return
         }
-        destination.delete()
-        val renderedFile = java.io.File(destination.parentFile, destination.name + ".render")
-        renderedFile.delete()
-        try {
-            renderPdfThumbnailLocally(fileId, folderId, renderedFile)
-            check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
-            replacePreviewCacheFile(renderedFile, destination)
-            check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
-            destination.setLastModified(System.currentTimeMillis())
-            trimStudymateCache(context)
-        } catch (error: Exception) {
-            destination.delete()
-            throw java.io.IOException(
-                "A PDF thumbnail could not be created. Open the PDF preview or download the document instead.",
-                error
-            )
-        } finally {
-            renderedFile.delete()
-        }
-    }
-
-    private suspend fun renderPdfThumbnailLocally(
-        fileId: String,
-        folderId: String,
-        destination: java.io.File
-    ) {
-        val pdfCache = studymateCacheDirectory(context, "pdf-preview-source").apply { mkdirs() }
-        val source = java.io.File(pdfCache, "${drivePdfPreviewCacheKey(fileId, folderId)}.pdf")
-        ensureDrivePdfPreviewSource(fileId, folderId, source)
-        destination.parentFile?.mkdirs()
-        val bitmap = StudymatePdfEngine.renderPage(context, source, 0, 520, 900)
-        try {
-            withContext(kotlinx.coroutines.Dispatchers.IO) {
-                destination.outputStream().buffered().use { output ->
-                    check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
-                        "Could not create the document thumbnail."
-                    }
-                }
-            }
-        } finally {
-            if (!bitmap.isRecycled) bitmap.recycle()
-        }
+        throw java.io.IOException("A preview thumbnail is not cached. Download the document to open it with an installed app.")
     }
 
     suspend fun drivePdfs(): List<DrivePdf> = legacyDriveRequest(org.json.JSONObject().put("action", "list")).let { response ->
