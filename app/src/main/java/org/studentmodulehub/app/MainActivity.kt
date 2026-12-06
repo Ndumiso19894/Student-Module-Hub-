@@ -611,7 +611,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         activeDownloadIds.add(pending.id)
         downloadProgress[pending.id] = 0L to -1L
         val folder = File(context.filesDir, "studymate-downloads").apply { mkdirs() }
-        val safeName = pending.title.trim().replace(Regex("[\\\\/:*?\\"<>|\\u0000-\\u001F]"), "_")
+        val safeName = pending.title.trim().replace(Regex("""[\\/:*?"<>|]"""), "_")
             .take(180).ifBlank { "study-material" }
         val staging = File(folder, "." + pending.id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".part")
         val saved = File(folder, safeName)
