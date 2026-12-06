@@ -88,6 +88,94 @@ private fun StudymatePdfPage(source: File, pageIndex: Int) {
 }
 
 @Composable
+fun LocalPdfPreviewScreen(
+    file: File,
+    onBack: () -> Unit,
+    onSaveToDevice: (File) -> Unit,
+    onDownloaded: (File) -> Unit
+) {
+    val context = LocalContext.current
+    var pageCount by remember(file.absolutePath) { mutableIntStateOf(0) }
+    var loading by remember(file.absolutePath) { mutableStateOf(true) }
+    var loadError by remember(file.absolutePath) { mutableStateOf("") }
+    var retryCount by remember(file.absolutePath) { mutableIntStateOf(0) }
+
+    LaunchedEffect(file.absolutePath, retryCount) {
+        loading = true
+        loadError = ""
+        pageCount = 0
+        try {
+            pageCount = StudymatePdfEngine.pageCount(context, file)
+            onDownloaded(file)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            android.util.Log.e("StudentModuleHub", "Local PDFium open failed for " + file.name, error)
+            loadError = error.message?.takeIf { it.isNotBlank() }
+                ?: "Studymate could not open this PDF."
+        } finally {
+            if (currentCoroutineContext().isActive) loading = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        when {
+            loading -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(
+                    "Opening downloaded PDF with Studymate PDF engine…",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            loadError.isNotBlank() -> {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(loadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { retryCount++ }) { Text("Try again") }
+                }
+            }
+            pageCount > 0 -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(pageCount.toString() + " pages", style = MaterialTheme.typography.labelMedium)
+                    Text("Pinch a page to zoom", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items((0 until pageCount).toList(), key = { it }) { index ->
+                        StudymatePdfPage(file, index)
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                Text("Back")
+            }
+            Button(
+                onClick = { if (file.isFile) onSaveToDevice(file) },
+                modifier = Modifier.weight(1f),
+                enabled = !loading && pageCount > 0 && file.isFile
+            ) {
+                Text("Save to device")
+            }
+        }
+    }
+}
+
+@Composable
 fun DrivePdfPreviewScreen(
     pdf: DriveFolderPdf,
     folderId: String,
