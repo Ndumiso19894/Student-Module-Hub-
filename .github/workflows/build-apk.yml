@@ -12,6 +12,7 @@ on:
       - fix/pdf-preview-thumbnails-safe-controls
       - fix/2.6.2-download-open-inapp
       - feature/pdfium-pdf-document-handler
+      - feature/external-document-opening
       - feature/telegram-collection-controls-diagnostics
       - feature/studymate-branding-updates-cache-downloads
       - feature/studymate-ui-refresh-search-preview
