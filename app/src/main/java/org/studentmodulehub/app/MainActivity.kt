@@ -194,9 +194,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
     val activeDownloadIds = remember { mutableStateListOf<String>() }
     var pendingStudyDownload by remember { mutableStateOf<PendingStudyDownload?>(null) }
+    var pendingSaveSource by remember { mutableStateOf<File?>(null) }
     var selectedSaveUri by remember { mutableStateOf<Uri?>(null) }
     val savePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri == null) pendingStudyDownload = null else selectedSaveUri = uri
+        if (uri == null) {
+            pendingStudyDownload = null
+            pendingSaveSource = null
+        } else selectedSaveUri = uri
     }
     var availableUpdate by remember { mutableStateOf<StudymateUpdate?>(null) }
     var dismissedUpdateVersion by remember { mutableStateOf(prefs.getString("dismissed_update_version", "").orEmpty()) }
@@ -586,6 +590,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         savePdfLauncher.launch(suggested)
     }
 
+    fun saveDownloadedPdfToDevice(file: File) {
+        if (!file.isFile || file.length() <= 0L) {
+            message = "The downloaded PDF is not available to save. Please download it again."
+            return
+        }
+        pendingStudyDownload = null
+        pendingSaveSource = file
+        val suggested = file.name.take(140).ifBlank { "study-material.pdf" }
+        savePdfLauncher.launch(suggested)
+    }
+
     fun downloadAndOpenMegaPdf(pdf: DriveFolderPdf, folderId: String) {
         requestPdfSave(
             PendingStudyDownload(
@@ -604,6 +619,34 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
     LaunchedEffect(selectedSaveUri) {
         val destinationUri = selectedSaveUri ?: return@LaunchedEffect
+        val sourceFile = pendingSaveSource
+        if (sourceFile != null) {
+            selectedSaveUri = null
+            pendingSaveSource = null
+            try {
+                check(sourceFile.isFile && sourceFile.length() > 0L) {
+                    "The downloaded PDF is no longer available."
+                }
+                val copiedBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(destinationUri, "w")
+                        ?: throw java.io.IOException("Android could not open the selected save location.")
+                    output.use { stream ->
+                        sourceFile.inputStream().buffered().use { input -> input.copyTo(stream) }
+                    }
+                }
+                check(copiedBytes == sourceFile.length()) {
+                    "Android saved only $copiedBytes of ${sourceFile.length()} PDF bytes."
+                }
+                message = "Saved " + sourceFile.name + " to the folder you selected."
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
+                throw e
+            } catch (e: Exception) {
+                try { context.contentResolver.delete(destinationUri, null, null) } catch (_: Exception) {}
+                message = e.message?.takeIf { it.isNotBlank() } ?: errorMessage(e)
+            }
+            return@LaunchedEffect
+        }
         val pending = pendingStudyDownload
         if (pending == null) {
             selectedSaveUri = null
@@ -1111,9 +1154,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 canDownload = backend.configured && !demo,
                                 onOpenSubfolder = { openSubfolder(entry, it) },
                                 onOpenViewer = { openViewer(it, entry) },
-                                onDownload = { pdf ->
-                                    downloadAndOpenMegaPdf(pdf, entry.arg.orEmpty())
-                                },
+                                onDownload = { pdf -> openViewer(pdf, entry) },
                                 onRetry = {
                                     folderContents.remove(entry.arg.orEmpty())
                                     entry.trail.lastOrNull()?.let { ensureFolderContents(it) }
@@ -1126,11 +1167,8 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                             entry = current,
                             backend = backend,
                             onBack = { pop() },
-                            onDownload = {
-                                current.viewer?.let { pdf ->
-                                    downloadAndOpenMegaPdf(pdf, current.trail.lastOrNull()?.id.orEmpty())
-                                }
-                            }
+                            onSaveToDevice = { file -> saveDownloadedPdfToDevice(file) },
+                            onDownloaded = { _ -> refreshDownloads() }
                         )
 
                         Routes.DOWNLOADS -> DownloadsScreen(
