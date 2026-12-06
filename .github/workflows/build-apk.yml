@@ -11,6 +11,7 @@ on:
       - feature/white-ui-profile-pdf-preview
       - fix/pdf-preview-thumbnails-safe-controls
       - fix/2.6.2-download-open-inapp
+      - fix/save-device-file-icons-mega3
       - feature/pdfium-pdf-document-handler
       - feature/external-document-opening
       - feature/telegram-collection-controls-diagnostics
