@@ -446,9 +446,18 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
 
     // --- Downloads -----------------------------------------------------------
     fun openDownloadedPdf(file: File) {
-        if (!openPdfExternally(context, file)) {
-            message = "No PDF viewer is installed on this device. Install one to open study documents."
+        if (!file.isFile || file.length() < 32L) {
+            message = "This downloaded PDF is missing or incomplete. Download it again before opening."
+            return
         }
+        push(
+            Screen(
+                route = Routes.VIEWER,
+                arg = file.absolutePath,
+                label = file.name,
+                localPdfPath = file.absolutePath
+            )
+        )
     }
 
     fun continueStudy() {
