@@ -63,6 +63,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.google.android.gms.ads.MobileAds
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        MobileAds.initialize(applicationContext) {}
         window.statusBarColor = android.graphics.Color.rgb(11, 18, 32)
         window.navigationBarColor = android.graphics.Color.rgb(21, 30, 50)
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -193,6 +195,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var demo by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var refreshingData by remember { mutableStateOf(false) }
+    val accessController = remember { AccessController(prefs) }
+    AccessLifecycle(accessController, profile != null || demo)
+    val accessBlocked = (profile != null || demo) && !accessController.status.allowed
 
     var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
     var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
@@ -940,7 +945,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = !authScreen && !isImmersive(current.route),
+        gesturesEnabled = !authScreen && !accessBlocked && !isImmersive(current.route),
         drawerContent = {
             HubNavigationDrawer(currentRoute = current.route, isAdmin = !demo && profile?.role == "admin") { action ->
                 scope.launch { drawerState.close() }
@@ -968,7 +973,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = if (isImmersive(current.route)) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
         bottomBar = {
-            if (!authScreen && showsBottomBar(current.route)) {
+            if (!authScreen && !accessBlocked && showsBottomBar(current.route)) {
                 HubBottomBar(
                     selected = HubTab.of(current.route),
                     onSelect = { tab -> switchTab(tab) },
@@ -977,7 +982,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             }
         },
         topBar = {
-            if (!authScreen && !isImmersive(current.route)) {
+            if (!authScreen && !accessBlocked && !isImmersive(current.route)) {
                 HubTopBar(
                     title = current.label.ifBlank { defaultTitle(current.route) },
                     canBack = stack.canGoBack(),
@@ -1029,7 +1034,9 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     contentScale = ContentScale.FillWidth
                 )
             }
-            Column(Modifier.fillMaxSize()) {
+            if (accessBlocked) {
+                AccessLockScreen(accessController) { }
+            } else Column(Modifier.fillMaxSize()) {
                 if (!backend.configured && !demo) {
                     Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", true)
                 }
@@ -1399,7 +1406,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 }
                 }
             }
-            if (!authScreen && current.route == Routes.HOME) {
+            if (!authScreen && !accessBlocked && current.route == Routes.HOME) {
                 HubFloatingContact(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
                     openExternalLink = ::openExternalLink
