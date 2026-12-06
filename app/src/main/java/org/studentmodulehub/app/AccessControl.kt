@@ -269,10 +269,7 @@ fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
                             rewardGranted = false
                             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                                 override fun onAdDismissedFullScreenContent() {
-                                    if (rewardGranted) {
-                                        controller.grantReward()
-                                        onUnlocked()
-                                    } else {
+                                    if (!rewardGranted) {
                                         message = "The advert ended without a completed reward. No access was added."
                                         loadRewardedAd()
                                     }
