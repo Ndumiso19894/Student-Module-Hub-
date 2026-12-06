@@ -11,8 +11,8 @@ BASE = os.environ["SUPABASE_URL"].rstrip("/")
 KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 FORCE = os.environ.get("FORCE_REINDEX", "").lower() == "true"
 MAX_FILE_BYTES = 40 * 1024 * 1024
-MAX_PAGES = 600
-MAX_CHARS = 800_000
+MAX_PAGES = 1000
+MAX_CHARS = 2_000_000
 HEADERS = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
 
 
