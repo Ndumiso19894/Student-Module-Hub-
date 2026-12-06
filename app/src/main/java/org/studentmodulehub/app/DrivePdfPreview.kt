@@ -55,7 +55,7 @@ private suspend fun renderStudymatePdfPage(source: File, pageIndex: Int): Bitmap
                     require(pageIndex in 0 until renderer.pageCount) { "This PDF page is unavailable." }
                     val page = renderer.openPage(pageIndex)
                     try {
-                        val scale = minOf(1200f / page.width.toFloat(), 1800f / page.height.toFloat())
+                        val scale = minOf(900f / page.width.toFloat(), 1350f / page.height.toFloat())
                         val width = (page.width * scale).toInt().coerceAtLeast(1)
                         val height = (page.height * scale).toInt().coerceAtLeast(1)
                         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -150,7 +150,8 @@ fun DrivePdfPreviewScreen(
     folderId: String,
     backend: Backend,
     onBack: () -> Unit,
-    onDownload: () -> Unit
+    onDownloaded: (File) -> Unit,
+    onSaveToDevice: (File) -> Unit
 ) {
     val context = LocalContext.current
     var source by remember(pdf.id, folderId) { mutableStateOf<File?>(null) }
@@ -169,23 +170,26 @@ fun DrivePdfPreviewScreen(
         try {
             backend.currentAccessToken()
             accessReady = true
-            val cache = studymateCacheDirectory(context, "pdf-preview-source")
-            val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
-            val cachedSource = File(cache, safeId + ".pdf")
-            try {
-                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, cachedSource, forceRefresh = retryCount > 0)
-                pageCount = readStudymatePdfPageCount(cachedSource)
-            } catch (cachedError: Exception) {
-                cachedSource.delete()
-                backend.ensureDrivePdfPreviewSource(pdf.id, folderId, cachedSource, forceRefresh = true)
-                pageCount = readStudymatePdfPageCount(cachedSource)
-            }
-            source = cachedSource
+            val downloads = File(context.filesDir, "studymate-downloads").apply { mkdirs() }
+            val safeId = pdf.id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(80)
+            val safeName = pdf.name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(140)
+                .ifBlank { "study-material.pdf" }
+                .let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }
+            val downloadedFile = File(downloads, safeId + "-" + safeName)
+            backend.ensureDrivePdfPreviewSource(
+                pdf.id,
+                folderId,
+                downloadedFile,
+                forceRefresh = retryCount > 0
+            )
+            pageCount = readStudymatePdfPageCount(downloadedFile)
+            source = downloadedFile
+            onDownloaded(downloadedFile)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             android.util.Log.e("StudentModuleHub", "PDF preview failed for " + pdf.id, error)
             loadError = error.message?.takeIf { it.isNotBlank() }
-                ?: "We could not display this PDF. Check your connection and try again, or download the document."
+                ?: "We could not download or open this PDF. Check your connection and try again."
         } finally {
             if (currentCoroutineContext().isActive) loading = false
         }
@@ -204,7 +208,7 @@ fun DrivePdfPreviewScreen(
             loadError.isNotBlank() -> {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(loadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { retryCount++ }) { Text("Retry preview") }
+                    TextButton(onClick = { retryCount++ }) { Text("Retry download") }
                 }
             }
             source != null && pageCount > 0 -> {
@@ -239,11 +243,11 @@ fun DrivePdfPreviewScreen(
                 Text("Back to materials")
             }
             Button(
-                onClick = onDownload,
+                onClick = { source?.let(onSaveToDevice) },
                 modifier = Modifier.weight(1f),
-                enabled = accessReady && !loading
+                enabled = accessReady && !loading && source?.isFile == true
             ) {
-                Text("Download PDF")
+                Text("Save to device")
             }
         }
     }
