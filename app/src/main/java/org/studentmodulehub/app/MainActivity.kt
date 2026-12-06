@@ -410,30 +410,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openViewer(pdf: DriveFolderPdf, entry: Screen) {
-        val moduleName = entry.trail.lastOrNull()?.name.orEmpty()
-        val title = cleanDrivePdfTitle(pdf.name, moduleName)
-        val trailJson = org.json.JSONArray().apply {
-            entry.trail.forEach { folder ->
-                put(org.json.JSONObject()
-                    .put("id", folder.id)
-                    .put("name", folder.name)
-                    .put("modifiedAt", folder.modifiedAt))
-            }
-        }.toString()
-        prefs.edit()
-            .putString("last_study_kind", "drive")
-            .putString("last_study_id", pdf.id)
-            .putString("last_study_name", pdf.name)
-            .putString("last_study_size", pdf.sizeBytes)
-            .putString("last_study_modified", pdf.modifiedAt)
-            .putString("last_study_trail", trailJson)
-            .putString("last_study_title", title)
-            .putString("last_study_subtitle", moduleName.ifBlank { "Last opened PDF" })
-            .remove("last_study_file_path")
-            .apply()
-        lastStudyTitle = title
-        lastStudySubtitle = moduleName.ifBlank { "Last opened PDF" }
-        push(Screen(Routes.VIEWER, pdf.id, title, trail = entry.trail, viewer = pdf))
+        if (!backend.configured || demo) {
+            message = "Sign in to download study materials."
+            return
+        }
+        pendingStudyDownload = PendingStudyDownload(
+            id = pdf.id,
+            title = pdf.name,
+            folderId = entry.trail.lastOrNull()?.id,
+            isMegaFile = true,
+            expectedSize = pdf.sizeBytes.toLongOrNull() ?: 0L
+        )
     }
 
     // --- Downloads -----------------------------------------------------------
