@@ -179,9 +179,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                 }
             }
 
-            if (matches("cloud storage", "google drive", "mega1", "mega2", "storage locations")) {
+            if (matches("cloud storage", "google drive", "mega1", "mega2", "mega3", "storage locations")) {
                 Text("CLOUD STORAGE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                HubCard("Cloud storage", "Manage the primary Google Drive, MEGA1 and MEGA2 storage locations.", "Manage storage") {
+                HubCard("Cloud storage", "Manage the primary Google Drive, MEGA1, MEGA2 and MEGA3 storage locations.", "Manage storage") {
                     loadStorageManagement()
                 }
             }
@@ -213,7 +213,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             val searchableAdminTerms = listOf(
                 "student accounts", "student profiles", "registered users", "account roles", "manage students",
                 "telegram collection", "module search", "groups", "live diagnostics", "bot results",
-                "cloud storage", "google drive", "mega1", "mega2", "storage locations",
+                "cloud storage", "google drive", "mega1", "mega2", "mega3", "storage locations",
                 "drive module folders", "module folders", "drive files", "organize and sync",
                 "module catalogue", "catalogue", "colleges", "qualifications", "module records",
                 "archived catalogue", "archived unisa catalogue", "archive", "preserved records",
@@ -286,7 +286,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             val megaAccounts = storageAccounts.filter { it.provider == "mega" }.sortedBy { it.priority }
             Text("MEGA CLOUD STORAGE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text(
-                "MEGA1 is used first. When it cannot fit the next document while keeping its reserve, new uploads automatically continue to MEGA2. Google Drive remains the next fallback. Existing files are never moved.",
+                "MEGA1, MEGA2 and MEGA3 are checked in priority order. New uploads use the first connected account with enough free space after its reserve; Google Drive remains the fallback. Existing files are never moved.",
                 style=MaterialTheme.typography.bodySmall
             )
             if (megaAccounts.isEmpty()) {

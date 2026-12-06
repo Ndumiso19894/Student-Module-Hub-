@@ -32,6 +32,8 @@ jobs:
           MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
           MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
           MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -40,11 +42,22 @@ jobs:
             exit 1
           fi
           if [ -z "${MEGA_EMAIL:-}" ] || [ -z "${MEGA_PASSWORD:-}" ] || [ -z "${MEGA2_EMAIL:-}" ] || [ -z "${MEGA2_PASSWORD:-}" ]; then
-            echo "::error::Both active MEGA account credential pairs are required."
+            echo "::error::The existing MEGA1 and MEGA2 credential pairs are required."
             exit 1
           fi
-          supabase secrets set --project-ref kcejjvrbuuynwxobafzg --yes "MEGA_EMAIL=$MEGA_EMAIL" "MEGA_PASSWORD=$MEGA_PASSWORD" "MEGA2_EMAIL=$MEGA2_EMAIL" "MEGA2_PASSWORD=$MEGA2_PASSWORD"
-          echo "Both active MEGA credential pairs stored in Supabase Edge Function secrets without printing their values."
+          secret_args=(--project-ref kcejjvrbuuynwxobafzg --yes "MEGA_EMAIL=$MEGA_EMAIL" "MEGA_PASSWORD=$MEGA_PASSWORD" "MEGA2_EMAIL=$MEGA2_EMAIL" "MEGA2_PASSWORD=$MEGA2_PASSWORD")
+          if [ -n "${MEGA3_EMAIL:-}" ] || [ -n "${MEGA3_PASSWORD:-}" ]; then
+            if [ -z "${MEGA3_EMAIL:-}" ] || [ -z "${MEGA3_PASSWORD:-}" ]; then
+              echo "::error::Both MEGA3_EMAIL and MEGA3_PASSWORD must be configured together."
+              exit 1
+            fi
+            secret_args+=("MEGA3_EMAIL=$MEGA3_EMAIL" "MEGA3_PASSWORD=$MEGA3_PASSWORD")
+            echo "MEGA3 credentials are included in the protected Edge Function secret update."
+          else
+            echo "MEGA3 GitHub secrets are not available; existing Supabase MEGA3 secrets, if any, are left unchanged."
+          fi
+          supabase secrets set "${secret_args[@]}"
+          echo "MEGA credentials stored in Supabase Edge Function secrets without printing their values."
 
       - name: Deploy drive-materials
         env:
@@ -74,6 +87,21 @@ jobs:
           set -euo pipefail
           response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega2")"
           printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA2 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA2 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
+
+      - name: Verify MEGA3 account access from the materials gateway
+        env:
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA3_EMAIL:-}" ] || [ -z "${MEGA3_PASSWORD:-}" ]; then
+            echo "MEGA3 credentials are not configured in GitHub Actions; gateway verification is skipped."
+            exit 0
+          fi
+          response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega3")"
+          printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA3 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA3 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
 
       - name: Deploy telegram-workflow-trigger
         env:

@@ -215,6 +215,7 @@ fun FolderScreen(
     onOpenSubfolder: (DriveModuleFolder) -> Unit,
     onOpenViewer: (DriveFolderPdf) -> Unit,
     onDownload: (DriveFolderPdf) -> Unit,
+    onSaveToDevice: (DriveFolderPdf) -> Unit,
     onTogglePauseDownload: (String) -> Unit,
     onRetry: () -> Unit,
     onOpenParent: () -> Unit
@@ -342,6 +343,7 @@ fun FolderScreen(
                         compact = display == "List",
                         onPreview = { onDownload(pdf) },
                         onDownload = { onDownload(pdf) },
+                        onSaveToDevice = { onSaveToDevice(pdf) },
                         onTogglePause = { onTogglePauseDownload(pdf.id) }
                     )
                 }
@@ -381,12 +383,12 @@ fun ViewerScreen(
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(
-            "Studymate no longer renders documents inside the app. Download the file and open it with an app installed on your device.",
+            "Save a downloaded copy to a folder on your device, or open the file with a compatible app.",
             style = MaterialTheme.typography.bodyMedium
         )
         if (localFile?.isFile == true) {
             androidx.compose.material3.Button(onClick = { onSaveToDevice(localFile) }) {
-                Text("Open with")
+                Text("Save to device")
             }
         }
         androidx.compose.material3.TextButton(onClick = onBack) { Text("Back to materials") }

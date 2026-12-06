@@ -1,8 +1,8 @@
 // MEGA-only study document gateway.
 // Google Drive is intentionally not used by this function.
 // Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
-// MEGA_EMAIL, MEGA_PASSWORD, MEGA2_EMAIL, MEGA2_PASSWORD.
-// MEGA3 is intentionally excluded: the registered account is not active.
+// MEGA_EMAIL, MEGA_PASSWORD, MEGA2_EMAIL, MEGA2_PASSWORD, MEGA3_EMAIL, MEGA3_PASSWORD.
+// Each configured account is independently checked before it is used.
 import { createClient } from "@supabase/supabase-js";
 import { Storage } from "megajs";
 import { createExactRangeStream } from "./range_stream.ts";
@@ -17,13 +17,13 @@ const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
-const ACCOUNTS = ["mega", "mega2"] as const;
+const ACCOUNTS = ["mega", "mega2", "mega3"] as const;
 type MegaAccount = typeof ACCOUNTS[number];
 const storagePromises = new Map<string, Promise<any>>();
 const MAX_RANGE_BYTES = 1024 * 1024;
 
 function accountPrefix(account: MegaAccount): string {
-  return account === "mega2" ? "MEGA2" : "MEGA";
+  return account === "mega3" ? "MEGA3" : account === "mega2" ? "MEGA2" : "MEGA";
 }
 function accountConfigured(account: MegaAccount): boolean {
   const prefix = accountPrefix(account);
@@ -50,18 +50,21 @@ async function getStorage(account: MegaAccount): Promise<any> {
   return await pending;
 }
 function megaId(nodeId: string, account: MegaAccount): string {
-  return (account === "mega2" ? "mega2_" : "mega_") + nodeId;
+  return (account === "mega3" ? "mega3_" : account === "mega2" ? "mega2_" : "mega_") + nodeId;
 }
 function decodeMegaId(value: string): { nodeId: string; account: MegaAccount } | null {
+  const third = /^mega3_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  if (third) return { nodeId: third[1], account: "mega3" };
   const second = /^mega2_([A-Za-z0-9_-]{8,30})$/.exec(value);
   if (second) return { nodeId: second[1], account: "mega2" };
   const first = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
   return first ? { nodeId: first[1], account: "mega" } : null;
 }
 function decodeMegaFilePath(value: string): { path: string; account: MegaAccount } | null {
+  const third = /^mega3_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   const second = /^mega2_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   const first = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
-  const match = second || first;
+  const match = third || second || first;
   if (!match) return null;
   try {
     const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -70,7 +73,7 @@ function decodeMegaFilePath(value: string): { path: string; account: MegaAccount
     const path = new TextDecoder().decode(bytes);
     const parts = path.split("/");
     if (!path || path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..")) return null;
-    return { path, account: second ? "mega2" : "mega" };
+    return { path, account: third ? "mega3" : second ? "mega2" : "mega" };
   } catch {
     return null;
   }
@@ -328,7 +331,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
         const size = Number(row.file_size_bytes || 0);
         const key = name.toLocaleLowerCase() + "|" + size;
         const remotePath = String(row.remote_path || "");
-        const account: MegaAccount = remotePath.startsWith("mega2:") ? "mega2" : "mega";
+        const account: MegaAccount = remotePath.startsWith("mega3:") ? "mega3" : remotePath.startsWith("mega2:") ? "mega2" : "mega";
         const latestUpload = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
         const previous = latestByFile.get(key);
         if (!previous || latestUpload > previous.latestUpload) {
@@ -347,6 +350,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
       const indexed = latestByFile.get(key);
       const chosen = (indexed && candidates.find((candidate) => candidate.account === indexed.account)) ||
         candidates.find((candidate) => candidate.account === "mega2") ||
+        candidates.find((candidate) => candidate.account === "mega3") ||
         candidates[0];
       files.push({
         id: megaId(String(chosen.item.nodeId || ""), chosen.account),
@@ -488,7 +492,7 @@ Deno.serve(async (req) => {
     if (action === "modules") return await listModules(admin);
     if (action === "folder_contents") {
       const folderId = String(body.folder_id || "");
-      if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega2?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
+      if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
         return json({ error: "Invalid MEGA folder reference." }, 400);
       }
       return await folderContents(folderId, admin);
