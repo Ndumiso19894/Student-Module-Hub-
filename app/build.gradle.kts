@@ -13,7 +13,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "org.studentmodulehub.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 35
         versionCode = 29
         versionName = "2.7.0"
