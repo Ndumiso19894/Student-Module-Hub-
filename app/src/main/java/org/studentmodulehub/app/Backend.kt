@@ -1,6 +1,5 @@
 package org.studentmodulehub.app
 
-import android.graphics.Bitmap
 
 import android.content.Context
 import android.app.Activity
