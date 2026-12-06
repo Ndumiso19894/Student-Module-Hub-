@@ -103,18 +103,26 @@ async function moduleRootForFolder(folderId: string, token: string, rootId: stri
 
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
 const megaStoragePromises = new Map<string, Promise<any>>();
-type MegaAccountKey = "mega" | "mega2";
+type MegaAccountKey = "mega" | "mega2" | "mega3";
+
+function megaAccountPrefix(account: MegaAccountKey): string {
+  return account === "mega3" ? "MEGA3" : account === "mega2" ? "MEGA2" : "MEGA";
+}
+
+function megaAccountFromName(value: string | null): MegaAccountKey {
+  return value === "mega3" ? "mega3" : value === "mega2" ? "mega2" : "mega";
+}
 
 function megaIsConfigured(account: MegaAccountKey = "mega"): boolean {
-  const prefix = account === "mega2" ? "MEGA2" : "MEGA";
+  const prefix = megaAccountPrefix(account);
   return Boolean(Deno.env.get(prefix + "_EMAIL") && Deno.env.get(prefix + "_PASSWORD"));
 }
 
 async function getMegaStorage(account: MegaAccountKey = "mega"): Promise<any> {
-  if (!megaIsConfigured(account)) throw new Error(account === "mega2" ? "MEGA2 materials storage is not configured." : "MEGA materials storage is not configured.");
+  if (!megaIsConfigured(account)) throw new Error(megaAccountPrefix(account) + " materials storage is not configured.");
   let pending = megaStoragePromises.get(account);
   if (!pending) {
-    const prefix = account === "mega2" ? "MEGA2" : "MEGA";
+    const prefix = megaAccountPrefix(account);
     pending = (async () => {
       const storage = new Storage({
         email: Deno.env.get(prefix + "_EMAIL")!,
@@ -132,10 +140,12 @@ async function getMegaStorage(account: MegaAccountKey = "mega"): Promise<any> {
 }
 
 function megaPathId(nodeId: string, account: MegaAccountKey = "mega"): string {
-  return (account === "mega2" ? "mega2_" : "mega_") + nodeId;
+  return (account === "mega3" ? "mega3_" : account === "mega2" ? "mega2_" : "mega_") + nodeId;
 }
 
 function decodeMegaPathId(value: string): { nodeId: string; account: MegaAccountKey } | null {
+  const third = /^mega3_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  if (third) return { nodeId: third[1], account: "mega3" };
   const second = /^mega2_([A-Za-z0-9_-]{8,30})$/.exec(value);
   if (second) return { nodeId: second[1], account: "mega2" };
   const first = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
@@ -145,9 +155,10 @@ function decodeMegaPathId(value: string): { nodeId: string; account: MegaAccount
 function decodeMegaPathRef(value: string): { nodeId?: string; path?: string; account: MegaAccountKey } | null {
   const node = decodeMegaPathId(value);
   if (node) return node;
+  const third = /^mega3_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   const second = /^mega2_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   const first = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
-  const match = second || first;
+  const match = third || second || first;
   if (!match) return null;
   try {
     const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -157,7 +168,7 @@ function decodeMegaPathRef(value: string): { nodeId?: string; path?: string; acc
     const path = new TextDecoder().decode(bytes);
     const parts = path.split("/");
     if (!path || path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..")) return null;
-    return { path, account: second ? "mega2" : "mega" };
+    return { path, account: third ? "mega3" : second ? "mega2" : "mega" };
   } catch {
     return null;
   }
@@ -239,7 +250,7 @@ Deno.serve(async (req) => {
       req.method === "GET" && new URL(req.url).searchParams.get("action") === "mega_catalogue_diagnostic";
 
     if (megaCatalogueDiagnosticRequested) {
-      const diagnosticAccount: MegaAccountKey = new URL(req.url).searchParams.get("account") === "mega2" ? "mega2" : "mega";
+      const diagnosticAccount: MegaAccountKey = megaAccountFromName(new URL(req.url).searchParams.get("account"));
       if (!megaIsConfigured(diagnosticAccount)) return json({ connected: false, provider: diagnosticAccount, stage: "configuration" }, 503);
       try {
         const targets = [
@@ -268,7 +279,7 @@ Deno.serve(async (req) => {
     }
 
     if (megaDiagnosticRequested) {
-      const diagnosticAccount: MegaAccountKey = new URL(req.url).searchParams.get("account") === "mega2" ? "mega2" : "mega";
+      const diagnosticAccount: MegaAccountKey = megaAccountFromName(new URL(req.url).searchParams.get("account"));
       if (!megaIsConfigured(diagnosticAccount)) {
         return json({ connected: false, provider: diagnosticAccount, stage: "configuration", error: "MEGA credentials are not configured." }, 503);
       }
@@ -336,7 +347,7 @@ Deno.serve(async (req) => {
 
     if (action === "modules") {
       const folders: any[] = [];
-      for (const account of ["mega", "mega2"] as MegaAccountKey[]) {
+      for (const account of ["mega", "mega2", "mega3"] as MegaAccountKey[]) {
         if (!megaIsConfigured(account)) continue;
         try {
           const { root } = await getMegaLibraryRoot(account);
@@ -370,7 +381,7 @@ Deno.serve(async (req) => {
     if (action === "folder_documents") {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
-      if (folderId.startsWith("mega_") || folderId.startsWith("mega2_")) {
+      if (folderId.startsWith("mega_") || folderId.startsWith("mega2_") || folderId.startsWith("mega3_")) {
         const folderRef = decodeMegaPathId(folderId);
         if (!folderRef) return json({ error: "Invalid MEGA module folder." }, 400);
         const { root } = await getMegaLibraryRoot(folderRef.account);
@@ -428,7 +439,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, false);
       }
@@ -477,7 +488,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
@@ -514,7 +525,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_")) {
+      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, true);
       }
@@ -630,7 +641,7 @@ Deno.serve(async (req) => {
         headers.set("Content-Length", String(storedPdf.size));
         return new Response(storedPdf.stream(), { status: 200, headers });
       }
-      if (source.provider === "mega" || String(source.external_file_id || "").startsWith("mega_") || String(source.external_file_id || "").startsWith("mega2_")) {
+      if (source.provider === "mega" || source.provider === "mega2" || source.provider === "mega3" || String(source.external_file_id || "").startsWith("mega_") || String(source.external_file_id || "").startsWith("mega2_") || String(source.external_file_id || "").startsWith("mega3_")) {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return await megaPdfResponse(megaFile, true);
       }
