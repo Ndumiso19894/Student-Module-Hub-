@@ -71,6 +71,7 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
         private set
 
     private var graceForegroundStartedAt = 0L
+    private var graceStartedWithMs = 0L
 
     fun startIfNeeded(now: Long = System.currentTimeMillis()) {
         if (prefs.getLong("ad_access_trial_started_at", 0L) == 0L) {
@@ -83,6 +84,7 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
         val unlockUntil = prefs.getLong("ad_access_unlock_until", 0L)
         if (unlockUntil > now) {
             graceForegroundStartedAt = 0L
+            graceStartedWithMs = 0L
             status = AccessStatus(true, unlockUntil - now, "unlocked")
             return
         }
@@ -90,6 +92,7 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
         else if (now - prefs.getLong("ad_access_trial_started_at", now) >= TRIAL_GRACE_TRIGGER_MS) beginGraceIfNeeded()
 
         if (prefs.contains("ad_access_grace_remaining")) {
+            graceStartedWithMs = prefs.getLong("ad_access_grace_remaining", GRACE_PERIOD_MS)
             graceForegroundStartedAt = now
             refresh(now)
         } else {
@@ -100,10 +103,11 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
 
     fun onBackground(now: Long = System.currentTimeMillis()) {
         if (graceForegroundStartedAt > 0L && prefs.contains("ad_access_grace_remaining")) {
-            val remaining = (prefs.getLong("ad_access_grace_remaining", GRACE_PERIOD_MS) -
+            val remaining = (graceStartedWithMs -
                 (now - graceForegroundStartedAt).coerceAtLeast(0L)).coerceAtLeast(0L)
             prefs.edit().putLong("ad_access_grace_remaining", remaining).apply()
             graceForegroundStartedAt = 0L
+            graceStartedWithMs = remaining
             status = AccessStatus(remaining > 0L, remaining, if (remaining > 0L) "grace" else "locked")
         }
     }
@@ -120,7 +124,10 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
         ) beginGraceIfNeeded()
 
         if (prefs.contains("ad_access_grace_remaining")) {
-            if (graceForegroundStartedAt == 0L) graceForegroundStartedAt = now
+            if (graceForegroundStartedAt == 0L) {
+                graceStartedWithMs = prefs.getLong("ad_access_grace_remaining", GRACE_PERIOD_MS)
+                graceForegroundStartedAt = now
+            }
             refresh(now)
         } else {
             val elapsed = (now - prefs.getLong("ad_access_trial_started_at", now)).coerceAtLeast(0L)
@@ -134,6 +141,7 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
             .remove("ad_access_grace_remaining")
             .apply()
         graceForegroundStartedAt = 0L
+        graceStartedWithMs = 0L
         status = AccessStatus(true, REWARDED_ACCESS_MS, "unlocked")
     }
 
@@ -144,9 +152,8 @@ class AccessController(private val prefs: android.content.SharedPreferences) {
     }
 
     private fun refresh(now: Long) {
-        val remaining = (prefs.getLong("ad_access_grace_remaining", GRACE_PERIOD_MS) -
+        val remaining = (graceStartedWithMs -
             (now - graceForegroundStartedAt).coerceAtLeast(0L)).coerceAtLeast(0L)
-        prefs.edit().putLong("ad_access_grace_remaining", remaining).apply()
         status = AccessStatus(remaining > 0L, remaining, if (remaining > 0L) "grace" else "locked")
     }
 }
