@@ -159,8 +159,8 @@ fun AccessLifecycle(controller: AccessController, enabled: Boolean) {
         controller.startIfNeeded()
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> controller.onForeground()
-                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_PAUSE -> controller.onBackground()
+                Lifecycle.Event.ON_START -> controller.onForeground()
+                Lifecycle.Event.ON_STOP -> controller.onBackground()
                 else -> Unit
             }
         }
@@ -171,10 +171,10 @@ fun AccessLifecycle(controller: AccessController, enabled: Boolean) {
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    LaunchedEffect(controller, enabled) {
+    LaunchedEffect(controller, enabled, lifecycleOwner) {
         if (enabled) {
             while (true) {
-                controller.tick()
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) controller.tick()
                 delay(1000L)
             }
         }
