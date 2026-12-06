@@ -1037,6 +1037,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             if (accessBlocked) {
                 AccessLockScreen(accessController) { }
             } else Column(Modifier.fillMaxSize()) {
+                if (accessController.status.phase == "grace") {
+                    AccessLockScreen(
+                        controller = accessController,
+                        onUnlocked = { },
+                        locked = false,
+                        remainingMs = accessController.status.remainingMs
+                    )
+                }
                 if (!backend.configured && !demo) {
                     Notice("Backend not configured. Sign-in and registration require a connected Supabase project.", true)
                 }
