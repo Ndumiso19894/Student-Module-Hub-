@@ -1,7 +1,6 @@
 package org.studentmodulehub.app
 
 import android.app.Activity
-import android.content.Context
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +39,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -327,4 +325,5 @@ fun AccessLockScreen(
         }
     }
 }
-\nprivate fun formatAccessTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L\n    val minutes = totalSeconds / 60L\n    val seconds = totalSeconds % 60L\n    return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)\n}\n
+
+private fun formatAccessTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L\n    val minutes = totalSeconds / 60L\n    val seconds = totalSeconds % 60L\n    return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)\n}\n
