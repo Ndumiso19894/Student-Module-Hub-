@@ -207,7 +207,7 @@ class Backend(private val context: Context) {
     }
 
     suspend fun driveModuleFolders(): List<DriveModuleFolder> {
-        val response = driveRequest(org.json.JSONObject().put("action", "modules"))
+        val response = megaRequest(org.json.JSONObject().put("action", "modules"))
         val rows = response.optJSONArray("folders") ?: JSONArray()
         return (0 until rows.length()).map { i ->
             val row = rows.getJSONObject(i)
@@ -217,7 +217,7 @@ class Backend(private val context: Context) {
 
     suspend fun driveFolderContents(folderId: String): DriveFolderContents {
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        val response = driveRequest(org.json.JSONObject().put("action", "folder_documents").put("folder_id", folderId))
+        val response = megaRequest(org.json.JSONObject().put("action", "folder_contents").put("folder_id", folderId))
         val files = response.optJSONArray("files") ?: JSONArray()
         val folders = response.optJSONArray("folders") ?: JSONArray()
         val pdfs = (0 until files.length()).map { i ->
@@ -268,71 +268,161 @@ class Backend(private val context: Context) {
         fileId: String,
         folderId: String,
         destination: java.io.File,
+        expectedSize: Long = 0L,
         onProgress: (Long, Long) -> Unit = { _, _ -> }
     ) {
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
         require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        val accessToken = client.auth.currentSessionOrNull()?.accessToken
-            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        val info = megaRequest(org.json.JSONObject()
+            .put("action", "file_info")
+            .put("file_id", fileId)
+            .put("folder_id", folderId))
+        val totalSize = info.optLong("size", 0L)
+        if (totalSize <= 32L) throw java.io.IOException("MEGA returned an invalid PDF size.")
+        if (expectedSize > 0L && expectedSize != totalSize) {
+            throw java.io.IOException("The PDF changed in MEGA. Refresh the module folder and try again.")
+        }
+        downloadPdfInVerifiedChunks(
+            totalSize = totalSize,
+            destination = destination,
+            label = "MEGA PDF",
+            onProgress = onProgress
+        ) { start, end ->
+            org.json.JSONObject()
+                .put("action", "download_chunk")
+                .put("file_id", fileId)
+                .put("folder_id", folderId)
+                .put("start", start)
+                .put("end", end)
+        }
+    }
+
+    private suspend fun downloadPdfInVerifiedChunks(
+        totalSize: Long,
+        destination: java.io.File,
+        label: String,
+        onProgress: (Long, Long) -> Unit,
+        requestPayload: (Long, Long) -> org.json.JSONObject
+    ) {
+        require(totalSize > 32L) { "The PDF size is invalid." }
         withContext(kotlinx.coroutines.Dispatchers.IO) {
             destination.parentFile?.mkdirs()
-            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/drive-materials")
-                .openConnection() as java.net.HttpURLConnection
+            destination.delete()
+            val blockFile = java.io.File(destination.parentFile, destination.name + ".block")
+            blockFile.delete()
+            var completed = 0L
             try {
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 20000
-                connection.readTimeout = 120000
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
-                connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("action", "download_drive_pdf")
-                    .put("file_id", fileId).put("folder_id", folderId)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-                val status = connection.responseCode
-                if (status !in 200..299) {
-                    val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                    val reason = try { org.json.JSONObject(detail).optString("error") } catch (_: Exception) { "" }
-                    throw java.io.IOException(reason.ifBlank { "PDF download failed (HTTP $status)." })
-                }
-                check(connection.contentType?.contains("application/pdf", true) == true) {
-                    "The materials service did not return a PDF."
-                }
-                val totalBytes = connection.contentLengthLong
-                var downloadedBytes = 0L
-                connection.inputStream.use { input ->
-                    destination.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(32 * 1024)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            output.write(buffer, 0, count)
-                            downloadedBytes += count
-                            withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                onProgress(downloadedBytes, totalBytes)
+                while (completed < totalSize) {
+                    val start = completed
+                    val end = minOf(totalSize - 1L, start + 1024L * 1024L - 1L)
+                    val expectedBlockBytes = end - start + 1L
+                    var blockComplete = false
+                    var lastError: Exception? = null
+
+                    for (attempt in 1..3) {
+                        blockFile.delete()
+                        val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/mega-materials")
+                            .openConnection() as java.net.HttpURLConnection
+                        try {
+                            connection.requestMethod = "POST"
+                            connection.connectTimeout = 20000
+                            connection.readTimeout = 120000
+                            connection.doOutput = true
+                            connection.useCaches = false
+                            connection.setRequestProperty("Content-Type", "application/json")
+                            connection.setRequestProperty("Accept", "application/pdf")
+                            connection.setRequestProperty("Accept-Encoding", "identity")
+                            connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                            val accessToken = client.auth.currentSessionOrNull()?.accessToken
+                                ?: throw java.io.IOException("Your session has expired. Sign in again.")
+                            connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                            val payload = requestPayload(start, end).toString().toByteArray(Charsets.UTF_8)
+                            connection.setFixedLengthStreamingMode(payload.size)
+                            connection.outputStream.use { it.write(payload) }
+
+                            val status = connection.responseCode
+                            if (status != 206) {
+                                val errorBody = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                                val reason = try { org.json.JSONObject(errorBody).optString("error") } catch (_: Exception) { "" }
+                                throw java.io.IOException(reason.ifBlank { "$label block failed (HTTP $status)." })
                             }
+                            check(connection.contentType?.contains("application/pdf", true) == true) {
+                                "The MEGA service returned a non-PDF response."
+                            }
+                            val declaredLength = connection.contentLengthLong
+                            if (declaredLength > 0L && declaredLength != expectedBlockBytes) {
+                                throw java.io.IOException("The MEGA service declared an incorrect block size.")
+                            }
+                            val expectedRange = "bytes $start-$end/$totalSize"
+                            val returnedRange = connection.getHeaderField("Content-Range").orEmpty().trim()
+                            if (returnedRange.isNotEmpty() && !returnedRange.equals(expectedRange, true)) {
+                                throw java.io.IOException("The MEGA service returned the wrong PDF byte range.")
+                            }
+
+                            var received = 0L
+                            connection.inputStream.use { input ->
+                                blockFile.outputStream().buffered().use { output ->
+                                    val buffer = ByteArray(32 * 1024)
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        output.write(buffer, 0, count)
+                                        received += count
+                                        if (received > expectedBlockBytes) {
+                                            throw java.io.IOException("The MEGA service sent too many bytes.")
+                                        }
+                                    }
+                                }
+                            }
+                            if (received != expectedBlockBytes || blockFile.length() != expectedBlockBytes) {
+                                throw java.io.IOException(
+                                    "$label block was incomplete: received $received of $expectedBlockBytes bytes."
+                                )
+                            }
+                            if (start == 0L) {
+                                check(isValidPdfPreviewSource(blockFile)) {
+                                    "The MEGA file does not begin with a valid PDF header."
+                                }
+                            }
+                            java.io.FileOutputStream(destination, true).use { output ->
+                                blockFile.inputStream().buffered().use { input -> input.copyTo(output) }
+                            }
+                            blockComplete = true
+                            break
+                        } catch (error: Exception) {
+                            lastError = error
+                            blockFile.delete()
+                            if (attempt < 3) Thread.sleep(750L * attempt)
+                        } finally {
+                            connection.disconnect()
                         }
                     }
+
+                    if (!blockComplete) {
+                        throw java.io.IOException(
+                            "$label could not be downloaded after three attempts: " +
+                                (lastError?.message ?: "network transfer failed."),
+                            lastError
+                        )
+                    }
+                    completed = end + 1L
+                    withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        onProgress(completed, totalSize)
+                    }
                 }
-                withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
-                }
-                // HttpURLConnection can expose a clean EOF even when an upstream
-                // proxy closes a fixed-length response early. Never accept that as
-                // a successful download: compare the bytes actually written with
-                // the server's declared Content-Length before validating the file.
-                if (totalBytes > 0L && downloadedBytes != totalBytes) {
-                    throw java.io.IOException(
-                        "PDF transfer was incomplete: received $downloadedBytes of $totalBytes bytes. Please retry."
-                    )
+
+                check(destination.exists() && destination.length() == totalSize) {
+                    "$label is incomplete: saved ${destination.length()} of $totalSize bytes."
                 }
                 check(isValidPdfPreviewSource(destination)) {
-                    "The downloaded file does not contain a readable PDF header."
+                    "$label failed final PDF validation."
                 }
-            } catch (e: Exception) {
+            } catch (error: Exception) {
                 destination.delete()
-                throw e
-            } finally { connection.disconnect() }
+                throw error
+            } finally {
+                blockFile.delete()
+            }
         }
     }
 
@@ -405,142 +495,27 @@ class Backend(private val context: Context) {
             return
         }
         destination.delete()
-
         val renderedFile = java.io.File(destination.parentFile, destination.name + ".render")
-        val gatewayFile = java.io.File(destination.parentFile, destination.name + ".gateway")
         renderedFile.delete()
-        gatewayFile.delete()
-        var localFailure: Exception? = null
         try {
-            // Prefer a thumbnail rendered from the actual PDF bytes. Drive's
-            // thumbnailLink is frequently absent, stale or not accessible to
-            // the app's delegated folder token.
-            try {
-                renderPdfThumbnailLocally(fileId, folderId, renderedFile)
-                check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
-                replacePreviewCacheFile(renderedFile, destination)
-                check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
-                destination.setLastModified(System.currentTimeMillis())
-                trimStudymateCache(context)
-                return
-            } catch (error: Exception) {
-                localFailure = error
-                renderedFile.delete()
-                android.util.Log.w("Studymate", "Local PDF thumbnail rendering failed; trying the Drive thumbnail service.", error)
-            }
-
-            if (!fileId.startsWith("mega_") && !fileId.startsWith("mega2_") && !fileId.startsWith("mega3_")) {
-                try {
-                    downloadDrivePdfThumbnailFromGateway(fileId, folderId, gatewayFile)
-                    check(isValidPreviewImage(gatewayFile)) { "Google Drive returned an unreadable thumbnail." }
-                    replacePreviewCacheFile(gatewayFile, destination)
-                    check(isValidPreviewImage(destination)) { "The Google Drive thumbnail could not be saved correctly." }
-                    destination.setLastModified(System.currentTimeMillis())
-                    trimStudymateCache(context)
-                    return
-                } catch (error: Exception) {
-                    android.util.Log.w("Studymate", "Drive thumbnail service also failed.", error)
-                    throw java.io.IOException(
-                        "A preview thumbnail could not be created. Open the PDF preview or download the file instead.",
-                        localFailure ?: error
-                    )
-                }
-            }
+            renderPdfThumbnailLocally(fileId, folderId, renderedFile)
+            check(isValidPreviewImage(renderedFile)) { "Could not create a readable PDF thumbnail." }
+            replacePreviewCacheFile(renderedFile, destination)
+            check(isValidPreviewImage(destination)) { "The PDF thumbnail could not be saved correctly." }
+            destination.setLastModified(System.currentTimeMillis())
+            trimStudymateCache(context)
+        } catch (error: Exception) {
+            destination.delete()
             throw java.io.IOException(
-                "A preview thumbnail could not be created. Open the PDF preview or download the file instead.",
-                localFailure
+                "A PDF thumbnail could not be created. Open the PDF preview or download the document instead.",
+                error
             )
         } finally {
             renderedFile.delete()
-            gatewayFile.delete()
         }
     }
 
-    private suspend fun renderPdfThumbnailLocally(
-        fileId: String,
-        folderId: String,
-        destination: java.io.File
-    ) {
-        val pdfCache = studymateCacheDirectory(context, "pdf-preview-source").apply { mkdirs() }
-        val source = java.io.File(pdfCache, "${drivePdfPreviewCacheKey(fileId, folderId)}.pdf")
-        ensureDrivePdfPreviewSource(fileId, folderId, source)
-        withContext(kotlinx.coroutines.Dispatchers.IO) {
-            destination.parentFile?.mkdirs()
-            val descriptor = android.os.ParcelFileDescriptor.open(source, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
-            try {
-                val renderer = android.graphics.pdf.PdfRenderer(descriptor)
-                try {
-                    check(renderer.pageCount > 0) { "This PDF has no pages." }
-                    val page = renderer.openPage(0)
-                    try {
-                        val scale = minOf(520f / page.width.toFloat(), 900f / page.height.toFloat())
-                        val width = (page.width * scale).toInt().coerceAtLeast(1)
-                        val height = (page.height * scale).toInt().coerceAtLeast(1)
-                        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.RGB_565)
-                        try {
-                            page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            destination.outputStream().buffered().use { output ->
-                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, output)) {
-                                    "Could not create the document thumbnail."
-                                }
-                            }
-                        } finally {
-                            if (!bitmap.isRecycled) bitmap.recycle()
-                        }
-                    } finally {
-                        page.close()
-                    }
-                } finally {
-                    renderer.close()
-                }
-            } finally {
-                descriptor.close()
-            }
-            check(destination.exists() && destination.length() > 0L) { "Could not create the document thumbnail." }
-        }
-    }
-
-    private suspend fun downloadDrivePdfThumbnailFromGateway(fileId: String, folderId: String, destination: java.io.File) {
-        require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        require(folderId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        val accessToken = client.auth.currentSessionOrNull()?.accessToken
-            ?: throw java.io.IOException("Your session has expired. Sign in again.")
-        withContext(kotlinx.coroutines.Dispatchers.IO) {
-            destination.parentFile?.mkdirs()
-            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/drive-materials")
-                .openConnection() as java.net.HttpURLConnection
-            try {
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 20000
-                connection.readTimeout = 30000
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
-                connection.setRequestProperty("Authorization", "Bearer $accessToken")
-                val payload = org.json.JSONObject().put("action", "thumbnail")
-                    .put("file_id", fileId).put("folder_id", folderId)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-                val status = connection.responseCode
-                if (status !in 200..299) {
-                    val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                    val reason = try { org.json.JSONObject(detail).optString("error") } catch (_: Exception) { "" }
-                    throw java.io.IOException(reason.ifBlank { "PDF preview unavailable (HTTP $status)." })
-                }
-                check(connection.contentType?.startsWith("image/", true) == true) {
-                    "The materials service did not return an image preview."
-                }
-                connection.inputStream.use { input ->
-                    destination.outputStream().buffered().use { output -> input.copyTo(output) }
-                }
-                check(destination.exists() && destination.length() > 0L) { "The PDF preview is empty." }
-            } catch (e: Exception) {
-                destination.delete()
-                throw e
-            } finally { connection.disconnect() }
-        }
-    }
-
-    suspend fun drivePdfs(): List<DrivePdf> = driveRequest(org.json.JSONObject().put("action", "list")).let { response ->
+    suspend fun drivePdfs(): List<DrivePdf> = legacyDriveRequest(org.json.JSONObject().put("action", "list")).let { response ->
         val files = response.optJSONArray("files") ?: JSONArray()
         (0 until files.length()).map { index ->
             files.getJSONObject(index).let { file ->
@@ -609,7 +584,7 @@ class Backend(private val context: Context) {
     suspend fun linkDrivePdf(documentId: String, fileId: String) {
         require(documentId.matches(Regex("[0-9a-fA-F-]{36}")))
         require(fileId.matches(Regex("[a-zA-Z0-9_-]{10,200}")))
-        val response = driveRequest(org.json.JSONObject()
+        val response = legacyDriveRequest(org.json.JSONObject()
             .put("action", "link")
             .put("document_id", documentId)
             .put("file_id", fileId))
@@ -622,6 +597,40 @@ class Backend(private val context: Context) {
         onProgress: (Long, Long) -> Unit = { _, _ -> }
     ) {
         require(documentId.matches(Regex("[0-9a-fA-F-]{36}")))
+        val info = megaRequest(org.json.JSONObject()
+            .put("action", "document_info")
+            .put("document_id", documentId))
+        val totalSize = info.optLong("size", 0L)
+        if (totalSize <= 32L) throw java.io.IOException("The document has an invalid file size.")
+
+        if (info.optString("provider") == "legacy_archive") {
+            downloadArchivedDocument(documentId, totalSize, destination, onProgress)
+            return
+        }
+        if (info.optString("provider") != "mega") {
+            throw java.io.IOException("This document is not available in MEGA storage.")
+        }
+
+        downloadPdfInVerifiedChunks(
+            totalSize = totalSize,
+            destination = destination,
+            label = "MEGA document",
+            onProgress = onProgress
+        ) { start, end ->
+            org.json.JSONObject()
+                .put("action", "document_chunk")
+                .put("document_id", documentId)
+                .put("start", start)
+                .put("end", end)
+        }
+    }
+
+    private suspend fun downloadArchivedDocument(
+        documentId: String,
+        expectedSize: Long,
+        destination: java.io.File,
+        onProgress: (Long, Long) -> Unit
+    ) {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
         withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -631,52 +640,94 @@ class Backend(private val context: Context) {
             try {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 20000
-                connection.readTimeout = 60000
+                connection.readTimeout = 120000
                 connection.doOutput = true
+                connection.useCaches = false
                 connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept-Encoding", "identity")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
                 val payload = org.json.JSONObject().put("action", "download").put("document_id", documentId)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                    .toString().toByteArray(Charsets.UTF_8)
+                connection.setFixedLengthStreamingMode(payload.size)
+                connection.outputStream.use { it.write(payload) }
                 val status = connection.responseCode
                 if (status !in 200..299) {
                     val errorBody = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                     val detail = try { org.json.JSONObject(errorBody).optString("error") } catch (_: Exception) { "" }
-                    throw java.io.IOException(detail.ifBlank { "Material download failed (HTTP $status)." })
+                    throw java.io.IOException(detail.ifBlank { "Archived document download failed (HTTP $status)." })
                 }
-                check(connection.contentType?.contains("application/pdf", ignoreCase = true) == true) {
-                    "The materials service did not return a PDF."
+                check(connection.contentType?.contains("application/pdf", true) == true) {
+                    "The archive did not return a PDF."
                 }
-                val totalBytes = connection.contentLengthLong
-                var downloadedBytes = 0L
-                connection.inputStream.use { input ->
-                    destination.outputStream().buffered().use { output ->
+                val declared = connection.contentLengthLong
+                if (declared > 0L && declared != expectedSize) {
+                    throw java.io.IOException("The archived PDF size does not match its catalogue record.")
+                }
+                var received = 0L
+                destination.outputStream().buffered().use { output ->
+                    connection.inputStream.use { input ->
                         val buffer = ByteArray(32 * 1024)
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
-                            downloadedBytes += count
+                            received += count
                             withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                onProgress(downloadedBytes, totalBytes)
+                                onProgress(received, if (declared > 0L) declared else expectedSize)
                             }
                         }
                     }
                 }
-                withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    onProgress(downloadedBytes, if (totalBytes > 0L) totalBytes else downloadedBytes)
+                check(received == expectedSize && isValidPdfPreviewSource(destination)) {
+                    "The archived PDF transfer was incomplete or invalid."
                 }
-                check(destination.exists() && destination.length() > 0L) { "The PDF is empty." }
-            } catch (e: Exception) {
+                withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(received, expectedSize) }
+            } catch (error: Exception) {
                 destination.delete()
-                throw e
+                throw error
             } finally {
                 connection.disconnect()
             }
         }
     }
 
-    private suspend fun driveRequest(payload: org.json.JSONObject): org.json.JSONObject {
+    private suspend fun megaRequest(payload: org.json.JSONObject): org.json.JSONObject {
+        val accessToken = client.auth.currentSessionOrNull()?.accessToken
+            ?: throw java.io.IOException("Your session has expired. Sign in again.")
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/mega-materials")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 60000
+                connection.doOutput = true
+                connection.useCaches = false
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+                connection.setFixedLengthStreamingMode(bytes.size)
+                connection.outputStream.use { it.write(bytes) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val result = try { org.json.JSONObject(body) } catch (_: Exception) {
+                    throw java.io.IOException("The MEGA materials service returned an unreadable response.")
+                }
+                if (status !in 200..299) {
+                    throw java.io.IOException(result.optString("error").ifBlank { "MEGA materials request failed (HTTP $status)." })
+                }
+                result
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    private suspend fun legacyDriveRequest(payload: org.json.JSONObject): org.json.JSONObject {
         val accessToken = client.auth.currentSessionOrNull()?.accessToken
             ?: throw java.io.IOException("Your session has expired. Sign in again.")
         return withContext(kotlinx.coroutines.Dispatchers.IO) {
