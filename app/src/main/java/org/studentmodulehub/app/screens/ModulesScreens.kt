@@ -336,7 +336,7 @@ fun FolderScreen(
                         active = pdf.id in activeDownloads,
                         enabled = canDownload,
                         compact = display == "List",
-                        onPreview = { onOpenViewer(pdf) },
+                        onPreview = { onDownload(pdf) },
                         onDownload = { onDownload(pdf) }
                     )
                 }
@@ -365,7 +365,8 @@ fun ViewerScreen(
     entry: Screen,
     backend: Backend,
     onBack: () -> Unit,
-    onDownload: () -> Unit
+    onSaveToDevice: (File) -> Unit,
+    onDownloaded: (File) -> Unit
 ) {
     val pdf = entry.viewer ?: return
     Box(Modifier.fillMaxSize()) {
@@ -401,7 +402,8 @@ fun ViewerScreen(
                     folderId = entry.trail.lastOrNull()?.id.orEmpty(),
                     backend = backend,
                     onBack = onBack,
-                    onDownload = onDownload
+                    onDownloaded = onDownloaded,
+                    onSaveToDevice = onSaveToDevice
                 )
             }
         }
