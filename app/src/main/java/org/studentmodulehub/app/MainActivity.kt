@@ -943,6 +943,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         Routes.ONBOARDING, Routes.WELCOME, Routes.LOGIN, Routes.REGISTER, Routes.FORGOT, Routes.RESET
     )
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    LaunchedEffect(accessBlocked) { if (accessBlocked) drawerState.close() }
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = !authScreen && !accessBlocked && !isImmersive(current.route),
