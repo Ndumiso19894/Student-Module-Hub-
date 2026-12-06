@@ -191,11 +191,11 @@ jobs:
           body: |
             Studymate ${{ steps.app_version.outputs.version_name }} (version code ${{ steps.app_version.outputs.version_code }}).
 
-            - Refreshed blue-and-teal Studymate design, improved typography and original academic artwork.
-            - In-app update checking and signed APK installation flow.
-            - PDF save-location picker and persistent on-device study downloads.
-            - More reliable PDF previews and source-rendered thumbnails with cache recovery.
-            - Complete paginated primary Google Drive folder and PDF listing.
+            - Removed the bundled PDFium engine and in-app PDF rendering; completed study downloads now open through Android's Open with chooser.
+            - Supports PDF, Word, Excel, PowerPoint, text and other files exposed by the study materials gateway.
+            - Saves offline copies with original filenames and extensions, using Android FileProvider access.
+            - Shows download percentage and transferred/total bytes, with pause/resume from the last verified 1 MiB chunk.
+            - Retains Google sign-in, Supabase authentication, in-app updates and existing app features.
           files: app/build/outputs/apk/release/*.apk
           draft: false
           prerelease: false
