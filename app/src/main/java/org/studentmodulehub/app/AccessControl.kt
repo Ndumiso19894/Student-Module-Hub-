@@ -208,7 +208,12 @@ fun HomeBannerAd() {
 }
 
 @Composable
-fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
+fun AccessLockScreen(
+    controller: AccessController,
+    onUnlocked: () -> Unit,
+    locked: Boolean = true,
+    remainingMs: Long = 0L
+) {
     val context = LocalContext.current
     val activity = context as? Activity
     var rewardedAd by remember { mutableStateOf<RewardedAd?>(null) }
@@ -245,9 +250,14 @@ fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
 
     LaunchedEffect(Unit) { loadRewardedAd() }
 
+    val panelModifier = if (locked) {
+        Modifier.fillMaxSize().background(Color(0xFF0B1220)).padding(24.dp)
+    } else {
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+    }
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF0B1220)).padding(24.dp),
-        contentAlignment = Alignment.Center
+        panelModifier,
+        contentAlignment = if (locked) Alignment.Center else Alignment.TopCenter
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -259,9 +269,14 @@ fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Study access paused", color = Color.White, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Your free access period has ended. Watch one rewarded advert to unlock the entire app for 2 hours.",
+                    if (locked) "Study access paused" else "Your 3-minute access reminder",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    if (locked) "Your free access period has ended. Watch one rewarded advert to unlock the entire app for 2 hours."
+                    else "You have ${formatAccessTime(remainingMs)} left. Watch a rewarded advert before this grace period ends to unlock the entire app for 2 hours.",
                     color = Color(0xFFD8E1EF),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -303,7 +318,8 @@ fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
                 }
                 Text(message, color = Color(0xFFD8E1EF), style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "The final 3-minute grace period pauses while the app is closed. An internet connection is required to load the advert.",
+                    if (locked) "The final 3-minute grace period pauses while the app is closed. An internet connection is required to load the advert."
+                    else "The countdown pauses when you close the app. An internet connection is required to load the advert.",
                     color = Color(0xFF9EACC0),
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -311,3 +327,4 @@ fun AccessLockScreen(controller: AccessController, onUnlocked: () -> Unit) {
         }
     }
 }
+\nprivate fun formatAccessTime(milliseconds: Long): String {\n    val totalSeconds = (milliseconds.coerceAtLeast(0L) + 999L) / 1000L\n    val minutes = totalSeconds / 60L\n    val seconds = totalSeconds % 60L\n    return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds)\n}\n
