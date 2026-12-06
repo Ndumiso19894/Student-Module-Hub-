@@ -210,10 +210,12 @@ fun FolderScreen(
     moduleName: String,
     downloadProgress: Map<String, Pair<Long, Long>>,
     activeDownloads: Set<String>,
+    pausedDownloads: Set<String>,
     canDownload: Boolean,
     onOpenSubfolder: (DriveModuleFolder) -> Unit,
     onOpenViewer: (DriveFolderPdf) -> Unit,
     onDownload: (DriveFolderPdf) -> Unit,
+    onTogglePauseDownload: (String) -> Unit,
     onRetry: () -> Unit,
     onOpenParent: () -> Unit
 ) {
@@ -335,10 +337,12 @@ fun FolderScreen(
                         moduleName = moduleName,
                         progress = downloadProgress[pdf.id],
                         active = pdf.id in activeDownloads,
+                        paused = pdf.id in pausedDownloads,
                         enabled = canDownload,
                         compact = display == "List",
                         onPreview = { onDownload(pdf) },
-                        onDownload = { onDownload(pdf) }
+                        onDownload = { onDownload(pdf) },
+                        onTogglePause = { onTogglePauseDownload(pdf.id) }
                     )
                 }
 
