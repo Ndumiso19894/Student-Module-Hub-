@@ -18,8 +18,8 @@ import java.io.IOException
 internal object StudymatePdfEngine {
     suspend fun pageCount(context: Context, source: File): Int = withContext(Dispatchers.IO) {
         requireReadablePdf(source)
-        openDocument(context, source) { document ->
-            document.pageCount.also { count ->
+        openDocument<Int>(context, source) { document ->
+            document.getPageCount().also { count ->
                 check(count > 0) { "This PDF contains no pages." }
             }
         }
@@ -34,8 +34,8 @@ internal object StudymatePdfEngine {
     ): Bitmap = withContext(Dispatchers.IO) {
         requireReadablePdf(source)
         require(maxWidth > 0 && maxHeight > 0) { "Invalid PDF render dimensions." }
-        openDocument(context, source) { document ->
-            require(pageIndex in 0 until document.pageCount) { "This PDF page is unavailable." }
+        openDocument<Bitmap>(context, source) { document ->
+            require(pageIndex in 0 until document.getPageCount()) { "This PDF page is unavailable." }
             val page = document.openPage(pageIndex)
                 ?: throw IOException("PDFium could not open page ${pageIndex + 1}.")
             page.use {
