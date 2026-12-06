@@ -18,6 +18,8 @@ on:
 permissions:
   contents: read
 
+# Re-running this workflow on this file's push bootstraps the initial content index.
+
 jobs:
   index-pdfs:
     runs-on: ubuntu-latest
