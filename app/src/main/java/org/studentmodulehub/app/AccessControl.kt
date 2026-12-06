@@ -195,8 +195,8 @@ fun HomeBannerAd() {
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         factory = {
             AdView(it).apply {
-                adUnitId = TEST_BANNER_UNIT_ID
                 setAdSize(AdSize.BANNER)
+                adUnitId = TEST_BANNER_UNIT_ID
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
