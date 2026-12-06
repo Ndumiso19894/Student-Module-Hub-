@@ -38,6 +38,12 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
@@ -55,6 +61,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
@@ -624,6 +631,7 @@ internal fun DocumentRow(
     compact: Boolean = true,
     onPreview: () -> Unit,
     onDownload: () -> Unit,
+    onSaveToDevice: () -> Unit,
     onTogglePause: () -> Unit
 ) {
     Row(
@@ -669,6 +677,15 @@ internal fun DocumentRow(
                 variant = HubButtonVariant.Primary,
                 fullWidth = true
             )
+            TextButton(
+                onClick = onSaveToDevice,
+                enabled = enabled && !active,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(Space.xs))
+                Text("Save to device")
+            }
             if (active) {
                 androidx.compose.material3.TextButton(onClick = onTogglePause) {
                     Text(if (paused) "Resume download" else "Pause download")
@@ -699,58 +716,32 @@ internal fun DrivePdfPreviewThumbnail(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
-    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId, key3 = retryCount) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                val cache = studymateCacheDirectory(context, "pdf-previews")
-                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
-                val file = File(cache, "$safeId.jpg")
-                var bitmap = decodeDrivePdfThumbnail(file)
-                if (bitmap != null) file.setLastModified(System.currentTimeMillis())
-                if (bitmap == null) {
-                    file.delete()
-                    try {
-                        backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
-                        bitmap = decodeDrivePdfThumbnail(file)
-                    } catch (error: Exception) {
-                        android.util.Log.w("StudentModuleHub", "Thumbnail generation failed for ${pdf.id}", error)
-                    }
-                }
-                bitmap
-            } catch (error: Exception) {
-                android.util.Log.w("StudentModuleHub", "Thumbnail load failed for ${pdf.id}", error)
-                null
-            }
-        }
+    val fileType = pdf.name.substringAfterLast('.', "").uppercase(java.util.Locale.ROOT)
+        .ifBlank { "FILE" }
+    val fileIcon = when (fileType) {
+        "PDF" -> Icons.Filled.PictureAsPdf
+        "DOC", "DOCX", "RTF", "ODT", "TXT", "MD" -> Icons.Filled.Description
+        "XLS", "XLSX", "CSV", "ODS" -> Icons.Filled.TableChart
+        "PPT", "PPTX", "ODP" -> Icons.Filled.Slideshow
+        else -> Icons.Filled.InsertDriveFile
     }
-    androidx.compose.runtime.DisposableEffect(preview) {
-        onDispose {
-            preview?.let { if (!it.isRecycled) it.recycle() }
-        }
+    val tint = when (fileType) {
+        "PDF" -> Color(0xFFB42318)
+        "DOC", "DOCX", "RTF", "ODT" -> Color(0xFF185ABD)
+        "XLS", "XLSX", "CSV", "ODS" -> Color(0xFF188038)
+        "PPT", "PPTX", "ODP" -> Color(0xFFD24726)
+        else -> Blue
     }
-    val label = "Download and open ${cleanDrivePdfTitle(pdf.name, "")}"
-    if (preview != null) {
-        Image(
-            bitmap = preview!!.asImageBitmap(),
-            contentDescription = label,
-            modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = label, onClick = onClick),
-            contentScale = ContentScale.Fit
-        )
-    } else {
-        Box(
-            modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFEDF1F7))
-                .clickable(onClickLabel = label, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(24.dp))
-                val fileType = pdf.name.substringAfterLast('.', "PDF").uppercase(java.util.Locale.ROOT)
-                Text(fileType.ifBlank { "PDF" }, color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-            }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFFEDF1F7))
+            .clickable(onClickLabel = "Download and open $fileType document", onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(fileIcon, contentDescription = "$fileType file", tint = tint, modifier = Modifier.size(34.dp))
+            Text(fileType, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
