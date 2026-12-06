@@ -614,7 +614,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         val safeName = pending.title.trim().replace(Regex("""[\\/:*?"<>|]"""), "_")
             .take(180).ifBlank { "study-material" }
         val staging = File(folder, "." + pending.id.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".part")
-        val saved = File(folder, safeName)
+        var saved = File(folder, safeName)
         try {
             staging.delete()
             if (pending.isMegaFile) {
@@ -622,7 +622,13 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     downloadProgress[pending.id] = received to total
                 }
             } else {
-                backend.downloadMaterial(pending.id, staging) { received, total -> downloadProgress[pending.id] = received to total }
+                val originalName = backend.downloadMaterial(pending.id, staging) { received, total ->
+                    downloadProgress[pending.id] = received to total
+                }
+                if (originalName.isNotBlank()) {
+                    val preservedName = originalName.trim().replace(Regex("""[\\/:*?"<>|]"""), "_").take(180)
+                    if (preservedName.isNotBlank()) saved = File(folder, preservedName)
+                }
             }
             check(staging.isFile && staging.length() > 0L) { "The downloaded file is empty." }
             if (saved.exists() && !saved.delete()) throw java.io.IOException("An older file with this name could not be replaced.")
