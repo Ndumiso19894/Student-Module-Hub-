@@ -606,9 +606,8 @@ internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active:
 }
 
 /**
- * Document row for Drive study materials: thumbnail preview (opens the
- * in-app viewer), cleaned title, derived category, size and live download
- * progress. Touch targets: thumbnail = preview, row = preview, button = download.
+ * Document row for Drive study materials. Every document action downloads
+ * the file and opens it in the in-app viewer.
  */
 @Composable
 internal fun DocumentRow(
@@ -630,7 +629,7 @@ internal fun DocumentRow(
             .clip(RoundedCornerShape(Radius.card))
             .background(Surface)
             .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
-            .clickable(onClickLabel = "Open preview of ${cleanDrivePdfTitle(pdf.name, moduleName)}", onClick = onPreview)
+            .clickable(onClickLabel = "Download and open ${cleanDrivePdfTitle(pdf.name, moduleName)}", onClick = onDownload)
             .padding(Space.md),
         verticalAlignment = Alignment.Top
     ) {
@@ -661,7 +660,7 @@ internal fun DocumentRow(
             )
             FileMetaRow(pdf.sizeBytes, progress, active)
             HubButton(
-                label = if (active) "Downloading…" else "Choose folder & download",
+                label = if (active) "Downloading…" else "Download and open",
                 onClick = onDownload,
                 enabled = enabled && !active,
                 variant = HubButtonVariant.Primary,
@@ -723,7 +722,7 @@ internal fun DrivePdfPreviewThumbnail(
             preview?.let { if (!it.isRecycled) it.recycle() }
         }
     }
-    val label = "Open preview of ${cleanDrivePdfTitle(pdf.name, "")}"
+    val label = "Download and open ${cleanDrivePdfTitle(pdf.name, "")}"
     if (preview != null) {
         Image(
             bitmap = preview!!.asImageBitmap(),
@@ -740,14 +739,9 @@ internal fun DrivePdfPreviewThumbnail(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
-                Text("Preview", color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text(
-                    "Retry thumbnail",
-                    color = AccentText,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.clickable(onClickLabel = "Retry thumbnail", onClick = { retryCount++ }).padding(2.dp)
-                )
+                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(24.dp))
+                val fileType = pdf.name.substringAfterLast('.', "PDF").uppercase(java.util.Locale.ROOT)
+                Text(fileType.ifBlank { "PDF" }, color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     }
