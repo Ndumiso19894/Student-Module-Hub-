@@ -92,7 +92,7 @@ class StorageRouterTests(unittest.TestCase):
             },
         ]
         router, _ = self.make_router(rows, {})
-        with self.assertRaisesRegex(RuntimeError, "No connected storage provider"):
+        with self.assertRaisesRegex(RuntimeError, "no usable storage accounts"):
             router._choose_account(1000)
 
     def test_refuses_unfinished_legacy_drive_upload_retry(self):
