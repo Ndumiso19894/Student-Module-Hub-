@@ -1,8 +1,7 @@
-"""Safe, opt-in routing for Telegram documents across configured cloud storage accounts.
+"""Strict MEGA4 -> MEGA5 routing for newly collected Telegram documents.
 
-This module is deliberately dormant unless MULTI_DRIVE_STORAGE_ENABLED=true.
-The legacy primary Drive path remains the fallback until every account is
-connected, verified and registered in storage_accounts.
+Google Drive remains available for separate assets such as thumbnails, but is
+never a document-upload destination. MEGA1-3 are intentionally excluded.
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ class StorageRouter:
         self.index_complete = True
 
     def activate(self):
-        """Auto-enable only after at least one secondary account is connected."""
+        """Load storage rows; strict mode never falls back to Google Drive."""
         if self.feature_mode in {"0", "false", "no", "off"}:
             self.enabled = False
             return False
@@ -38,13 +37,12 @@ class StorageRouter:
                 self.enabled = False
                 return False
             raise
-        has_secondary = any(not bool(row.get("is_primary")) for row in self._accounts_cache)
-        if self.feature_mode == "auto" and not has_secondary:
+        eligible = [row for row in self._accounts_cache if row.get("provider") == "mega" and str(row.get("rclone_remote_name") or "").strip().rstrip("/") in {"mega4:", "mega5:"}]
+        if not eligible:
             self.enabled = False
-            print("No connected secondary Drive accounts yet; using the existing primary Drive unchanged.")
-            return False
+            raise RuntimeError("Strict document routing requires connected MEGA4 or MEGA5; Google Drive fallback is disabled.")
         self.enabled = True
-        print(f"Multi-Drive storage activated with {len(self._accounts_cache)} connected account(s).")
+        print("Strict document routing active: MEGA4 first, then MEGA5. Google Drive and MEGA1-3 are excluded.")
         return True
 
     def _load_account_rows(self):
@@ -64,39 +62,21 @@ class StorageRouter:
         if not self.enabled:
             return []
         rows = self._accounts_cache if self._accounts_cache is not None else self._load_account_rows()
-        accounts = []
+        by_remote = {}
         for row in rows:
-            root = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
-            if not root:
+            remote = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
+            if row.get("provider") != "mega" or remote not in {"mega4:", "mega5:"}:
                 continue
-            provider = row.get("provider") or "google_drive"
-            # Each MEGA account has its own rclone remote (mega:, mega2:, ...).
-            # Keep account identity in the remote prefix and store study files
-            # under the same library folder on every account.
-            if provider == "mega" and root.endswith(":"):
-                root = root + "student-module-hub"
-            accounts.append({
+            by_remote[remote] = {
                 "id": row.get("id"),
-                "label": row.get("account_label") or ("MEGA" if provider == "mega" else "Google Drive"),
-                "provider": provider,
-                "root": root,
-                "priority": int(row.get("priority") or 100),
+                "label": row.get("account_label") or ("MEGA Account 4" if remote == "mega4:" else "MEGA Account 5"),
+                "provider": "mega",
+                "root": remote + "student-module-hub",
+                "priority": 4 if remote == "mega4:" else 5,
                 "reserve": max(0, int(row.get("reserve_bytes") or 0)),
-                "is_primary": bool(row.get("is_primary")),
-            })
-        # New document uploads go to MEGA first. The existing primary Google Drive
-        # remains the first fallback; its primary identity is not changed.
-        accounts.sort(key=lambda item: (item["provider"] != "mega", not item["is_primary"], item["priority"]))
-        if not any(item["is_primary"] for item in accounts):
-            accounts.insert(0, {
-                "id": None,
-                "label": "Existing primary Google Drive",
-                "root": self.primary_remote,
-                "priority": -1,
-                "reserve": self.default_reserve_bytes,
-                "is_primary": True,
-            })
-        return accounts
+                "is_primary": False,
+            }
+        return [by_remote[remote] for remote in ("mega4:", "mega5:") if remote in by_remote]
 
     def existing_md5_hashes(self):
         """Index secondary Drive hashes; failed listings remain retryable next run."""
@@ -158,14 +138,11 @@ class StorageRouter:
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             raise RuntimeError(f"Storage provider returned invalid quota information for {account['label']}.") from error
         if account.get("provider") == "mega":
-            # MEGA must report a positive, internally consistent quota before
-            # it can be selected. Unknown quota always falls back to Drive.
+            # MEGA must report a positive, internally consistent quota.
             if total <= 0 or free <= 0 or free > total or used < 0 or used > total:
                 raise RuntimeError(f"Storage provider returned unverifiable quota information for {account['label']}.")
         else:
-            # Preserve the legacy Google Drive behavior: some remotes report
-            # free space without a total quota value.
-            free = max(0, free)
+            raise RuntimeError("Non-MEGA document destinations are prohibited.")
         self._usage_cache[usage_remote] = {
             "free": free, "total": total, "used": used, "checked_at": now,
         }
