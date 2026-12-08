@@ -309,7 +309,7 @@ fun FolderScreen(
             }
             else -> if (display == "Thumbnails") {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 164.dp),
+                    columns = GridCells.Adaptive(minSize = 148.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = Space.gutter,
