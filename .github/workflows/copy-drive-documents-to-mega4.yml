@@ -164,6 +164,7 @@ jobs:
           actual_bytes=int(size.get("bytes",0))
           print(f"Source manifest: {len(before)} unique files, {expected_bytes} bytes")
           print(f"Source duplicate paths resolved by latest modified time: {source_duplicates}")
+          print(f"MEGA4 duplicate paths: {destination_duplicates}")
           print(f"MEGA4: {int(size.get('count',0))} files, {actual_bytes} bytes")
           if missing or changed or extra or int(size.get("count",0)) != len(before) or actual_bytes != expected_bytes:
               raise SystemExit(f"MEGA4 verification failed. Missing={len(missing)}, changed={len(changed)}, extra={len(extra)}")
