@@ -1,0 +1,176 @@
+name: Copy Student Module Hub documents from Google Drive to MEGA4
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_folder:
+        description: "Google Drive folder URL containing the Student Module Hub documents"
+        required: true
+        type: string
+        default: "https://drive.google.com/drive/folders/1gV343nbi5ByqKonOWlgVhtZQv72hevgn"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-module-hub-drive-to-mega4-copy
+  cancel-in-progress: false
+
+jobs:
+  copy-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install current rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Configure existing Google Drive source
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${RCLONE_CONFIG_B64:-}" || { echo "::error::Missing RCLONE_CONFIG_B64."; exit 1; }
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone listremotes | grep -qx 'gdrive_imports:' || { echo "::error::gdrive_imports: remote is missing."; exit 1; }
+
+      - name: Configure MEGA4 destination
+        env:
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${MEGA4_EMAIL:-}" -a -n "${MEGA4_PASSWORD:-}" || { echo "::error::MEGA4 credentials are missing."; exit 1; }
+          obscured_password="$(rclone obscure "$MEGA4_PASSWORD")"
+          {
+            printf '\n[mega4]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA4_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } >> "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA4_PASSWORD obscured_password
+          rclone listremotes | grep -qx 'mega4:' || { echo "::error::MEGA4 remote could not be configured."; exit 1; }
+          rclone about mega4: --json
+
+      - name: Copy documents and verify without deleting Google Drive originals
+        env:
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_FOLDER" =~ ^https://drive\.google\.com/drive/folders/([A-Za-z0-9_-]+)(\?.*)?$ ]]; then
+            echo "::error::Enter the exact Google Drive folder URL."
+            exit 1
+          fi
+          FOLDER_ID="${BASH_REMATCH[1]}"
+          RCLONE_ARGS=(--drive-root-folder-id "$FOLDER_ID")
+          SOURCE="gdrive_imports:"
+          DEST="mega4:student-module-hub"
+
+          FILTERS=(
+            --exclude '**/*[vV][pP][nN]*/**'
+            --exclude '**/*[vV][pP][nN]*'
+            --exclude '**/*[sS][eE][cC][rR][eE][tT]*'
+            --exclude '**/*[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]*'
+            --exclude '**/*[tT][oO][kK][eE][nN]*'
+            --exclude '**/*[sS][eE][sS][sS][iI][oO][nN]*'
+            --exclude '**/*[aA][uU][tT][hH]*'
+            --exclude '**/*[cC][oO][nN][fF][iI][gG]*'
+            --exclude '**.ovpn' --exclude '**.conf' --exclude '**.pem'
+            --exclude '**.key' --exclude '**.crt' --exclude '**.cer'
+            --exclude '**.p12' --exclude '**.pfx' --exclude '**.mobileconfig'
+            --exclude '**.env' --exclude '**.ini' --exclude '**.toml'
+            --exclude '**.yaml' --exclude '**.yml' --exclude '**.json'
+            --exclude '**.db' --exclude '**.sqlite' --exclude '**.session'
+            --exclude '**.token'
+            --include '**.pdf' --include '**.doc' --include '**.docx'
+            --include '**.ppt' --include '**.pptx' --include '**.xls'
+            --include '**.xlsx' --include '**.csv' --include '**.txt'
+            --include '**.rtf' --include '**.odt' --include '**.ods'
+            --include '**.odp' --include '**.epub'
+          )
+
+          mkdir -p migration-report
+          rclone "${RCLONE_ARGS[@]}" lsf "$SOURCE" --max-depth 1 >/dev/null
+          rclone mkdir "$DEST"
+          existing="$(rclone lsf "$DEST" --recursive --files-only 2>/dev/null || true)"
+          if [ -n "$existing" ]; then
+            echo "::error::MEGA4 destination is not empty. No files were copied or overwritten."
+            exit 1
+          fi
+
+          rclone "${RCLONE_ARGS[@]}" lsjson "$SOURCE" --recursive --files-only "${FILTERS[@]}" > migration-report/source-manifest.json
+          rclone "${RCLONE_ARGS[@]}" size "$SOURCE" --json "${FILTERS[@]}" > migration-report/source-size.json
+          rclone about mega4: --json > migration-report/mega4-quota-before.json
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest=json.loads(Path("migration-report/source-manifest.json").read_text())
+          source=json.loads(Path("migration-report/source-size.json").read_text())
+          quota=json.loads(Path("migration-report/mega4-quota-before.json").read_text())
+          count=int(source.get("count",0)); size=int(source.get("bytes",0))
+          free=int(quota.get("free",0))
+          print(f"Google Drive documents selected: {count} files, {size} bytes")
+          print(f"MEGA4 free space: {free} bytes")
+          if count < 1 or len(manifest) != count:
+              raise SystemExit("No documents selected or source manifest/count mismatch.")
+          if free < size + 1073741824:
+              raise SystemExit("MEGA4 lacks the required space plus 1 GiB reserve.")
+          PY
+
+          printf 'Copy started UTC: %s\nSource Drive folder ID: %s\nDestination: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$FOLDER_ID" "$DEST" > migration-report/SUMMARY.txt
+
+          rclone "${RCLONE_ARGS[@]}" copy "$SOURCE" "$DEST" "${FILTERS[@]}" \
+            --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 \
+            --log-level INFO --stats 30s --stats-one-line
+
+          rclone "${RCLONE_ARGS[@]}" check "$SOURCE" "$DEST" "${FILTERS[@]}" \
+            --size-only --one-way --log-level INFO
+
+          rclone lsjson "$DEST" --recursive --files-only "${FILTERS[@]}" > migration-report/mega4-manifest-after.json
+          rclone size "$DEST" --json "${FILTERS[@]}" > migration-report/mega4-size-after.json
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          def mapping(path):
+              rows=json.loads(Path(path).read_text())
+              return {x["Path"]: int(x["Size"]) for x in rows if not x.get("IsDir")}
+          before=mapping("migration-report/source-manifest.json")
+          after=mapping("migration-report/mega4-manifest-after.json")
+          size=json.loads(Path("migration-report/mega4-size-after.json").read_text())
+          missing=sorted(set(before)-set(after))
+          changed=sorted(k for k in set(before)&set(after) if before[k] != after[k])
+          extra=sorted(set(after)-set(before))
+          expected_bytes=sum(before.values())
+          actual_bytes=int(size.get("bytes",0))
+          print(f"Source manifest: {len(before)} files, {expected_bytes} bytes")
+          print(f"MEGA4: {int(size.get('count',0))} files, {actual_bytes} bytes")
+          if missing or changed or extra or int(size.get("count",0)) != len(before) or actual_bytes != expected_bytes:
+              raise SystemExit(f"MEGA4 verification failed. Missing={len(missing)}, changed={len(changed)}, extra={len(extra)}")
+          with Path("migration-report/SUMMARY.txt").open("a") as f:
+              f.write(f"Copied and verified files: {len(before)}\n")
+              f.write(f"Copied and verified bytes: {expected_bytes}\n")
+              f.write("Verification: PASSED. Google Drive originals were retained.\n")
+              f.write("VPN/config/credential/session files and non-document files were excluded.\n")
+          PY
+          rclone about mega4: --json > migration-report/mega4-quota-after.json
+          cat migration-report/SUMMARY.txt
+
+      - name: Upload migration verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: google-drive-to-mega4-copy-verification
+          path: migration-report/
+          if-no-files-found: warn
+          retention-days: 30

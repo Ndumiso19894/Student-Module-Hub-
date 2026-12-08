@@ -128,7 +128,7 @@ jobs:
 
       - name: Add connected secondary Google Drive remotes
         env:
-          MULTI_DRIVE_STORAGE_ENABLED: "auto"
+          MULTI_DRIVE_STORAGE_ENABLED: "true"
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -270,8 +270,8 @@ jobs:
         env:
           # Private credentials/session/state stay on the primary gdrive remote.
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
-          # Set the repository variable IMPORTS_REMOTE to gdrive_imports: after
-          # adding that second remote to the RCLONE_CONFIG_B64 Actions secret.
+          # Google Drive remains configured for separate assets such as thumbnails.
+          # The document router accepts only MEGA4, then MEGA5; no Drive fallback.
           IMPORTS_REMOTE: "gdrive:student-module-hub"
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
@@ -279,7 +279,7 @@ jobs:
           # Checkpoint after 5h30, leaving 30 minutes before the 6-hour runner limit.
           COLLECTOR_MAX_RUN_MINUTES: "330"
           RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
-          MULTI_DRIVE_STORAGE_ENABLED: "auto"
+          MULTI_DRIVE_STORAGE_ENABLED: "true"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
           MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
           MAX_FILE_SIZE_MB: "500"
@@ -304,7 +304,7 @@ jobs:
           DOCUMENT_BATCH_SIZE: "3"
           COLLECTOR_MAX_RUN_MINUTES: "330"
           RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
-          MULTI_DRIVE_STORAGE_ENABLED: "auto"
+          MULTI_DRIVE_STORAGE_ENABLED: "true"
           DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
           MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
           MAX_FILE_SIZE_MB: "500"
