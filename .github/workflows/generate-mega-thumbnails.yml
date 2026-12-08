@@ -33,8 +33,8 @@ jobs:
 
       - name: Configure Google Drive thumbnail destination
         env:
-          RCLONE_CONFIG_B64: \${{ secrets.RCLONE_CONFIG_B64 }}
-          SOURCE_FOLDER: \${{ inputs.source_folder }}
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
         shell: bash
         run: |
           set -euo pipefail
@@ -42,8 +42,8 @@ jobs:
             echo "::error::Enter the exact Google Drive folder URL."
             exit 1
           }
-          echo "DRIVE_ROOT_ID=\${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
-          test -n "\${RCLONE_CONFIG_B64:-}" || { echo "::error::Missing RCLONE_CONFIG_B64."; exit 1; }
+          echo "DRIVE_ROOT_ID=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          test -n "${RCLONE_CONFIG_B64:-}" || { echo "::error::Missing RCLONE_CONFIG_B64."; exit 1; }
           mkdir -p "$HOME/.config/rclone"
           printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
           chmod 600 "$HOME/.config/rclone/rclone.conf"
@@ -51,25 +51,25 @@ jobs:
 
       - name: Check MEGA account configuration
         env:
-          MEGA_EMAIL: \${{ secrets.MEGA_EMAIL }}
-          MEGA_PASSWORD: \${{ secrets.MEGA_PASSWORD }}
-          MEGA2_EMAIL: \${{ secrets.MEGA2_EMAIL }}
-          MEGA2_PASSWORD: \${{ secrets.MEGA2_PASSWORD }}
-          MEGA3_EMAIL: \${{ secrets.MEGA3_EMAIL }}
-          MEGA3_PASSWORD: \${{ secrets.MEGA3_PASSWORD }}
-          MEGA4_EMAIL: \${{ secrets.MEGA4_EMAIL }}
-          MEGA4_PASSWORD: \${{ secrets.MEGA4_PASSWORD }}
-          MEGA5_EMAIL: \${{ secrets.MEGA5_EMAIL }}
-          MEGA5_PASSWORD: \${{ secrets.MEGA5_PASSWORD }}
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+          MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+          MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
           configured=0
           for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5; do
-            email_var="\${account}_EMAIL"
-            password_var="\${account}_PASSWORD"
-            email="\${!email_var:-}"
-            password="\${!password_var:-}"
+            email_var="${account}_EMAIL"
+            password_var="${account}_PASSWORD"
+            email="${!email_var:-}"
+            password="${!password_var:-}"
             if [[ -n "$email" && -n "$password" ]]; then
               configured=$((configured + 1))
             fi
@@ -95,23 +95,23 @@ jobs:
           if free < required:
               raise SystemExit("Google Drive needs at least 2.5 GiB free before thumbnail generation.")
           PY
-          rclone "\${RCLONE_ARGS[@]}" mkdir "$DEST"
+          rclone "${RCLONE_ARGS[@]}" mkdir "$DEST"
           mkdir -p thumbnail-output
-          rclone "\${RCLONE_ARGS[@]}" copyto "$DEST/thumbnail-manifest.json" thumbnail-output/thumbnail-manifest.json 2>/dev/null || true
-          rclone "\${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt || true
+          rclone "${RCLONE_ARGS[@]}" copyto "$DEST/thumbnail-manifest.json" thumbnail-output/thumbnail-manifest.json 2>/dev/null || true
+          rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt || true
 
       - name: Install MEGAJS and generate thumbnails
         env:
-          MEGA_EMAIL: \${{ secrets.MEGA_EMAIL }}
-          MEGA_PASSWORD: \${{ secrets.MEGA_PASSWORD }}
-          MEGA2_EMAIL: \${{ secrets.MEGA2_EMAIL }}
-          MEGA2_PASSWORD: \${{ secrets.MEGA2_PASSWORD }}
-          MEGA3_EMAIL: \${{ secrets.MEGA3_EMAIL }}
-          MEGA3_PASSWORD: \${{ secrets.MEGA3_PASSWORD }}
-          MEGA4_EMAIL: \${{ secrets.MEGA4_EMAIL }}
-          MEGA4_PASSWORD: \${{ secrets.MEGA4_PASSWORD }}
-          MEGA5_EMAIL: \${{ secrets.MEGA5_EMAIL }}
-          MEGA5_PASSWORD: \${{ secrets.MEGA5_PASSWORD }}
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+          MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+          MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
           DRIVE_ROOT_ID: ${{ env.DRIVE_ROOT_ID }}
           THUMBNAIL_REMOTE: "gdrive_imports:Student Module Hub Thumbnails"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
