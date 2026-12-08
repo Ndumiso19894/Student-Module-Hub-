@@ -284,7 +284,20 @@ Deno.serve(async (req) => {
         return json({ connected: false, provider: diagnosticAccount, stage: "configuration", error: "MEGA credentials are not configured." }, 503);
       }
       try {
-        const { root } = await getMegaLibraryRoot(diagnosticAccount);
+        // Authenticate independently from the library folder: a newly added account
+        // is valid even before the collector creates its student-module-hub root.
+        const storage = await getMegaStorage(diagnosticAccount);
+        const root = storage.navigate(MEGA_LIBRARY_ROOT);
+        if (!root || !root.directory || !Array.isArray(root.children)) {
+          return json({
+            connected: true,
+            provider: diagnosticAccount,
+            authentication: "ok",
+            library_root: "missing",
+            module_folders: 0,
+            root_files: 0,
+          });
+        }
         const children = root.children;
         return json({
           connected: true,
@@ -295,7 +308,7 @@ Deno.serve(async (req) => {
           root_files: children.filter((item: any) => !item.directory).length,
         });
       } catch (_error) {
-        return json({ connected: false, stage: "mega_login_or_root", error: "MEGA authentication or library access failed." }, 502);
+        return json({ connected: false, stage: "mega_authentication", error: "MEGA authentication failed." }, 502);
       }
     }
 
