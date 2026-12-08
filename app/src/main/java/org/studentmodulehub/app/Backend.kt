@@ -514,7 +514,70 @@ class Backend(private val context: Context) {
             destination.setLastModified(System.currentTimeMillis())
             return
         }
-        throw java.io.IOException("A preview thumbnail is not cached. Download the document to open it with an installed app.")
+        val partial = java.io.File(destination.parentFile, destination.name + ".part")
+        partial.delete()
+        try {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                destination.parentFile?.mkdirs()
+                val accessToken = client.auth.currentSessionOrNull()?.accessToken
+                    ?: throw java.io.IOException("Your session has expired. Sign in again.")
+                val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/drive-materials")
+                    .openConnection() as java.net.HttpURLConnection
+                try {
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 45000
+                    connection.doOutput = true
+                    connection.useCaches = false
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    connection.setRequestProperty("Accept", "image/jpeg")
+                    connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                    connection.setRequestProperty("Authorization", "Bearer $accessToken")
+                    val payload = org.json.JSONObject()
+                        .put("action", "thumbnail")
+                        .put("file_id", fileId)
+                        .put("folder_id", folderId)
+                        .toString().toByteArray(Charsets.UTF_8)
+                    connection.setFixedLengthStreamingMode(payload.size)
+                    connection.outputStream.use { it.write(payload) }
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        val body = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                        val reason = try { org.json.JSONObject(body).optString("error") } catch (_: Exception) { "" }
+                        throw java.io.IOException(reason.ifBlank { "Thumbnail unavailable (HTTP $status)." })
+                    }
+                    val contentType = connection.contentType.orEmpty().substringBefore(";").trim()
+                    if (contentType != "image/jpeg") throw java.io.IOException("The thumbnail service returned an invalid image type.")
+                    val declaredLength = connection.contentLengthLong
+                    if (declaredLength > 1024L * 1024L) throw java.io.IOException("The thumbnail is larger than expected.")
+                    var received = 0L
+                    connection.inputStream.use { input ->
+                        partial.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                received += count
+                                if (received > 1024L * 1024L) throw java.io.IOException("The thumbnail is larger than expected.")
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                    if (received <= 0L || (declaredLength > 0L && received != declaredLength)) {
+                        throw java.io.IOException("The thumbnail download was incomplete.")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            if (!isValidPreviewImage(partial)) throw java.io.IOException("The thumbnail image could not be decoded.")
+            replacePreviewCacheFile(partial, destination)
+            destination.setLastModified(System.currentTimeMillis())
+            withContext(kotlinx.coroutines.Dispatchers.IO) { trimStudymateCache(context) }
+        } catch (error: Exception) {
+            partial.delete()
+            throw error
+        }
     }
 
     suspend fun drivePdfs(): List<DrivePdf> = legacyDriveRequest(org.json.JSONObject().put("action", "list")).let { response ->
