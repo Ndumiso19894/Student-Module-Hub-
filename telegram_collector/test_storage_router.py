@@ -139,8 +139,8 @@ class StorageRouterPriorityTests(unittest.TestCase):
         self.assertEqual(selected["root"], "mega2:student-module-hub")
 
     def test_drive_fallback_keeps_legacy_free_quota_without_total(self):
-        self.quota["mega:"] = None
-        self.quota["mega2:"] = None
+        for remote in ("mega:", "mega2:", "mega3:", "mega4:", "mega5:"):
+            self.quota[remote] = None
         self.quota["gdrive_imports:"] = {"free": 15 * GIB, "total": 0, "used": 0}
         selected = self.router._choose_account(1024)
         self.assertEqual(selected["provider"], "google_drive")
