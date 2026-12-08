@@ -536,7 +536,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) {
+      if (/^mega(?:2|3|4|5)?_/.test(fileId)) {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, true);
       }
@@ -652,7 +652,7 @@ Deno.serve(async (req) => {
         headers.set("Content-Length", String(storedPdf.size));
         return new Response(storedPdf.stream(), { status: 200, headers });
       }
-      if (source.provider === "mega" || source.provider === "mega2" || source.provider === "mega3" || String(source.external_file_id || "").startsWith("mega_") || String(source.external_file_id || "").startsWith("mega2_") || String(source.external_file_id || "").startsWith("mega3_")) {
+      if (source.provider === "mega" || source.provider === "mega2" || source.provider === "mega3" || source.provider === "mega4" || source.provider === "mega5" || /^mega(?:2|3|4|5)?_/.test(String(source.external_file_id || ""))) {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return await megaPdfResponse(megaFile, true);
       }
