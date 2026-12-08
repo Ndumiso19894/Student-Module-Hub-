@@ -37,7 +37,7 @@ def generic_cover(name):
     font_big = ImageFont.load_default(size=38)
     font_small = ImageFont.load_default(size=17)
     draw.text((WIDTH // 2, 136), ext[:5], fill="#243B5A", font=font_big, anchor="mm")
-    label = Path(name).stem[:42]
+    label = Path(name).stem.encode("ascii", "replace").decode("ascii")[:42]
     words = []
     line = ""
     for word in label.split():
