@@ -58,6 +58,9 @@ async function main() {
   const configured = ACCOUNTS.filter(([, email, password]) => email && password);
   if (!configured.length) throw new Error("No MEGA account credentials are configured.");
   const totals = { scanned: 0, generated: 0, unchanged: 0, failed: 0, accountsUnavailable: [] };
+  for (const [account, email, password] of ACCOUNTS) {
+    if (!email || !password) totals.accountsUnavailable.push(account + ": credentials missing");
+  }
 
   for (const [account, email, password] of configured) {
     console.log("Connecting to " + account + "…");
@@ -67,6 +70,7 @@ async function main() {
       const root = storage.navigate(ROOT);
       if (!root?.directory || !Array.isArray(root.children)) {
         totals.accountsUnavailable.push(account + ": library folder missing");
+        try { await storage.close(); } catch { /* close best-effort */ }
         continue;
       }
       const files = await collectFiles(root, account);
@@ -120,6 +124,7 @@ async function main() {
         }
       };
       await Promise.all(Array.from({ length: 3 }, () => worker()));
+      try { await storage.close(); } catch { /* close best-effort */ }
     } catch (error) {
       totals.accountsUnavailable.push(account + ": " + String(error));
       console.error("Could not process " + account + ": " + String(error));
@@ -127,6 +132,7 @@ async function main() {
   }
 
   await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+  await writeFile(path.join(OUTPUT, "thumbnail-run-summary.json"), JSON.stringify(totals, null, 2));
   console.log(JSON.stringify(totals, null, 2));
   if (totals.generated === 0 && totals.unchanged === 0) {
     throw new Error("No thumbnails were generated or verified. Check account access and library paths.");
