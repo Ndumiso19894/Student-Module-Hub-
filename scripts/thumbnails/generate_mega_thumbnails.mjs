@@ -10,6 +10,8 @@ const ROOT = (process.env.MEGA_LIBRARY_ROOT || "student-module-hub").replace(/^\
 const OUTPUT = process.env.THUMBNAIL_OUTPUT_DIR || "thumbnail-output";
 const EXISTING_FILE_LIST = process.env.THUMBNAIL_EXISTING_FILES || "thumbnail-existing-files.txt";
 const MANIFEST_PATH = path.join(OUTPUT, "thumbnail-manifest.json");
+const DRIVE_ROOT_ID = process.env.DRIVE_ROOT_ID || "";
+const THUMBNAIL_REMOTE = process.env.THUMBNAIL_REMOTE || "gdrive_imports:Student Module Hub Thumbnails";
 const EXTENSIONS = new Set([
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".csv", ".txt",
   ".rtf", ".odt", ".ods", ".odp", ".epub", ".jpg", ".jpeg", ".png", ".webp", ".gif",
@@ -76,54 +78,77 @@ async function main() {
       const files = await collectFiles(root, account);
       totals.scanned += files.length;
       console.log(account + ": " + files.length + " supported documents/images found.");
-      let cursor = 0;
-      const worker = async () => {
-        while (true) {
-          const index = cursor++;
-          if (index >= files.length) return;
-          const item = files[index];
-          const id = account + "_" + String(item.file.nodeId);
-          const outputName = id + ".jpg";
-          const size = Number(item.file.size || 0);
-          const timestamp = Number(item.file.timestamp || 0);
-          const previous = manifest.files[id];
-          if (previous && Number(previous.size) === size &&
-              Number(previous.timestamp) === timestamp && existing.has(outputName)) {
-            totals.unchanged++;
-            continue;
-          }
-          const workDir = await mkdtemp(path.join(tmpdir(), "smh-thumb-"));
-          const sourcePath = path.join(workDir, "source" + path.extname(item.file.name || ""));
-          const outputPath = path.resolve(OUTPUT, outputName);
-          try {
-            await pipeline(item.file.download(), createWriteStream(sourcePath));
-            await run("python3", [
-              "scripts/thumbnails/render_thumbnail.py",
-              sourcePath,
-              outputPath,
-              String(item.file.name || "Study document"),
-            ]);
-            manifest.files[id] = {
-              file_name: String(item.file.name || ""),
-              relative_path: item.relative,
-              size,
-              timestamp,
-              generated_at: new Date().toISOString(),
-            };
-            totals.generated++;
-            if (totals.generated % 100 === 0) {
-              await writeFile(MANIFEST_PATH, JSON.stringify(manifest));
-              console.log("Generated " + totals.generated + " thumbnails in this run.");
+      for (let offset = 0; offset < files.length; offset += 100) {
+        const batch = files.slice(offset, offset + 100);
+        const pendingNames = [];
+        let cursor = 0;
+        const worker = async () => {
+          while (true) {
+            const index = cursor++;
+            if (index >= batch.length) return;
+            const item = batch[index];
+            const id = account + "_" + String(item.file.nodeId);
+            const outputName = id + ".jpg";
+            const size = Number(item.file.size || 0);
+            const timestamp = Number(item.file.timestamp || 0);
+            const previous = manifest.files[id];
+            if (previous && Number(previous.size) === size &&
+                Number(previous.timestamp) === timestamp && existing.has(outputName)) {
+              totals.unchanged++;
+              continue;
             }
-          } catch (error) {
-            totals.failed++;
-            console.error("Thumbnail failed for " + id + " (" + item.relative + "): " + String(error));
-          } finally {
-            await rm(workDir, { recursive: true, force: true });
+            const workDir = await mkdtemp(path.join(tmpdir(), "smh-thumb-"));
+            const sourcePath = path.join(workDir, "source" + path.extname(item.file.name || ""));
+            const outputPath = path.resolve(OUTPUT, outputName);
+            try {
+              await pipeline(item.file.download(), createWriteStream(sourcePath));
+              await run("python3", [
+                "scripts/thumbnails/render_thumbnail.py",
+                sourcePath,
+                outputPath,
+                String(item.file.name || "Study document"),
+              ]);
+              manifest.files[id] = {
+                file_name: String(item.file.name || ""),
+                relative_path: item.relative,
+                size,
+                timestamp,
+                generated_at: new Date().toISOString(),
+              };
+              pendingNames.push(outputName);
+              totals.generated++;
+            } catch (error) {
+              totals.failed++;
+              console.error("Thumbnail failed for " + id + " (" + item.relative + "): " + String(error));
+            } finally {
+              await rm(workDir, { recursive: true, force: true });
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: 3 }, () => worker()));
+        if (pendingNames.length > 0) {
+          await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+          console.log("Uploading checkpoint: " + pendingNames.length + " thumbnails.");
+          if (!DRIVE_ROOT_ID) throw new Error("DRIVE_ROOT_ID is missing; cannot checkpoint thumbnails to Google Drive.");
+          await run("rclone", [
+            "--drive-root-folder-id", DRIVE_ROOT_ID,
+            "copy", OUTPUT, THUMBNAIL_REMOTE,
+            "--include", "*.jpg",
+            "--transfers", "4", "--checkers", "8",
+            "--retries", "3", "--low-level-retries", "10",
+            "--log-level", "INFO",
+          ]);
+          await run("rclone", [
+            "--drive-root-folder-id", DRIVE_ROOT_ID,
+            "copyto", MANIFEST_PATH, THUMBNAIL_REMOTE + "/thumbnail-manifest.json",
+          ]);
+          for (const name of pendingNames) {
+            existing.add(name);
+            await rm(path.join(OUTPUT, name), { force: true });
           }
         }
-      };
-      await Promise.all(Array.from({ length: 3 }, () => worker()));
+        console.log(account + ": scanned batch " + (offset + batch.length) + "/" + files.length);
+      }
       try { await storage.close(); } catch { /* close best-effort */ }
     } catch (error) {
       totals.accountsUnavailable.push(account + ": " + String(error));
