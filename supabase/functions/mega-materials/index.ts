@@ -325,7 +325,7 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
         const size = Number(row.file_size_bytes || 0);
         const key = name.toLocaleLowerCase() + "|" + size;
         const remotePath = String(row.remote_path || "");
-        const account: MegaAccount = remotePath.startsWith("mega3:") ? "mega3" : remotePath.startsWith("mega2:") ? "mega2" : "mega";
+        const account: MegaAccount = (remotePath.match(/^mega(?:2|3|4|5)?:/)?.[0].slice(0, -1) || "mega") as MegaAccount;
         const latestUpload = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
         const previous = latestByFile.get(key);
         if (!previous || latestUpload > previous.latestUpload) {
