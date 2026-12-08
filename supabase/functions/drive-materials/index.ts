@@ -180,7 +180,7 @@ async function getMegaLibraryRoot(account: MegaAccountKey = "mega"): Promise<any
 function findMegaNode(root: any, nodeId: string): any | null {
   const stack = [root];
   let visited = 0;
-  while (stack.length && visited < 12000) {
+  while (stack.length && visited < 50000) {
     const current = stack.pop();
     visited++;
     if (String(current?.nodeId || "") === nodeId) return current;
