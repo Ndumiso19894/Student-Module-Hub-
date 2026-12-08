@@ -112,8 +112,9 @@ jobs:
           set -euo pipefail
           DEST="gdrive_imports:Student Module Hub Thumbnails"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
-          rclone "\${RCLONE_ARGS[@]}" copy thumbnail-output "$DEST" --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 --log-level INFO --stats 30s --stats-one-line
-          echo "Thumbnail files and manifest uploaded. MEGA originals were not modified."
+          rclone "${RCLONE_ARGS[@]}" copy thumbnail-output "$DEST" --include "*.jpg" --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 --log-level INFO --stats 30s --stats-one-line
+          rclone "${RCLONE_ARGS[@]}" copyto thumbnail-output/thumbnail-manifest.json "$DEST/thumbnail-manifest.json"
+          echo "Thumbnail images and manifest uploaded. MEGA originals were not modified."
 
       - name: Upload generation report
         if: always()
