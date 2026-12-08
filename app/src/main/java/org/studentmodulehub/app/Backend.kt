@@ -47,9 +47,9 @@ internal fun trimStudymateCache(context: Context, maxBytes: Long = 200L * 1024L 
     }
 }
 
-internal fun drivePdfPreviewCacheKey(fileId: String, folderId: String): String {
+internal fun drivePdfPreviewCacheKey(fileId: String, folderId: String, version: String = ""): String {
     val bytes = java.security.MessageDigest.getInstance("SHA-256")
-        .digest("$folderId:$fileId".toByteArray(Charsets.UTF_8))
+        .digest("$folderId:$fileId:$version".toByteArray(Charsets.UTF_8))
     return bytes.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 }
 
