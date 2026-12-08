@@ -29,3 +29,13 @@ jobs:
       - name: Validate thumbnail rendering dependencies
         run: |
           python -m pip install "Pillow>=10,<12" "PyMuPDF>=1.24,<2"
+          printf "Sample study document\\n" > /tmp/smh-thumbnail-sample.txt
+          python scripts/thumbnails/render_thumbnail.py /tmp/smh-thumbnail-sample.txt /tmp/smh-thumbnail-sample.jpg "Sample study guide"
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          image = Image.open("/tmp/smh-thumbnail-sample.jpg")
+          assert image.size == (320, 420), image.size
+          assert Path("/tmp/smh-thumbnail-sample.jpg").stat().st_size < 1024 * 1024
+          print("Thumbnail renderer smoke test passed.")
+          PY
