@@ -30,6 +30,33 @@ class StorageRouterPriorityTests(unittest.TestCase):
                 "is_primary": False,
             },
             {
+                "id": "mega-account-3",
+                "provider": "mega",
+                "account_label": "MEGA Account 3",
+                "rclone_remote_name": "mega3:",
+                "priority": 6,
+                "reserve_bytes": GIB,
+                "is_primary": False,
+            },
+            {
+                "id": "mega-account-4",
+                "provider": "mega",
+                "account_label": "MEGA Account 4",
+                "rclone_remote_name": "mega4:",
+                "priority": 7,
+                "reserve_bytes": GIB,
+                "is_primary": False,
+            },
+            {
+                "id": "mega-account-5",
+                "provider": "mega",
+                "account_label": "MEGA Account 5",
+                "rclone_remote_name": "mega5:",
+                "priority": 8,
+                "reserve_bytes": GIB,
+                "is_primary": False,
+            },
+            {
                 "id": "primary-drive",
                 "provider": "google_drive",
                 "account_label": "Primary Google Drive",
@@ -42,6 +69,9 @@ class StorageRouterPriorityTests(unittest.TestCase):
         self.quota = {
             "mega:": {"free": 10 * GIB, "total": 20 * GIB, "used": 10 * GIB},
             "mega2:": {"free": 8 * GIB, "total": 20 * GIB, "used": 12 * GIB},
+            "mega3:": {"free": 7 * GIB, "total": 20 * GIB, "used": 13 * GIB},
+            "mega4:": {"free": 6 * GIB, "total": 20 * GIB, "used": 14 * GIB},
+            "mega5:": {"free": 5 * GIB, "total": 20 * GIB, "used": 15 * GIB},
             "gdrive_imports:": {"free": 15 * GIB, "total": 20 * GIB, "used": 5 * GIB},
         }
         self.calls = []
@@ -76,13 +106,19 @@ class StorageRouterPriorityTests(unittest.TestCase):
         self.assertEqual(selected["root"], "mega2:student-module-hub")
         self.assertEqual([call[0] for call in self.calls], ["about", "about"])
 
-    def test_drive_is_fallback_only_after_both_mega_accounts_fail(self):
-        self.quota["mega:"] = None
-        self.quota["mega2:"] = None
+    def test_drive_is_fallback_only_after_all_five_mega_accounts_fail(self):
+        for remote in ("mega:", "mega2:", "mega3:", "mega4:", "mega5:"):
+            self.quota[remote] = None
         selected = self.router._choose_account(5 * 1024 * 1024)
         self.assertEqual(selected["provider"], "google_drive")
         self.assertEqual(selected["root"], "gdrive_imports:")
-        self.assertEqual([call[0] for call in self.calls], ["about", "about", "about"])
+        self.assertEqual([call[0] for call in self.calls], ["about"] * 6)
+
+    def test_account_five_is_used_after_accounts_one_to_four_are_unavailable(self):
+        for remote in ("mega:", "mega2:", "mega3:", "mega4:"):
+            self.quota[remote] = None
+        selected = self.router._choose_account(1024)
+        self.assertEqual(selected["root"], "mega5:student-module-hub")
 
     def test_mega_below_reserve_falls_back_to_second_mega(self):
         self.quota["mega:"] = {
@@ -103,8 +139,8 @@ class StorageRouterPriorityTests(unittest.TestCase):
         self.assertEqual(selected["root"], "mega2:student-module-hub")
 
     def test_drive_fallback_keeps_legacy_free_quota_without_total(self):
-        self.quota["mega:"] = None
-        self.quota["mega2:"] = None
+        for remote in ("mega:", "mega2:", "mega3:", "mega4:", "mega5:"):
+            self.quota[remote] = None
         self.quota["gdrive_imports:"] = {"free": 15 * GIB, "total": 0, "used": 0}
         selected = self.router._choose_account(1024)
         self.assertEqual(selected["provider"], "google_drive")

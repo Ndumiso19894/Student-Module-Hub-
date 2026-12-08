@@ -34,6 +34,10 @@ jobs:
           MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
           MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
           MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -46,16 +50,23 @@ jobs:
             exit 1
           fi
           secret_args=(--project-ref kcejjvrbuuynwxobafzg --yes "MEGA_EMAIL=$MEGA_EMAIL" "MEGA_PASSWORD=$MEGA_PASSWORD" "MEGA2_EMAIL=$MEGA2_EMAIL" "MEGA2_PASSWORD=$MEGA2_PASSWORD")
-          if [ -n "${MEGA3_EMAIL:-}" ] || [ -n "${MEGA3_PASSWORD:-}" ]; then
-            if [ -z "${MEGA3_EMAIL:-}" ] || [ -z "${MEGA3_PASSWORD:-}" ]; then
-              echo "::error::Both MEGA3_EMAIL and MEGA3_PASSWORD must be configured together."
+          add_optional_mega_account() {
+            local number="$1" email_var="MEGA$1_EMAIL" password_var="MEGA$1_PASSWORD"
+            local email="${!email_var:-}" password="${!password_var:-}"
+            if [ -z "$email" ] && [ -z "$password" ]; then
+              echo "MEGA$number GitHub secrets are absent; existing Supabase secrets, if any, remain unchanged."
+              return 0
+            fi
+            if [ -z "$email" ] || [ -z "$password" ]; then
+              echo "::error::Both MEGA${number}_EMAIL and MEGA${number}_PASSWORD must be configured together."
               exit 1
             fi
-            secret_args+=("MEGA3_EMAIL=$MEGA3_EMAIL" "MEGA3_PASSWORD=$MEGA3_PASSWORD")
-            echo "MEGA3 credentials are included in the protected Edge Function secret update."
-          else
-            echo "MEGA3 GitHub secrets are not available; existing Supabase MEGA3 secrets, if any, are left unchanged."
-          fi
+            secret_args+=("MEGA${number}_EMAIL=$email" "MEGA${number}_PASSWORD=$password")
+            echo "MEGA$number credentials included in protected Edge Function secret update."
+          }
+          add_optional_mega_account 3
+          add_optional_mega_account 4
+          add_optional_mega_account 5
           supabase secrets set "${secret_args[@]}"
           echo "MEGA credentials stored in Supabase Edge Function secrets without printing their values."
 
@@ -102,6 +113,36 @@ jobs:
           fi
           response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega3")"
           printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA3 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA3 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
+
+      - name: Verify MEGA4 account access from the app materials gateway
+        env:
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA4_EMAIL:-}" ] || [ -z "${MEGA4_PASSWORD:-}" ]; then
+            echo "MEGA4 credentials are not configured in GitHub Actions; gateway verification is skipped."
+            exit 0
+          fi
+          response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega4")"
+          printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA4 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA4 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
+
+      - name: Verify MEGA5 account access from the app materials gateway
+        env:
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${MEGA5_EMAIL:-}" ] || [ -z "${MEGA5_PASSWORD:-}" ]; then
+            echo "MEGA5 credentials are not configured in GitHub Actions; gateway verification is skipped."
+            exit 0
+          fi
+          response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega5")"
+          printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA5 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA5 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
 
       - name: Deploy telegram-workflow-trigger
         env:

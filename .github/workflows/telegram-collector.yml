@@ -159,6 +159,10 @@ jobs:
           MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
           MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
           MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         shell: bash
@@ -206,9 +210,15 @@ jobs:
             fi
             echo "Verified MEGA remote $remote without displaying credentials."
 
-            if [ "$remote" = "mega2" ] || [ "$remote" = "mega3" ]; then
+            # Ensure the same app library root exists on every connected MEGA account.
+            if ! rclone mkdir "$remote:student-module-hub" || ! rclone lsd "$remote:student-module-hub" >/dev/null; then
+              echo "::warning::Could not prepare the Student Module Hub library root on $remote; this account will be skipped."
+              return 1
+            fi
+
+            if [ "$remote" != "mega" ]; then
               if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-                echo "::error::SUPABASE_SERVICE_ROLE_KEY is required to register the second MEGA account."
+                echo "::error::SUPABASE_SERVICE_ROLE_KEY is required to register secondary MEGA accounts."
                 return 1
               fi
               local account_rows account_id payload
@@ -224,7 +234,7 @@ jobs:
                 return 1
               fi
               if ! payload="$(python -c 'import json,sys,datetime; q=json.load(sys.stdin); print(json.dumps({"mega_email":sys.argv[1],"connection_status":"connected","enabled":True,"quota_bytes":int(q["total"]),"total_bytes":int(q["total"]),"used_bytes":int(q["used"]),"free_bytes":int(q["free"]),"last_verified_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"last_error":""}))' "$email" <<< "$quota")"; then
-                echo "::warning::Could not prepare the MEGA2 storage status update."
+                echo "::warning::Could not prepare the $remote storage status update."
                 return 1
               fi
               if ! curl --fail --silent --show-error -X PATCH "$SUPABASE_URL/rest/v1/storage_accounts?id=eq.$account_id" \
@@ -233,7 +243,7 @@ jobs:
                 -H "Content-Type: application/json" \
                 -H "Prefer: return=minimal" \
                 -d "$payload"; then
-                echo "::warning::Could not update the MEGA2 storage status; it will remain unavailable."
+                echo "::warning::Could not update the $remote storage status; it will remain unavailable."
                 return 1
               fi
               echo "$remote is registered and marked connected in storage_accounts."
@@ -245,6 +255,8 @@ jobs:
           # block collection through verified MEGA1 or the existing Google Drive.
           configure_mega_remote "mega2" "MEGA2_EMAIL" "MEGA2_PASSWORD" || echo "::warning::MEGA2 is unavailable; continuing with the remaining verified storage accounts."
           configure_mega_remote "mega3" "MEGA3_EMAIL" "MEGA3_PASSWORD" || echo "::warning::MEGA3 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega4" "MEGA4_EMAIL" "MEGA4_PASSWORD" || echo "::warning::MEGA4 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega5" "MEGA5_EMAIL" "MEGA5_PASSWORD" || echo "::warning::MEGA5 is unavailable; continuing with the remaining verified storage accounts."
           rclone listremotes
           
       - name: Install Python dependencies
