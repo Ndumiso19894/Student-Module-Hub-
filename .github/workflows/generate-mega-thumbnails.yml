@@ -32,6 +32,7 @@ jobs:
           python -m pip install "Pillow>=10,<12" "PyMuPDF>=1.24,<2"
 
       - name: Configure Google Drive thumbnail destination
+        id: drive-config
         env:
           RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
           SOURCE_FOLDER: ${{ inputs.source_folder }}
@@ -43,6 +44,7 @@ jobs:
             exit 1
           }
           echo "DRIVE_ROOT_ID=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          echo "drive_root_id=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
           test -n "${RCLONE_CONFIG_B64:-}" || { echo "::error::Missing RCLONE_CONFIG_B64."; exit 1; }
           mkdir -p "$HOME/.config/rclone"
           printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
@@ -112,7 +114,7 @@ jobs:
           MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
           MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
           MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
-          DRIVE_ROOT_ID: ${{ env.DRIVE_ROOT_ID }}
+          DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
           THUMBNAIL_REMOTE: "gdrive_imports:Student Module Hub Thumbnails"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
