@@ -214,6 +214,12 @@ class StorageRouter:
         if existing:
             account_id = existing.get("storage_account_id")
             remote_path = str(existing.get("remote_path") or "")
+            remote_name = remote_path.split(":", 1)[0] + ":" if ":" in remote_path else ""
+            if remote_name not in {"mega4:", "mega5:"}:
+                raise RuntimeError(
+                    "This document has an unfinished upload record outside MEGA4/MEGA5. "
+                    "It was not retried to Google Drive; review or migrate that record separately."
+                )
             if not remote_path:
                 raise RuntimeError("A previous upload record has no destination path; refusing to create a second copy.")
             # If the prior attempt reached Drive but failed before the database update,
