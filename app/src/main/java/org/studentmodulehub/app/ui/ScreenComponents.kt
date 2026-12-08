@@ -737,7 +737,7 @@ internal fun DrivePdfPreviewThumbnail(
         studymateCacheDirectory(context, "thumbnails"),
         drivePdfPreviewCacheKey(pdf.id, folderId, pdf.sizeBytes + ":" + pdf.modifiedAt) + ".jpg"
     )
-    val thumbnail by produceState<Bitmap?>(initialValue = null, pdf.id, folderId) {
+    val thumbnail by produceState<Bitmap?>(initialValue = null, pdf.id, folderId, pdf.sizeBytes, pdf.modifiedAt) {
         value = withContext(Dispatchers.IO) {
             try {
                 backend.downloadDrivePdfThumbnail(pdf.id, folderId, thumbnailFile)
