@@ -818,11 +818,7 @@ internal fun DocumentGridCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            formatFileSize(pdf.sizeBytes.toLongOrNull() ?: 0L),
-            style = MaterialTheme.typography.labelSmall,
-            color = Muted
-        )
+        FileMetaRow(pdf.sizeBytes, progress, active, paused)
         HubButton(
             label = if (active) { if (paused) "Paused" else "Downloading…" } else "Download and open",
             onClick = onDownload,
