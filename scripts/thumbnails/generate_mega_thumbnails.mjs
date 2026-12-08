@@ -16,7 +16,8 @@ const EXTENSIONS = new Set([
   ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".csv", ".txt",
   ".rtf", ".odt", ".ods", ".odp", ".epub", ".jpg", ".jpeg", ".png", ".webp", ".gif",
 ]);
-const SENSITIVE = /vpn|credential|secret|token|session|auth|config|password|private.?key/i;
+const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
+const SENSITIVE_FOLDER = /(^|\\/)(vpn|config|configs|credential|credentials|secret|secrets|token|tokens|session|sessions|auth)(\\/|$)/i;
 const ACCOUNTS = [
   ["mega", process.env.MEGA_EMAIL, process.env.MEGA_PASSWORD],
   ["mega2", process.env.MEGA2_EMAIL, process.env.MEGA2_PASSWORD],
@@ -39,11 +40,14 @@ async function collectFiles(folder, account, prefix = "") {
     const name = String(child.name || "");
     const relative = prefix ? prefix + "/" + name : name;
     if (child.directory) {
-      if (!SENSITIVE.test(relative)) found.push(...await collectFiles(child, account, relative));
+      if (!SENSITIVE_FOLDER.test("/" + relative + "/") && !SENSITIVE_FILE.test(name)) {
+        found.push(...await collectFiles(child, account, relative));
+      }
       continue;
     }
     const ext = path.extname(name).toLowerCase();
-    if (!EXTENSIONS.has(ext) || SENSITIVE.test(relative) || !child.nodeId) continue;
+    if (!EXTENSIONS.has(ext) || SENSITIVE_FILE.test(name) ||
+        SENSITIVE_FOLDER.test("/" + prefix + "/") || !child.nodeId) continue;
     found.push({ file: child, account, relative });
   }
   return found;
