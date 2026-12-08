@@ -191,6 +191,57 @@ function findMegaNode(root: any, nodeId: string): any | null {
   return null;
 }
 
+function decodeVirtualMegaFolderId(value: string): { moduleName: string; relativePath: string } | null {
+  const match = /^(module|dir)_([A-Za-z0-9_-]{4,240})$/.exec(value);
+  if (!match) return null;
+  try {
+    const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(encoded + "=".repeat((4 - encoded.length % 4) % 4));
+    const decoded = new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+    const separator = decoded.indexOf("\n");
+    if (separator < 1) return null;
+    const moduleName = decoded.slice(0, separator);
+    const relativePath = decoded.slice(separator + 1);
+    const parts = relativePath ? relativePath.split("/") : [];
+    if (!moduleName || parts.some((part) => !part || part === "." || part === "..")) return null;
+    if ((match[1] === "module" && relativePath) || (match[1] === "dir" && !relativePath)) return null;
+    return { moduleName, relativePath };
+  } catch {
+    return null;
+  }
+}
+
+async function getMegaDocumentForThumbnail(fileId: string, folderId: string): Promise<any> {
+  const reference = decodeMegaPathRef(fileId);
+  if (!reference?.nodeId) throw new Error("Invalid MEGA document reference.");
+  const { root } = await getMegaLibraryRoot(reference.account);
+  const file = findMegaNode(root, reference.nodeId);
+  if (!file || file.directory) throw new Error("Document not found in the selected MEGA account.");
+
+  const virtual = decodeVirtualMegaFolderId(folderId);
+  if (virtual) {
+    let folder = root.children.find((item: any) =>
+      item.directory && String(item.name) === virtual.moduleName
+    );
+    for (const segment of virtual.relativePath ? virtual.relativePath.split("/") : []) {
+      folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
+    }
+    if (!folder?.directory || !Array.isArray(folder.children) ||
+        !folder.children.some((child: any) => String(child.nodeId) === String(file.nodeId))) {
+      throw new Error("This document does not belong to the selected module folder.");
+    }
+  } else {
+    const folderRef = decodeMegaPathId(folderId);
+    const folder = folderRef && folderRef.account === reference.account
+      ? findMegaNode(root, folderRef.nodeId) : null;
+    if (!folder?.directory || !Array.isArray(folder.children) ||
+        !folder.children.some((child: any) => String(child.nodeId) === String(file.nodeId))) {
+      throw new Error("This document does not belong to the selected folder.");
+    }
+  }
+  return file;
+}
+
 async function getMegaFile(fileId: string, folderId?: string): Promise<any> {
   const reference = decodeMegaPathRef(fileId);
   if (!reference) throw new Error("Invalid MEGA file reference.");
@@ -512,10 +563,39 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (/^mega(?:2|3|4|5)?_/.test(fileId)) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
+
+      if (/^mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30}$/.test(fileId)) {
+        await getMegaDocumentForThumbnail(fileId, folderId);
+        const thumbnailFolders = await listDriveAll(
+          "'" + rootId + "' in parents and name = 'Student Module Hub Thumbnails' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
+          token,
+          "id,name,mimeType,parents",
+          10,
+        );
+        const thumbnailFolder = thumbnailFolders[0];
+        if (!thumbnailFolder?.id) return json({ error: "The thumbnail library has not been generated yet." }, 404);
+        const thumbnailName = fileId + ".jpg";
+        const matches = await listDriveAll(
+          "'" + String(thumbnailFolder.id) + "' in parents and name = '" + thumbnailName + "' and trashed = false",
+          token,
+          "id,name,mimeType",
+          10,
+        );
+        const thumbnail = matches.find((item: any) => item.mimeType === "image/jpeg");
+        if (!thumbnail?.id) return json({ error: "A thumbnail has not been generated for this document yet." }, 404);
+        const imageResponse = await fetch(
+          "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(String(thumbnail.id)) + "?alt=media",
+          { headers: { Authorization: "Bearer " + token } },
+        );
+        if (!imageResponse.ok || !imageResponse.body) return json({ error: "Google Drive could not provide this thumbnail." }, 502);
+        const headers = new Headers(cors);
+        headers.set("Content-Type", "image/jpeg");
+        headers.set("Cache-Control", "private, max-age=86400");
+        return new Response(imageResponse.body, { status: 200, headers });
+      }
       const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
         headers: { Authorization: "Bearer " + token },
       });
