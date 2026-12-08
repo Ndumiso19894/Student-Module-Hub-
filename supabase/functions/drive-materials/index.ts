@@ -103,14 +103,14 @@ async function moduleRootForFolder(folderId: string, token: string, rootId: stri
 
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
 const megaStoragePromises = new Map<string, Promise<any>>();
-type MegaAccountKey = "mega" | "mega2" | "mega3";
+type MegaAccountKey = "mega" | "mega2" | "mega3" | "mega4" | "mega5";
 
 function megaAccountPrefix(account: MegaAccountKey): string {
-  return account === "mega3" ? "MEGA3" : account === "mega2" ? "MEGA2" : "MEGA";
+  return account === "mega" ? "MEGA" : account.toUpperCase();
 }
 
 function megaAccountFromName(value: string | null): MegaAccountKey {
-  return value === "mega3" ? "mega3" : value === "mega2" ? "mega2" : "mega";
+  return value === "mega2" || value === "mega3" || value === "mega4" || value === "mega5" ? value : "mega";
 }
 
 function megaIsConfigured(account: MegaAccountKey = "mega"): boolean {
@@ -140,35 +140,29 @@ async function getMegaStorage(account: MegaAccountKey = "mega"): Promise<any> {
 }
 
 function megaPathId(nodeId: string, account: MegaAccountKey = "mega"): string {
-  return (account === "mega3" ? "mega3_" : account === "mega2" ? "mega2_" : "mega_") + nodeId;
+  return (account === "mega" ? "mega_" : account + "_") + nodeId;
 }
 
 function decodeMegaPathId(value: string): { nodeId: string; account: MegaAccountKey } | null {
-  const third = /^mega3_([A-Za-z0-9_-]{8,30})$/.exec(value);
-  if (third) return { nodeId: third[1], account: "mega3" };
-  const second = /^mega2_([A-Za-z0-9_-]{8,30})$/.exec(value);
-  if (second) return { nodeId: second[1], account: "mega2" };
-  const first = /^mega_([A-Za-z0-9_-]{8,30})$/.exec(value);
-  return first ? { nodeId: first[1], account: "mega" } : null;
+  const match = /^(mega(?:2|3|4|5)?)_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  if (!match) return null;
+  return { nodeId: match[2], account: match[1] as MegaAccountKey };
 }
 
 function decodeMegaPathRef(value: string): { nodeId?: string; path?: string; account: MegaAccountKey } | null {
   const node = decodeMegaPathId(value);
   if (node) return node;
-  const third = /^mega3_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
-  const second = /^mega2_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
-  const first = /^mega_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
-  const match = third || second || first;
+  const match = /^(mega(?:2|3|4|5)?)_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   if (!match) return null;
   try {
-    const encoded = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
     const padded = encoded + "=".repeat((4 - encoded.length % 4) % 4);
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const path = new TextDecoder().decode(bytes);
     const parts = path.split("/");
     if (!path || path.startsWith("/") || parts.some((part) => !part || part === "." || part === "..")) return null;
-    return { path, account: third ? "mega3" : second ? "mega2" : "mega" };
+    return { path, account: match[1] as MegaAccountKey };
   } catch {
     return null;
   }
@@ -398,7 +392,7 @@ Deno.serve(async (req) => {
     if (action === "folder_documents") {
       const folderId = String(body?.folder_id ?? "");
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) return json({ error: "Invalid module folder." }, 400);
-      if (folderId.startsWith("mega_") || folderId.startsWith("mega2_") || folderId.startsWith("mega3_")) {
+      if (/^mega(?:2|3|4|5)?_/.test(folderId)) {
         const folderRef = decodeMegaPathId(folderId);
         if (!folderRef) return json({ error: "Invalid MEGA module folder." }, 400);
         const { root } = await getMegaLibraryRoot(folderRef.account);
@@ -456,7 +450,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) {
+      if (/^mega(?:2|3|4|5)?_/.test(fileId)) {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, false);
       }
