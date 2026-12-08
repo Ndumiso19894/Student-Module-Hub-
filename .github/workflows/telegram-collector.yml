@@ -210,6 +210,12 @@ jobs:
             fi
             echo "Verified MEGA remote $remote without displaying credentials."
 
+            # Ensure the same app library root exists on every connected MEGA account.
+            if ! rclone mkdir "$remote:student-module-hub" || ! rclone lsd "$remote:student-module-hub" >/dev/null; then
+              echo "::warning::Could not prepare the Student Module Hub library root on $remote; this account will be skipped."
+              return 1
+            fi
+
             if [ "$remote" != "mega" ]; then
               if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
                 echo "::error::SUPABASE_SERVICE_ROLE_KEY is required to register secondary MEGA accounts."
