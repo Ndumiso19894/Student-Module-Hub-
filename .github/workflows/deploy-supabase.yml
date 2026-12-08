@@ -144,6 +144,103 @@ jobs:
           response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega5")"
           printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True, "MEGA5 materials gateway check failed at stage: " + str(data.get("stage", "unknown")); print("MEGA5 app gateway connected; module folders: " + str(data.get("module_folders", 0)) + "; root files: " + str(data.get("root_files", 0)))'
 
+      - name: Install rclone with MEGA backend for new account activation
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone help backends | grep -qi mega
+
+      - name: Initialise MEGA4 and MEGA5 library roots and activate storage records
+        env:
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          config="$HOME/.config/rclone/rclone.conf"
+          touch "$config"
+          chmod 600 "$config"
+
+          activate_mega_account() {
+            local number="$1"
+            local remote="mega$1"
+            local email_var="MEGA$1_EMAIL"
+            local password_var="MEGA$1_PASSWORD"
+            local email="${!email_var:-}"
+            local password="${!password_var:-}"
+            local obscured quota rows account_id payload
+
+            if [ -z "$email" ] || [ -z "$password" ]; then
+              echo "::error::Both $email_var and MEGA$number_PASSWORD must be configured."
+              return 1
+            fi
+            if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+              echo "::error::SUPABASE_SERVICE_ROLE_KEY is required to activate secondary MEGA accounts."
+              return 1
+            fi
+
+            obscured="$(rclone obscure "$password")"
+            {
+              printf '\n[%s]\n' "$remote"
+              printf 'type = mega\n'
+              printf 'user = %s\n' "$email"
+              printf 'pass = %s\n' "$obscured"
+            } >> "$config"
+            chmod 600 "$config"
+            unset password obscured
+
+            quota="$(rclone about "$remote:" --json)"
+            python -c 'import json,sys; q=json.load(sys.stdin); total=int(q.get("total") or 0); free=int(q.get("free") or 0); used=int(q.get("used") or 0); assert total > 0 and 0 <= free <= total and 0 <= used <= total; print("Quota verified: " + str(free) + " bytes free of " + str(total))' <<< "$quota"
+
+            rclone mkdir "$remote:student-module-hub"
+            rclone lsd "$remote:student-module-hub" >/dev/null
+
+            rows="$(curl --fail --silent --show-error --get "$SUPABASE_URL/rest/v1/storage_accounts" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              --data-urlencode "rclone_remote_name=eq.$remote:" \
+              --data-urlencode "provider=eq.mega" \
+              --data-urlencode "select=id")"
+            account_id="$(python -c 'import json,sys; rows=json.load(sys.stdin); print(rows[0]["id"] if rows else "")' <<< "$rows")"
+            if [ -z "$account_id" ]; then
+              echo "::error::$remote storage_accounts row is missing."
+              return 1
+            fi
+
+            payload="$(python -c 'import json,sys,datetime; q=json.load(sys.stdin); print(json.dumps({"mega_email":sys.argv[1],"connection_status":"connected","enabled":True,"quota_bytes":int(q["total"]),"total_bytes":int(q["total"]),"used_bytes":int(q["used"]),"free_bytes":int(q["free"]),"last_verified_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"last_error":""}))' "$email" <<< "$quota")"
+            curl --fail --silent --show-error -X PATCH "$SUPABASE_URL/rest/v1/storage_accounts?id=eq.$account_id" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: return=minimal" \
+              -d "$payload"
+            echo "MEGA$number authenticated, quota verified, library root prepared, and storage record activated."
+          }
+
+          result=0
+          activate_mega_account 4 || result=1
+          activate_mega_account 5 || result=1
+          exit "$result"
+
+      - name: Verify MEGA4 and MEGA5 app library access after initialisation
+        env:
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+        shell: bash
+        run: |
+          set -euo pipefail
+          for number in 4 5; do
+            response="$(curl --silent --show-error "$SUPABASE_URL/functions/v1/drive-materials?action=mega_diagnostic&account=mega$number")"
+            printf '%s' "$response" | python -c 'import json,sys; data=json.load(sys.stdin); assert data.get("connected") is True and data.get("library_root") == "ok", "MEGA library activation failed at stage: " + str(data.get("stage", "unknown")); print("MEGA account active; module folders: " + str(data.get("module_folders", 0)))'
+          done
+
       - name: Deploy telegram-workflow-trigger
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
