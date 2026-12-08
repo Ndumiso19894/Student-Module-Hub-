@@ -144,21 +144,32 @@ jobs:
           from pathlib import Path
           def mapping(path):
               rows=json.loads(Path(path).read_text())
-              return {x["Path"]: int(x["Size"]) for x in rows if not x.get("IsDir")}
-          before=mapping("migration-report/source-manifest.json")
-          after=mapping("migration-report/mega4-manifest-after.json")
+              selected={}
+              for row in rows:
+                  if row.get("IsDir"):
+                      continue
+                  key=row["Path"]
+                  candidate=(str(row.get("ModTime") or ""), int(row["Size"]))
+                  previous=selected.get(key)
+                  if previous is None or candidate[0] >= previous[0]:
+                      selected[key]=candidate
+              return {key: value[1] for key, value in selected.items()}, len(rows)-len(selected)
+          before, source_duplicates=mapping("migration-report/source-manifest.json")
+          after, destination_duplicates=mapping("migration-report/mega4-manifest-after.json")
           size=json.loads(Path("migration-report/mega4-size-after.json").read_text())
           missing=sorted(set(before)-set(after))
           changed=sorted(k for k in set(before)&set(after) if before[k] != after[k])
           extra=sorted(set(after)-set(before))
           expected_bytes=sum(before.values())
           actual_bytes=int(size.get("bytes",0))
-          print(f"Source manifest: {len(before)} files, {expected_bytes} bytes")
+          print(f"Source manifest: {len(before)} unique files, {expected_bytes} bytes")
+          print(f"Source duplicate paths resolved by latest modified time: {source_duplicates}")
           print(f"MEGA4: {int(size.get('count',0))} files, {actual_bytes} bytes")
           if missing or changed or extra or int(size.get("count",0)) != len(before) or actual_bytes != expected_bytes:
               raise SystemExit(f"MEGA4 verification failed. Missing={len(missing)}, changed={len(changed)}, extra={len(extra)}")
           with Path("migration-report/SUMMARY.txt").open("a") as f:
               f.write(f"Copied and verified files: {len(before)}\n")
+              f.write(f"Source duplicate paths resolved by latest modified time: {source_duplicates}\n")
               f.write(f"Copied and verified bytes: {expected_bytes}\n")
               f.write("Verification: PASSED. Google Drive originals were retained.\n")
               f.write("VPN/config/credential/session files and non-document files were excluded.\n")
