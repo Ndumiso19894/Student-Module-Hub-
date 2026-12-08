@@ -716,6 +716,7 @@ internal fun DrivePdfPreviewThumbnail(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val fileType = pdf.name.substringAfterLast('.', "").uppercase(java.util.Locale.ROOT)
         .ifBlank { "FILE" }
     val fileIcon = when (fileType) {
@@ -732,6 +733,21 @@ internal fun DrivePdfPreviewThumbnail(
         "PPT", "PPTX", "ODP" -> Color(0xFFD24726)
         else -> Blue
     }
+    val thumbnailFile = File(
+        studymateCacheDirectory(context, "thumbnails"),
+        drivePdfPreviewCacheKey(pdf.id, folderId, pdf.sizeBytes + ":" + pdf.modifiedAt) + ".jpg"
+    )
+    val thumbnail by produceState<Bitmap?>(initialValue = null, pdf.id, folderId, pdf.sizeBytes, pdf.modifiedAt) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                backend.downloadDrivePdfThumbnail(pdf.id, folderId, thumbnailFile)
+                decodeDrivePdfThumbnail(thumbnailFile)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
@@ -739,9 +755,90 @@ internal fun DrivePdfPreviewThumbnail(
             .clickable(onClickLabel = "Download and open $fileType document", onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(fileIcon, contentDescription = "$fileType file", tint = tint, modifier = Modifier.size(34.dp))
-            Text(fileType, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        if (thumbnail != null) {
+            Image(
+                bitmap = thumbnail!!.asImageBitmap(),
+                contentDescription = "$fileType document preview",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(fileIcon, contentDescription = "$fileType file", tint = tint, modifier = Modifier.size(34.dp))
+                Text(fileType, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DocumentGridCard(
+    pdf: DriveFolderPdf,
+    folderId: String,
+    backend: Backend,
+    moduleName: String,
+    progress: Pair<Long, Long>?,
+    active: Boolean,
+    paused: Boolean,
+    enabled: Boolean,
+    onDownload: () -> Unit,
+    onSaveToDevice: () -> Unit,
+    onTogglePause: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.card))
+            .background(Surface)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
+            .padding(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
+    ) {
+        DrivePdfPreviewThumbnail(
+            pdf = pdf,
+            folderId = folderId,
+            backend = backend,
+            modifier = Modifier.fillMaxWidth().height(166.dp),
+            onClick = onDownload
+        )
+        Text(
+            cleanDrivePdfTitle(pdf.name, moduleName),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = Ink,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            drivePdfCategory(pdf.name),
+            style = MaterialTheme.typography.labelSmall,
+            color = Teal,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        FileMetaRow(pdf.sizeBytes, progress, active, paused)
+        HubButton(
+            label = if (active) { if (paused) "Paused" else "Downloading…" } else "Download and open",
+            onClick = onDownload,
+            enabled = enabled && !active,
+            variant = HubButtonVariant.Primary,
+            fullWidth = true
+        )
+        TextButton(
+            onClick = onSaveToDevice,
+            enabled = enabled && !active,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(Space.xs))
+            Text("Save to device")
+        }
+        if (active) {
+            androidx.compose.material3.TextButton(onClick = onTogglePause, modifier = Modifier.fillMaxWidth()) {
+                Text(if (paused) "Resume download" else "Pause download")
+            }
         }
     }
 }

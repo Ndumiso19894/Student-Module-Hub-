@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -221,7 +224,11 @@ fun FolderScreen(
     onOpenParent: () -> Unit
 ) {
     var query by rememberSaveable(entry.key) { mutableStateOf("") }
-    var display by rememberSaveable(entry.key) { mutableStateOf("Thumbnails") }
+    val context = LocalContext.current
+    val viewPreferences = remember { context.getSharedPreferences("studymate_preferences", 0) }
+    var display by rememberSaveable {
+        mutableStateOf(viewPreferences.getString("document_view_mode", "Thumbnails") ?: "Thumbnails")
+    }
 
     val folders = contents?.folders ?: emptyList()
     val pdfs = (contents?.pdfs ?: emptyList())
@@ -281,7 +288,10 @@ fun FolderScreen(
                 label = "Display",
                 value = display,
                 options = listOf("Thumbnails", "List"),
-                onSelect = { display = it }
+                onSelect = {
+                    display = it
+                    viewPreferences.edit().putString("document_view_mode", it).apply()
+                }
             )
             Spacer(Modifier.height(Space.md))
         }
@@ -297,57 +307,113 @@ fun FolderScreen(
                     onAction = onRetry
                 )
             }
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = Space.xxl),
-                verticalArrangement = Arrangement.spacedBy(Space.md)
-            ) {
-                if (folders.isNotEmpty()) {
-                    item { SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}") }
-                    items(folders, key = { "folder-" + it.id }) { sub ->
-                        CatalogueRow(
-                            title = sub.name,
-                            subtitle = "Subfolder · open to browse its files",
-                            icon = Icons.Filled.Folder,
-                            actionLabel = "Open folder ${sub.name}",
-                            onClick = { onOpenSubfolder(sub) }
+            else -> if (display == "Thumbnails") {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 148.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Space.gutter,
+                        end = Space.gutter,
+                        top = Space.xs,
+                        bottom = Space.xxl
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    if (folders.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}")
+                        }
+                        gridItems(folders, key = { "folder-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { sub ->
+                            CatalogueRow(
+                                title = sub.name,
+                                subtitle = "Subfolder · open to browse its files",
+                                icon = Icons.Filled.Folder,
+                                actionLabel = "Open folder ${sub.name}",
+                                onClick = { onOpenSubfolder(sub) }
+                            )
+                        }
+                    }
+                    if (pdfs.isNotEmpty() || query.isNotBlank()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module")
+                        }
+                    }
+                    if (pdfs.isEmpty() && query.isNotBlank()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            HubStatePanel(
+                                kind = HubStateKind.Empty,
+                                title = "No matching documents",
+                                message = "No document matches “${query.trim()}” in this module.",
+                                compact = true
+                            )
+                        }
+                    }
+                    gridItems(pdfs, key = { it.id }) { pdf ->
+                        DocumentGridCard(
+                            pdf = pdf,
+                            folderId = folderId,
+                            backend = backend,
+                            moduleName = moduleName,
+                            progress = downloadProgress[pdf.id],
+                            active = pdf.id in activeDownloads,
+                            paused = pdf.id in pausedDownloads,
+                            enabled = canDownload,
+                            onDownload = { onDownload(pdf) },
+                            onSaveToDevice = { onSaveToDevice(pdf) },
+                            onTogglePause = { onTogglePauseDownload(pdf.id) }
                         )
                     }
                 }
-                // Only show the documents section when it has content or the user is searching.
-                // A folder containing subfolders is not an empty module just because this level
-                // has no documents of its own.
-                if (pdfs.isNotEmpty() || query.isNotBlank()) {
-                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module") }
-                }
-                if (pdfs.isEmpty() && query.isNotBlank()) {
-                    item {
-                        HubStatePanel(
-                            kind = HubStateKind.Empty,
-                            title = "No matching documents",
-                            message = "No document matches “${query.trim()}” in this module.",
-                            compact = true
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = Space.xxl),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    if (folders.isNotEmpty()) {
+                        item { SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}") }
+                        items(folders, key = { "folder-" + it.id }) { sub ->
+                            CatalogueRow(
+                                title = sub.name,
+                                subtitle = "Subfolder · open to browse its files",
+                                icon = Icons.Filled.Folder,
+                                actionLabel = "Open folder ${sub.name}",
+                                onClick = { onOpenSubfolder(sub) }
+                            )
+                        }
+                    }
+                    if (pdfs.isNotEmpty() || query.isNotBlank()) {
+                        item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module") }
+                    }
+                    if (pdfs.isEmpty() && query.isNotBlank()) {
+                        item {
+                            HubStatePanel(
+                                kind = HubStateKind.Empty,
+                                title = "No matching documents",
+                                message = "No document matches “${query.trim()}” in this module.",
+                                compact = true
+                            )
+                        }
+                    }
+                    items(pdfs, key = { it.id }) { pdf ->
+                        DocumentRow(
+                            pdf = pdf,
+                            folderId = folderId,
+                            backend = backend,
+                            moduleName = moduleName,
+                            progress = downloadProgress[pdf.id],
+                            active = pdf.id in activeDownloads,
+                            paused = pdf.id in pausedDownloads,
+                            enabled = canDownload,
+                            compact = true,
+                            onPreview = { onDownload(pdf) },
+                            onDownload = { onDownload(pdf) },
+                            onSaveToDevice = { onSaveToDevice(pdf) },
+                            onTogglePause = { onTogglePauseDownload(pdf.id) }
                         )
                     }
                 }
-                items(pdfs, key = { it.id }) { pdf ->
-                    DocumentRow(
-                        pdf = pdf,
-                        folderId = folderId,
-                        backend = backend,
-                        moduleName = moduleName,
-                        progress = downloadProgress[pdf.id],
-                        active = pdf.id in activeDownloads,
-                        paused = pdf.id in pausedDownloads,
-                        enabled = canDownload,
-                        compact = display == "List",
-                        onPreview = { onDownload(pdf) },
-                        onDownload = { onDownload(pdf) },
-                        onSaveToDevice = { onSaveToDevice(pdf) },
-                        onTogglePause = { onTogglePauseDownload(pdf.id) }
-                    )
-                }
-
             }
         }
     }
