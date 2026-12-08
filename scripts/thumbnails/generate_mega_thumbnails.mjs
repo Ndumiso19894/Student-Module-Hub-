@@ -17,7 +17,7 @@ const EXTENSIONS = new Set([
   ".rtf", ".odt", ".ods", ".odp", ".epub", ".jpg", ".jpeg", ".png", ".webp", ".gif",
 ]);
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
-const SENSITIVE_FOLDER = /(^|\\/)(vpn|config|configs|credential|credentials|secret|secrets|token|tokens|session|sessions|auth)(\\/|$)/i;
+const SENSITIVE_FOLDER = /(^|\/)(vpn|config|configs|credential|credentials|secret|secrets|token|tokens|session|sessions|auth)(\/|$)/i;
 const ACCOUNTS = [
   ["mega", process.env.MEGA_EMAIL, process.env.MEGA_PASSWORD],
   ["mega2", process.env.MEGA2_EMAIL, process.env.MEGA2_PASSWORD],
