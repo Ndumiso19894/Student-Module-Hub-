@@ -1,0 +1,31 @@
+name: Document thumbnail code validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/thumbnails/**"
+      - ".github/workflows/generate-mega-thumbnails.yml"
+      - ".github/workflows/thumbnail-code-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source syntax
+        run: |
+          node --check scripts/thumbnails/generate_mega_thumbnails.mjs
+          python -m py_compile scripts/thumbnails/render_thumbnail.py
+      - name: Validate thumbnail rendering dependencies
+        run: |
+          python -m pip install "Pillow>=10,<12" "PyMuPDF>=1.24,<2"
