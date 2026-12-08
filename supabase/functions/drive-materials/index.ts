@@ -358,7 +358,7 @@ Deno.serve(async (req) => {
           if (folderName && latestUpload) latestUploadByFolder.set(folderName, latestUpload);
         }
       }
-      for (const account of ["mega", "mega2", "mega3"] as MegaAccountKey[]) {
+      for (const account of ["mega", "mega2", "mega3", "mega4", "mega5"] as MegaAccountKey[]) {
         if (!megaIsConfigured(account)) continue;
         try {
           const { root } = await getMegaLibraryRoot(account);
@@ -499,7 +499,7 @@ Deno.serve(async (req) => {
       if (!/^[a-zA-Z0-9_-]{10,200}$/.test(fileId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(folderId)) {
         return json({ error: "Invalid PDF or module folder." }, 400);
       }
-      if (fileId.startsWith("mega_") || fileId.startsWith("mega2_") || fileId.startsWith("mega3_")) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
+      if (/^mega(?:2|3|4|5)?_/.test(fileId)) return json({ error: "MEGA PDF thumbnails are not available." }, 404);
       const token = await googleAccessToken();
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
