@@ -18,6 +18,9 @@ on:
       - feature/studymate-branding-updates-cache-downloads
       - feature/studymate-ui-refresh-search-preview
       - arena/df35d770-student-module-hub
+    paths-ignore:
+      - '.github/workflows/generate-phone-walkthrough.yml'
+      - '.github/scripts/record-phone-walkthrough.py'
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
