@@ -155,11 +155,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
     val stateHolder = rememberSaveableStateHolder()
     var message by remember { mutableStateOf("") }
+    // CI-only walkthrough entry: launches the existing sample-data experience without authentication.
+    val demoLaunch = (context as? Activity)?.intent?.getBooleanExtra("smh_demo_mode", false) == true
 
     // --- Navigation ---------------------------------------------------------
     val stack = remember {
         NavStack(
-            Screen(if (prefs.getBoolean("onboarding_complete", false)) Routes.WELCOME else Routes.ONBOARDING)
+            Screen(
+                if (demoLaunch) Routes.HOME
+                else if (prefs.getBoolean("onboarding_complete", false)) Routes.WELCOME
+                else Routes.ONBOARDING
+            )
         )
     }
     var navVersion by remember { mutableIntStateOf(0) }
@@ -190,7 +196,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     LaunchedEffect(profile?.id) {
         avatarUri = profile?.id?.let { prefs.getString("avatar_uri_$it", "").orEmpty() }.orEmpty()
     }
-    var demo by remember { mutableStateOf(false) }
+    var demo by remember { mutableStateOf(demoLaunch) }
     var busy by remember { mutableStateOf(false) }
     var refreshingData by remember { mutableStateOf(false) }
 
