@@ -59,18 +59,18 @@ jobs:
       - name: Run app on a simulated Android phone and record real interactions
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 4096 -cores 4
           disable-animations: true
           emulator-boot-timeout: 900
           script: |
             set -e
             adb wait-for-device
-            adb shell 'for i in $(seq 1 90); do if [ "$(getprop sys.boot_completed)" = "1" ] && pm path android >/dev/null 2>&1; then exit 0; fi; sleep 5; done; exit 1'
-            adb shell pm path android
+            adb shell 'for i in $(seq 1 180); do if [ "$(getprop sys.boot_completed)" = "1" ] && cmd package list packages >/dev/null 2>&1 && settings get system screen_brightness >/dev/null 2>&1 && am get-current-user >/dev/null 2>&1; then echo "Android framework and package manager are ready"; exit 0; fi; sleep 5; done; echo "Android framework did not become ready"; exit 1'
+            adb shell cmd package list packages | head -n 5
             adb install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
             python3 .github/scripts/record-phone-walkthrough.py
         env:
