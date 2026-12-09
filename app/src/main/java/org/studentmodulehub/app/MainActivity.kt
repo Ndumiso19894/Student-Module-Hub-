@@ -156,7 +156,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val stateHolder = rememberSaveableStateHolder()
     var message by remember { mutableStateOf("") }
     // CI-only walkthrough entry: launches the existing sample-data experience without authentication.
-    val demoLaunch = (context as? Activity)?.intent?.getBooleanExtra("smh_demo_mode", false) == true
+    val demoLaunch = BuildConfig.DEBUG && (context as? Activity)?.intent?.getBooleanExtra("smh_demo_mode", false) == true
 
     // --- Navigation ---------------------------------------------------------
     val stack = remember {
