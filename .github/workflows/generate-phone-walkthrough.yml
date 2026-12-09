@@ -66,7 +66,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           script: |
-            set -euo pipefail
+            set -eu
             adb wait-for-device
             for attempt in $(seq 1 180); do
               state="$(adb get-state 2>/dev/null || true)"
