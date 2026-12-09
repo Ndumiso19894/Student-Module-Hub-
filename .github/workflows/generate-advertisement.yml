@@ -1,0 +1,40 @@
+name: Generate Student Module Hub Advertisement
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-module-hub-advertisement
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate Android app promotional video
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out Student Module Hub
+        uses: actions/checkout@v6
+
+      - name: Generate promotional video with APVG
+        id: apvg
+        uses: TakuKobayashi/auto-product-video-generator@v1
+        with:
+          video-type: shorts
+          ollama-model: qwen2.5:7b-instruct
+          output-directory: student-module-hub-advertisement
+          preview: 'false'
+          export-remotion: 'false'
+          cache-enabled: 'true'
+
+      - name: Upload generated advertisement
+        uses: actions/upload-artifact@v7
+        with:
+          name: Student-Module-Hub-Advertisement
+          path: ${{ steps.apvg.outputs['artifacts-path'] }}
+          if-no-files-found: error
+          retention-days: 14
