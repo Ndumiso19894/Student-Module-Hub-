@@ -69,15 +69,7 @@ jobs:
           script: |
             set -e
             adb wait-for-device
-            for attempt in $(seq 1 90); do
-              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-              if [ "$boot" = "1" ] && adb shell pm path android >/dev/null 2>&1; then
-                break
-              fi
-              echo "Waiting for Android package manager ($attempt/90)..."
-              sleep 5
-            done
-            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb shell 'for i in $(seq 1 90); do if [ "$(getprop sys.boot_completed)" = "1" ] && pm path android >/dev/null 2>&1; then exit 0; fi; sleep 5; done; exit 1'
             adb shell pm path android
             adb install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
             python3 .github/scripts/record-phone-walkthrough.py
