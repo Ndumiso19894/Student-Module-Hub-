@@ -7,12 +7,13 @@ document.addEventListener("DOMContentLoaded",async function(){
   function favs(){try{return JSON.parse(localStorage.getItem("scholentra-module-favourites")||"[]");}catch(_){return [];}}
   function setFavs(value){try{localStorage.setItem("scholentra-module-favourites",JSON.stringify(value));}catch(_){}}
   async function driveCall(action,payload){var response=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+session.access_token,"apikey":apiKey,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action},payload||{}))});if(!response.ok)throw new Error("Study library request failed ("+response.status+").");return response.json();}
+  async function folderHasPdf(folderId,depth,budget){if(depth>5||budget.left<=0)return false;budget.left--;var contents=await driveCall("folder_documents",{folder_id:folderId});if((contents.files||[]).length)return true;var children=contents.folders||[];for(var i=0;i<children.length;i++){if(await folderHasPdf(children[i].id,depth+1,budget))return true;}return false;}
   async function loadDriveModules(){
     try{
       driveStatus.textContent="Connecting to your study library…";
       var data=await driveCall("modules");var all=data.folders||[];var available=[];
       var cursor=0,checked=0,failed=0;
-      async function worker(){while(true){var i=cursor++;if(i>=all.length)return;var folder=all[i];try{var contents=await driveCall("folder_documents",{folder_id:folder.id});if((contents.files||[]).length||(contents.folders||[]).length)available.push(folder);}catch(e){failed++;}checked++;driveStatus.textContent="Checking available study materials… "+checked+" / "+all.length;}}
+      async function worker(){while(true){var i=cursor++;if(i>=all.length)return;var folder=all[i];try{if(await folderHasPdf(folder.id,0,{left:60}))available.push(folder);}catch(e){failed++;}checked++;driveStatus.textContent="Checking available study materials… "+checked+" / "+all.length;}}
       await Promise.all(Array.from({length:Math.min(8,all.length)},worker));
       driveFolders=available.sort(function(a,b){return String(b.modifiedTime||"").localeCompare(String(a.modifiedTime||""))||a.name.localeCompare(b.name);});
       renderDriveModules();
