@@ -10,4 +10,23 @@
 <section class="section" id="about"><div class="container"><div class="cta-band"><div><h2>Make your next study session count.</h2><p>Sign in to access your Scholentra account and student support.</p></div><a class="button" href="account.html">Get started <span aria-hidden="true">→</span></a></div><p class="disclaimer">Scholentra is an independent student-support platform. It is not affiliated with, endorsed by, or an official service of the University of South Africa (UNISA) or any other educational institution. Always confirm official academic requirements with your institution.</p></div></section>
 </main>
 <footer class="site-footer"><div class="container"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>Scholentra</span></a><p>A student-support platform with practical tools and mobile learning access.</p></div><div class="footer-col"><h3>Explore</h3><a href="account.html">Student account</a><a href="student-services.html">Student services</a><a href="https://github.com/Ndumiso19894/Student-Module-Hub-/releases/download/v2.8.3/app-release.apk">Download Android app</a></div><div class="footer-col"><h3>Information</h3><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div></div><div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div></div></footer>
-</body></html>
+
+<button class="global-search-launch" type="button" data-open-global-search aria-label="Search study materials"><span class="search-glyph">⌕</span><span>Search study materials</span></button>
+<div class="search-overlay" id="global-search-overlay" aria-hidden="true">
+ <section class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-search-title">
+  <div class="search-dialog-head"><div><h2 id="global-search-title">Advanced study search</h2><p>Find modules and PDFs across your connected study libraries.</p></div><button class="search-close" type="button" data-close-search aria-label="Close search">×</button></div>
+  <form class="search-form" id="global-search-form">
+   <div class="search-fields">
+    <div class="search-field"><label for="search-module-code">Module code</label><input id="search-module-code" placeholder="e.g. FAC1501" autocomplete="off"></div>
+    <div class="search-field"><label for="search-module-name">Module name or keyword</label><input id="search-module-name" placeholder="e.g. Financial Accounting" autocomplete="off"></div>
+    <div class="search-field"><label for="search-document-title">Document title or keyword</label><input id="search-document-title" placeholder="e.g. Study Guide or Tutorial Letter" autocomplete="off"></div>
+    <div class="search-field"><label for="search-provider">Storage location</label><select id="search-provider"><option value="all">All connected storage</option><option value="google_drive">Google Drive</option><option value="mega">MEGA</option><option value="mega2">MEGA 2</option><option value="mega3">MEGA 3</option><option value="mega4">MEGA 4</option><option value="mega5">MEGA 5</option></select></div>
+    <div class="search-field"><label for="search-sort">Sort results</label><select id="search-sort"><option value="relevance">Most relevant</option><option value="newest">Newest first</option><option value="name">Document name A–Z</option></select></div>
+   </div>
+   <div class="search-form-actions"><span class="search-hint">Search is available after signing in. Only matching module folders and PDF study documents are returned.</span><div class="form-actions"><button class="button dark" type="submit">Search study materials</button><button class="button secondary small" type="button" id="search-clear">Clear filters</button></div></div>
+  </form>
+  <div class="search-results-wrap"><p class="search-status" id="global-search-status">Enter a module code, module name or document title to search.</p><div class="search-results" id="global-search-results"></div></div>
+ </section>
+</div>
+<div class="search-preview" id="global-search-preview"><div class="search-preview-panel"><div class="search-preview-bar"><strong id="global-search-preview-title">PDF preview</strong><button type="button" id="global-search-preview-close">Close preview</button></div><iframe id="global-search-frame" title="Study document preview"></iframe></div></div>
+<script defer src="assets/global-search.js"></script></body></html>
