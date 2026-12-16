@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Connect Google Drive — Student Module Hub</title>
+<title>Connect Google Drive — Scholentra</title>
 <style>
 :root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#172b42;background:#f4f6f9}
 main{max-width:720px;margin:7vh auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 8px 30px #10243b12}
@@ -15,7 +15,7 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
 <body>
 <main>
 <h1>Choose the registered Google Drive folder</h1>
-<p>Student Module Hub will verify the folder registered in the app before completing the connection.</p>
+<p>Scholentra will verify the folder registered in the app before completing the connection.</p>
 <p id="message">Loading Google Picker…</p>
 <div id="picker"></div>
 </main>
@@ -51,7 +51,7 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
         if (data.action !== google.picker.Action.PICKED || !data.docs?.length) return;
         const selected = data.docs[0];
         if (selected.id !== EXPECTED_FOLDER_ID) {
-          showMessage("Select the exact folder registered in Student Module Hub.", true);
+          showMessage("Select the exact folder registered in Scholentra.", true);
           return;
         }
         showMessage("Verifying folder and saving connection…", false);
@@ -63,7 +63,7 @@ h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
           const result = await response.json();
           if (!response.ok || !result.connected) throw new Error(result.error || "Folder connection failed.");
           document.getElementById("picker").style.display = "none";
-          showMessage("Connected: " + result.account_label + " (" + result.email + "). Return to Student Module Hub and refresh Storage Management.", false);
+          showMessage("Connected: " + result.account_label + " (" + result.email + "). Return to Scholentra and refresh Storage Management.", false);
         } catch (error) {
           showMessage(error instanceof Error ? error.message : "Folder verification failed.", true);
         }
