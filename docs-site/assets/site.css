@@ -85,3 +85,5 @@
  .site-footer{margin-top:42px;padding-top:38px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+.header-actions .button.secondary{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}.header-actions .button.secondary:hover{background:rgba(255,255,255,.1);color:#fff}
