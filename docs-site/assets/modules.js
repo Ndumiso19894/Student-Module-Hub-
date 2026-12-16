@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
   if(!db){showStatus("The catalogue service could not load. Refresh and try again.");return;}
   var auth=await db.auth.getSession();session=auth.data.session;if(!session){location.href="account.html?next=modules";return;}
-  if(driveGrid){driveSearch.addEventListener("input",renderDriveModules);driveSort.addEventListener("change",renderDriveModules);var librarySearchButton=document.getElementById("library-search-button");if(librarySearchButton)librarySearchButton.addEventListener("click",renderDriveModules);loadDriveModules();}
+  if(driveGrid){driveSearch.addEventListener("input",renderDriveModules);driveSort.addEventListener("change",renderDriveModules);var librarySearchButton=document.getElementById("library-search-button");if(librarySearchButton)librarySearchButton.addEventListener("click",renderDriveModules);await loadDriveModules();}
   showStatus("Loading the published academic catalogue…");
   var results=await Promise.all([
     db.from("colleges").select("id,name").order("name"),
