@@ -7,9 +7,13 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Connect Google Drive — Scholentra</title>
 <style>
-:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#172b42;background:#f4f6f9}
-main{max-width:720px;margin:7vh auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 8px 30px #10243b12}
-h1{font-size:1.4rem}#message{padding:12px 0;color:#176b3a}
+:root{color-scheme:light;--navy:#0d1b31;--gold:#c7a65a;--paper:#f7f6f1;--ink:#202c3c;--muted:#687486;font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:6vh 18px;display:grid;place-items:start center;background:radial-gradient(circle at 85% 7%,#eee6cf 0,transparent 28%),var(--paper)}
+main{width:min(700px,100%);margin:0 auto;padding:clamp(25px,5vw,45px);border:1px solid #e4dfd1;border-radius:22px;background:#fff;box-shadow:0 22px 65px rgba(13,27,49,.11);position:relative;overflow:hidden}
+main:before{content:"";position:absolute;height:5px;inset:0 0 auto;background:linear-gradient(90deg,var(--navy),var(--gold),var(--navy))}
+h1{margin:5px 0 12px;color:var(--navy);font:400 clamp(1.65rem,5vw,2.2rem)/1.12 Georgia,serif}p{color:var(--muted);margin:9px 0}#message{margin:20px 0;padding:13px 15px;border:1px solid #e5e2d8;border-radius:12px;background:#faf9f5;color:#47664c;font-size:.9rem;min-height:48px}
+#picker{min-height:80px}button{font:inherit}a{color:#80652f}
+@media(max-width:520px){body{padding:18px 12px}main{padding:26px 19px;border-radius:17px}}
 </style>
 </head>
 <body>
