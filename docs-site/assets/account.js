@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded",async function(){
   function showMode(next){mode=next;tabs.forEach(function(t){t.classList.toggle("active",t.dataset.mode===next);});loginForm.classList.toggle("hidden",next!=="login");registerForm.classList.toggle("hidden",next!=="register");resetForm.classList.toggle("hidden",next!=="reset");}
   if(!db){message("The secure sign-in service could not load. Refresh the page and try again.","error");return;}
   tabs.forEach(function(t){t.addEventListener("click",function(){showMode(t.dataset.mode);status.classList.add("hidden");});});
-  document.getElementById("forgot-link").addEventListener("click",function(e){e.preventDefault();showMode("reset");});
   var params=new URLSearchParams(location.search);
   if(location.hash.indexOf("type=recovery")!==-1||params.get("mode")==="reset"){showMode("reset");message("Choose a new password for your Scholentra account.");}
   var current=await db.auth.getSession();
