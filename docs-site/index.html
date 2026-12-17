@@ -10,12 +10,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/site.css?v=3">
   <link rel="stylesheet" href="assets/study-library.css?v=3">
-  <link rel="stylesheet" href="assets/site-redesign.css?v=7">
+  <link rel="stylesheet" href="assets/site-redesign.css?v=8">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
   <script defer src="assets/global-search.js"></script>
-  <script defer src="assets/homepage.js?v=5"></script>
+  <script defer src="assets/homepage.js?v=6"></script>
 </head>
 <body>
 <header class="site-header">
@@ -124,11 +124,6 @@
       </article>
     </div>
     <div class="container guide-carousel-bottom">
-      <form class="home-search" action="modules.html" method="get" role="search">
-        <label class="sr-only" for="home-module-search">Search study modules</label>
-        <input id="home-module-search" name="q" type="search" placeholder="Search a module code or name…" autocomplete="off">
-        <button type="submit">Search modules</button>
-      </form>
       <div class="guide-carousel-controls" aria-label="Student guide carousel controls">
         <span class="guide-slide-count" data-slide-count>01 / 08</span>
         <div class="guide-carousel-dots" role="group" aria-label="Choose a student guide topic">
@@ -144,6 +139,15 @@
         <button class="guide-carousel-arrow" type="button" data-carousel-prev aria-label="Previous topic">‹</button>
         <button class="guide-carousel-arrow" type="button" data-carousel-next aria-label="Next topic">›</button>
       </div>
+    </div>
+  </section>
+  <section class="home-search-section" aria-label="Search study modules">
+    <div class="container">
+      <form class="home-search" action="modules.html" method="get" role="search">
+        <label class="sr-only" for="home-module-search">Search study modules</label>
+        <input id="home-module-search" name="q" type="search" placeholder="Search a module code or name…" autocomplete="off">
+        <button type="submit">Search modules</button>
+      </form>
     </div>
   </section>
   <section class="section" aria-labelledby="modules-heading">
