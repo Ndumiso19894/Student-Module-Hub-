@@ -10,12 +10,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/site.css?v=3">
   <link rel="stylesheet" href="assets/study-library.css?v=3">
-  <link rel="stylesheet" href="assets/site-redesign.css?v=4">
+  <link rel="stylesheet" href="assets/site-redesign.css?v=5">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
   <script defer src="assets/global-search.js"></script>
-  <script defer src="assets/homepage.js?v=2"></script>
+  <script defer src="assets/homepage.js?v=3"></script>
 </head>
 <body>
 <header class="site-header">
@@ -40,17 +40,110 @@
   </div>
 </header>
 <main>
-  <section class="hero" id="top">
-    <div class="container simple-hero-inner">
-      <span class="eyebrow">Study resources &amp; student support</span>
-      <h1>Study materials.<span class="line-2">Organised.</span></h1>
-      <p class="hero-lede">Find your module, open available learning materials and get practical support when you need it.</p>
+  <section class="hero guide-carousel" id="top" aria-label="Explore UNISA Student Guide topics">
+    <div class="guide-carousel-slides" aria-live="polite">
+      <article class="guide-slide is-active" style="--slide-image:url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="0" aria-hidden="false">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">01 · APPLICATIONS · UNISA STUDENT HANDBOOK</span>
+            <h1>Choosing a qualification and applying</h1>
+            <p class="hero-lede">Start with the right qualification. Understand admission requirements, prepare your documents and submit your application with confidence.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-1">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="1" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">02 · ADMISSION · UNISA STUDENT HANDBOOK</span>
+            <h1>Understanding admission decisions</h1>
+            <p class="hero-lede">Learn what an admission outcome means, how to respond to an offer and what steps to take if your application is unsuccessful.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-2">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="2" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">03 · REGISTRATION · UNISA STUDENT HANDBOOK</span>
+            <h1>Registering for your modules</h1>
+            <p class="hero-lede">Understand registration periods, module selection, fees and the important checks to make before your registration is complete.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-3">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="3" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">04 · STUDY PLANNING · UNISA STUDENT HANDBOOK</span>
+            <h1>Planning your modules and progress</h1>
+            <p class="hero-lede">Make sense of your curriculum, prerequisites, credit requirements and the steps that keep your qualification on track.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-4">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="4" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">05 · DIGITAL STUDY · UNISA STUDENT HANDBOOK</span>
+            <h1>Using myUNISA and myLife</h1>
+            <p class="hero-lede">Find your way around the student portal, university email, module sites and the digital tools used in distance learning.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-5">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="5" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">06 · ASSIGNMENTS · UNISA STUDENT HANDBOOK</span>
+            <h1>Completing and submitting assignments</h1>
+            <p class="hero-lede">Understand assignment instructions, deadlines, academic writing, submission checks and how to follow up on results.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-6">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="6" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">07 · EXAMINATIONS · UNISA STUDENT HANDBOOK</span>
+            <h1>Preparing for exams and checking results</h1>
+            <p class="hero-lede">Get organised for assessment, understand examination information and know where to check your results and academic progress.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-7">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="guide-slide" style="--slide-image:url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=1800&amp;q=85')" data-slide="7" aria-hidden="true">
+        <div class="container guide-slide-inner">
+          <div class="guide-slide-copy">
+            <span class="eyebrow">08 · RPL & CREDITS · UNISA STUDENT HANDBOOK</span>
+            <h1>Recognition of Prior Learning</h1>
+            <p class="hero-lede">Explore the difference between RPL, credit transfer and exemptions, and learn how to prepare evidence for an application.</p>
+            <a class="guide-slide-cta" href="guide.html#chapter-8">Explore this topic <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="container guide-carousel-bottom">
       <form class="home-search" action="modules.html" method="get" role="search">
         <label class="sr-only" for="home-module-search">Search study modules</label>
-        <input id="home-module-search" name="q" type="search" placeholder="Module code or name…" autocomplete="off">
-        <button type="submit">Search</button>
+        <input id="home-module-search" name="q" type="search" placeholder="Search a module code or name…" autocomplete="off">
+        <button type="submit">Search modules</button>
       </form>
-      <p class="simple-hero-note">Sign in with your existing account to access your study library.</p>
+      <div class="guide-carousel-controls" aria-label="Student guide carousel controls">
+        <span class="guide-slide-count" data-slide-count>01 / 08</span>
+        <div class="guide-carousel-dots" role="group" aria-label="Choose a student guide topic">
+          <button type="button" data-slide-to="0" aria-label="Show topic 1: Choosing a qualification and applying" aria-pressed="true"></button>
+          <button type="button" data-slide-to="1" aria-label="Show topic 2: Understanding admission decisions" aria-pressed="false"></button>
+          <button type="button" data-slide-to="2" aria-label="Show topic 3: Registering for your modules" aria-pressed="false"></button>
+          <button type="button" data-slide-to="3" aria-label="Show topic 4: Planning your modules and progress" aria-pressed="false"></button>
+          <button type="button" data-slide-to="4" aria-label="Show topic 5: Using myUNISA and myLife" aria-pressed="false"></button>
+          <button type="button" data-slide-to="5" aria-label="Show topic 6: Completing and submitting assignments" aria-pressed="false"></button>
+          <button type="button" data-slide-to="6" aria-label="Show topic 7: Preparing for exams and checking results" aria-pressed="false"></button>
+          <button type="button" data-slide-to="7" aria-label="Show topic 8: Recognition of Prior Learning" aria-pressed="false"></button>
+        </div>
+        <button class="guide-carousel-arrow" type="button" data-carousel-prev aria-label="Previous topic">‹</button>
+        <button class="guide-carousel-arrow" type="button" data-carousel-next aria-label="Next topic">›</button>
+      </div>
     </div>
   </section>
   <section class="section" aria-labelledby="modules-heading">
