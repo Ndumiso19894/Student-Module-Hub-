@@ -252,24 +252,58 @@ async function buildModuleList(admin: any): Promise<Response> {
   );
   return json({ folders, nextPageToken: null, providers: ["mega"] });
 }
+const METADATA_CACHE_MS = 60 * 1000;
+async function readMetadataCache(admin: any, key: string): Promise<any | null> {
+  try {
+    const { data, error } = await admin.from("mega_materials_metadata_cache")
+      .select("payload,expires_at").eq("cache_key", key).maybeSingle();
+    if (error) {
+      console.error("MEGA metadata cache read failed", error);
+      return null;
+    }
+    if (!data || !data.expires_at || new Date(data.expires_at).getTime() <= Date.now()) return null;
+    return data.payload ?? null;
+  } catch (error) {
+    console.error("MEGA metadata cache read failed", error);
+    return null;
+  }
+}
+async function writeMetadataCache(admin: any, key: string, payload: any): Promise<void> {
+  try {
+    const now = new Date();
+    const { error } = await admin.from("mega_materials_metadata_cache").upsert({
+      cache_key: key,
+      payload,
+      expires_at: new Date(now.getTime() + METADATA_CACHE_MS).toISOString(),
+      updated_at: now.toISOString(),
+    }, { onConflict: "cache_key" });
+    if (error) console.error("MEGA metadata cache write failed", error);
+  } catch (error) {
+    console.error("MEGA metadata cache write failed", error);
+  }
+}
+
 let moduleListCache: { expiresAt: number; payload: any } | null = null;
 let moduleListPending: Promise<Response> | null = null;
-const MODULE_LIST_CACHE_MS = 90 * 1000;
-
-async function listModules(admin: any): Promise<Response> {
-  if (moduleListCache && moduleListCache.expiresAt > Date.now()) {
+async function listModules(admin: any, forceRefresh = false): Promise<Response> {
+  if (!forceRefresh && moduleListCache && moduleListCache.expiresAt > Date.now()) {
     return json(moduleListCache.payload);
   }
-  if (moduleListPending) {
-    const shared = await moduleListPending;
-    return shared.clone();
+  if (!forceRefresh) {
+    const persistent = await readMetadataCache(admin, "modules:v1");
+    if (persistent) {
+      moduleListCache = { payload: persistent, expiresAt: Date.now() + METADATA_CACHE_MS };
+      return json(persistent);
+    }
+    if (moduleListPending) return (await moduleListPending).clone();
   }
   moduleListPending = buildModuleList(admin);
   try {
     const response = await moduleListPending;
     if (response.ok) {
       const payload = await response.clone().json();
-      moduleListCache = { payload, expiresAt: Date.now() + MODULE_LIST_CACHE_MS };
+      moduleListCache = { payload, expiresAt: Date.now() + METADATA_CACHE_MS };
+      await writeMetadataCache(admin, "modules:v1", payload);
     }
     return response;
   } finally {
