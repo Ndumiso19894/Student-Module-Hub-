@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(!db){message("The secure sign-in service could not load. Refresh the page and try again.","error");return;}
   tabs.forEach(function(t){t.addEventListener("click",function(){showMode(t.dataset.mode);status.classList.add("hidden");});});
   var params=new URLSearchParams(location.search);
-  if(location.hash.indexOf("type=recovery")!==-1||params.get("mode")==="reset"){showMode("reset");message("Choose a new password for your Scholentra account.");}
+  if(location.hash.indexOf("type=recovery")!==-1||params.get("mode")==="reset"){showMode("reset");message("Choose a new password for your Scholentra account.");}else if(params.get("mode")==="register"){showMode("register");}
   var current=await db.auth.getSession();
   if(current.data.session){forms.classList.add("hidden");signed.classList.remove("hidden");document.getElementById("signed-email").textContent=current.data.session.user.email||"Signed in";}else{forms.classList.remove("hidden");}
   loginForm.addEventListener("submit",async function(e){e.preventDefault();var b=loginForm.querySelector("button[type=submit]");b.disabled=true;b.textContent="Signing in…";var result=await db.auth.signInWithPassword({email:document.getElementById("login-email").value.trim(),password:document.getElementById("login-password").value});b.disabled=false;b.textContent="Sign in";if(result.error){message(result.error.message,"error");return;}afterSignIn();});
