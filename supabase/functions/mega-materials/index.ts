@@ -252,24 +252,58 @@ async function buildModuleList(admin: any): Promise<Response> {
   );
   return json({ folders, nextPageToken: null, providers: ["mega"] });
 }
+const METADATA_CACHE_MS = 60 * 1000;
+async function readMetadataCache(admin: any, key: string): Promise<any | null> {
+  try {
+    const { data, error } = await admin.from("mega_materials_metadata_cache")
+      .select("payload,expires_at").eq("cache_key", key).maybeSingle();
+    if (error) {
+      console.error("MEGA metadata cache read failed", error);
+      return null;
+    }
+    if (!data || !data.expires_at || new Date(data.expires_at).getTime() <= Date.now()) return null;
+    return data.payload ?? null;
+  } catch (error) {
+    console.error("MEGA metadata cache read failed", error);
+    return null;
+  }
+}
+async function writeMetadataCache(admin: any, key: string, payload: any): Promise<void> {
+  try {
+    const now = new Date();
+    const { error } = await admin.from("mega_materials_metadata_cache").upsert({
+      cache_key: key,
+      payload,
+      expires_at: new Date(now.getTime() + METADATA_CACHE_MS).toISOString(),
+      updated_at: now.toISOString(),
+    }, { onConflict: "cache_key" });
+    if (error) console.error("MEGA metadata cache write failed", error);
+  } catch (error) {
+    console.error("MEGA metadata cache write failed", error);
+  }
+}
+
 let moduleListCache: { expiresAt: number; payload: any } | null = null;
 let moduleListPending: Promise<Response> | null = null;
-const MODULE_LIST_CACHE_MS = 90 * 1000;
-
-async function listModules(admin: any): Promise<Response> {
-  if (moduleListCache && moduleListCache.expiresAt > Date.now()) {
+async function listModules(admin: any, forceRefresh = false): Promise<Response> {
+  if (!forceRefresh && moduleListCache && moduleListCache.expiresAt > Date.now()) {
     return json(moduleListCache.payload);
   }
-  if (moduleListPending) {
-    const shared = await moduleListPending;
-    return shared.clone();
+  if (!forceRefresh) {
+    const persistent = await readMetadataCache(admin, "modules:v1");
+    if (persistent) {
+      moduleListCache = { payload: persistent, expiresAt: Date.now() + METADATA_CACHE_MS };
+      return json(persistent);
+    }
+    if (moduleListPending) return (await moduleListPending).clone();
   }
   moduleListPending = buildModuleList(admin);
   try {
     const response = await moduleListPending;
     if (response.ok) {
       const payload = await response.clone().json();
-      moduleListCache = { payload, expiresAt: Date.now() + MODULE_LIST_CACHE_MS };
+      moduleListCache = { payload, expiresAt: Date.now() + METADATA_CACHE_MS };
+      await writeMetadataCache(admin, "modules:v1", payload);
     }
     return response;
   } finally {
@@ -277,7 +311,7 @@ async function listModules(admin: any): Promise<Response> {
   }
 }
 
-async function folderContents(folderId: string, admin: any): Promise<Response> {
+async function buildFolderContents(folderId: string, admin: any): Promise<Response> {
   const virtualFolder = decodeVirtualFolderId(folderId);
   const sources: Array<{ account: MegaAccount; folder: any; moduleName: string; relativePath: string }> = [];
 
@@ -428,6 +462,38 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
     provider: "mega",
   });
 }
+// Folder metadata is cached in the database across Edge Function cold starts,
+// and in memory for requests handled by the same warm instance.
+const folderListCache = new Map<string, { expiresAt: number; payload: any }>();
+const folderListPending = new Map<string, Promise<Response>>();
+async function folderContents(folderId: string, admin: any, forceRefresh = false): Promise<Response> {
+  const cacheKey = "folder:v1:" + folderId;
+  if (!forceRefresh) {
+    const cached = folderListCache.get(folderId);
+    if (cached && cached.expiresAt > Date.now()) return json(cached.payload);
+    const persistent = await readMetadataCache(admin, cacheKey);
+    if (persistent) {
+      folderListCache.set(folderId, { payload: persistent, expiresAt: Date.now() + METADATA_CACHE_MS });
+      return json(persistent);
+    }
+    const pending = folderListPending.get(folderId);
+    if (pending) return (await pending).clone();
+  }
+  const request = buildFolderContents(folderId, admin);
+  folderListPending.set(folderId, request);
+  try {
+    const response = await request;
+    if (response.ok) {
+      const payload = await response.clone().json();
+      folderListCache.set(folderId, { payload, expiresAt: Date.now() + METADATA_CACHE_MS });
+      await writeMetadataCache(admin, cacheKey, payload);
+    }
+    return response;
+  } finally {
+    folderListPending.delete(folderId);
+  }
+}
+
 async function documentAccess(admin: any, documentId: string, isAdmin: boolean): Promise<{ document: any; source: any } | Response> {
   if (!/^[0-9a-f-]{36}$/i.test(documentId)) return json({ error: "Invalid document." }, 400);
   const { data: document, error: docError } = await admin
@@ -529,13 +595,13 @@ Deno.serve(async (req) => {
     const action = String(body.action || "");
     const isAdmin = profile.role === "admin";
 
-    if (action === "modules") return await listModules(admin);
+    if (action === "modules") return await listModules(admin, body.force_refresh === true);
     if (action === "folder_contents") {
       const folderId = String(body.folder_id || "");
       if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
         return json({ error: "Invalid MEGA folder reference." }, 400);
       }
-      return await folderContents(folderId, admin);
+      return await folderContents(folderId, admin, body.force_refresh === true);
     }
     if (action === "file_info") {
       const fileId = String(body.file_id || "");
