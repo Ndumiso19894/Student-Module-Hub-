@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/site.css?v=3">
   <link rel="stylesheet" href="assets/study-library.css?v=3">
-  <link rel="stylesheet" href="assets/site-redesign.css?v=1">
+  <link rel="stylesheet" href="assets/site-redesign.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
@@ -41,16 +41,21 @@
 </header>
 <main>
   <section class="hero" id="top">
-    <div class="container simple-hero-inner">
-      <span class="eyebrow">Study resources &amp; student support</span>
-      <h1>Study materials.<span class="line-2">Organised.</span></h1>
-      <p class="hero-lede">Find your module, open available learning materials and get practical support when you need it.</p>
-      <form class="home-search" action="modules.html" method="get" role="search">
-        <label class="sr-only" for="home-module-search">Search study modules</label>
-        <input id="home-module-search" name="q" type="search" placeholder="Module code or name…" autocomplete="off">
-        <button type="submit">Search</button>
-      </form>
-      <p class="simple-hero-note">Sign in with your existing account to access your study library.</p>
+    <div class="container hero-layout">
+      <div class="simple-hero-inner">
+        <span class="eyebrow">Study resources &amp; student support</span>
+        <h1>Study materials.<span class="line-2">Organised.</span></h1>
+        <p class="hero-lede">Find your module, open available learning materials and get practical support when you need it.</p>
+        <form class="home-search" action="modules.html" method="get" role="search">
+          <label class="sr-only" for="home-module-search">Search study modules</label>
+          <input id="home-module-search" name="q" type="search" placeholder="Module code or name…" autocomplete="off">
+          <button type="submit">Search</button>
+        </form>
+        <p class="simple-hero-note">Sign in with your existing account to access your study library.</p>
+      </div>
+      <div class="hero-visual">
+        <img src="assets/scholentra-study-hero.webp" alt="Student studying at a desk with a laptop, open textbooks and a notebook" width="1672" height="941" fetchpriority="high">
+      </div>
     </div>
   </section>
   <section class="section" aria-labelledby="modules-heading">
