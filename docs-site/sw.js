@@ -1,5 +1,5 @@
-const CACHE="scholentra-static-v13";
-const CORE=["./","./index.html","./dashboard.html","./modules.html","./catalogue.html","./guide.html","./videos.html","./reviews.html","./assets/site.css","./assets/site-redesign.css?v=8","./assets/portal.css?v=5","./assets/portal.js","./assets/site.js","./assets/brand-mark.svg","./assets/scholentra-study-hero.webp","./assets/homepage.js?v=6"];
+const CACHE="scholentra-static-v14";
+const CORE=["./","./index.html","./dashboard.html","./modules.html","./catalogue.html","./guide.html","./videos.html","./reviews.html","./assets/site.css","./assets/site-redesign.css?v=9","./assets/portal.css?v=5","./assets/portal.js","./assets/site.js","./assets/brand-mark.svg","./assets/scholentra-study-hero.webp","./assets/homepage.js?v=6"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
