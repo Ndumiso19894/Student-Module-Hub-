@@ -14,11 +14,16 @@
 [hidden]{display:none!important}
 
 
-/* Scholentra homepage image hero */
-.hero-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);align-items:center;gap:clamp(28px,5vw,64px);padding-top:0;padding-bottom:0}
-.hero-layout .simple-hero-inner{max-width:none;padding:clamp(64px,8vw,96px) 0}
-.hero-visual{position:relative;min-width:0;height:clamp(320px,34vw,440px);overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:8px;box-shadow:0 24px 60px rgba(0,0,0,.24)}
-.hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,21,32,.16),transparent 28%),linear-gradient(0deg,rgba(12,21,32,.12),transparent 35%);pointer-events:none}
-.hero-visual img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
-@media(max-width:860px){.hero-layout{grid-template-columns:1fr;gap:0}.hero-layout .simple-hero-inner{padding:56px 0 34px}.hero-visual{height:clamp(220px,48vw,340px);margin:0 0 42px}.hero-lede{max-width:520px}}
-@media(max-width:540px){.hero-layout .simple-hero-inner{padding:48px 0 28px}.hero-visual{height:220px;margin-bottom:32px;border-radius:6px}}
+/* Scholentra homepage hero background image */
+.hero{
+  background-color:var(--ink);
+  background-image:linear-gradient(90deg,rgba(8,15,24,.94) 0%,rgba(8,15,24,.82) 42%,rgba(8,15,24,.42) 100%),linear-gradient(0deg,rgba(8,15,24,.34),rgba(8,15,24,.12)),url("scholentra-study-hero.webp");
+  background-size:cover;
+  background-position:center 48%;
+  background-repeat:no-repeat;
+}
+.hero .simple-hero-inner{position:relative;z-index:1;max-width:680px;padding:clamp(82px,11vw,124px) 0 clamp(72px,9vw,96px)}
+@media(max-width:540px){
+  .hero{background-position:58% center;background-image:linear-gradient(90deg,rgba(8,15,24,.88),rgba(8,15,24,.58)),linear-gradient(0deg,rgba(8,15,24,.36),rgba(8,15,24,.14)),url("scholentra-study-hero.webp")}
+  .hero .simple-hero-inner{padding:64px 0 60px}
+}
