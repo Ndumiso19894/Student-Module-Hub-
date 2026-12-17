@@ -388,3 +388,38 @@ body:has(.guide-carousel) .home-search-section .home-search button { background:
   body:has(.guide-carousel) .guide-slide-copy .hero-lede { font-size: .56rem; line-height: 1.15; }
   body:has(.guide-carousel) .guide-slide-cta { min-height: 22px; font-size: .58rem; }
 }
+
+
+/* Reliable Student Guide carousel photography: use real image elements, not CSS URL variables. */
+body:has(.guide-carousel) .guide-slide {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #243746;
+}
+body:has(.guide-carousel) .guide-slide-image {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+body:has(.guide-carousel) .guide-slide::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(8,18,30,.82) 0%, rgba(8,18,30,.62) 52%, rgba(8,18,30,.20) 100%);
+}
+body:has(.guide-carousel) .guide-slide-inner {
+  position: relative;
+  z-index: 2;
+}
+@media (max-width: 680px) {
+  body:has(.guide-carousel) .guide-slide-image { object-position: center 45%; }
+}
