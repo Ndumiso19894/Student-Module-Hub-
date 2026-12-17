@@ -1,1 +1,19 @@
 .portal{padding:48px 0 76px;min-height:65vh}.portal-head{margin-bottom:28px;max-width:820px}.portal-head h1{font-size:clamp(2rem,5vw,3.3rem);color:var(--navy);margin:8px 0}.portal-head>p{color:#657084;line-height:1.7}.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px}.portal-card{display:block;background:#fff;border:1px solid #e5e8ed;border-radius:16px;padding:22px;color:inherit;text-decoration:none;box-shadow:0 6px 22px #172b4508}.portal-card h3{color:#172b45;margin:8px 0}.portal-card p{color:#687386;line-height:1.6}.portal-card strong,.portal-card>a{color:#9a762e}.portal-card-arrow{float:right;color:#a7833e}.portal-tools{display:flex;gap:12px;margin:20px 0}.portal-tools input,.portal-tools select,.portal-form input,.portal-form select,.portal-form textarea{padding:13px;border:1px solid #dce1e8;border-radius:9px;font:inherit;max-width:100%}.portal-tools input{flex:1}.portal-tools select{min-width:190px}.catalogue-card details{margin:14px 0}.catalogue-card summary{cursor:pointer;font-weight:650;color:#9a762e}.catalogue-card li{margin:7px 0;color:#586477}.portal-note{background:#f5f6f8;padding:16px;border-radius:10px;color:#667085;line-height:1.6;margin-top:24px}.portal-section{margin-top:42px}.portal-section h2{color:#172b45}.portal-list{border:1px solid #e5e8ed;border-radius:14px;overflow:hidden}.portal-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px;border-bottom:1px solid #edf0f3}.portal-row:last-child{border-bottom:0}.portal-row small{display:block;color:#788395;margin-top:5px}.status-pill{background:#f1f3f6;padding:6px 10px;border-radius:20px;font-size:.82rem}.portal-form{margin-top:32px;padding:24px;border:1px solid #e5e8ed;border-radius:16px;max-width:680px}.portal-form form,.portal-form label{display:grid;gap:10px}.portal-form form{gap:16px}.portal-form textarea{min-height:130px}.review-stars{color:#b18a3d;letter-spacing:3px}.admin-count{font-size:2rem;font-weight:750;color:#9a762e}.video-frame{position:relative;aspect-ratio:16/9;width:100%;margin:16px 0}.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px}@media(max-width:640px){.portal{padding:30px 0 54px}.portal-tools{flex-direction:column}.portal-row{align-items:flex-start}.portal-grid{grid-template-columns:1fr}}
+/* Step-by-step student guide */
+.guide-intro{max-width:850px;margin:-8px 0 22px;color:#657084;line-height:1.75}
+.guide-list{display:grid;gap:12px;max-width:980px}
+.guide-topic{background:#fff;border:1px solid #e3e7ec;border-radius:15px;overflow:hidden;box-shadow:0 5px 18px #172b4508}
+.guide-topic summary{list-style:none;display:flex;align-items:center;gap:15px;padding:19px 21px;cursor:pointer}
+.guide-topic summary::-webkit-details-marker{display:none}
+.guide-number{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#f3efe6;color:#987536;font-weight:750;font-size:.88rem}
+.guide-topic-title{display:grid;gap:5px;flex:1;min-width:0}
+.guide-topic-title strong{color:#172b45;font-size:1.04rem}
+.guide-topic-title small{color:#6c7788;line-height:1.5;font-size:.88rem}
+.guide-chevron{color:#987536;font-size:1.35rem;transition:transform .2s}
+.guide-topic[open] .guide-chevron{transform:rotate(180deg)}
+.guide-steps{padding:0 24px 23px 78px;color:#4f5c6e;line-height:1.7}
+.guide-steps ol{padding-left:20px;margin:0 0 18px}
+.guide-steps li{padding:5px 0 5px 4px}
+.guide-official-link{display:inline-block;color:#987536;font-weight:700;text-decoration:none}
+.guide-official-link:hover{text-decoration:underline}
+@media(max-width:600px){.guide-topic summary{padding:16px;gap:11px}.guide-number{flex-basis:36px;height:36px}.guide-steps{padding:0 17px 20px 62px}.guide-topic-title small{font-size:.82rem}}
