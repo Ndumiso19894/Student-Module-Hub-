@@ -277,7 +277,7 @@ async function listModules(admin: any): Promise<Response> {
   }
 }
 
-async function folderContents(folderId: string, admin: any): Promise<Response> {
+async function buildFolderContents(folderId: string, admin: any): Promise<Response> {
   const virtualFolder = decodeVirtualFolderId(folderId);
   const sources: Array<{ account: MegaAccount; folder: any; moduleName: string; relativePath: string }> = [];
 
@@ -428,6 +428,31 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
     provider: "mega",
   });
 }
+// Short-lived warm-instance cache for folder metadata. The browser keeps a
+// longer-lived per-folder cache; this layer prevents repeated MEGA tree work
+// when multiple students open the same folder close together.
+const FOLDER_LIST_CACHE_MS = 60 * 1000;
+const folderListCache = new Map<string, { expiresAt: number; payload: any }>();
+const folderListPending = new Map<string, Promise<Response>>();
+async function folderContents(folderId: string, admin: any): Promise<Response> {
+  const cached = folderListCache.get(folderId);
+  if (cached && cached.expiresAt > Date.now()) return json(cached.payload);
+  const pending = folderListPending.get(folderId);
+  if (pending) return (await pending).clone();
+  const request = buildFolderContents(folderId, admin);
+  folderListPending.set(folderId, request);
+  try {
+    const response = await request;
+    if (response.ok) {
+      const payload = await response.clone().json();
+      folderListCache.set(folderId, { payload, expiresAt: Date.now() + FOLDER_LIST_CACHE_MS });
+    }
+    return response;
+  } finally {
+    folderListPending.delete(folderId);
+  }
+}
+
 async function documentAccess(admin: any, documentId: string, isAdmin: boolean): Promise<{ document: any; source: any } | Response> {
   if (!/^[0-9a-f-]{36}$/i.test(documentId)) return json({ error: "Invalid document." }, 400);
   const { data: document, error: docError } = await admin
