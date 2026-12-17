@@ -6,14 +6,73 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const card=(title,desc,href,label="Open")=>'<a class="portal-card" href="'+href+'"><span class="portal-card-arrow">↗</span><h3>'+title+'</h3><p>'+desc+'</p><strong>'+label+' →</strong></a>';
  const needAuth=async next=>{if(!db){shell("ACCOUNT","Sign-in unavailable","The secure account service did not load.","<p>Please refresh this page.</p>");return null}const {data,error}=await db.auth.getSession();if(error||!data.session){location.href="account.html?next="+encodeURIComponent(next);return null}return data.session};
  if(page==="guide.html"){
- shell("STUDENT SUPPORT","UNISA student guide","A practical starting point for common study and administration tasks.",'<div class="portal-grid">'+[
- ["Applications and admission","Check the official admission requirements, application dates and qualification rules.","https://www.unisa.ac.za/"],
- ["Registration","Review registration periods, module choices, fees and proof of registration.","https://www.unisa.ac.za/"],
- ["Assignments","Check submission instructions, due dates, format requirements and myUnisa submission status.","https://my.unisa.ac.za/"],
- ["Examinations and results","Use official channels for examination timetables, venue or online arrangements and results.","https://www.unisa.ac.za/"],
- ["Recognition of prior learning","Read the official RPL guidance before preparing supporting evidence or submitting an application.","https://www.unisa.ac.za/"],
- ["Student support","Find official contacts and current student notices through UNISA channels.","https://www.unisa.ac.za/"]
- ].map(x=>'<article class="portal-card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p><a target="_blank" rel="noopener" href="'+x[2]+'">Open official UNISA website ↗</a></article>').join("")+'</div><p class="portal-note">This guide is an independent orientation resource, not official UNISA advice. Always verify dates, rules and procedures on UNISA’s official website.</p>');return;
+ const tutorials=[
+ ["Applications and admission","Before applying, confirm that you meet the admission requirements for your chosen qualification.",[
+ "Open the official UNISA application page and check whether applications are currently open.",
+ "Browse the undergraduate qualifications and identify the qualification you want to study.",
+ "Read the admission requirements, minimum admission points and any subject requirements.",
+ "Prepare the documents requested by UNISA, such as certified identity and school records where applicable.",
+ "Complete the online application and submit it before the published closing date.",
+ "Save your reference number and use the official application status facility to follow the outcome."
+ ],"https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission"],
+ ["Registration","Registration is completed after you have been admitted or are eligible to continue with your studies.",[
+ "Check the registration dates for your qualification and academic year.",
+ "Sign in to the UNISA registration system using your student number and myUNISA credentials where required.",
+ "Select the correct qualification and choose the modules that form part of your approved curriculum.",
+ "Check module prerequisites, semester availability, credit limits and any restrictions before proceeding.",
+ "Review the fees and payment arrangements shown by UNISA.",
+ "Submit the registration and save the confirmation and proof of registration. Check your myUNISA account for updates."
+ ],"https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa"],
+ ["Choosing and registering modules","Use your official curriculum rather than choosing modules at random.",[
+ "Find your qualification's current curriculum on the official UNISA website.",
+ "Compare the modules already passed with the modules still outstanding on your academic record.",
+ "Check prerequisites and whether each module is offered in semester 1, semester 2 or year-long.",
+ "Plan a manageable combination that complies with UNISA's credit and registration rules.",
+ "Enter the correct module codes during registration and check each selection before submitting.",
+ "After registration, compare your proof of registration with your planned module list."
+ ],"https://www.unisa.ac.za/"],
+ ["Accessing myUNISA","myUNISA is the university's online student platform for learning and academic administration.",[
+ "Open the official myUNISA website.",
+ "Use the login details supplied or recognised by UNISA. Follow the official password-reset process if you cannot sign in.",
+ "Once logged in, locate your module sites and check announcements and lecturer communication.",
+ "Open the relevant module site to find learning units, tutorial letters, assignments and other resources.",
+ "Check your myLife student email regularly because the university may send important notices there.",
+ "Always sign out when using a shared or public device."
+ ],"https://my.unisa.ac.za/"],
+ ["Assignments and submission","Always follow the instructions and deadlines published for the specific module.",[
+ "Open the module site on myUNISA and read the latest tutorial letter and assignment instructions.",
+ "Confirm the assignment number, due date, format and submission requirements.",
+ "Prepare your answers and save a copy of your final work.",
+ "Use the submission instructions for that assignment. Some assessments may use a different submission method.",
+ "Upload the correct file and wait for the submission confirmation.",
+ "Keep the confirmation and check the submission status before the deadline."
+ ],"https://my.unisa.ac.za/"],
+ ["Examinations and results","Use official UNISA notices for examination arrangements and result dates.",[
+ "Check your myUNISA module announcements and official student notices for examination information.",
+ "Confirm the examination format, timetable, venue or online arrangements that apply to you.",
+ "Check that you meet the assessment requirements for the module.",
+ "Follow the instructions for identification, permitted materials and online assessment where applicable.",
+ "After the examination period, check the official results channel and your academic record.",
+ "If you believe a result is incorrect, follow the formal UNISA query or appeal process and its deadlines."
+ ],"https://www.unisa.ac.za/"],
+ ["Recognition of Prior Learning (RPL)","RPL may allow relevant prior learning to be assessed for access or credit, subject to UNISA policy and assessment.",[
+ "Read the current UNISA RPL policy and identify the RPL route relevant to your circumstances.",
+ "Check whether your qualification and the learning you want recognised are eligible for assessment.",
+ "Collect evidence that demonstrates your prior learning, experience and achieved competencies.",
+ "Follow the application instructions for the relevant RPL process. Do not assume that work experience automatically gives module credits.",
+ "Submit the required portfolio and supporting documents through the official channel.",
+ "Keep your submission reference and wait for the formal assessment outcome before planning registration."
+ ],"https://www.unisa.ac.za/"],
+ ["Academic records and proof of registration","Keep copies of your official academic documents for planning and applications.",[
+ "Sign in to the official UNISA student system.",
+ "Open the relevant academic record, results or registration section.",
+ "Select the document or academic year you need, where the service allows it.",
+ "Download or print the official document and check that your personal and qualification details are correct.",
+ "Store the document securely and use the official UNISA process if information is missing or incorrect."
+ ],"https://my.unisa.ac.za/"]
+ ];
+ const body='<div class="guide-intro"><p>Choose a topic below to follow a practical walkthrough. Steps are general guidance; the exact screens, dates and requirements can change, so always confirm the latest instructions with UNISA.</p></div><div class="guide-list">'+tutorials.map((t,i)=>'<details class="guide-topic"'+(i===0?' open':'')+'><summary><span class="guide-number">'+String(i+1).padStart(2,"0")+'</span><span class="guide-topic-title"><strong>'+t[0]+'</strong><small>'+t[1]+'</small></span><span class="guide-chevron" aria-hidden="true">⌄</span></summary><div class="guide-steps"><ol>'+t[2].map(step=>'<li>'+step+'</li>').join("")+'</ol><a class="guide-official-link" href="'+t[3]+'" target="_blank" rel="noopener">Continue to the official UNISA information ↗</a></div></details>').join("")+'</div><p class="portal-note">Scholentra is an independent student-support platform and is not affiliated with or endorsed by UNISA. This guide is for orientation only. UNISA policies, dates, procedures and systems take precedence. Never share your password or one-time PIN with anyone.</p>';
+ shell("STUDENT SUPPORT","UNISA student guide","Learn how to apply, register, manage your modules and navigate important student processes.",body);return;
  }
  if(page==="catalogue.html"){
  const catalogueSession=await needAuth("catalogue");if(!catalogueSession)return;
