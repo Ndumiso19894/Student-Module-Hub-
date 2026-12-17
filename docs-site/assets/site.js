@@ -5,6 +5,7 @@
   }
 })();
 document.addEventListener("DOMContentLoaded",function(){
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(error){console.warn("Scholentra offline support could not start.",error);});}
   var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
   var home=page===""||page==="index.html";
   var nav=document.querySelector(".nav-links");
