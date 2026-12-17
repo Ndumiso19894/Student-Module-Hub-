@@ -68,6 +68,7 @@ document.addEventListener("DOMContentLoaded",function(){
     authControl.querySelector(".profile-name").textContent=name;
     authControl.querySelector(".profile-full-name").textContent=session.user.user_metadata&&(session.user.user_metadata.display_name||session.user.user_metadata.full_name)||session.user.email||"Signed in";
     authControl.querySelector(".profile-dropdown-heading small").textContent=session.user.email||"";
+    if(db&&db.from){db.from("profiles").select("display_name,role").eq("id",session.user.id).maybeSingle().then(function(result){if(result.data){if(result.data.display_name){authControl.querySelector(".profile-name").textContent=result.data.display_name.trim().split(/\\s+/)[0];authControl.querySelector(".profile-full-name").textContent=result.data.display_name;}if(result.data.role==="admin"&&!authControl.querySelector("[data-admin-link]")){var adminLink=document.createElement("a");adminLink.href="admin.html";adminLink.textContent="Administrator portal";adminLink.setAttribute("data-admin-link","");authControl.querySelector(".profile-dropdown").insertBefore(adminLink,authControl.querySelector(".profile-signout"));}}});}
     var trigger=authControl.querySelector(".profile-trigger"),menu=authControl.querySelector(".profile-dropdown");
     trigger.addEventListener("click",function(){
       var open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",open?"true":"false");
