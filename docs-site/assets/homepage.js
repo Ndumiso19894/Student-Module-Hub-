@@ -1,4 +1,40 @@
+function initGuideCarousel(){
+ const root=document.querySelector("[data-carousel]");
+ if(!root)return;
+ const track=root.querySelector(".guide-carousel-slides");
+ const slides=Array.from(root.querySelectorAll("[data-slide]"));
+ const dots=Array.from(root.querySelectorAll("[data-slide-to]"));
+ const count=root.querySelector("[data-slide-count]");
+ const previous=root.querySelector("[data-carousel-prev]");
+ const next=root.querySelector("[data-carousel-next]");
+ if(!track||slides.length<2||dots.length!==slides.length)return;
+ let active=0,timer=null,touchStartX=null;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function show(index){
+  active=(index+slides.length)%slides.length;
+  track.style.transform="translate3d(-"+(active*100)+"%,0,0)";
+  slides.forEach(function(slide,i){slide.setAttribute("aria-hidden",i===active?"false":"true");slide.inert=i!==active;});
+  dots.forEach(function(dot,i){dot.setAttribute("aria-pressed",i===active?"true":"false");});
+  if(count)count.textContent=String(active+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
+ }
+ function stop(){if(timer){window.clearInterval(timer);timer=null;}}
+ function start(){stop();if(!reduced&&!document.hidden)timer=window.setInterval(function(){show(active+1);},6500);}
+ if(previous)previous.addEventListener("click",function(){show(active-1);start();});
+ if(next)next.addEventListener("click",function(){show(active+1);start();});
+ dots.forEach(function(dot,i){dot.addEventListener("click",function(){show(i);start();});});
+ root.addEventListener("mouseenter",stop);
+ root.addEventListener("mouseleave",start);
+ root.addEventListener("focusin",stop);
+ root.addEventListener("focusout",function(event){if(!root.contains(event.relatedTarget))start();});
+ root.addEventListener("touchstart",function(event){touchStartX=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientX:null;},{passive:true});
+ root.addEventListener("touchend",function(event){if(touchStartX===null)return;const delta=event.changedTouches[0].clientX-touchStartX;touchStartX=null;if(Math.abs(delta)>45){show(active+(delta<0?1:-1));start();}},{passive:true});
+ document.addEventListener("visibilitychange",function(){if(document.hidden)stop();else start();});
+ show(0);start();
+}
+
 document.addEventListener("DOMContentLoaded",async function(){
+ initGuideCarousel();
+ if("serviceWorker" in navigator&&location.protocol.indexOf("https:")===0){navigator.serviceWorker.register("./sw.js").catch(function(error){console.warn("Site cache registration failed",error);});}
  const db=window.scholentraDb,grid=document.getElementById("home-module-grid"),status=document.getElementById("home-library-status");
  const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
