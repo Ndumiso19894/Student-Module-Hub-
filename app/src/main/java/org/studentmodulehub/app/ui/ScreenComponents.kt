@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,9 +38,16 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SupportAgent
@@ -53,6 +61,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
@@ -72,7 +81,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -186,6 +194,8 @@ internal fun HubTopBar(
     onTitleClick: () -> Unit,
     showSearch: Boolean,
     onSearch: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshing: Boolean,
     onMenuSelect: (String) -> Unit
 ) {
     Row(
@@ -225,6 +235,9 @@ internal fun HubTopBar(
                 onClick = onTitleClick
             )
         )
+        IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(TouchTarget)) {
+            Icon(Icons.Filled.Refresh, contentDescription = if (refreshing) "Refreshing study data" else "Refresh study data", tint = if (refreshing) Muted else Teal)
+        }
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
                 Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Teal)
@@ -240,63 +253,68 @@ internal fun HubTopBar(
 }
 
 @Composable
-internal fun HubBottomBar(selected: HubTab?, onSelect: (HubTab) -> Unit) {
-    // Five primary destinations; secondary routes remain available through the drawer.
+internal fun HubBottomBar(
+    selected: HubTab?,
+    onSelect: (HubTab) -> Unit,
+    onSearch: () -> Unit
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(10.dp)
-            .background(Surface)
-            .navigationBarsPadding()
+        modifier = Modifier.fillMaxWidth().shadow(10.dp).background(Surface).navigationBarsPadding()
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline))
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            HubTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = TouchTarget)
-                        .clickable(
-                            onClickLabel = "${tab.label} tab",
-                            onClick = { onSelect(tab) }
-                        )
-                        .semantics { contentDescription = "${tab.label} tab" }
-                        .padding(vertical = Space.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 68.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubTab.entries.take(2).forEach { tab ->
+                BottomTabItem(tab, selected == tab, Modifier.weight(1f)) { onSelect(tab) }
+            }
+            Box(Modifier.weight(1f).heightIn(min = TouchTarget), contentAlignment = Alignment.Center) {
+                FloatingActionButton(
+                    onClick = onSearch,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Search modules" },
+                    shape = CircleShape,
+                    containerColor = BlueBright,
+                    contentColor = Color.White
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 56.dp, height = 30.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(if (isSelected) BlueMist else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            tabIcon(tab),
-                            contentDescription = null,
-                            tint = if (isSelected) BlueBright else Muted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Text(
-                        tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) BlueBright else Muted,
-                        maxLines = 1
-                    )
+                    Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
             }
+            HubTab.entries.drop(2).forEach { tab ->
+                BottomTabItem(tab, selected == tab, Modifier.weight(1f)) { onSelect(tab) }
+            }
         }
+    }
+}
+
+@Composable
+private fun BottomTabItem(tab: HubTab, isSelected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier.heightIn(min = TouchTarget)
+            .clickable(onClickLabel = "${tab.label} tab", onClick = onClick)
+            .semantics { contentDescription = "${tab.label} tab" }
+            .padding(vertical = Space.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(width = 48.dp, height = 28.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(if (isSelected) BlueMist else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(tabIcon(tab), contentDescription = null,
+                tint = if (isSelected) BlueBright else Muted, modifier = Modifier.size(21.dp))
+        }
+        Text(tab.label, style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (isSelected) BlueBright else Muted, maxLines = 1)
     }
 }
 
 private fun tabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Home -> Icons.Filled.Home
     HubTab.Modules -> Icons.Filled.MenuBook
-    HubTab.Favorites -> Icons.Filled.Star
     HubTab.Downloads -> Icons.Filled.Download
     HubTab.Profile -> Icons.Filled.Person
 }
@@ -355,7 +373,7 @@ internal fun ModuleRow(
         Icon(
             if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
             contentDescription = if (favorite) "Remove ${folder.name} from favourites" else "Save ${folder.name} to favourites",
-            tint = if (favorite) Gold else Muted,
+            tint = if (favorite) Teal else Muted,
             modifier = Modifier
                 .size(TouchTarget)
                 .clip(CircleShape)
@@ -392,7 +410,7 @@ internal fun HubLegalFooter(onPrivacy: () -> Unit, onTerms: () -> Unit) {
             Text("•", color = Teal, style = MaterialTheme.typography.labelSmall)
             Text(
                 "Terms & Conditions",
-                color = SoftGold,
+                color = Teal,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -443,7 +461,7 @@ internal fun ModuleGridCard(
             Icon(
                 if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                 contentDescription = if (favorite) "Remove ${folder.name} from favourites" else "Save ${folder.name} to favourites",
-                tint = if (favorite) Gold else Muted,
+                tint = if (favorite) Teal else Muted,
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
@@ -566,12 +584,12 @@ internal fun ServiceTile(
 /* ------------------------------------------------------------------------- */
 
 @Composable
-internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean) {
+internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active: Boolean, paused: Boolean = false) {
     val size = sizeBytes.toLongOrNull()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        HubBadge(text = "PDF", color = AccentText, background = PaleGold)
+        HubBadge(text = "FILE", color = AccentText, background = PaleGold)
         Text(
-            if (size != null && size > 0L) formatFileSize(size) else "PDF document",
+            if (size != null && size > 0L) formatFileSize(size) else "Document",
             style = MaterialTheme.typography.labelSmall,
             color = Muted
         )
@@ -584,20 +602,20 @@ internal fun FileMetaRow(sizeBytes: String, progress: Pair<Long, Long>?, active:
         Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
             Text(
                 if (active) {
-                    if (known) "Downloading… $percent%" else "Downloading… ${formatFileSize(received)}"
+                    if (paused) "Paused · $percent%" else if (known) "Downloading… $percent%" else "Downloading… ${formatFileSize(received)}"
                 } else "Downloaded",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (active) Blue else Success
             )
+            if (known) Text("${formatFileSize(received)} / ${formatFileSize(total)}", style = MaterialTheme.typography.labelSmall, color = Muted)
             HubProgressBar(fraction = if (known) percent / 100f else null)
         }
     }
 }
 
 /**
- * Document row for Drive study materials: thumbnail preview (opens the
- * in-app viewer), cleaned title, derived category, size and live download
- * progress. Touch targets: thumbnail = preview, row = preview, button = download.
+ * Document row for study materials with separate Download and open and
+ * Save to device actions.
  */
 @Composable
 internal fun DocumentRow(
@@ -607,11 +625,14 @@ internal fun DocumentRow(
     moduleName: String,
     progress: Pair<Long, Long>?,
     active: Boolean,
+    paused: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = true,
     onPreview: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onSaveToDevice: () -> Unit,
+    onTogglePause: () -> Unit
 ) {
     Row(
         modifier = modifier
@@ -619,7 +640,7 @@ internal fun DocumentRow(
             .clip(RoundedCornerShape(Radius.card))
             .background(Surface)
             .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
-            .clickable(onClickLabel = "Open preview of ${cleanDrivePdfTitle(pdf.name, moduleName)}", onClick = onPreview)
+            .clickable(onClickLabel = "Download and open ${cleanDrivePdfTitle(pdf.name, moduleName)}", onClick = onDownload)
             .padding(Space.md),
         verticalAlignment = Alignment.Top
     ) {
@@ -648,14 +669,28 @@ internal fun DocumentRow(
                 color = Teal,
                 fontWeight = FontWeight.SemiBold
             )
-            FileMetaRow(pdf.sizeBytes, progress, active)
+            FileMetaRow(pdf.sizeBytes, progress, active, paused)
             HubButton(
-                label = if (active) "Downloading…" else "Choose folder & download",
+                label = if (active) { if (paused) "Paused" else "Downloading…" } else "Download and open",
                 onClick = onDownload,
                 enabled = enabled && !active,
                 variant = HubButtonVariant.Primary,
                 fullWidth = true
             )
+            TextButton(
+                onClick = onSaveToDevice,
+                enabled = enabled && !active,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(Space.xs))
+                Text("Save to device")
+            }
+            if (active) {
+                androidx.compose.material3.TextButton(onClick = onTogglePause) {
+                    Text(if (paused) "Resume download" else "Pause download")
+                }
+            }
         }
     }
 }
@@ -682,61 +717,127 @@ internal fun DrivePdfPreviewThumbnail(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    var retryCount by remember(pdf.id, folderId) { mutableIntStateOf(0) }
-    val preview by produceState<Bitmap?>(initialValue = null, key1 = pdf.id, key2 = folderId, key3 = retryCount) {
+    val fileType = pdf.name.substringAfterLast('.', "").uppercase(java.util.Locale.ROOT)
+        .ifBlank { "FILE" }
+    val fileIcon = when (fileType) {
+        "PDF" -> Icons.Filled.PictureAsPdf
+        "DOC", "DOCX", "RTF", "ODT", "TXT", "MD" -> Icons.Filled.Description
+        "XLS", "XLSX", "CSV", "ODS" -> Icons.Filled.TableChart
+        "PPT", "PPTX", "ODP" -> Icons.Filled.Slideshow
+        else -> Icons.Filled.InsertDriveFile
+    }
+    val tint = when (fileType) {
+        "PDF" -> Color(0xFFB42318)
+        "DOC", "DOCX", "RTF", "ODT" -> Color(0xFF185ABD)
+        "XLS", "XLSX", "CSV", "ODS" -> Color(0xFF188038)
+        "PPT", "PPTX", "ODP" -> Color(0xFFD24726)
+        else -> Blue
+    }
+    val thumbnailFile = File(
+        studymateCacheDirectory(context, "thumbnails"),
+        drivePdfPreviewCacheKey(pdf.id, folderId, pdf.sizeBytes + ":" + pdf.modifiedAt) + ".jpg"
+    )
+    val thumbnail by produceState<Bitmap?>(initialValue = null, pdf.id, folderId, pdf.sizeBytes, pdf.modifiedAt) {
         value = withContext(Dispatchers.IO) {
             try {
-                val cache = studymateCacheDirectory(context, "pdf-previews")
-                val safeId = drivePdfPreviewCacheKey(pdf.id, folderId)
-                val file = File(cache, "$safeId.jpg")
-                var bitmap = decodeDrivePdfThumbnail(file)
-                if (bitmap != null) file.setLastModified(System.currentTimeMillis())
-                if (bitmap == null) {
-                    file.delete()
-                    try {
-                        backend.downloadDrivePdfThumbnail(pdf.id, folderId, file)
-                        bitmap = decodeDrivePdfThumbnail(file)
-                    } catch (error: Exception) {
-                        android.util.Log.w("StudentModuleHub", "Thumbnail generation failed for ${pdf.id}", error)
-                    }
-                }
-                bitmap
-            } catch (error: Exception) {
-                android.util.Log.w("StudentModuleHub", "Thumbnail load failed for ${pdf.id}", error)
+                backend.downloadDrivePdfThumbnail(pdf.id, folderId, thumbnailFile)
+                decodeDrivePdfThumbnail(thumbnailFile)
+            } catch (_: Exception) {
                 null
             }
         }
     }
-    androidx.compose.runtime.DisposableEffect(preview) {
-        onDispose {
-            preview?.let { if (!it.isRecycled) it.recycle() }
+
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFFEDF1F7))
+            .clickable(onClickLabel = "Download and open $fileType document", onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (thumbnail != null) {
+            Image(
+                bitmap = thumbnail!!.asImageBitmap(),
+                contentDescription = "$fileType document preview",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(fileIcon, contentDescription = "$fileType file", tint = tint, modifier = Modifier.size(34.dp))
+                Text(fileType, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
         }
     }
-    val label = "Open preview of ${cleanDrivePdfTitle(pdf.name, "")}"
-    if (preview != null) {
-        Image(
-            bitmap = preview!!.asImageBitmap(),
-            contentDescription = label,
-            modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = label, onClick = onClick),
-            contentScale = ContentScale.Fit
+}
+
+@Composable
+internal fun DocumentGridCard(
+    pdf: DriveFolderPdf,
+    folderId: String,
+    backend: Backend,
+    moduleName: String,
+    progress: Pair<Long, Long>?,
+    active: Boolean,
+    paused: Boolean,
+    enabled: Boolean,
+    onDownload: () -> Unit,
+    onSaveToDevice: () -> Unit,
+    onTogglePause: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.card))
+            .background(Surface)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, Hairline), RoundedCornerShape(Radius.card))
+            .padding(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
+    ) {
+        DrivePdfPreviewThumbnail(
+            pdf = pdf,
+            folderId = folderId,
+            backend = backend,
+            modifier = Modifier.fillMaxWidth().height(166.dp),
+            onClick = onDownload
         )
-    } else {
-        Box(
-            modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFEDF1F7))
-                .clickable(onClickLabel = label, onClick = onClick),
-            contentAlignment = Alignment.Center
+        Text(
+            cleanDrivePdfTitle(pdf.name, moduleName),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = Ink,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            drivePdfCategory(pdf.name),
+            style = MaterialTheme.typography.labelSmall,
+            color = Teal,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        FileMetaRow(pdf.sizeBytes, progress, active, paused)
+        HubButton(
+            label = if (active) { if (paused) "Paused" else "Downloading…" } else "Download and open",
+            onClick = onDownload,
+            enabled = enabled && !active,
+            variant = HubButtonVariant.Primary,
+            fullWidth = true
+        )
+        TextButton(
+            onClick = onSaveToDevice,
+            enabled = enabled && !active,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.MenuBook, contentDescription = null, tint = Blue, modifier = Modifier.size(22.dp))
-                Text("Preview", color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text(
-                    "Retry thumbnail",
-                    color = AccentText,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.clickable(onClickLabel = "Retry thumbnail", onClick = { retryCount++ }).padding(2.dp)
-                )
+            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(Space.xs))
+            Text("Save to device")
+        }
+        if (active) {
+            androidx.compose.material3.TextButton(onClick = onTogglePause, modifier = Modifier.fillMaxWidth()) {
+                Text(if (paused) "Resume download" else "Pause download")
             }
         }
     }
@@ -958,36 +1059,64 @@ private fun ContactActionRow(
 }
 
 @Composable
-internal fun HubNavigationDrawer(currentRoute: String, onSelect: (String) -> Unit) {
+internal fun HubNavigationDrawer(
+    currentRoute: String,
+    isAdmin: Boolean = false,
+    onSelect: (String) -> Unit
+) {
     ModalDrawerSheet(drawerContainerColor = Surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.lg)) {
             Text("STUDYMATE", color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Your study companion", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = Hairline)
-        val destinations = listOf(
-            "Home" to "home", "Modules" to "modules", "Favourites" to "favorites",
-            "Downloads" to "downloads", "Student Guide" to "guide", "Student services" to "services",
-            "Contact & support" to "contact", "My profile" to "profile", "Settings" to "settings",
-            "About the founder" to "founder"
-        )
-        destinations.forEach { (label, action) ->
-            val route = when (action) {
-                "home" -> Routes.HOME; "modules" -> Routes.MODULES; "favorites" -> Routes.FAVORITES
-                "downloads" -> Routes.DOWNLOADS; "guide" -> Routes.STUDENT_GUIDE; "services" -> Routes.SERVICES
-                "contact" -> Routes.CONTACT; "profile" -> Routes.PROFILE; "settings" -> Routes.SETTINGS
-                else -> "founder"
-            }
-            NavigationDrawerItem(
-                label = { Text(label) },
-                selected = currentRoute == route,
-                onClick = { onSelect(action) },
-                modifier = Modifier.padding(horizontal = Space.sm, vertical = 1.dp)
+        val groups = buildList {
+            add("STUDY" to listOf(
+                "Home" to ("home" to Routes.HOME),
+                "Modules" to ("modules" to Routes.MODULES),
+                "Favourites" to ("favorites" to Routes.FAVORITES),
+                "Downloads" to ("downloads" to Routes.DOWNLOADS),
+                "UNISA Student Guide" to ("guide" to Routes.STUDENT_GUIDE)
+            ))
+            add("SUPPORT" to listOf(
+                "Student services" to ("services" to Routes.SERVICES),
+                "Request a module" to ("request" to Routes.REQUEST),
+                "Student reviews" to ("reviews" to Routes.REVIEWS),
+                "Student videos" to ("youtube" to Routes.YOUTUBE),
+                "Contact & support" to ("contact" to Routes.CONTACT)
+            ))
+            add("ACCOUNT" to listOf(
+                "My profile" to ("profile" to Routes.PROFILE),
+                "Settings" to ("settings" to Routes.SETTINGS),
+                "About the founder" to ("founder" to Routes.FOUNDER)
+            ))
+            if (isAdmin) add("ADMIN" to listOf("Admin control center" to ("admin" to Routes.ADMIN)))
+        }
+        groups.forEach { (heading, destinations) ->
+            Text(
+                heading,
+                color = AccentText,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = Space.lg, top = Space.md, bottom = Space.xs)
             )
+            destinations.forEach { (label, destination) ->
+                val (action, route) = destination
+                NavigationDrawerItem(
+                    label = { Text(label) },
+                    selected = currentRoute == route,
+                    onClick = { onSelect(action) },
+                    modifier = Modifier.padding(horizontal = Space.sm, vertical = 1.dp)
+                )
+            }
         }
         Spacer(Modifier.height(Space.md))
         androidx.compose.material3.HorizontalDivider(color = Hairline)
-        Text("Independent student-support resource · Not affiliated with UNISA", color = Muted,
-            style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(Space.lg))
+        Text(
+            "Independent student-support resource · Not affiliated with UNISA",
+            color = Muted,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(Space.lg)
+        )
     }
 }

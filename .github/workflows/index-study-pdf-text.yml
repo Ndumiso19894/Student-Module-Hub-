@@ -1,0 +1,47 @@
+name: Index study PDF text
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/index-study-pdf-text.yml"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Re-index all published PDFs
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+# Daily runs index only new or changed published PDFs; manual runs may force a re-index.
+
+jobs:
+  index-pdfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF text extractor
+        run: python -m pip install --disable-pip-version-check pypdf
+      - name: Extract and index published study PDFs
+        env:
+          SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FORCE_REINDEX: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY}" ]; then
+            echo "::error::The SUPABASE_SERVICE_ROLE_KEY GitHub Actions secret is missing."
+            exit 1
+          fi
+          python scripts/index_study_pdf_text.py

@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.telegram-worker-scheduler]
 verify_jwt = false
+
+[functions.mega-materials]
+verify_jwt = true

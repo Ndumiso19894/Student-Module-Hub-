@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     var section by remember { mutableStateOf("menu") }
+    var adminQuery by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var qs by remember { mutableStateOf<List<Qualification>>(emptyList()) }
@@ -151,21 +152,78 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
     if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = NavyMist)
     when(section) {
         "menu" -> {
-            Text("STUDENT ADMINISTRATION", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            HubCard("Student accounts", "Review registered student profiles and account roles.", "Manage students") { section="students"; job { students = backend.students() } }
+            OutlinedTextField(
+                value = adminQuery,
+                onValueChange = { adminQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search admin tools") },
+                placeholder = { Text("Accounts, Telegram, storage, catalogue…") },
+                enabled = !busy
+            )
+            val query = adminQuery.trim()
+            fun matches(vararg terms: String): Boolean =
+                query.isBlank() || terms.any { it.contains(query, ignoreCase = true) }
 
-            Text("TELEGRAM CENTRE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            HubCard("Telegram module manager", "Search UNISA module groups, review bot results, manage memberships and collect study documents.", "Open Telegram centre") { loadTelegramManager() }
+            if (matches("student accounts", "student profiles", "registered users", "account roles", "manage students")) {
+                Text("STUDENT MANAGEMENT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Student accounts", "Review registered student profiles and account roles.", "Manage students") {
+                    section = "students"; job { students = backend.students() }
+                }
+            }
 
-            HubCard("Cloud storage", "Manage the primary Google Drive, MEGA1 and MEGA2 storage locations.", "Manage storage") { loadStorageManagement() }
-            Text("STUDY CONTENT & LIBRARY", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            HubCard("Google Drive module folders", "Manage the Drive folders that supply student study materials.", "View module folders") { section="driveFolders"; job { driveFolders = backend.driveModuleFolders() } }
-            HubCard("Module catalogue", "Add or manage colleges, qualifications and module records.", "Manage catalogue") { loadQualifications() }
-            HubCard("Archived UNISA catalogue", "Review the preserved catalogue records that are hidden from student browsing.", "Open archive") { loadQualifications() }
+            if (matches("telegram collection", "module search", "groups", "live diagnostics", "bot results")) {
+                Text("TELEGRAM COLLECTION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Telegram collection", "Search UNISA modules, manage groups and memberships, collect documents, and inspect live diagnostics.", "Open Telegram centre") {
+                    loadTelegramManager()
+                }
+            }
 
-            Text("MEDIA & COMMUNICATION", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
-            HubCard("PerfectZA YouTube", "Choose the featured video shown in the student video section.", "Manage videos") { section="youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() } }
-            OutlinedButton(onClick=onExit, modifier=Modifier.fillMaxWidth()) { Text("Back to dashboard") }
+            if (matches("cloud storage", "google drive", "mega1", "mega2", "mega3", "mega4", "mega5", "storage locations")) {
+                Text("CLOUD STORAGE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Cloud storage", "Manage the primary Google Drive and all five MEGA storage accounts.", "Manage storage") {
+                    loadStorageManagement()
+                }
+            }
+
+            if (matches("drive module folders", "module folders", "drive files", "organize and sync")) {
+                Text("STUDY LIBRARY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Drive module folders", "Manage the Drive folders that supply student study materials.", "Browse folders") {
+                    section = "driveFolders"; job { driveFolders = backend.driveModuleFolders() }
+                }
+            }
+            if (matches("module catalogue", "catalogue", "colleges", "qualifications", "module records")) {
+                Text("CATALOGUE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Module catalogue", "Add or manage colleges, qualifications and module records.", "Manage catalogue") {
+                    loadQualifications()
+                }
+            }
+            if (matches("archived catalogue", "archived unisa catalogue", "archive", "preserved records")) {
+                HubCard("Archived UNISA catalogue", "Review preserved catalogue records that are hidden from student browsing.", "Open archive") {
+                    loadQualifications()
+                }
+            }
+
+            if (matches("featured youtube", "youtube", "media", "featured videos")) {
+                Text("MEDIA & COMMUNICATION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HubCard("Featured YouTube / media", "Choose the video highlighted in the student video section.", "Manage videos") {
+                    section = "youtube"; job { featuredYoutubeUrl = backend.youtubeFeaturedVideo() }
+                }
+            }
+            val searchableAdminTerms = listOf(
+                "student accounts", "student profiles", "registered users", "account roles", "manage students",
+                "telegram collection", "module search", "groups", "live diagnostics", "bot results",
+                "cloud storage", "google drive", "mega1", "mega2", "mega3", "mega4", "mega5", "storage locations",
+                "drive module folders", "module folders", "drive files", "organize and sync",
+                "module catalogue", "catalogue", "colleges", "qualifications", "module records",
+                "archived catalogue", "archived unisa catalogue", "archive", "preserved records",
+                "featured youtube", "youtube", "media", "featured videos"
+            )
+            if (query.isNotBlank() && searchableAdminTerms.none { it.contains(query, ignoreCase = true) }) {
+                Text("No admin sections match “$query”. Try accounts, Telegram, storage, catalogue or YouTube.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text("Back to dashboard") }
         }
         "youtube" -> {
             PageHeader("PerfectZA YouTube", "Set the video highlighted for students. The latest uploads are shown automatically in the student video section.")
@@ -183,9 +241,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             OutlinedButton(onClick={ section="menu" }) { Text("Back to administrator menu") }
         }
         "storage" -> {
-            PageHeader("Cloud storage", "Manage the primary Google Drive, MEGA1 and MEGA2 storage locations.")
+            PageHeader("Cloud storage", "Manage the primary Google Drive and all five MEGA storage accounts.")
             Text(
-                "New documents are stored in MEGA1 first, then MEGA2 when MEGA1 cannot fit the file while keeping its reserved space, and then the primary Google Drive. Existing files are never moved.",
+                "New documents are stored in the first connected MEGA account with enough space, checking MEGA1 through MEGA5 in priority order, then the primary Google Drive. Existing files are never moved.",
                 style=MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -228,7 +286,7 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
             val megaAccounts = storageAccounts.filter { it.provider == "mega" }.sortedBy { it.priority }
             Text("MEGA CLOUD STORAGE", style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
             Text(
-                "MEGA1 is used first. When it cannot fit the next document while keeping its reserve, new uploads automatically continue to MEGA2. Google Drive remains the next fallback. Existing files are never moved.",
+                "MEGA1 through MEGA5 are checked in priority order. New uploads use the first connected account with enough free space after its reserve; Google Drive remains the fallback. Existing files are never moved.",
                 style=MaterialTheme.typography.bodySmall
             )
             if (megaAccounts.isEmpty()) {

@@ -120,7 +120,7 @@ class NavStackTest {
     fun `tab lookup maps folder browsing onto the modules tab`() {
         assertEquals(HubTab.Modules, HubTab.of(Routes.FOLDER))
         assertEquals(HubTab.Home, HubTab.of(Routes.HOME))
-        assertEquals(HubTab.Favorites, HubTab.of(Routes.FAVORITES))
+        assertNull(HubTab.of(Routes.FAVORITES))
         assertEquals(HubTab.Downloads, HubTab.of(Routes.DOWNLOADS))
         assertEquals(HubTab.Profile, HubTab.of(Routes.PROFILE))
         assertEquals(HubTab.Modules, HubTab.of(Routes.FOLDER))

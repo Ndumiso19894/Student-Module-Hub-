@@ -1,0 +1,140 @@
+name: Generate Student Module Hub Phone Walkthrough
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-phone-walkthrough.yml'
+      - '.github/scripts/record-phone-walkthrough.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-module-hub-phone-walkthrough
+  cancel-in-progress: false
+
+jobs:
+  walkthrough:
+    name: Build, record and render the 90-second walkthrough
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Gradle wrapper
+        run: |
+          gradle wrapper --gradle-version 8.9 --distribution-type bin --no-daemon
+          chmod +x ./gradlew
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Install video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python3 -m pip install --user --break-system-packages numpy
+
+      - name: Boot Android and record the real app UI
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 4096 -cores 4
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: |
+            set -eu
+            adb wait-for-device
+            for attempt in $(seq 1 180); do
+              state="$(adb get-state 2>/dev/null || true)"
+              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              package_manager="$(adb shell cmd package list packages >/dev/null 2>&1 && echo ready || true)"
+              if [ "$state" = "device" ] && [ "$boot" = "1" ] && [ "$package_manager" = "ready" ]; then
+                break
+              fi
+              if [ "$attempt" -eq 180 ]; then
+                echo "Android did not become ready."
+                adb devices -l || true
+                exit 1
+              fi
+              sleep 5
+            done
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm path org.studentmodulehub.app
+            python3 .github/scripts/record-phone-walkthrough.py
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+
+      - name: Render vertical 1080x1920 MP4 with original instrumental music
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          test -s walkthrough-raw.mp4
+          test -s background-music.wav
+          test -s walkthrough-captions.srt
+          ffmpeg -y -i walkthrough-raw.mp4 -i background-music.wav \
+            -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,subtitles=walkthrough-captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H0010182B,BorderStyle=1,Outline=2,Shadow=0,MarginV=105,Alignment=2'" \
+            -map 0:v:0 -map 1:a:0 -t 90 -r 30 -c:v libx264 -preset medium -crf 20 \
+            -c:a aac -b:a 192k -movflags +faststart \
+            output/Student-Module-Hub-Phone-Walkthrough-90s.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration \
+            -of json output/Student-Module-Hub-Phone-Walkthrough-90s.mp4
+          python3 - <<'PY'
+          import json, subprocess
+          p = "output/Student-Module-Hub-Phone-Walkthrough-90s.mp4"
+          data = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries", "format=duration",
+              "-of", "json", p
+          ]))
+          duration = float(data["format"]["duration"])
+          assert 89.8 <= duration <= 90.2, f"Expected 90 seconds, got {duration}"
+          print(f"Verified final duration: {duration:.3f}s")
+          PY
+
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: Student-Module-Hub-Phone-Walkthrough-90s
+          path: |
+            output/Student-Module-Hub-Phone-Walkthrough-90s.mp4
+            walkthrough-raw.mp4
+            walkthrough-captions.srt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload diagnostics if recording fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Student-Module-Hub-Walkthrough-Diagnostics
+          path: |
+            walkthrough-start.png
+            walkthrough-start-ui.xml
+            walkthrough-ui.xml
+            walkthrough-ui-dump.log
+            walkthrough-logcat-start.txt
+          if-no-files-found: ignore
+          retention-days: 7

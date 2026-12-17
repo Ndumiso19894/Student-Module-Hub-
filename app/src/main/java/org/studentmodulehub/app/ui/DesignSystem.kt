@@ -488,7 +488,7 @@ fun HubProgressBar(fraction: Float?, modifier: Modifier = Modifier) {
                     .fillMaxWidth(value)
                     .height(6.dp)
                     .clip(shape)
-                    .background(Gold)
+                    .background(BlueBright)
             )
         } else {
             Box(Modifier.fillMaxWidth(0.35f).height(6.dp).clip(shape).background(Blue))

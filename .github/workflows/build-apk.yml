@@ -1,4 +1,4 @@
-name: Build Student Module Hub APK and verify native Google sign-in # persistent release signing and compatibility verification
+name: Clean rebuild Studymate APK and verify Android package integrity
 
 on:
   workflow_dispatch:
@@ -10,10 +10,17 @@ on:
       - feature/professional-ui-2.2.4
       - feature/white-ui-profile-pdf-preview
       - fix/pdf-preview-thumbnails-safe-controls
+      - fix/2.6.2-download-open-inapp
+      - fix/save-device-file-icons-mega3
+      - feature/pdfium-pdf-document-handler
+      - feature/external-document-opening
       - feature/telegram-collection-controls-diagnostics
       - feature/studymate-branding-updates-cache-downloads
       - feature/studymate-ui-refresh-search-preview
       - arena/df35d770-student-module-hub
+    paths-ignore:
+      - '.github/workflows/generate-phone-walkthrough.yml'
+      - '.github/scripts/record-phone-walkthrough.py'
 
 concurrency:
   group: student-module-hub-release-build-${{ github.ref }}
@@ -73,7 +80,7 @@ jobs:
         run: |
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:'
 
-      - name: Run unit tests and build signed release APK and AAB
+      - name: Clean workspace and rebuild signed release APK and AAB from source
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/student-module-hub-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -85,7 +92,9 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
           test -n "$GOOGLE_WEB_CLIENT_ID"
-          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          gradle --stop || true
+          gradle clean --no-daemon --no-build-cache --rerun-tasks --stacktrace
+          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --no-build-cache --rerun-tasks --stacktrace -PGOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
 
       - name: Verify release identity, signature and update compatibility
         env:
@@ -99,12 +108,19 @@ jobs:
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          echo "### APK archive integrity"
+          unzip -t "$APK" | tail -2
+          echo "### APK 4-byte alignment"
+          "$ZIPALIGN" -c -v 4 "$APK"
           normalize() { tr -d ':[:space:]' | tr 'A-F' 'a-f'; }
           {
             echo "### Release identity"
             "$AAPT" dump badging "$APK" | grep -E "^package:|^application-label:"
             echo "### Release signing certificate"
-            "$APKSIGNER" verify --print-certs "$APK" | grep -iE "SHA-256|SHA-1"
+            "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signature-verification.txt
+            grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" apk-signature-verification.txt
+            grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" apk-signature-verification.txt
             echo "### Keystore certificate"
             keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
           } | tee release-verification.txt
@@ -120,7 +136,7 @@ jobs:
           test "$APK_FP" = "$KEYSTORE_FP"
           echo "APK_MATCHES_CONFIGURED_KEYSTORE=true" | tee -a release-verification.txt
           mkdir -p previous-release
-          if gh run download 46805726257 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir previous-release; then
+          if gh run download 47489106190 --repo "$GITHUB_REPOSITORY" --name Student-Module-Hub-release-apk --dir previous-release; then
             PREVIOUS=$(ls previous-release/*.apk | head -1)
             {
               echo "### Previous release identity"
@@ -179,11 +195,11 @@ jobs:
           body: |
             Studymate ${{ steps.app_version.outputs.version_name }} (version code ${{ steps.app_version.outputs.version_code }}).
 
-            - Refreshed blue-and-teal Studymate design, improved typography and original academic artwork.
-            - In-app update checking and signed APK installation flow.
-            - PDF save-location picker and persistent on-device study downloads.
-            - More reliable PDF previews and source-rendered thumbnails with cache recovery.
-            - Complete paginated primary Google Drive folder and PDF listing.
+            - Removed the bundled PDFium engine and in-app PDF rendering; completed study downloads now open through Android's Open with chooser.
+            - Supports PDF, Word, Excel, PowerPoint, text and other files exposed by the study materials gateway.
+            - Saves offline copies with original filenames and extensions, using Android FileProvider access.
+            - Shows download percentage and transferred/total bytes, with pause/resume from the last verified 1 MiB chunk.
+            - Retains Google sign-in, Supabase authentication, in-app updates and existing app features.
           files: app/build/outputs/apk/release/*.apk
           draft: false
           prerelease: false

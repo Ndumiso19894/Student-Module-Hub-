@@ -92,21 +92,9 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Space.gutter, vertical = Space.md)
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(170.dp)
-                .clip(RoundedCornerShape(Radius.panel))
-        ) {
-            Image(
-                painter = painterResource(R.drawable.studymate_profile_art),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            Box(Modifier.fillMaxSize().background(Navy.copy(alpha = 0.35f)))
+        HubSurface(color = NavyElevated, border = Hairline, radius = Radius.panel) {
             Row(
-                modifier = Modifier.align(Alignment.BottomStart).padding(Space.lg),
+                Modifier.fillMaxWidth().padding(Space.lg),
                 horizontalArrangement = Arrangement.spacedBy(Space.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -114,28 +102,28 @@ fun ProfileScreen(
                     Image(
                         bitmap = avatarBitmap!!,
                         contentDescription = "Student profile picture",
-                        modifier = Modifier.size(58.dp).clip(CircleShape),
+                        modifier = Modifier.size(64.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Monogram(name = profile?.name?.ifBlank { "Student" } ?: "Student", size = 58)
+                    Monogram(profile?.name?.ifBlank { "Student" } ?: "Student", size = 64)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text(
                         profile?.name?.ifBlank { "Student" } ?: "Student",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = androidx.compose.ui.graphics.Color.White,
+                        color = Ink,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         profile?.email.orEmpty().ifBlank { "Not signed in" },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SoftGold
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted
                     )
                     HubBadge(
                         text = (profile?.role ?: "student").uppercase(),
-                        color = Ink,
-                        background = PaleGold
+                        color = BlueBright,
+                        background = BlueMist
                     )
                 }
             }

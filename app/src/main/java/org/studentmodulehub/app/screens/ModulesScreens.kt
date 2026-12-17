@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,8 +44,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.io.File
 
 /* ------------------------------------------------------------------------- */
 /* Study modules (root of the Modules tab)                                    */
@@ -209,24 +213,26 @@ fun FolderScreen(
     moduleName: String,
     downloadProgress: Map<String, Pair<Long, Long>>,
     activeDownloads: Set<String>,
+    pausedDownloads: Set<String>,
     canDownload: Boolean,
     onOpenSubfolder: (DriveModuleFolder) -> Unit,
     onOpenViewer: (DriveFolderPdf) -> Unit,
     onDownload: (DriveFolderPdf) -> Unit,
+    onSaveToDevice: (DriveFolderPdf) -> Unit,
+    onTogglePauseDownload: (String) -> Unit,
     onRetry: () -> Unit,
     onOpenParent: () -> Unit
 ) {
     var query by rememberSaveable(entry.key) { mutableStateOf("") }
-    var display by rememberSaveable(entry.key) { mutableStateOf("Thumbnails") }
-    var page by rememberSaveable(entry.key) { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val viewPreferences = remember { context.getSharedPreferences("studymate_preferences", 0) }
+    var display by rememberSaveable {
+        mutableStateOf(viewPreferences.getString("document_view_mode", "Thumbnails") ?: "Thumbnails")
+    }
 
     val folders = contents?.folders ?: emptyList()
     val pdfs = (contents?.pdfs ?: emptyList())
         .filter { query.isBlank() || smartSearchScore(query, listOf(cleanDrivePdfTitle(it.name, moduleName), it.name)) > 0 }
-    val pageSize = 8
-    val maxPage = ((pdfs.size - 1).coerceAtLeast(0)) / pageSize
-    val safePage = page.coerceIn(0, maxPage)
-    val pagePdfs = pdfs.drop(safePage * pageSize).take(pageSize)
     val folderId = entry.arg.orEmpty()
 
     Column(Modifier.fillMaxSize()) {
@@ -261,7 +267,7 @@ fun FolderScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     Text("MODULE MATERIALS", color = Blue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
                     Text("Find what you need.", color = Ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Browse folders and open your study files.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("${folders.size} folders · ${pdfs.size} documents available.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Image(
                     painter = painterResource(R.drawable.studymate_dashboard_art),
@@ -282,7 +288,10 @@ fun FolderScreen(
                 label = "Display",
                 value = display,
                 options = listOf("Thumbnails", "List"),
-                onSelect = { display = it }
+                onSelect = {
+                    display = it
+                    viewPreferences.edit().putString("document_view_mode", it).apply()
+                }
             )
             Spacer(Modifier.height(Space.md))
         }
@@ -298,80 +307,111 @@ fun FolderScreen(
                     onAction = onRetry
                 )
             }
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = Space.xxl),
-                verticalArrangement = Arrangement.spacedBy(Space.md)
-            ) {
-                if (folders.isNotEmpty()) {
-                    item { SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}") }
-                    items(folders, key = { "folder-" + it.id }) { sub ->
-                        CatalogueRow(
-                            title = sub.name,
-                            subtitle = "Subfolder · open to browse its files",
-                            icon = Icons.Filled.Folder,
-                            actionLabel = "Open folder ${sub.name}",
-                            onClick = { onOpenSubfolder(sub) }
-                        )
-                    }
-                }
-                // Only show the documents section when it has content or the user is searching.
-                // A folder containing subfolders is not an empty module just because this level
-                // has no PDFs of its own.
-                if (pdfs.isNotEmpty() || query.isNotBlank()) {
-                    item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} PDF${if (pdfs.size == 1) "" else "s"} in this module") }
-                }
-                if (pdfs.isEmpty() && query.isNotBlank()) {
-                    item {
-                        HubStatePanel(
-                            kind = HubStateKind.Empty,
-                            title = "No matching documents",
-                            message = "No document matches “${query.trim()}” in this module.",
-                            compact = true
-                        )
-                    }
-                }
-                items(pagePdfs, key = { it.id }) { pdf ->
-                    DocumentRow(
-                        pdf = pdf,
-                        folderId = folderId,
-                        backend = backend,
-                        moduleName = moduleName,
-                        progress = downloadProgress[pdf.id],
-                        active = pdf.id in activeDownloads,
-                        enabled = canDownload,
-                        compact = display == "List",
-                        onPreview = { onOpenViewer(pdf) },
-                        onDownload = { onDownload(pdf) }
-                    )
-                }
-                if (pdfs.size > pageSize) {
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            HubButton(
-                                label = "Previous",
-                                onClick = { page = (safePage - 1).coerceAtLeast(0) },
-                                enabled = safePage > 0,
-                                variant = HubButtonVariant.Secondary,
-                                fullWidth = false
-                            )
-                            Text(
-                                "Page ${safePage + 1} of ${maxPage + 1}",
-                                color = Muted,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            HubButton(
-                                label = "Next",
-                                onClick = { page = (safePage + 1).coerceAtMost(maxPage) },
-                                enabled = safePage < maxPage,
-                                variant = HubButtonVariant.Secondary,
-                                fullWidth = false
+            else -> if (display == "Thumbnails") {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 148.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Space.gutter,
+                        end = Space.gutter,
+                        top = Space.xs,
+                        bottom = Space.xxl
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    if (folders.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}")
+                        }
+                        gridItems(folders, key = { "folder-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { sub ->
+                            CatalogueRow(
+                                title = sub.name,
+                                subtitle = "Subfolder · open to browse its files",
+                                icon = Icons.Filled.Folder,
+                                actionLabel = "Open folder ${sub.name}",
+                                onClick = { onOpenSubfolder(sub) }
                             )
                         }
+                    }
+                    if (pdfs.isNotEmpty() || query.isNotBlank()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module")
+                        }
+                    }
+                    if (pdfs.isEmpty() && query.isNotBlank()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            HubStatePanel(
+                                kind = HubStateKind.Empty,
+                                title = "No matching documents",
+                                message = "No document matches “${query.trim()}” in this module.",
+                                compact = true
+                            )
+                        }
+                    }
+                    gridItems(pdfs, key = { it.id }) { pdf ->
+                        DocumentGridCard(
+                            pdf = pdf,
+                            folderId = folderId,
+                            backend = backend,
+                            moduleName = moduleName,
+                            progress = downloadProgress[pdf.id],
+                            active = pdf.id in activeDownloads,
+                            paused = pdf.id in pausedDownloads,
+                            enabled = canDownload,
+                            onDownload = { onDownload(pdf) },
+                            onSaveToDevice = { onSaveToDevice(pdf) },
+                            onTogglePause = { onTogglePauseDownload(pdf.id) }
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = Space.gutter, end = Space.gutter, bottom = Space.xxl),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    if (folders.isNotEmpty()) {
+                        item { SectionHeader(title = "Folders", subtitle = "${folders.size} folder${if (folders.size == 1) "" else "s"}") }
+                        items(folders, key = { "folder-" + it.id }) { sub ->
+                            CatalogueRow(
+                                title = sub.name,
+                                subtitle = "Subfolder · open to browse its files",
+                                icon = Icons.Filled.Folder,
+                                actionLabel = "Open folder ${sub.name}",
+                                onClick = { onOpenSubfolder(sub) }
+                            )
+                        }
+                    }
+                    if (pdfs.isNotEmpty() || query.isNotBlank()) {
+                        item { SectionHeader(title = "Documents", subtitle = "${pdfs.size} document${if (pdfs.size == 1) "" else "s"} in this module") }
+                    }
+                    if (pdfs.isEmpty() && query.isNotBlank()) {
+                        item {
+                            HubStatePanel(
+                                kind = HubStateKind.Empty,
+                                title = "No matching documents",
+                                message = "No document matches “${query.trim()}” in this module.",
+                                compact = true
+                            )
+                        }
+                    }
+                    items(pdfs, key = { it.id }) { pdf ->
+                        DocumentRow(
+                            pdf = pdf,
+                            folderId = folderId,
+                            backend = backend,
+                            moduleName = moduleName,
+                            progress = downloadProgress[pdf.id],
+                            active = pdf.id in activeDownloads,
+                            paused = pdf.id in pausedDownloads,
+                            enabled = canDownload,
+                            compact = true,
+                            onPreview = { onDownload(pdf) },
+                            onDownload = { onDownload(pdf) },
+                            onSaveToDevice = { onSaveToDevice(pdf) },
+                            onTogglePause = { onTogglePauseDownload(pdf.id) }
+                        )
                     }
                 }
             }
@@ -398,45 +438,25 @@ fun ViewerScreen(
     entry: Screen,
     backend: Backend,
     onBack: () -> Unit,
-    onDownload: () -> Unit
+    onSaveToDevice: (File) -> Unit,
+    onDownloaded: (File) -> Unit
 ) {
-    val pdf = entry.viewer ?: return
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Navy)
-                    .statusBarsPadding()
-                    .padding(end = Space.md),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                androidx.compose.material3.IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Close viewer and go back", tint = androidx.compose.ui.graphics.Color.White)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        cleanDrivePdfTitle(pdf.name, ""),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        maxLines = 1
-                    )
-                    Text(
-                        "Document viewer · ${drivePdfCategory(pdf.name)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SoftGold
-                    )
-                }
-            }
-            Box(Modifier.weight(1f)) {
-                DrivePdfPreviewScreen(
-                    pdf = pdf,
-                    folderId = entry.trail.lastOrNull()?.id.orEmpty(),
-                    backend = backend,
-                    onBack = onBack,
-                    onDownload = onDownload
-                )
+    val localFile = entry.localPdfPath?.let(::File)
+    val title = localFile?.name ?: entry.viewer?.name.orEmpty()
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Save a downloaded copy to a folder on your device, or open the file with a compatible app.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (localFile?.isFile == true) {
+            androidx.compose.material3.Button(onClick = { onSaveToDevice(localFile) }) {
+                Text("Save to device")
             }
         }
+        androidx.compose.material3.TextButton(onClick = onBack) { Text("Back to materials") }
     }
 }
