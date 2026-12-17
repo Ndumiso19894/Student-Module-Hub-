@@ -64,3 +64,46 @@ h1{color:#263746;font-size:clamp(2.9rem,5.3vw,4.7rem);font-weight:750;line-heigh
 .catalogue-meta,.library-toolbar,.library-controls,.module-card,.library-item{border-color:#e4e9ed}.module-card-icon,.library-item-icon{background:#edf3f7;color:#36739c}.module-code{background:#edf3f7;color:#36739c}.module-card-label,.module-card-fav[aria-pressed=true]{color:#36739c}
 @media(max-width:780px){.site-header{background:#fff}.nav-links{background:#fff;border-top:1px solid #e8edf0;box-shadow:0 12px 22px rgba(36,58,74,.09)}.nav-links a{color:#53616c;border-color:#edf0f2}.menu-toggle{border-color:#dce4e9}.menu-toggle span{background:#344b5d}.hero-grid{grid-template-columns:1fr;min-height:auto;padding:52px 0 44px}.hero-visual{min-height:330px;margin-top:8px}}
 @media(max-width:560px){.hero-grid{padding:42px 0 34px}.hero-visual{min-height:300px;transform:none;margin:0}.hero-visual .library-dashboard{width:88%;padding:17px}.section{padding:58px 0}}
+
+
+/* Compact Scholentra homepage: prioritise the study library and student help. */
+.simple-hero{background:#f3f6f8}
+.simple-hero:before{display:none}
+.simple-hero-inner{max-width:1160px;min-height:0;padding:86px 0 78px}
+.simple-hero h1{max-width:760px;margin:20px 0;font-size:clamp(2.8rem,5.4vw,4.6rem)}
+.simple-hero .hero-lede{max-width:620px}
+.simple-hero .hero-actions{margin:27px 0 15px}
+.simple-hero .outline-button{background:#fff;border-color:#cbd5dc;color:#344b5d}
+.simple-hero-note{margin:0;color:#77848d;font-size:.78rem}
+.quick-access-section{padding:28px 0;background:#fff;border-bottom:1px solid #e6ebef}
+.quick-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.quick-access-item{display:flex;align-items:center;gap:15px;min-width:0;padding:20px;border:1px solid #e2e8ec;border-radius:10px;background:#fff;text-align:left;cursor:pointer;transition:border-color .18s,background .18s}
+.quick-access-item:hover{border-color:#a9c1d1;background:#f8fafb}
+.quick-access-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:9px;background:#edf3f7;color:#36739c;font-size:1.25rem}
+.quick-access-item strong,.quick-access-item small{display:block}
+.quick-access-item strong{color:#2d414f;font-size:.94rem}
+.quick-access-item small{margin-top:3px;color:#75828c;font-size:.76rem}
+.quick-access-arrow{margin-left:auto;color:#36739c;font-size:1.15rem}
+.simple-founder{padding:66px 0;background:#f5f7f8}
+.simple-founder .founder-layout{align-items:center;gap:54px}
+.simple-founder .founder-image-frame{max-width:270px}
+.simple-founder .founder-copy h2{margin:12px 0 18px;font-size:2.35rem}
+.simple-founder .founder-copy h3{margin:0;color:#2d414f;font-size:1rem}
+.simple-founder .founder-copy p{max-width:560px}
+.simple-footer{padding-top:38px}
+.simple-footer .footer-grid{padding-bottom:28px}
+@media(max-width:780px){
+ .simple-hero-inner{padding:60px 0 54px}
+ .quick-access-grid{grid-template-columns:1fr}
+ .simple-founder .founder-layout{gap:28px}
+}
+@media(max-width:560px){
+ .simple-hero-inner{padding:46px 0 40px}
+ .simple-hero h1{font-size:clamp(2.65rem,12vw,3.8rem)}
+ .simple-hero .hero-actions{align-items:stretch}
+ .simple-hero .hero-actions .button{width:100%}
+ .quick-access-item{padding:16px}
+ .simple-founder{padding:48px 0}
+ .simple-founder .founder-image-frame{max-width:230px}
+ .simple-founder .founder-copy h2{font-size:2rem}
+}
