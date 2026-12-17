@@ -197,29 +197,46 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   return { file, account: reference.account };
 }
 async function listModules(admin: any): Promise<Response> {
+  // Start the recent-upload lookup and all configured MEGA logins together.
+  // Sequential account initialization made every extra account add its full
+  // login/ready latency to the student's first module-list request.
+  const recentUploadsPromise = admin.rpc("get_module_recent_uploads");
+  const accountResultsPromise = Promise.allSettled(
+    ACCOUNTS.filter(accountConfigured).map(async (account) => {
+      const { root } = await getLibraryRoot(account);
+      return {
+        account,
+        folders: root.children
+          .filter((entry: any) => entry.directory)
+          .map((item: any) => String(item.name || "").trim())
+          .filter(Boolean),
+      };
+    }),
+  );
+  const [recentResult, accountResults] = await Promise.all([
+    recentUploadsPromise,
+    accountResultsPromise,
+  ]);
+
   const latestByName = new Map<string, string>();
-  const { data: recentRows, error: recentError } = await admin.rpc("get_module_recent_uploads");
-  if (recentError) console.error("MEGA recent-upload lookup failed", recentError);
-  else if (Array.isArray(recentRows)) {
-    for (const row of recentRows) {
+  if (recentResult.error) console.error("MEGA recent-upload lookup failed", recentResult.error);
+  else if (Array.isArray(recentResult.data)) {
+    for (const row of recentResult.data) {
       const name = String(row.module_folder || "");
       const stamp = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
       if (name && stamp) latestByName.set(name, stamp);
     }
   }
+
   const merged = new Map<string, Set<MegaAccount>>();
-  for (const account of ACCOUNTS) {
-    if (!accountConfigured(account)) continue;
-    try {
-      const { root } = await getLibraryRoot(account);
-      for (const item of root.children.filter((entry: any) => entry.directory)) {
-        const name = String(item.name || "").trim();
-        if (!name) continue;
-        if (!merged.has(name)) merged.set(name, new Set<MegaAccount>());
-        merged.get(name)!.add(account);
-      }
-    } catch (error) {
-      console.error("MEGA module scan failed for " + account, error);
+  for (const result of accountResults) {
+    if (result.status === "rejected") {
+      console.error("MEGA module scan failed", result.reason);
+      continue;
+    }
+    for (const name of result.value.folders) {
+      if (!merged.has(name)) merged.set(name, new Set<MegaAccount>());
+      merged.get(name)!.add(result.value.account);
     }
   }
   if (merged.size === 0) return json({ error: "No connected MEGA account could list the study library." }, 503);
