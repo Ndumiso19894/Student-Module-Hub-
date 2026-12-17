@@ -493,3 +493,85 @@ body .hero.guide-carousel .guide-slide-inner {
 @media (max-width: 680px) {
   body .hero.guide-carousel { aspect-ratio: 16 / 9 !important; }
 }
+
+
+/* Final Student Guide carousel: stack panels instead of translating a flex track. */
+body .hero.guide-carousel {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 16 / 9 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background: #243746 !important;
+}
+body .hero.guide-carousel .guide-carousel-slides {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  transform: none !important;
+  transition: none !important;
+}
+body .hero.guide-carousel .guide-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background-color: #243746 !important;
+  background-image: linear-gradient(90deg,rgba(8,18,30,.82),rgba(8,18,30,.62) 52%,rgba(8,18,30,.20)),var(--slide-image) !important;
+  background-size: cover !important;
+  background-position: center 45% !important;
+  background-repeat: no-repeat !important;
+  transition: opacity .35s ease, visibility .35s ease !important;
+}
+body .hero.guide-carousel .guide-slide.is-active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 1 !important;
+}
+body .hero.guide-carousel .guide-slide-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 45% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 0 !important;
+}
+body .hero.guide-carousel .guide-slide::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(90deg,rgba(8,18,30,.82),rgba(8,18,30,.62) 52%,rgba(8,18,30,.20)) !important;
+}
+body .hero.guide-carousel .guide-slide-inner {
+  position: relative !important;
+  z-index: 2 !important;
+}
+@media (max-width: 680px) {
+  body .hero.guide-carousel { aspect-ratio: 16 / 9 !important; }
+  body .hero.guide-carousel .guide-slide { background-position: center 45% !important; }
+}
