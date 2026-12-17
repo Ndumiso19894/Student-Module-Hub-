@@ -17,3 +17,50 @@
 .guide-official-link{display:inline-block;color:#987536;font-weight:700;text-decoration:none}
 .guide-official-link:hover{text-decoration:underline}
 @media(max-width:600px){.guide-topic summary{padding:16px;gap:11px}.guide-number{flex-basis:36px;height:36px}.guide-steps{padding:0 17px 20px 62px}.guide-topic-title small{font-size:.82rem}}
+
+
+/* Book-style UNISA student handbook */
+.guide-book{background:#f7f6f2}
+.guide-book-heading{max-width:920px;margin:0 auto 34px;padding:24px 0 30px;border-bottom:1px solid #e4dfd4}
+.guide-book-heading h1{font-family:Georgia,serif;font-weight:600;letter-spacing:-.035em;font-size:clamp(2.5rem,6vw,4.4rem);line-height:1.08;margin:14px 0;color:#14243a}
+.guide-subtitle{max-width:760px;font-size:1.12rem;line-height:1.85;color:#596779}
+.guide-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.guide-meta span{border:1px solid #ddd7ca;border-radius:30px;padding:7px 12px;color:#78633c;font-size:.82rem}
+.guide-book-layout{display:grid;grid-template-columns:220px minmax(0,790px);gap:44px;align-items:start;justify-content:center}
+.guide-toc{position:sticky;top:24px;display:grid;gap:4px;padding:17px 13px;background:#fff;border:1px solid #e7e2d8;border-radius:12px}
+.guide-toc strong{font-size:.72rem;letter-spacing:.1em;color:#9a783e;padding:5px 8px 10px}
+.guide-toc a{padding:8px;border-radius:7px;color:#526174;text-decoration:none;font-size:.84rem;line-height:1.35}
+.guide-toc a:hover{background:#f4f0e7;color:#8a692f}
+.guide-manuscript{min-width:0;background:#fff;border:1px solid #e9e5dc;border-radius:5px;padding:clamp(23px,5vw,62px);box-shadow:0 12px 40px #172b4509;color:#344154}
+.guide-manuscript p{font-size:1rem;line-height:1.92;margin:0 0 17px}
+.guide-manuscript h2{font-family:Georgia,serif;font-size:clamp(1.8rem,4vw,2.55rem);line-height:1.2;color:#172b45;font-weight:600;margin:8px 0 20px}
+.guide-manuscript h3{font-size:1.12rem;color:#20344d;margin:29px 0 10px}
+.chapter-label{font-size:.72rem;font-weight:800;letter-spacing:.16em;color:#a17c3d;margin-bottom:12px}
+.chapter-lead{font-size:1.12rem!important;line-height:1.85!important;color:#647184;border-left:3px solid #b3945a;padding-left:17px;margin:0 0 28px!important}
+.book-preface,.book-chapter{padding-bottom:42px;margin-bottom:42px;border-bottom:1px solid #e9e5dc;scroll-margin-top:24px}
+.book-preface{padding-bottom:34px}
+.journey-list{padding-left:23px;margin:18px 0 24px}
+.journey-list li{padding:8px 0 8px 5px;line-height:1.75}
+.book-callout,.book-example{padding:18px 20px;margin:25px 0;background:#f6f3eb;border-left:3px solid #ad8b4e;border-radius:0 9px 9px 0}
+.book-callout strong,.book-example strong{color:#80612e}
+.book-callout p,.book-example p{margin:8px 0 0;font-size:.96rem}
+.book-check{padding:20px 22px;margin:27px 0;background:#f2f5f4;border:1px solid #e0e8e4;border-radius:10px}
+.book-check>strong{display:block;color:#264b43;margin-bottom:10px}
+.book-check ul{margin:0;padding-left:20px}
+.book-check li{padding:5px 0;line-height:1.6}
+.official-links{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:22px!important}
+.official-links a{color:#8a692f;font-weight:700;text-decoration:none;font-size:.9rem}
+.official-links a:hover{text-decoration:underline}
+.book-table-wrap{overflow-x:auto;margin:22px 0}
+.guide-planning-table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.6}
+.guide-planning-table th,.guide-planning-table td{padding:12px;text-align:left;border-bottom:1px solid #e8e5de;vertical-align:top}
+.guide-planning-table th{color:#20344d;background:#f5f3ee}
+.glossary dl{display:grid;grid-template-columns:minmax(125px, .34fr) 1fr;gap:0 18px;margin:18px 0}
+.glossary dt,.glossary dd{padding:12px 0;border-bottom:1px solid #ece9e2;line-height:1.65}
+.glossary dt{font-weight:750;color:#263b54}
+.glossary dd{margin:0;color:#586578}
+.book-ending{padding:25px 0 5px}
+.book-ending h2{font-family:Georgia,serif}
+.book-disclaimer{font-size:.86rem!important;color:#788292;border-top:1px solid #e9e5dc;padding-top:17px;margin-top:25px!important}
+@media(max-width:850px){.guide-book-layout{grid-template-columns:1fr;gap:18px}.guide-toc{position:relative;top:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.guide-toc strong{grid-column:1/-1}.guide-manuscript{padding:clamp(20px,5vw,38px)}}
+@media(max-width:520px){.guide-toc{grid-template-columns:1fr 1fr}.guide-toc a{font-size:.78rem;padding:7px 6px}.guide-manuscript p{font-size:.96rem;line-height:1.82}.glossary dl{grid-template-columns:1fr;gap:0}.glossary dt{padding-bottom:2px;border-bottom:0}.glossary dd{padding-top:2px}}
