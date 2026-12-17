@@ -1,8 +1,35 @@
+function initGuideCarousel(){
+ const root=document.querySelector("[data-carousel]");
+ if(!root)return;
+ const slides=[...root.querySelectorAll("[data-slide]")],dots=[...root.querySelectorAll("[data-slide-to]")],count=root.querySelector("[data-slide-count]");
+ const previous=root.querySelector("[data-carousel-prev]"),next=root.querySelector("[data-carousel-next]");
+ if(slides.length<2)return;
+ let active=0,timer=null;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function show(index){
+  active=(index+slides.length)%slides.length;
+  slides.forEach((slide,i)=>{const current=i===active;slide.classList.toggle("is-active",current);slide.setAttribute("aria-hidden",current?"false":"true")});
+  dots.forEach((dot,i)=>dot.setAttribute("aria-pressed",i===active?"true":"false"));
+  if(count)count.textContent=String(active+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
+ }
+ function stop(){if(timer){clearInterval(timer);timer=null}}
+ function start(){stop();if(!reduced&&!document.hidden)timer=setInterval(()=>show(active+1),6500)}
+ previous&&previous.addEventListener("click",()=>{show(active-1);start()});
+ next&&next.addEventListener("click",()=>{show(active+1);start()});
+ dots.forEach((dot,i)=>dot.addEventListener("click",()=>{show(i);start()}));
+ root.addEventListener("mouseenter",stop);
+ root.addEventListener("mouseleave",start);
+ root.addEventListener("focusin",stop);
+ root.addEventListener("focusout",event=>{if(!root.contains(event.relatedTarget))start()});
+ document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
+ show(0);start();
+}
 document.addEventListener("DOMContentLoaded",async function(){
  const db=window.scholentraDb,grid=document.getElementById("home-module-grid"),status=document.getElementById("home-library-status");
  const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function renderRecent(){let items=[];try{items=JSON.parse(localStorage.getItem("scholentra-recent-modules")||"[]")}catch(_){}if(!Array.isArray(items)||!items.length)return;const section=document.getElementById("recently-viewed"),list=document.getElementById("home-recent-list");list.innerHTML=items.slice(0,6).map(x=>'<a class="home-recent-item" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong><span>Open →</span></a>').join("");section.hidden=false}
+ initGuideCarousel();
  renderRecent();
  if(!db||!grid)return;
  try{
