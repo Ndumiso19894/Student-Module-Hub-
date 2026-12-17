@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   var forms=document.getElementById("auth-forms");
   var mode="login";
   function message(text,type){status.textContent=text;status.className="message "+(type||"");status.classList.remove("hidden");}
-  function afterSignIn(){var next=new URLSearchParams(location.search).get("next");location.href=next==="search"?"index.html?openSearch=1":next==="services"?"student-services.html":"index.html";}
+  function afterSignIn(){var next=new URLSearchParams(location.search).get("next");var target=next==="services"?"student-services.html":next==="materials"?"materials.html?folder="+encodeURIComponent(params.get("folder")||"")+"&name="+encodeURIComponent(params.get("name")||""):next==="modules"?"modules.html":"modules.html";location.href=target;}
   function showMode(next){mode=next;tabs.forEach(function(t){t.classList.toggle("active",t.dataset.mode===next);});loginForm.classList.toggle("hidden",next!=="login");registerForm.classList.toggle("hidden",next!=="register");resetForm.classList.toggle("hidden",next!=="reset");}
   if(!db){message("The secure sign-in service could not load. Refresh the page and try again.","error");return;}
   tabs.forEach(function(t){t.addEventListener("click",function(){showMode(t.dataset.mode);status.classList.add("hidden");});});
