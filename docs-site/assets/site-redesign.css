@@ -12,18 +12,3 @@
 @media(max-width:860px){.nav-wrap{height:58px;gap:14px}.menu-toggle{display:block;order:3}.header-actions{margin-left:auto}.nav-links{display:none;position:absolute;top:100%;left:0;right:0;padding:8px 20px 16px;background:var(--ink-2);border-bottom:1px solid rgba(255,255,255,.06);flex-direction:column;align-items:stretch;gap:0}.nav-links.open{display:flex}.nav-links a{padding:13px 4px;border-bottom:1px solid rgba(255,255,255,.05)}.search-nav{display:none}.module-grid,.home-recent-grid{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr}.quick-grid a{border-right:0!important}.quick-grid a:last-child{border-bottom:0}.footer-grid{grid-template-columns:1fr 1fr;gap:28px 20px}.footer-brand{grid-column:1/-1}}
 @media(max-width:540px){.container{width:min(100% - 28px,1080px)}.nav-wrap{height:54px}.brand-text{font-size:.7rem}.brand-mark{width:28px;height:28px;font-size:.95rem}.nav-cta{min-height:34px;padding:0 12px;font-size:.8rem}.simple-hero-inner{padding:52px 0 48px}.hero h1{font-size:clamp(2.2rem,9vw,2.8rem)}.home-search{height:48px}.home-search button{padding:0 16px;font-size:.84rem}.section{padding:48px 0}.footer-grid{grid-template-columns:1fr}.footer-bottom{flex-direction:column;gap:6px}.home-recent-grid{grid-template-columns:1fr}}
 [hidden]{display:none!important}
-
-
-/* Scholentra photographic homepage hero */
-.hero-with-image{isolation:isolate;min-height:560px;display:flex;align-items:center;background:#101b25}
-.hero-with-image .hero-photo{position:absolute;inset:0;z-index:-2;background-image:url('assets/scholentra-study-hero.webp');background-size:cover;background-position:center 43%}
-.hero-with-image .hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,16,24,.94) 0%,rgba(8,16,24,.82) 38%,rgba(8,16,24,.38) 72%,rgba(8,16,24,.12) 100%),linear-gradient(0deg,rgba(8,16,24,.24),transparent 55%)}
-.hero-with-image .simple-hero-inner{width:min(1080px,calc(100% - 40px));max-width:none;padding:92px 0 84px}
-.hero-with-image .eyebrow{color:#d0dbe1}
-.hero-with-image h1{max-width:620px;text-shadow:0 2px 18px rgba(0,0,0,.18)}
-.hero-with-image .hero-lede{max-width:470px;color:#e0e6e9}
-.hero-with-image .home-search{background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.72);box-shadow:0 8px 28px rgba(0,0,0,.14)}
-.hero-with-image .home-search input{color:#17232d}
-.hero-with-image .home-search input::placeholder{color:#6b7882}
-.hero-with-image .simple-hero-note{color:#d0d9de}
-@media(max-width:700px){.hero-with-image{min-height:570px;align-items:flex-end}.hero-with-image .hero-photo{background-position:58% center}.hero-with-image .hero-shade{background:linear-gradient(0deg,rgba(8,16,24,.96) 0%,rgba(8,16,24,.82) 48%,rgba(8,16,24,.2) 100%)}.hero-with-image .simple-hero-inner{width:min(100% - 28px,1080px);padding:150px 0 44px}.hero-with-image .hero-lede{font-size:.96rem}}
