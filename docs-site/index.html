@@ -3,96 +3,123 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1b31">
-  <meta name="description" content="Scholentra brings student support and connected study-material search together in one calm, organised place.">
-  <title>Scholentra — Your studies, with room to grow</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Find study modules, access learning materials and get student support with Scholentra.">
+  <title>Scholentra — Study materials and student support</title>
   <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/site.css?v=2">
+  <link rel="stylesheet" href="assets/homepage.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
-  <script defer src="assets/site.js"></script>
+  <script defer src="assets/site.js?v=3"></script>
+  <script defer src="assets/global-search.js"></script>
+  <script defer src="assets/homepage.js?v=2"></script>
 </head>
-<body>
+<body class="homepage">
 <header class="site-header">
   <div class="container nav-wrap">
     <a class="brand" href="index.html" aria-label="Scholentra home"><span class="brand-mark">S</span><span>scholentra</span></a>
     <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-links" aria-label="Main navigation">
       <a href="index.html" aria-current="page">Home</a>
+      <a href="modules.html">Study modules</a>
       <a href="student-services.html">Student services</a>
-      <a href="#platform">Our approach</a>
-      <a href="#founder">Founder</a>
+      <a href="#founder">About</a>
     </nav>
-    <div class="header-actions"><button class="search-nav" type="button" data-open-global-search><span aria-hidden="true">⌕</span> Search</button><a class="nav-cta" href="account.html">Student sign in <span aria-hidden="true">↗</span></a></div>
+    <div class="header-actions">
+      <button class="search-nav" type="button" data-open-global-search aria-label="Search study materials"><span aria-hidden="true">⌕</span> Search</button>
+      <a class="nav-cta" href="account.html">Sign in</a>
+    </div>
   </div>
 </header>
+
 <main>
-  <section class="hero" id="top">
-    <div class="hero-glow" aria-hidden="true"></div>
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> A clearer way to study</div>
-        <h1>Your studies,<br><em>with room to grow.</em></h1>
-        <p class="hero-lede">A thoughtful home for student support and study tools. Find PDFs in connected Google Drive and MEGA libraries, and keep moving with the Student Module Hub app.</p>
-        <div class="hero-actions">
-          <button class="button gold-button" type="button" data-open-global-search><span aria-hidden="true">⌕</span> Search study materials</button>
-          <a class="button outline-button" href="account.html">Visit your account <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="hero-note"><span class="status-dot"></span><span>Built to support your learning journey</span><span class="note-divider">·</span><span>Independent student platform</span></div>
+  <section class="hero simple-hero" id="top">
+    <div class="container simple-hero-inner">
+      <div class="eyebrow"><span class="eyebrow-line"></span> Study resources and student support</div>
+      <h1>Find your study<br>materials <em>in one place.</em></h1>
+      <p class="hero-lede">Search for a module, open its study materials and find practical student support when you need it.</p>
+      <form class="home-search" action="modules.html" method="get" role="search">
+        <label class="sr-only" for="home-module-search">Search study modules</label>
+        <span aria-hidden="true">⌕</span>
+        <input id="home-module-search" name="q" type="search" placeholder="Enter a module code or name…" autocomplete="off">
+        <button type="submit">Search modules</button>
+      </form>
+      <div class="hero-actions">
+        <a class="button outline-button" href="student-services.html">Explore student services</a>
       </div>
-      <div class="hero-visual" aria-label="A visual representation of an organised study library">
-        <div class="visual-orbit orbit-a"></div><div class="visual-orbit orbit-b"></div>
-        <div class="book-stack"><div class="book book-one"><span>STUDY<br>WITH PURPOSE</span><b>01</b></div><div class="book book-two"><span>MAKE SPACE<br>FOR IDEAS</span><b>02</b></div><div class="book book-three"><span>ONE STEP<br>AT A TIME</span><b>03</b></div></div>
-        <div class="floating-card card-search"><span class="mini-icon">⌕</span><span><small>YOUR LIBRARY</small><strong>Search across sources</strong></span><span class="card-arrow">↗</span></div>
-        <div class="floating-card card-focus"><span class="focus-mark">✦</span><span><small>STUDY SPACE</small><strong>Find your next resource</strong></span></div>
-        <div class="visual-caption">A little more focus.<br>A lot more possibility.</div>
-      </div>
-    </div>
-    <div class="hero-bottom-rule"><span></span></div>
-  </section>
-
-  <section class="proof-strip" aria-label="Platform highlights">
-    <div class="container proof-grid">
-      <div class="proof-item"><span class="proof-number">01</span><span><strong>Search connected libraries</strong><small>Google Drive and MEGA PDFs</small></span></div>
-      <div class="proof-item"><span class="proof-number">02</span><span><strong>Keep your account</strong><small>Use the existing Student Module Hub login</small></span></div>
-      <div class="proof-item"><span class="proof-number">03</span><span><strong>Choose how you learn</strong><small>Web support and Android tools</small></span></div>
+      <p class="simple-hero-note">Use your existing Student Module Hub account.</p>
     </div>
   </section>
 
-  <section class="section platform-section" id="platform">
+  <section class="home-library-section" aria-labelledby="updated-heading">
     <div class="container">
-      <div class="section-heading"><span class="kicker">The Scholentra experience</span><h2>Make room for<br><em>what matters.</em></h2><p>Simple, considered tools that help you spend less time looking around and more time learning.</p></div>
-      <div class="feature-grid">
-        <article class="feature-card feature-search"><div class="feature-top"><span class="feature-icon">⌕</span><span class="feature-index">01 / FIND</span></div><h3>Study-material search</h3><p>Search real module folders and PDF documents in the connected Google Drive and MEGA libraries. Sign in to preview or download.</p><button class="text-action" type="button" data-open-global-search>Explore search <span>→</span></button></article>
-        <a class="feature-card" href="student-services.html"><div class="feature-top"><span class="feature-icon">✳</span><span class="feature-index">02 / SUPPORT</span></div><h3>Student services</h3><p>Request a missing module or contact support through the existing student-request process.</p><span class="text-action">Visit student services <span>→</span></span></a>
-        <a class="feature-card" href="https://github.com/Ndumiso19894/Student-Module-Hub-/releases/download/v2.8.3/app-release.apk"><div class="feature-top"><span class="feature-icon">↗</span><span class="feature-index">03 / CONTINUE</span></div><h3>Student Module Hub</h3><p>Keep using the established Android app for its current study, account and download features.</p><span class="text-action">Get the Android app <span>→</span></span></a>
+      <div class="home-section-heading">
+        <div><span class="kicker">YOUR STUDY LIBRARY</span><h2 id="updated-heading">Recently updated modules</h2><p>Go straight to the modules with the latest library updates.</p></div>
+        <a class="home-text-link" href="modules.html">View all modules →</a>
+      </div>
+      <p class="home-library-status" id="home-library-status" role="status">Sign in to see your available modules.</p>
+      <div class="home-module-grid" id="home-module-grid">
+        <div class="home-library-prompt"><strong>Your study materials, together.</strong><span>Sign in to browse the modules available in your Student Module Hub account.</span><a href="account.html">Sign in to your account →</a></div>
       </div>
     </div>
   </section>
 
-  <section class="section library-section">
-    <div class="container library-layout">
-      <div class="library-art" aria-hidden="true">
-        <div class="library-frame"><div class="library-frame-head"><span class="window-dots"><i></i><i></i><i></i></span><span>STUDY LIBRARY</span><span class="frame-search">⌕</span></div><div class="library-frame-title">A place for your<br><em>next good idea.</em></div><div class="library-line"><span class="library-file">PDF</span><span><b>Study resources</b><small>Connected materials</small></span><span class="library-check">✓</span></div><div class="library-line"><span class="library-folder">▰</span><span><b>Module folders</b><small>Google Drive · MEGA</small></span><span class="library-check">✓</span></div><div class="library-frame-footer"><span></span><small>YOUR LEARNING, IN REACH</small></div></div>
-        <div class="sun-disc"></div><span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
-      </div>
-      <div class="library-copy"><span class="kicker">An easier place to begin</span><h2>Find the thread.<br><em>Follow it further.</em></h2><p>Open the advanced search from anywhere on the site. Narrow by module code, module name, document title, storage provider or sort order—then preview or download matching PDFs.</p><ul class="check-list"><li>Searches connected storage, not a sample catalogue.</li><li>Google Drive and MEGA sources stay behind your signed-in account.</li><li>Use the same Student Module Hub account you already have.</li></ul><button class="button dark-button" type="button" data-open-global-search>Search the library <span>→</span></button></div>
+  <section class="home-recent-section" id="recently-viewed" hidden aria-labelledby="recent-heading">
+    <div class="container">
+      <div class="home-section-heading"><div><span class="kicker">PICK UP WHERE YOU LEFT OFF</span><h2 id="recent-heading">Recently viewed</h2><p>Return to a module you opened on this device.</p></div><a class="home-text-link" href="modules.html">Browse library →</a></div>
+      <div class="home-recent-list" id="home-recent-list"></div>
     </div>
   </section>
 
-  <section class="section founder-section" id="founder">
+  <section class="home-features-section" aria-labelledby="features-heading">
+    <div class="container">
+      <div class="home-section-heading"><div><span class="kicker">A PRACTICAL STUDY SPACE</span><h2 id="features-heading">Everything starts with your module.</h2><p>Simple tools to help you find and use your learning resources.</p></div></div>
+      <div class="home-feature-grid">
+        <a class="home-feature-card" href="modules.html"><span class="home-feature-icon" aria-hidden="true">⌕</span><h3>Find your module</h3><p>Search the study library by module code or name and open the available materials.</p><span>Browse modules →</span></a>
+        <a class="home-feature-card" href="modules.html"><span class="home-feature-icon" aria-hidden="true">▤</span><h3>Access study documents</h3><p>Browse module folders, preview PDF documents and download the files you need.</p><span>Open study library →</span></a>
+        <a class="home-feature-card" href="student-services.html"><span class="home-feature-icon" aria-hidden="true">＋</span><h3>Get student support</h3><p>Find useful guidance and student-support information in one place.</p><span>View student services →</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-services-section" aria-labelledby="services-heading">
+    <div class="container home-services-layout">
+      <div><span class="kicker">STUDENT SERVICES</span><h2 id="services-heading">Support beyond the study materials.</h2><p>Explore practical information and useful resources for your student journey.</p></div>
+      <div class="home-service-links">
+        <a href="student-services.html"><span><strong>Student services</strong><small>Explore available support and guidance</small></span><b>→</b></a>
+        <a href="student-services.html"><span><strong>UNISA-related resources</strong><small>Find student information and useful links</small></span><b>→</b></a>
+        <a href="mailto:msanindumiso@gmail.com"><span><strong>Contact support</strong><small>Get in touch with the Scholentra team</small></span><b>→</b></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-get-started">
+    <div class="container home-get-started-inner"><div><span class="kicker">GET STARTED</span><h2>Your study library is ready when you are.</h2><p>Sign in with your existing Student Module Hub account to access your available modules and materials.</p></div><div class="home-get-started-actions"><a class="button" href="account.html">Sign in</a><a class="home-text-link" href="account.html?mode=register">Create an account →</a></div></div>
+  </section>
+
+  <section class="founder-section simple-founder" id="founder">
     <div class="container founder-layout">
-      <div class="founder-image-wrap"><div class="founder-image-frame"><img src="assets/founder-portrait.jpg" alt="Ndumiso Msani, founder of Scholentra" class="founder-photo"><span class="portrait-corner" aria-hidden="true"></span></div><span class="portrait-label">THE PERSON BEHIND SCHOLENTRA</span></div>
-      <div class="founder-copy"><span class="kicker">A note from the founder</span><h2>Built around the<br><em>student experience.</em></h2><div class="founder-rule"></div><h3>Ndumiso Msani</h3><p class="founder-role">Founder · Scholentra</p><p>Studymate began with a simple idea: make it easier for students to find, organise and access the resources that support their learning.</p><p>Scholentra carries that idea forward—bringing student support and practical study tools together in one welcoming place.</p><p class="founder-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p></div>
+      <div class="founder-image-wrap"><div class="founder-image-frame"><img src="assets/founder-portrait.jpg" alt="Founder of Scholentra" class="founder-photo"></div></div>
+      <div class="founder-copy">
+        <span class="kicker">ABOUT SCHOLENTRA</span><h2>Created with students<br>in mind.</h2>
+        <h3>Ndumiso Msani</h3><p class="founder-role">Founder · Scholentra</p>
+        <p>Scholentra brings practical study tools and student support together, making it easier to find and access learning resources.</p>
+        <p class="founder-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p>
+      </div>
     </div>
   </section>
-
-  <section class="closing-section" id="about"><div class="container closing-inner"><span class="closing-star" aria-hidden="true">✦</span><span class="kicker">Your next step starts here</span><h2>A little more clarity<br>for the road ahead.</h2><div class="closing-actions"><button class="button gold-button" type="button" data-open-global-search>Search study materials <span>→</span></button><a class="button outline-button" href="student-services.html">Get student support</a></div><p class="disclaimer">Scholentra is an independent student-support platform. It is not affiliated with, endorsed by, or an official service of the University of South Africa (UNISA) or any other educational institution. Always confirm official academic requirements with your institution.</p></div></section>
 </main>
-<footer class="site-footer"><div class="container"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>scholentra</span></a><p>A considered space for student support and learning tools.</p></div><div class="footer-col"><h3>Explore</h3><a href="index.html#platform">Our approach</a><a href="student-services.html">Student services</a><a href="account.html">Student account</a><a href="https://github.com/Ndumiso19894/Student-Module-Hub-/releases/download/v2.8.3/app-release.apk">Android app</a></div><div class="footer-col"><h3>Information</h3><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div></div><div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div></div></footer>
 
-<button class="global-search-launch" type="button" data-open-global-search aria-label="Search study materials"><span class="search-glyph" aria-hidden="true">⌕</span><span>Search study materials</span><kbd>/</kbd></button>
-<div class="search-overlay" id="global-search-overlay" aria-hidden="true"><section class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="global-search-title"><div class="search-dialog-head"><div><span class="kicker">Search your study library</span><h2 id="global-search-title">Advanced study search</h2><p>Find modules and PDFs across connected Google Drive and MEGA libraries.</p></div><button class="search-close" type="button" data-close-search aria-label="Close search">×</button></div><form class="search-form" id="global-search-form"><div class="search-fields"><div class="search-field"><label for="search-module-code">Module code</label><input id="search-module-code" placeholder="e.g. FAC1501" autocomplete="off"></div><div class="search-field"><label for="search-module-name">Module name or keyword</label><input id="search-module-name" placeholder="e.g. Financial Accounting" autocomplete="off"></div><div class="search-field"><label for="search-document-title">Document title or keyword</label><input id="search-document-title" placeholder="e.g. Study Guide or Tutorial Letter" autocomplete="off"></div><div class="search-field"><label for="search-provider">Storage location</label><select id="search-provider"><option value="all">All connected storage</option><option value="google_drive">Google Drive</option><option value="mega">MEGA</option><option value="mega2">MEGA 2</option><option value="mega3">MEGA 3</option><option value="mega4">MEGA 4</option><option value="mega5">MEGA 5</option></select></div><div class="search-field"><label for="search-sort">Sort results</label><select id="search-sort"><option value="relevance">Most relevant</option><option value="newest">Newest first</option><option value="name">Document name A–Z</option></select></div></div><div class="search-form-actions"><span class="search-hint">Sign in with your existing account to search and access matching PDFs.</span><div class="form-actions"><button class="button dark-button" type="submit">Search study materials</button><button class="button secondary small" type="button" id="search-clear">Clear filters</button></div></div></form><div class="search-results-wrap"><p class="search-status" id="global-search-status" role="status">Enter a module code, module name or document title to search.</p><div class="search-results" id="global-search-results"></div></div></section></div>
-<div class="search-preview" id="global-search-preview"><div class="search-preview-panel"><div class="search-preview-bar"><strong id="global-search-preview-title">PDF preview</strong><button type="button" id="global-search-preview-close">Close preview</button></div><iframe id="global-search-frame" title="Study document preview"></iframe></div></div>
-<script defer src="assets/global-search.js"></script>
-</body></html>
+<footer class="site-footer simple-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>scholentra</span></a><p>Study materials and student support.</p></div>
+      <div class="footer-col"><h3>Explore</h3><a href="modules.html">Study modules</a><a href="student-services.html">Student services</a><a href="account.html">Student account</a></div>
+      <div class="footer-col"><h3>Information</h3><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div>
+    </div>
+    <div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div>
+  </div>
+</footer>
+</body>
+</html>

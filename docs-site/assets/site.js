@@ -13,9 +13,9 @@ document.addEventListener("DOMContentLoaded",function(){
   if(nav){
     var links=[
       {href:home?"#top":"index.html",label:"Home",active:home},
+      {href:"modules.html",label:"Study modules",active:page==="modules.html"||page==="materials.html"},
       {href:"student-services.html",label:"Student services",active:page==="student-services.html"},
-      {href:home?"#platform":"index.html#platform",label:"Our approach",active:false},
-      {href:home?"#founder":"index.html#founder",label:"Founder",active:false}
+      {href:home?"#founder":"index.html#founder",label:"About",active:false}
     ];
     nav.innerHTML=links.map(function(item){return '<a href="'+item.href+'"'+(item.active?' aria-current="page"':'')+'>'+item.label+'</a>';}).join("");
   }
@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded",function(){
       searchButton.setAttribute("aria-label","Search study materials");searchButton.innerHTML='<span aria-hidden="true">⌕</span> Search';
       headerActions.insertBefore(searchButton,headerActions.firstChild);
     }
-    if(!document.querySelector(".global-search-launch")){
+    if(!home&&!document.querySelector(".global-search-launch")){
       var floating=document.createElement("button");floating.type="button";floating.className="global-search-launch";
       floating.setAttribute("data-open-global-search","");floating.setAttribute("aria-label","Search study materials");
       floating.innerHTML='<span class="search-glyph" aria-hidden="true">⌕</span><span>Search study materials</span><kbd>/</kbd>';
