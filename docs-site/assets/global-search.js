@@ -40,10 +40,51 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     return {files:found,foldersChecked:checks,limited:queue.length>0&&budget.left<=0};
   }
-  form.addEventListener("submit",async function(e){e.preventDefault();if(activeController)activeController.abort();var session=await sessionOrSignIn();if(!session)return;
+  var websitePages=["index.html","guide.html","student-services.html","catalogue.html","modules.html","materials.html","downloads.html","videos.html","reviews.html","module-requests.html","privacy-policy.html","terms-of-service.html"];
+  var websiteIndexPromise=null;
+  async function websiteIndex(){
+    if(websiteIndexPromise)return websiteIndexPromise;
+    websiteIndexPromise=Promise.all(websitePages.map(async function(path){
+      try{var response=await fetch(path,{credentials:"same-origin"});if(!response.ok)return null;var html=await response.text(),doc=new DOMParser().parseFromString(html,"text/html"),main=doc.querySelector("main")||doc.body;
+        main.querySelectorAll("script,style,noscript,svg,button,input,select,textarea").forEach(function(n){n.remove();});
+        var title=(doc.querySelector("h1")||doc.querySelector("title"));title=title?(title.textContent||"").trim():path;
+        var description=doc.querySelector('meta[name="description"]');description=description?description.content:"";
+        var textContent=(main.innerText||main.textContent||"").replace(/\\s+/g," ").trim();
+        return {path:path,title:title,description:description,text:textContent};
+      }catch(error){return null;}
+    })).then(function(items){return items.filter(Boolean);});
+    return websiteIndexPromise;
+  }
+  function searchWebsite(query){
+    var terms=norm(query).split(/\\s+/).filter(function(t){return t.length>1;});
+    return websiteIndex().then(function(pages){
+      return pages.map(function(page){
+        var hay=norm(page.title+" "+page.description+" "+page.text),score=0;
+        terms.forEach(function(term){if(norm(page.title).indexOf(term)>=0)score+=8;if(norm(page.description).indexOf(term)>=0)score+=4;if(hay.indexOf(term)>=0)score+=2;});
+        if(terms.length>1&&hay.indexOf(norm(query))>=0)score+=10;
+        if(!score)return null;
+        var at=-1;for(var i=0;i<terms.length;i++){at=norm(page.text).indexOf(terms[i]);if(at>=0)break;}
+        var source=page.text,snippet=at>=0?source.slice(Math.max(0,at-100),Math.min(source.length,at+220)):page.description||source.slice(0,220);
+        return {page:page,score:score,snippet:snippet};
+      }).filter(Boolean).sort(function(a,b){return b.score-a.score||a.page.title.localeCompare(b.page.title);}).slice(0,30);
+    });
+  }
+  function renderWebsiteHits(hits){
+    if(!hits.length)return '<section class="website-search-section"><h3>Website pages</h3><div class="search-empty">No matching website pages were found. Try different words.</div></section>';
+    return '<section class="website-search-section"><h3>Website pages and student guides <span>('+hits.length+')</span></h3>'+hits.map(function(hit){return '<a class="search-result website-hit" href="'+esc(hit.page.path)+'"><div class="search-result-main"><span class="search-result-title">'+esc(hit.page.title)+'</span><span class="search-result-meta">'+esc(hit.page.path.replace(".html","").replace(/-/g," "))+'</span><span class="website-hit-snippet">'+esc(hit.snippet)+(hit.snippet.length>=220?"…":"")+'</span></div><span class="website-hit-open">Open page →</span></a>';}).join("")+'</section>';
+  }
+  form.addEventListener("submit",async function(e){e.preventDefault();if(activeController)activeController.abort();
     var query={code:norm(document.getElementById("search-module-code").value),name:norm(document.getElementById("search-module-name").value),title:norm(document.getElementById("search-document-title").value),provider:document.getElementById("search-provider").value,sort:document.getElementById("search-sort").value};
-    if(!query.code&&!query.name&&!query.title){status.textContent="Enter a module code, module name or document title to search.";return;}
-    if((query.code+query.name+query.title).replace(/\s/g,"").length<2){status.textContent="Enter at least two characters to search.";return;}
+    var siteQuery=norm(document.getElementById("search-site-query").value),websiteHtml="";
+    if(siteQuery){
+      if(siteQuery.length<2){status.textContent="Enter at least two characters to search the website.";return;}
+      status.textContent="Searching Scholentra pages and student guides…";
+      var websiteHits=await searchWebsite(siteQuery);websiteHtml=renderWebsiteHits(websiteHits);
+      if(!query.code&&!query.name&&!query.title){results.innerHTML=websiteHtml;status.textContent=websiteHits.length+" matching website page"+(websiteHits.length===1?"":"s")+" found.";return;}
+    }
+    if(!query.code&&!query.name&&!query.title){status.textContent="Search the whole Scholentra website, or search study materials by module or document title.";return;}
+    if((query.code+query.name+query.title).replace(/\\s/g,"").length<2){status.textContent="Enter at least two characters to search.";return;}
+    var session=await sessionOrSignIn();if(!session){if(websiteHtml){results.innerHTML=websiteHtml;status.textContent="Website results are available without signing in. Sign in to search connected study materials.";}return;}
     activeController=new AbortController();var signal=activeController.signal;var submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Searching…";results.innerHTML="";
     try{
       status.textContent="Connecting to your signed-in study libraries…";
@@ -64,7 +105,7 @@ document.addEventListener("DOMContentLoaded",function(){
       var unique=new Map();files.forEach(function(f){var key=f.provider+":"+f.id;if(!unique.has(key))unique.set(key,f);});files=Array.from(unique.values());
       function score(f){var s=0,t=norm(f.name),m=norm(f.module_name);if(query.code&&m.indexOf(query.code)>=0)s+=12;if(query.name&&m.indexOf(query.name)>=0)s+=8;if(query.title&&t.indexOf(query.title)>=0)s+=10;return s;}
       if(query.sort==="name")files.sort(function(a,b){return a.name.localeCompare(b.name);});else if(query.sort==="newest")files.sort(function(a,b){return String(b.modifiedTime||"").localeCompare(String(a.modifiedTime||""))||a.name.localeCompare(b.name);});else files.sort(function(a,b){return score(b)-score(a)||a.name.localeCompare(b.name);});
-      files=files.slice(0,200);matchingModules.sort(function(a,b){return a.name.localeCompare(b.name);});render({modules:matchingModules,results:files},session);
+      files=files.slice(0,200);matchingModules.sort(function(a,b){return a.name.localeCompare(b.name);});render({modules:matchingModules,results:files},session);if(websiteHtml)results.insertAdjacentHTML("afterbegin",websiteHtml);
       var total=files.length+matchingModules.length;status.textContent=total+" matching result"+(total===1?"":"s")+" found in "+done+" of "+all.length+" module folders"+(truncated?" · search reached its safe scan limit":"")+(failures?" · "+failures+" folder request"+(failures===1?"":"s")+" could not be checked":"")+".";
     }catch(error){if(error.name==="AbortError")return;status.textContent=error.message;results.innerHTML='<div class="search-empty">Search could not be completed. Please try again.</div>';}finally{submit.disabled=false;submit.textContent="Search study materials";activeController=null;}
   });

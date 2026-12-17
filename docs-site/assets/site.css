@@ -298,3 +298,14 @@ h1,h2,h3,p{margin-top:0}.kicker{display:inline-block;color:#5c8198;font-size:.7r
 .profile-name{max-width:150px}
 @media(max-width:780px){.profile-trigger{min-height:42px;padding:6px 10px;gap:8px}.profile-name{max-width:125px;font-size:.86rem}}
 @media(max-width:560px){.profile-trigger{min-height:40px;padding:5px 9px;gap:7px}.profile-name{max-width:100px;font-size:.8rem}.profile-avatar{width:26px;height:26px;flex-basis:26px}}
+
+/* Unified website-search presentation */
+.search-field-wide{grid-column:1/-1}
+.website-search-section{display:grid;gap:8px;margin-bottom:16px}
+.website-search-section>h3{margin:5px 0;color:var(--navy);font-size:.9rem}
+.website-search-section>h3 span{color:#788190;font-weight:500}
+.website-hit{text-decoration:none;align-items:flex-start}
+.website-hit:hover{border-color:#b39655;background:#fffdf8}
+.website-hit-snippet{display:block;margin-top:7px;color:#596579;font-size:.75rem;line-height:1.5}
+.website-hit-open{flex:none;color:var(--navy);font-size:.72rem;font-weight:700}
+@media(max-width:620px){.search-field-wide{grid-column:1}.website-hit{align-items:flex-start}.website-hit-open{font-size:.65rem}}
