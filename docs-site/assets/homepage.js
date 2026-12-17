@@ -1,19 +1,22 @@
 function initGuideCarousel(){
  const root=document.querySelector("[data-carousel]");
  if(!root)return;
- const track=root.querySelector(".guide-carousel-slides");
  const slides=Array.from(root.querySelectorAll("[data-slide]"));
  const dots=Array.from(root.querySelectorAll("[data-slide-to]"));
  const count=root.querySelector("[data-slide-count]");
  const previous=root.querySelector("[data-carousel-prev]");
  const next=root.querySelector("[data-carousel-next]");
- if(!track||slides.length<2||dots.length!==slides.length)return;
+ if(slides.length<2||dots.length!==slides.length)return;
  let active=0,timer=null,touchStartX=null;
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  function show(index){
   active=(index+slides.length)%slides.length;
-  track.style.transform="translate3d(-"+(active*100)+"%,0,0)";
-  slides.forEach(function(slide,i){slide.setAttribute("aria-hidden",i===active?"false":"true");slide.inert=i!==active;});
+  slides.forEach(function(slide,i){
+   const current=i===active;
+   slide.classList.toggle("is-active",current);
+   slide.setAttribute("aria-hidden",current?"false":"true");
+   slide.inert=!current;
+  });
   dots.forEach(function(dot,i){dot.setAttribute("aria-pressed",i===active?"true":"false");});
   if(count)count.textContent=String(active+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
  }
