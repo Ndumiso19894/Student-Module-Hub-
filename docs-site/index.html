@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f6f8">
-  <meta name="description" content="Scholentra brings student support and a simple, organised study library together in one place.">
-  <title>Scholentra — Scholentra — Study resources, made easier</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Find study modules, access learning materials and get student support with Scholentra.">
+  <title>Scholentra — Study materials and student support</title>
   <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
@@ -19,82 +19,88 @@
     <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-links" aria-label="Main navigation">
       <a href="index.html" aria-current="page">Home</a>
+      <a href="#" data-open-global-search>Study modules</a>
       <a href="student-services.html">Student services</a>
-      <a href="#platform">Our approach</a>
-      <a href="#founder">Founder</a>
+      <a href="#founder">About</a>
     </nav>
-    <div class="header-actions"><button class="search-nav" type="button" data-open-global-search><span aria-hidden="true">⌕</span> Study modules</button><a class="nav-cta" href="account.html">Student sign in <span aria-hidden="true">↗</span></a></div>
+    <div class="header-actions">
+      <button class="search-nav" type="button" data-open-global-search><span aria-hidden="true">⌕</span> Search modules</button>
+      <a class="nav-cta" href="account.html">Sign in</a>
+    </div>
   </div>
 </header>
+
 <main>
-  <section class="hero" id="top">
-    <div class="hero-glow" aria-hidden="true"></div>
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> Your study space</div>
-        <h1>Find what you need.<br><em>Focus on learning.</em></h1>
-        <p class="hero-lede">Explore study modules, access learning materials and find student support in one straightforward place.</p>
-        <div class="hero-actions">
-          <button class="button gold-button" type="button" data-open-global-search><span aria-hidden="true">⌕</span> Find study materials</button>
-          <a class="button outline-button" href="student-services.html">Student support <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="hero-note"><span class="status-dot"></span><span>Built to support your learning journey</span><span class="note-divider">·</span><span>Independent student platform</span></div>
+  <section class="hero simple-hero" id="top">
+    <div class="container simple-hero-inner">
+      <div class="eyebrow"><span class="eyebrow-line"></span> Study resources and student support</div>
+      <h1>Find your study<br>materials <em>in one place.</em></h1>
+      <p class="hero-lede">Search for a module, open its study materials and get support when you need it.</p>
+      <div class="hero-actions">
+        <button class="button gold-button" type="button" data-open-global-search>⌕ &nbsp; Search study modules</button>
+        <a class="button outline-button" href="student-services.html">Student services</a>
       </div>
-      <div class="hero-visual" aria-label="Preview of the Scholentra study library">
-        <div class="library-dashboard">
-          <div class="dashboard-top"><span>YOUR STUDY LIBRARY</span><span class="dashboard-pill">STUDY SPACE</span></div>
-          <h2 class="dashboard-title">Pick up where you need to.</h2>
-          <p class="dashboard-subtitle">Browse modules and open available learning resources.</p>
-          <div class="dashboard-module"><span class="dashboard-module-icon">01</span><span><strong>Study modules</strong><small>Find a module by name or code</small></span><span class="dashboard-module-arrow">›</span></div>
-          <div class="dashboard-module"><span class="dashboard-module-icon">PDF</span><span><strong>Study materials</strong><small>Open folders, preview and download</small></span><span class="dashboard-module-arrow">›</span></div>
-          <div class="dashboard-module"><span class="dashboard-module-icon">?</span><span><strong>Student support</strong><small>Get help or request a module</small></span><span class="dashboard-module-arrow">›</span></div>
-          <button class="button gold-button" type="button" data-open-global-search style="width:100%;margin-top:17px">Search the study library <span aria-hidden="true">→</span></button>
-        </div>
-      </div>
-    </div>
-    <div class="hero-bottom-rule"><span></span></div>
-  </section>
-
-  <section class="proof-strip" aria-label="Platform highlights">
-    <div class="container proof-grid">
-      <div class="proof-item"><span class="proof-number">01</span><span><strong>Browse study modules</strong><small>Folders and study documents</small></span></div>
-      <div class="proof-item"><span class="proof-number">02</span><span><strong>Keep your account</strong><small>Use the existing Student Module Hub login</small></span></div>
-      <div class="proof-item"><span class="proof-number">03</span><span><strong>Continue on any device</strong><small>Web and Android access</small></span></div>
+      <p class="simple-hero-note">Use your existing Student Module Hub account.</p>
     </div>
   </section>
 
-  <section class="section platform-section" id="platform">
-    <div class="container">
-      <div class="section-heading"><span class="kicker">The Scholentra experience</span><h2>Make room for<br><em>what matters.</em></h2><p>Simple, considered tools that help you spend less time looking around and more time learning.</p></div>
-      <div class="feature-grid">
-        <article class="feature-card feature-search"><div class="feature-top"><span class="feature-icon">⌕</span><span class="feature-index">01 / FIND</span></div><h3>Study library</h3><p>Browse module folders and documents. Storage is handled automatically behind the scenes.</p><button class="text-action" type="button" data-open-global-search>Browse modules <span>→</span></button></article>
-        <a class="feature-card" href="student-services.html"><div class="feature-top"><span class="feature-icon">✳</span><span class="feature-index">02 / SUPPORT</span></div><h3>Student services</h3><p>Request a missing module or contact support through the existing student-request process.</p><span class="text-action">Visit student services <span>→</span></span></a>
-        <a class="feature-card" href="https://github.com/Ndumiso19894/Student-Module-Hub-/releases/download/v2.8.3/app-release.apk"><div class="feature-top"><span class="feature-icon">↗</span><span class="feature-index">03 / CONTINUE</span></div><h3>Student Module Hub</h3><p>Use Scholentra in your browser, or continue with the Android app.</p><span class="text-action">Get the Android app <span>→</span></span></a>
-      </div>
+  <section class="quick-access-section" aria-label="Quick access">
+    <div class="container quick-access-grid">
+      <button class="quick-access-item" type="button" data-open-global-search>
+        <span class="quick-access-icon" aria-hidden="true">⌕</span>
+        <span><strong>Study modules</strong><small>Find modules and open available documents.</small></span>
+        <span class="quick-access-arrow" aria-hidden="true">→</span>
+      </button>
+      <a class="quick-access-item" href="student-services.html">
+        <span class="quick-access-icon" aria-hidden="true">?</span>
+        <span><strong>Student services</strong><small>Request a missing module or contact support.</small></span>
+        <span class="quick-access-arrow" aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 
-  <section class="section library-section">
-    <div class="container library-layout">
-      <div class="library-art" aria-hidden="true">
-        <div class="library-frame"><div class="library-frame-head"><span class="window-dots"><i></i><i></i><i></i></span><span>STUDY LIBRARY</span><span class="frame-search">⌕</span></div><div class="library-frame-title">A place for your<br><em>next good idea.</em></div><div class="library-line"><span class="library-file">PDF</span><span><b>Study resources</b><small>Available study materials</small></span><span class="library-check">✓</span></div><div class="library-line"><span class="library-folder">▰</span><span><b>Module folders</b><small>Study library</small></span><span class="library-check">✓</span></div><div class="library-frame-footer"><span></span><small>YOUR LEARNING, IN REACH</small></div></div>
-        <div class="sun-disc"></div><span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
-      </div>
-      <div class="library-copy"><span class="kicker">An easier place to begin</span><h2>Find the thread.<br><em>Follow it further.</em></h2><p>Open your modules, follow the folder structure and preview or download study materials. You never need to choose a storage provider.</p><ul class="check-list"><li>Open real module folders and documents already stored in your study library.</li><li>Storage providers remain hidden from students.</li><li>Use the same Student Module Hub account you already have.</li></ul><button class="button dark-button" type="button" data-open-global-search>Browse study modules <span>→</span></button></div>
-    </div>
-  </section>
-
-  <section class="section founder-section" id="founder">
+  <section class="founder-section simple-founder" id="founder">
     <div class="container founder-layout">
-      <div class="founder-image-wrap"><div class="founder-image-frame"><img src="assets/founder-portrait.jpg" alt="Ndumiso Msani, founder of Scholentra" class="founder-photo"><span class="portrait-corner" aria-hidden="true"></span></div><span class="portrait-label">THE PERSON BEHIND SCHOLENTRA</span></div>
-      <div class="founder-copy"><span class="kicker">A note from the founder</span><h2>Built around the<br><em>student experience.</em></h2><div class="founder-rule"></div><h3>Ndumiso Msani</h3><p class="founder-role">Founder · Scholentra</p><p>Studymate began with a simple idea: make it easier for students to find, organise and access the resources that support their learning.</p><p>Scholentra carries that idea forward—bringing student support and practical study tools together in one welcoming place.</p><p class="founder-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p></div>
+      <div class="founder-image-wrap">
+        <div class="founder-image-frame"><img src="assets/founder-portrait.jpg" alt="Ndumiso Msani, founder of Scholentra" class="founder-photo"></div>
+      </div>
+      <div class="founder-copy">
+        <span class="kicker">About Scholentra</span>
+        <h2>Created with students<br>in mind.</h2>
+        <h3>Ndumiso Msani</h3>
+        <p class="founder-role">Founder · Scholentra</p>
+        <p>Scholentra brings practical study tools and student support together, making it easier to find and access learning resources.</p>
+        <p class="founder-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p>
+      </div>
     </div>
   </section>
-
-  <section class="closing-section" id="about"><div class="container closing-inner"><span class="closing-star" aria-hidden="true">✦</span><span class="kicker">Your next step starts here</span><h2>A little more clarity<br>for the road ahead.</h2><div class="closing-actions"><button class="button gold-button" type="button" data-open-global-search>Browse study modules <span>→</span></button><a class="button outline-button" href="student-services.html">Get student support</a></div><p class="disclaimer">Scholentra is an independent student-support platform. It is not affiliated with, endorsed by, or an official service of the University of South Africa (UNISA) or any other educational institution. Always confirm official academic requirements with your institution.</p></div></section>
 </main>
-<footer class="site-footer"><div class="container"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>scholentra</span></a><p>A considered space for student support and learning tools.</p></div><div class="footer-col"><h3>Explore</h3><a href="index.html#platform">Our approach</a><a href="student-services.html">Student services</a><a href="account.html">Student account</a><a href="https://github.com/Ndumiso19894/Student-Module-Hub-/releases/download/v2.8.3/app-release.apk">Android app</a></div><div class="footer-col"><h3>Information</h3><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div></div><div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div></div></footer>
 
-<button class="global-search-launch" type="button" data-open-global-search aria-label="Search study materials"><span class="search-glyph" aria-hidden="true">⌕</span><span>Search study materials</span><kbd>/</kbd></button>
-
-</body></html>
+<footer class="site-footer simple-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><span class="brand-mark">S</span><span>scholentra</span></a>
+        <p>Study materials and student support.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Explore</h3>
+        <a href="#" data-open-global-search>Study modules</a>
+        <a href="student-services.html">Student services</a>
+        <a href="account.html">Student account</a>
+      </div>
+      <div class="footer-col">
+        <h3>Information</h3>
+        <a href="privacy-policy.html">Privacy policy</a>
+        <a href="terms-of-service.html">Terms of service</a>
+        <a href="mailto:msanindumiso@gmail.com">Contact support</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span data-year>2026</span> Scholentra. All rights reserved.</span>
+      <span>Independent student-support platform</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
