@@ -43,4 +43,3 @@ class StorageRouterPriorityTests(unittest.TestCase):
             "mega4:": {"free": 6 * GIB, "total": 20 * GIB, "used": 14 * GIB},
             "mega5:": {"free": 5 * GIB, "total": 20 * GIB, "used": 15 * GIB},
         }
-

@@ -191,6 +191,32 @@ fun HomeScreen(
                 )
             }
         }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                QuickTile("Student services", "Support and guidance", Icons.Filled.SupportAgent, Modifier.weight(1f), onOpenServices)
+                QuickTile("Search materials", "Find a module or PDF", Icons.Filled.Search, Modifier.weight(1f), onSearch)
+            }
+        }
+        item {
+            ServiceTile("Student reviews", "Read and share honest student feedback", Icons.Filled.RateReview, onClick = onOpenReviews)
+        }
+        item {
+            ServiceTile("Request a module", "Tell us what is missing from your studies", Icons.Filled.PostAdd, onClick = onRequest)
+        }
+        item {
+            ServiceTile("Contact & support", "WhatsApp, email and Telegram support", Icons.Filled.ContactMail, onClick = onContact)
+        }
+        item {
+            ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
+        }
+        item {
+            ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
+        }
+        if (profile?.role == "admin") {
+            item {
+                ServiceTile("Administrator tools", "Manage catalogue records and collection", Icons.Filled.SupportAgent, onClick = onAdmin)
+            }
+        }
     }
 }
 
