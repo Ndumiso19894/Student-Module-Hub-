@@ -64,3 +64,13 @@
 .book-disclaimer{font-size:.86rem!important;color:#788292;border-top:1px solid #e9e5dc;padding-top:17px;margin-top:25px!important}
 @media(max-width:850px){.guide-book-layout{grid-template-columns:1fr;gap:18px}.guide-toc{position:relative;top:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.guide-toc strong{grid-column:1/-1}.guide-manuscript{padding:clamp(20px,5vw,38px)}}
 @media(max-width:520px){.guide-toc{grid-template-columns:1fr 1fr}.guide-toc a{font-size:.78rem;padding:7px 6px}.guide-manuscript p{font-size:.96rem;line-height:1.82}.glossary dl{grid-template-columns:1fr;gap:0}.glossary dt{padding-bottom:2px;border-bottom:0}.glossary dd{padding-top:2px}}
+
+
+/* Original direct UNISA destinations retained in the handbook */
+.direct-link-list{display:grid;gap:10px;margin:22px 0}
+.direct-link-list>a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 18px;border:1px solid #e8e4da;border-radius:10px;text-decoration:none;background:#fff;color:#344154}
+.direct-link-list>a:hover{border-color:#b99a61;background:#fbfaf7}
+.direct-link-list>a span{display:grid;gap:5px}
+.direct-link-list strong{color:#20344d}
+.direct-link-list small{color:#6e7887;line-height:1.5}
+.direct-link-list b{color:#8a692f;font-size:.86rem;white-space:nowrap}
