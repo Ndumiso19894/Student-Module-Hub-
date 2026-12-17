@@ -196,7 +196,7 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   }
   return { file, account: reference.account };
 }
-async function listModules(admin: any): Promise<Response> {
+async function buildModuleList(admin: any): Promise<Response> {
   // Start the recent-upload lookup and all configured MEGA logins together.
   // Sequential account initialization made every extra account add its full
   // login/ready latency to the student's first module-list request.
@@ -252,14 +252,38 @@ async function listModules(admin: any): Promise<Response> {
   );
   return json({ folders, nextPageToken: null, providers: ["mega"] });
 }
+let moduleListCache: { expiresAt: number; payload: any } | null = null;
+let moduleListPending: Promise<Response> | null = null;
+const MODULE_LIST_CACHE_MS = 90 * 1000;
+
+async function listModules(admin: any): Promise<Response> {
+  if (moduleListCache && moduleListCache.expiresAt > Date.now()) {
+    return json(moduleListCache.payload);
+  }
+  if (moduleListPending) {
+    const shared = await moduleListPending;
+    return shared.clone();
+  }
+  moduleListPending = buildModuleList(admin);
+  try {
+    const response = await moduleListPending;
+    if (response.ok) {
+      const payload = await response.clone().json();
+      moduleListCache = { payload, expiresAt: Date.now() + MODULE_LIST_CACHE_MS };
+    }
+    return response;
+  } finally {
+    moduleListPending = null;
+  }
+}
+
 async function folderContents(folderId: string, admin: any): Promise<Response> {
   const virtualFolder = decodeVirtualFolderId(folderId);
   const sources: Array<{ account: MegaAccount; folder: any; moduleName: string; relativePath: string }> = [];
 
   if (virtualFolder) {
-    for (const account of ACCOUNTS) {
-      if (!accountConfigured(account)) continue;
-      try {
+    const accountResults = await Promise.allSettled(
+      ACCOUNTS.filter(accountConfigured).map(async (account) => {
         const { root } = await getLibraryRoot(account);
         let folder = root.children.find((item: any) =>
           item.directory && String(item.name) === virtualFolder.moduleName
@@ -268,16 +292,19 @@ async function folderContents(folderId: string, admin: any): Promise<Response> {
           folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
         }
         if (folder?.directory && Array.isArray(folder.children)) {
-          sources.push({
+          return {
             account,
             folder,
             moduleName: virtualFolder.moduleName,
             relativePath: virtualFolder.relativePath,
-          });
+          };
         }
-      } catch (error) {
-        console.error("MEGA folder read failed for " + account, error);
-      }
+        return null;
+      }),
+    );
+    for (const result of accountResults) {
+      if (result.status === "fulfilled" && result.value) sources.push(result.value);
+      else if (result.status === "rejected") console.error("MEGA folder read failed", result.reason);
     }
   } else {
     const ref = decodeMegaId(folderId);
