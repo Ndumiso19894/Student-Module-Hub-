@@ -75,15 +75,6 @@ h1{color:#263746;font-size:clamp(2.9rem,5.3vw,4.7rem);font-weight:750;line-heigh
 .simple-hero .hero-actions{margin:27px 0 15px}
 .simple-hero .outline-button{background:#fff;border-color:#cbd5dc;color:#344b5d}
 .simple-hero-note{margin:0;color:#77848d;font-size:.78rem}
-.quick-access-section{padding:28px 0;background:#fff;border-bottom:1px solid #e6ebef}
-.quick-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.quick-access-item{display:flex;align-items:center;gap:15px;min-width:0;padding:20px;border:1px solid #e2e8ec;border-radius:10px;background:#fff;text-align:left;cursor:pointer;transition:border-color .18s,background .18s}
-.quick-access-item:hover{border-color:#a9c1d1;background:#f8fafb}
-.quick-access-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:9px;background:#edf3f7;color:#36739c;font-size:1.25rem}
-.quick-access-item strong,.quick-access-item small{display:block}
-.quick-access-item strong{color:#2d414f;font-size:.94rem}
-.quick-access-item small{margin-top:3px;color:#75828c;font-size:.76rem}
-.quick-access-arrow{margin-left:auto;color:#36739c;font-size:1.15rem}
 .simple-founder{padding:66px 0;background:#f5f7f8}
 .simple-founder .founder-layout{align-items:center;gap:54px}
 .simple-founder .founder-image-frame{max-width:270px}
@@ -94,16 +85,14 @@ h1{color:#263746;font-size:clamp(2.9rem,5.3vw,4.7rem);font-weight:750;line-heigh
 .simple-footer .footer-grid{padding-bottom:28px}
 @media(max-width:780px){
  .simple-hero-inner{padding:60px 0 54px}
- .quick-access-grid{grid-template-columns:1fr}
- .simple-founder .founder-layout{gap:28px}
+  .simple-founder .founder-layout{gap:28px}
 }
 @media(max-width:560px){
  .simple-hero-inner{padding:46px 0 40px}
  .simple-hero h1{font-size:clamp(2.65rem,12vw,3.8rem)}
  .simple-hero .hero-actions{align-items:stretch}
  .simple-hero .hero-actions .button{width:100%}
- .quick-access-item{padding:16px}
- .simple-founder{padding:48px 0}
+  .simple-founder{padding:48px 0}
  .simple-founder .founder-image-frame{max-width:230px}
  .simple-founder .founder-copy h2{font-size:2rem}
 }
