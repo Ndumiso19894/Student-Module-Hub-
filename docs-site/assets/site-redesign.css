@@ -575,3 +575,38 @@ body .hero.guide-carousel .guide-slide-inner {
   body .hero.guide-carousel { aspect-ratio: 16 / 9 !important; }
   body .hero.guide-carousel .guide-slide { background-position: center 45% !important; }
 }
+
+
+/* Authoritative slide visibility: only the selected panel participates in rendering. */
+body .hero.guide-carousel .guide-carousel-slides {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  overflow: hidden !important;
+  transform: none !important;
+}
+body .hero.guide-carousel .guide-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  display: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  transform: none !important;
+}
+body .hero.guide-carousel .guide-slide.is-active {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 2 !important;
+}
+body .hero.guide-carousel .guide-slide:not(.is-active) {
+  z-index: 0 !important;
+}
+body .hero.guide-carousel .guide-slide.is-active .guide-slide-image {
+  display: block !important;
+}
