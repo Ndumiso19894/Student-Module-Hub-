@@ -96,3 +96,33 @@ h1{color:#263746;font-size:clamp(2.9rem,5.3vw,4.7rem);font-weight:750;line-heigh
  .simple-founder .founder-image-frame{max-width:230px}
  .simple-founder .founder-copy h2{font-size:2rem}
 }
+
+
+/* Keep the founder introduction compact so it does not dominate the homepage. */
+.simple-founder{padding:38px 0}
+.simple-founder .founder-layout{grid-template-columns:150px minmax(0,1fr);max-width:850px;gap:34px}
+.simple-founder .founder-image-wrap{gap:0}
+.simple-founder .founder-image-frame{width:150px;max-width:150px;padding:5px;border-radius:10px}
+.simple-founder .founder-photo{width:100%;height:150px;aspect-ratio:1/1;object-fit:cover;object-position:center 25%;border-radius:6px}
+.simple-founder .founder-copy h2{margin:8px 0 12px;font-size:1.9rem}
+.simple-founder .founder-copy>p:not(.founder-role):not(.founder-note){margin-bottom:10px;font-size:.86rem;line-height:1.65}
+.simple-founder .founder-role{margin:2px 0 12px}
+.simple-founder .founder-note{margin-top:12px;padding:8px 12px;font-size:.7rem}
+@media(max-width:780px){
+ .simple-founder{padding:32px 0}
+ .simple-founder .founder-layout{grid-template-columns:112px minmax(0,1fr);gap:22px}
+ .simple-founder .founder-image-frame{width:112px;max-width:112px}
+ .simple-founder .founder-photo{height:112px}
+ .simple-founder .founder-copy h2{font-size:1.65rem}
+}
+@media(max-width:560px){
+ .simple-founder{padding:28px 0}
+ .simple-founder .founder-layout{grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:start}
+ .simple-founder .founder-image-frame{width:88px;max-width:88px;padding:4px}
+ .simple-founder .founder-photo{height:88px}
+ .simple-founder .founder-copy h2{font-size:1.35rem;margin:5px 0 9px}
+ .simple-founder .founder-copy h3{font-size:.9rem}
+ .simple-founder .founder-role{font-size:.7rem;margin-bottom:8px}
+ .simple-founder .founder-copy>p:not(.founder-role):not(.founder-note){font-size:.78rem;line-height:1.5}
+ .simple-founder .founder-note{font-size:.65rem;line-height:1.45;margin-top:8px;padding:7px 9px}
+}
