@@ -462,24 +462,31 @@ async function buildFolderContents(folderId: string, admin: any): Promise<Respon
     provider: "mega",
   });
 }
-// Short-lived warm-instance cache for folder metadata. The browser keeps a
-// longer-lived per-folder cache; this layer prevents repeated MEGA tree work
-// when multiple students open the same folder close together.
-const FOLDER_LIST_CACHE_MS = 60 * 1000;
+// Folder metadata is cached in the database across Edge Function cold starts,
+// and in memory for requests handled by the same warm instance.
 const folderListCache = new Map<string, { expiresAt: number; payload: any }>();
 const folderListPending = new Map<string, Promise<Response>>();
-async function folderContents(folderId: string, admin: any): Promise<Response> {
-  const cached = folderListCache.get(folderId);
-  if (cached && cached.expiresAt > Date.now()) return json(cached.payload);
-  const pending = folderListPending.get(folderId);
-  if (pending) return (await pending).clone();
+async function folderContents(folderId: string, admin: any, forceRefresh = false): Promise<Response> {
+  const cacheKey = "folder:v1:" + folderId;
+  if (!forceRefresh) {
+    const cached = folderListCache.get(folderId);
+    if (cached && cached.expiresAt > Date.now()) return json(cached.payload);
+    const persistent = await readMetadataCache(admin, cacheKey);
+    if (persistent) {
+      folderListCache.set(folderId, { payload: persistent, expiresAt: Date.now() + METADATA_CACHE_MS });
+      return json(persistent);
+    }
+    const pending = folderListPending.get(folderId);
+    if (pending) return (await pending).clone();
+  }
   const request = buildFolderContents(folderId, admin);
   folderListPending.set(folderId, request);
   try {
     const response = await request;
     if (response.ok) {
       const payload = await response.clone().json();
-      folderListCache.set(folderId, { payload, expiresAt: Date.now() + FOLDER_LIST_CACHE_MS });
+      folderListCache.set(folderId, { payload, expiresAt: Date.now() + METADATA_CACHE_MS });
+      await writeMetadataCache(admin, cacheKey, payload);
     }
     return response;
   } finally {
@@ -588,13 +595,13 @@ Deno.serve(async (req) => {
     const action = String(body.action || "");
     const isAdmin = profile.role === "admin";
 
-    if (action === "modules") return await listModules(admin);
+    if (action === "modules") return await listModules(admin, body.force_refresh === true);
     if (action === "folder_contents") {
       const folderId = String(body.folder_id || "");
       if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
         return json({ error: "Invalid MEGA folder reference." }, 400);
       }
-      return await folderContents(folderId, admin);
+      return await folderContents(folderId, admin, body.force_refresh === true);
     }
     if (action === "file_info") {
       const fileId = String(body.file_id || "");
