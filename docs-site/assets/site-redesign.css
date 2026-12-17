@@ -14,16 +14,32 @@
 [hidden]{display:none!important}
 
 
-/* Scholentra homepage hero background image */
+/* Scholentra homepage hero background image: image sits behind the hero copy. */
 .hero{
-  background-color:var(--ink);
-  background-image:linear-gradient(90deg,rgba(8,15,24,.94) 0%,rgba(8,15,24,.82) 42%,rgba(8,15,24,.42) 100%),linear-gradient(0deg,rgba(8,15,24,.34),rgba(8,15,24,.12)),url("scholentra-study-hero.webp");
-  background-size:cover;
-  background-position:center 48%;
-  background-repeat:no-repeat;
+  position:relative;
+  isolation:isolate;
+  background-color:#0c1520 !important;
+  background-image:
+    linear-gradient(90deg,rgba(8,15,24,.82) 0%,rgba(8,15,24,.66) 48%,rgba(8,15,24,.24) 100%),
+    linear-gradient(0deg,rgba(8,15,24,.28),rgba(8,15,24,.10)),
+    url("./scholentra-study-hero.webp") !important;
+  background-size:cover !important;
+  background-position:center 48% !important;
+  background-repeat:no-repeat !important;
 }
-.hero .simple-hero-inner{position:relative;z-index:1;max-width:680px;padding:clamp(82px,11vw,124px) 0 clamp(72px,9vw,96px)}
+.hero .simple-hero-inner{
+  position:relative;
+  z-index:2;
+  max-width:680px;
+  padding:clamp(82px,11vw,124px) 0 clamp(72px,9vw,96px);
+}
 @media(max-width:540px){
-  .hero{background-position:58% center;background-image:linear-gradient(90deg,rgba(8,15,24,.88),rgba(8,15,24,.58)),linear-gradient(0deg,rgba(8,15,24,.36),rgba(8,15,24,.14)),url("scholentra-study-hero.webp")}
+  .hero{
+    background-image:
+      linear-gradient(90deg,rgba(8,15,24,.84),rgba(8,15,24,.52)),
+      linear-gradient(0deg,rgba(8,15,24,.32),rgba(8,15,24,.12)),
+      url("./scholentra-study-hero.webp") !important;
+    background-position:58% center !important;
+  }
   .hero .simple-hero-inner{padding:64px 0 60px}
 }
