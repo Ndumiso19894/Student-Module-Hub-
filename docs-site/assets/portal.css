@@ -74,3 +74,47 @@
 .direct-link-list strong{color:#20344d}
 .direct-link-list small{color:#6e7887;line-height:1.5}
 .direct-link-list b{color:#8a692f;font-size:.86rem;white-space:nowrap}
+
+
+/* Clear call-to-action buttons for the original Android app UNISA links */
+.android-app-links{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:12px;
+ margin-top:24px!important;
+}
+.android-app-links a{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:9px;
+ min-height:46px;
+ padding:12px 18px;
+ border:1px solid #b3945a;
+ border-radius:8px;
+ background:#172b45;
+ color:#fff;
+ font-size:.9rem;
+ font-weight:700;
+ line-height:1.35;
+ text-decoration:none;
+ box-shadow:0 3px 10px #172b4518;
+ transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.android-app-links a:hover,
+.android-app-links a:focus-visible{
+ background:#8a692f;
+ border-color:#8a692f;
+ color:#fff;
+ transform:translateY(-1px);
+ box-shadow:0 6px 16px #172b4524;
+}
+.android-app-links a:focus-visible{
+ outline:3px solid #d6bd8b;
+ outline-offset:3px;
+}
+@media(max-width:520px){
+ .android-app-links{display:grid;grid-template-columns:1fr;gap:10px}
+ .android-app-links a{width:100%;min-height:48px;padding:13px 15px}
+}
