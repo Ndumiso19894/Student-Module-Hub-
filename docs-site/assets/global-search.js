@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded",function(){
     if(!hits.length)return '<section class="website-search-section"><h3>Website pages</h3><div class="search-empty">No matching website pages were found. Try different words.</div></section>';
     return '<section class="website-search-section"><h3>Website pages and student guides <span>('+hits.length+')</span></h3>'+hits.map(function(hit){return '<a class="search-result website-hit" href="'+esc(hit.page.path)+'"><div class="search-result-main"><span class="search-result-title">'+esc(hit.page.title)+'</span><span class="search-result-meta">'+esc(hit.page.path.replace(".html","").replace(/-/g," "))+'</span><span class="website-hit-snippet">'+esc(hit.snippet)+(hit.snippet.length>=220?"…":"")+'</span></div><span class="website-hit-open">Open page →</span></a>';}).join("")+'</section>';
   }
-  form.addEventListener("submit",async function(e){e.preventDefault();if(activeController)activeController.abort();var session=await sessionOrSignIn();if(!session){if(websiteHtml){results.innerHTML=websiteHtml;status.textContent="Website results are available without signing in. Sign in to search connected study materials.";}return;}
+  form.addEventListener("submit",async function(e){e.preventDefault();if(activeController)activeController.abort();
     var query={code:norm(document.getElementById("search-module-code").value),name:norm(document.getElementById("search-module-name").value),title:norm(document.getElementById("search-document-title").value),provider:document.getElementById("search-provider").value,sort:document.getElementById("search-sort").value};
     var siteQuery=norm(document.getElementById("search-site-query").value),websiteHtml="";
     if(siteQuery){
@@ -83,7 +83,8 @@ document.addEventListener("DOMContentLoaded",function(){
       if(!query.code&&!query.name&&!query.title){results.innerHTML=websiteHtml;status.textContent=websiteHits.length+" matching website page"+(websiteHits.length===1?"":"s")+" found.";return;}
     }
     if(!query.code&&!query.name&&!query.title){status.textContent="Search the whole Scholentra website, or search study materials by module or document title.";return;}
-    if((query.code+query.name+query.title).replace(/\s/g,"").length<2){status.textContent="Enter at least two characters to search.";return;}
+    if((query.code+query.name+query.title).replace(/\\s/g,"").length<2){status.textContent="Enter at least two characters to search.";return;}
+    var session=await sessionOrSignIn();if(!session){if(websiteHtml){results.innerHTML=websiteHtml;status.textContent="Website results are available without signing in. Sign in to search connected study materials.";}return;}
     activeController=new AbortController();var signal=activeController.signal;var submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Searching…";results.innerHTML="";
     try{
       status.textContent="Connecting to your signed-in study libraries…";
