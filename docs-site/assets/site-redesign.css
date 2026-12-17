@@ -423,3 +423,73 @@ body:has(.guide-carousel) .guide-slide-inner {
 @media (max-width: 680px) {
   body:has(.guide-carousel) .guide-slide-image { object-position: center 45%; }
 }
+
+
+/* Final carousel rendering contract: the real JPEG element is the only photo layer. */
+html:root {}
+body .hero.guide-carousel {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background: #243746 !important;
+}
+body .hero.guide-carousel .guide-carousel-slides {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body .hero.guide-carousel .guide-slide {
+  position: relative !important;
+  display: flex !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  background: #243746 !important;
+  background-image: none !important;
+}
+body .hero.guide-carousel .guide-slide-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 45% !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 0 !important;
+}
+body .hero.guide-carousel .guide-slide::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(90deg, rgba(8,18,30,.82) 0%, rgba(8,18,30,.62) 52%, rgba(8,18,30,.20) 100%) !important;
+}
+body .hero.guide-carousel .guide-slide-inner {
+  position: relative !important;
+  z-index: 2 !important;
+}
+@media (max-width: 680px) {
+  body .hero.guide-carousel { aspect-ratio: 16 / 9 !important; }
+}
