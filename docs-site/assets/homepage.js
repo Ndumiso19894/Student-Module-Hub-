@@ -4,8 +4,17 @@ function initGuideCarousel(){
  const track=root.querySelector(".guide-carousel-slides"),slides=[...root.querySelectorAll("[data-slide]")],dots=[...root.querySelectorAll("[data-slide-to]")],count=root.querySelector("[data-slide-count]");
  const previous=root.querySelector("[data-carousel-prev]"),next=root.querySelector("[data-carousel-next]");
  if(slides.length<2)return;
+ // Enforce the carousel layout inline so stale or overridden CSS cannot stack the topics.
+ const mobile=window.matchMedia&&window.matchMedia("(max-width: 680px)").matches;
+ const panelHeight=mobile?"700px":"640px";
+ root.style.cssText+=";position:relative;overflow:hidden;height:"+panelHeight+";min-height:"+panelHeight+";isolation:isolate";
+ if(track)track.style.cssText+=";display:flex;position:relative;width:100%;height:"+panelHeight+";min-height:"+panelHeight+";overflow:hidden;transition:transform .85s cubic-bezier(.22,.75,.25,1);will-change:transform";
+ slides.forEach(slide=>{
+  slide.style.cssText+=";position:relative;inset:auto;display:flex;align-items:center;flex:0 0 100%;width:100%;height:"+panelHeight+";min-height:"+panelHeight+";opacity:1;visibility:visible;pointer-events:auto;background-color:#102338;background-image:linear-gradient(90deg,rgba(8,18,30,.88) 0%,rgba(8,18,30,.72) 48%,rgba(8,18,30,.24) 100%),linear-gradient(0deg,rgba(8,18,30,.28),rgba(8,18,30,.08)),var(--slide-image);background-size:cover;background-position:center 45%;background-repeat:no-repeat";
+ });
  let active=0,timer=null;
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(reduced&&track)track.style.transition="none";
  function show(index){
   active=(index+slides.length)%slides.length;
   slides.forEach((slide,i)=>slide.setAttribute("aria-hidden",i===active?"false":"true"));
