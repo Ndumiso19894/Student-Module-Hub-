@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0c1520">
   <meta name="description" content="Find study modules, access learning materials and get student support with Scholentra.">
   <title>Scholentra — Study materials and student support</title>
   <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/site.css">
-  <link rel="stylesheet" href="assets/study-library.css">
-  <link rel="stylesheet" href="assets/homepage-polish.css?v=3">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/study-library.css?v=3">
+  <link rel="stylesheet" href="assets/site-redesign.css?v=1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
@@ -19,86 +20,97 @@
 <body>
 <header class="site-header">
   <div class="container nav-wrap">
-    <a class="brand" href="index.html" aria-label="Scholentra home"><span class="brand-mark">S</span><span>scholentra</span></a>
-    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
+    <a class="brand" href="index.html" aria-label="Scholentra home">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">Scholentra</span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">
+      <span></span><span></span>
+    </button>
     <nav class="nav-links" aria-label="Main navigation">
-      <a href="#top" aria-current="page">Home</a>
-      <a href="modules.html">Study modules</a>
-      <a href="student-services.html">Student services</a>
-      <a href="#about">About</a>
+      <a href="modules.html">Modules</a>
+      <a href="student-services.html">Services</a>
+      <a href="catalogue.html">Catalogue</a>
+      <a href="guide.html">Guide</a>
     </nav>
     <div class="header-actions">
-      <button class="search-nav" type="button" data-open-global-search aria-label="Search study materials"><span aria-hidden="true">⌕</span> Search</button>
+      <button class="search-nav" type="button" data-open-global-search aria-label="Search study materials">⌕</button>
       <a class="nav-cta" href="account.html">Sign in</a>
     </div>
   </div>
 </header>
 <main>
-  <section class="hero simple-hero" id="top">
+  <section class="hero" id="top">
     <div class="container simple-hero-inner">
-      <div class="eyebrow"><span class="eyebrow-line"></span> Study resources and student support</div>
-      <h1>Your study materials.<br><em>All in one place.</em></h1>
-      <p class="hero-lede">Find your module, open available learning materials and get student support when you need it.</p>
+      <span class="eyebrow">Study resources &amp; student support</span>
+      <h1>Study materials.<span class="line-2">Organised.</span></h1>
+      <p class="hero-lede">Find your module, open available learning materials and get practical support when you need it.</p>
       <form class="home-search" action="modules.html" method="get" role="search">
         <label class="sr-only" for="home-module-search">Search study modules</label>
-        <span aria-hidden="true">⌕</span>
-        <input id="home-module-search" name="q" type="search" placeholder="Enter a module code or name…" autocomplete="off">
-        <button type="submit">Find module</button>
+        <input id="home-module-search" name="q" type="search" placeholder="Module code or name…" autocomplete="off">
+        <button type="submit">Search</button>
       </form>
-      <p class="simple-hero-note">Use your existing Student Module Hub account to access your study library.</p>
+      <p class="simple-hero-note">Sign in with your existing account to access your study library.</p>
     </div>
   </section>
-
-  <section class="home-library-section" aria-labelledby="updated-heading">
+  <section class="section" aria-labelledby="modules-heading">
     <div class="container">
-      <div class="home-section-heading">
-        <div><span class="kicker">YOUR STUDY LIBRARY</span><h2 id="updated-heading">Your modules</h2><p>Recently updated study folders from your library.</p></div>
-        <a class="home-text-link" href="modules.html">View all modules →</a>
-      </div>
-      <p class="home-library-status" id="home-library-status" role="status">Sign in to see your available modules.</p>
-      <div class="home-module-grid" id="home-module-grid">
-        <div class="home-library-prompt"><strong>Your study materials, together.</strong><span>Sign in to browse the modules available in your account.</span><a href="account.html">Sign in →</a></div>
+      <span class="section-label">Your library</span>
+      <h2 class="section-title" id="modules-heading">Continue studying</h2>
+      <p class="section-desc">Recently updated modules from your account.</p>
+      <p class="home-library-status" id="home-library-status" role="status" style="margin-bottom:16px;color:var(--muted);font-size:.9rem">Sign in to see your available modules.</p>
+      <div class="module-grid" id="home-module-grid">
+        <div class="library-empty" style="grid-column:1/-1">
+          <strong>Your study materials, together.</strong>
+          <p>Sign in to browse the modules available in your account.</p>
+          <a href="account.html">Sign in →</a>
+        </div>
       </div>
     </div>
   </section>
-
-  <section class="home-recent-section" id="recently-viewed" hidden aria-labelledby="recent-heading">
+  <section class="section" id="recently-viewed" hidden aria-labelledby="recent-heading" style="padding-top:0">
     <div class="container">
-      <div class="home-section-heading"><div><span class="kicker">CONTINUE STUDYING</span><h2 id="recent-heading">Recently viewed</h2><p>Quickly return to a module you opened on this device.</p></div><a class="home-text-link" href="modules.html">Browse all →</a></div>
-      <div class="home-recent-list" id="home-recent-list"></div>
+      <span class="section-label">Pick up where you left off</span>
+      <h2 class="section-title" id="recent-heading">Recently viewed</h2>
+      <p class="section-desc">Return to a module you opened on this device.</p>
+      <div class="home-recent-grid" id="home-recent-list"></div>
     </div>
   </section>
-
-  <section class="home-about-section" id="about" aria-labelledby="about-heading">
-    <div class="container home-about-inner">
-      <span class="kicker">ABOUT SCHOLENTRA</span>
-      <h2 id="about-heading">A simpler way to find your study materials.</h2>
-      <p>Scholentra brings study modules, available learning documents and practical student support together in one place. It is designed to make it easier to find the materials you need and return to your learning without unnecessary steps.</p>
-      <p class="home-about-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p>
+  <section class="section" style="padding-top:0" aria-labelledby="quick-heading">
+    <div class="container">
+      <span class="section-label">More from Scholentra</span>
+      <h2 class="section-title" id="quick-heading">Quick access</h2>
+      <p class="section-desc">Support tools and information, without the clutter.</p>
+      <div class="quick-grid">
+        <a href="student-services.html"><span><strong>Student services</strong><small>Account and platform support</small></span><span class="chev" aria-hidden="true">›</span></a>
+        <a href="module-requests.html"><span><strong>Module requests</strong><small>Request missing study materials</small></span><span class="chev" aria-hidden="true">›</span></a>
+        <a href="catalogue.html"><span><strong>UNISA catalogue</strong><small>Explore qualifications and modules</small></span><span class="chev" aria-hidden="true">›</span></a>
+        <a href="guide.html"><span><strong>Student guide</strong><small>Guidance for common study processes</small></span><span class="chev" aria-hidden="true">›</span></a>
+        <a href="videos.html"><span><strong>Study videos</strong><small>Featured learning content</small></span><span class="chev" aria-hidden="true">›</span></a>
+        <a href="reviews.html"><span><strong>Student reviews</strong><small>Read feedback and share your experience</small></span><span class="chev" aria-hidden="true">›</span></a>
+      </div>
     </div>
   </section>
-
-  <section class="home-quick-links" id="more-help" aria-labelledby="quick-links-heading">
-    <div class="container home-quick-links-inner">
-      <div class="home-quick-intro"><span class="kicker">MORE FROM SCHOLENTRA</span><h2 id="quick-links-heading">Need something else?</h2><p>Access the student support tools and information you need, without the extra clutter.</p></div>
-      <div class="home-quick-grid">
-        <a href="student-services.html"><span class="quick-link-icon" aria-hidden="true">＋</span><span><strong>Student services</strong><small>Request a missing module or get help.</small></span><b aria-hidden="true">→</b></a>
-        <a href="module-requests.html"><span class="quick-link-icon" aria-hidden="true">▤</span><span><strong>Module requests</strong><small>Tell us which study materials you need.</small></span><b aria-hidden="true">→</b></a>
-        <a href="catalogue.html"><span class="quick-link-icon" aria-hidden="true">▦</span><span><strong>UNISA catalogue</strong><small>Explore qualifications and modules.</small></span><b aria-hidden="true">→</b></a>
-        <a href="guide.html"><span class="quick-link-icon" aria-hidden="true">◎</span><span><strong>Student guide</strong><small>Find guidance for common study processes.</small></span><b aria-hidden="true">→</b></a>
-        <a href="videos.html"><span class="quick-link-icon" aria-hidden="true">▷</span><span><strong>Study videos</strong><small>Watch featured learning content.</small></span><b aria-hidden="true">→</b></a>
-        <a href="reviews.html"><span class="quick-link-icon" aria-hidden="true">★</span><span><strong>Student reviews</strong><small>Read feedback and share your experience.</small></span><b aria-hidden="true">→</b></a>
-        <a href="mailto:msanindumiso@gmail.com"><span class="quick-link-icon" aria-hidden="true">✉</span><span><strong>Contact support</strong><small>Get assistance with your account or library.</small></span><b aria-hidden="true">→</b></a>
+  <section class="section" style="background:var(--white);border-top:1px solid var(--line)" id="about">
+    <div class="container">
+      <div class="about-block">
+        <span class="section-label">About Scholentra</span>
+        <h2>A simpler way to find your study materials.</h2>
+        <p>Scholentra brings study modules, available learning documents and practical student support together in one place. It is designed to make it easier to find the materials you need and return to your learning without unnecessary steps.</p>
+        <p class="about-note">Scholentra is an independent student-support platform. It is not affiliated with or endorsed by UNISA.</p>
       </div>
     </div>
   </section>
 </main>
-<footer class="site-footer simple-footer">
+<footer class="site-footer">
   <div class="container">
     <div class="footer-grid">
-      <div class="footer-brand"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>scholentra</span></a><p>Study materials and student support.</p></div>
-      <div class="footer-col"><h3>Explore</h3><a href="modules.html">Study modules</a><a href="student-services.html">Student services</a><a href="account.html">Student account</a></div>
-      <div class="footer-col"><h3>Information</h3><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div>
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><span class="brand-mark">S</span><span class="brand-text">Scholentra</span></a>
+        <p>Study materials and student support for UNISA students.</p>
+      </div>
+      <div class="footer-col"><h3>Explore</h3><a href="modules.html">Study modules</a><a href="student-services.html">Student services</a><a href="account.html">Student account</a><a href="catalogue.html">UNISA catalogue</a></div>
+      <div class="footer-col"><h3>Information</h3><a href="guide.html">Student guide</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a><a href="mailto:msanindumiso@gmail.com">Contact support</a></div>
     </div>
     <div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div>
   </div>
