@@ -17,11 +17,13 @@
   <link rel="stylesheet" href="assets/site.css?v=3">
   <link rel="stylesheet" href="assets/study-library.css?v=3">
   <link rel="stylesheet" href="assets/site-redesign.css?v=18">
+  <link rel="stylesheet" href="assets/student-guide-carousel.css?v=3">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
   <script defer src="assets/global-search.js"></script>
-  <script defer src="assets/homepage.js?v=10"></script>
+  <script defer src="assets/homepage.js?v=11"></script>
+  <script defer src="assets/student-guide-carousel.js?v=2"></script>
 </head>
 <body>
 <header class="site-header">
@@ -41,6 +43,100 @@
   </div>
 </header>
 <main>
+  <section class="sg-carousel" id="top" data-sg-carousel aria-label="UNISA Student Guide topics">
+    <div class="sg-track" data-sg-track tabindex="0" aria-label="Swipe or scroll to explore eight UNISA student guide topics">
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-applications.jpg" alt="A prospective university student preparing an application" fetchpriority="high" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">01 · APPLICATIONS · UNISA STUDENT GUIDE</span>
+          <h1>How to Apply to UNISA</h1>
+          <p>Find out how to choose a qualification, check the admission requirements, prepare your documents and submit your application.</p>
+          <a class="sg-cta" href="/guide#chapter-1">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-admission.jpg" alt="A student reviewing a university admission decision" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">02 · ADMISSION DECISIONS · UNISA STUDENT GUIDE</span>
+          <h2>How to Check Your UNISA Admission Status</h2>
+          <p>Learn how to understand your application outcome, accept an offer and know what to do if your application is unsuccessful.</p>
+          <a class="sg-cta" href="/guide#chapter-2">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-registration.jpg" alt="A student completing university registration online" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">03 · REGISTRATION · UNISA STUDENT GUIDE</span>
+          <h2>How to Register at UNISA</h2>
+          <p>Follow the registration process, select the correct modules, check fees and confirm that your registration is finalised.</p>
+          <a class="sg-cta" href="/guide#chapter-3">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-module-planning.jpg" alt="A student organising study notes and a module plan" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">04 · MODULE PLANNING · UNISA STUDENT GUIDE</span>
+          <h2>How to Choose Your Modules and Track Progress</h2>
+          <p>Learn how to read your academic record, identify outstanding modules and plan a manageable study load.</p>
+          <a class="sg-cta" href="/guide#chapter-4">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-online-portals.jpg" alt="A student using a laptop to access online study portals" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">05 · myUNISA AND myLIFE · UNISA STUDENT GUIDE</span>
+          <h2>How to Use myUNISA and myLife</h2>
+          <p>Find out how to access your student portal, university email, module sites and important online services.</p>
+          <a class="sg-cta" href="/guide#chapter-5">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-assignments.jpg" alt="A student working on a written university assignment" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">06 · ASSIGNMENTS · UNISA STUDENT GUIDE</span>
+          <h2>How to Complete and Submit UNISA Assignments</h2>
+          <p>Understand assignment instructions, prepare your work, submit online before the deadline and check your submission status.</p>
+          <a class="sg-cta" href="/guide#chapter-6">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-examinations.jpg" alt="A student preparing study materials for examinations" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">07 · EXAMINATIONS AND RESULTS · UNISA STUDENT GUIDE</span>
+          <h2>How to Prepare for UNISA Exams and Check Results</h2>
+          <p>Get ready for assessments, understand the examination process and learn where to find your results.</p>
+          <a class="sg-cta" href="/guide#chapter-7">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      <article class="sg-slide">
+        <img class="sg-photo" src="./assets/guide-images/guide-rpl.jpg" alt="An adult learner reviewing prior learning and qualifications" loading="eager" decoding="async">
+        <div class="sg-copy">
+          <span class="sg-eyebrow">08 · RECOGNITION OF PRIOR LEARNING · UNISA STUDENT GUIDE</span>
+          <h2>How to Apply for RPL or Credit</h2>
+          <p>Learn the difference between recognition of prior learning and credit transfer, and how to explore the relevant application process.</p>
+          <a class="sg-cta" href="/guide#chapter-8">Read the Guide <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    </div>
+    <div class="sg-controls" aria-label="Student Guide carousel controls">
+      <span class="sg-count" data-sg-count aria-live="polite">01 / 08</span>
+      <div class="sg-dots" data-sg-dots aria-label="Choose a guide topic">
+        <button type="button" aria-label="Show slide 1: Applications" aria-pressed="true"></button>
+        <button type="button" aria-label="Show slide 2: Admission decisions" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 3: Registration" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 4: Module planning" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 5: Student portals" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 6: Assignments" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 7: Examinations" aria-pressed="false"></button>
+        <button type="button" aria-label="Show slide 8: Recognition of prior learning" aria-pressed="false"></button>
+      </div>
+      <div class="sg-arrows">
+        <button type="button" data-sg-prev aria-label="Previous guide topic">‹</button>
+        <button type="button" data-sg-next aria-label="Next guide topic">›</button>
+      </div>
+    </div>
+  </section>
+
   <section class="home-hero" aria-labelledby="home-title">
     <div class="container home-hero-inner">
       <span class="home-eyebrow">STUDY SUPPORT, MADE SIMPLE</span>
