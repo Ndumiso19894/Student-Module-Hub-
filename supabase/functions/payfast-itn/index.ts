@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid payment details" }, 400);
   }
 
-  const sourceIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const sourceIp = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "").split(",")[0].trim();
   if (!sourceIp) return json({ error: "Unable to verify payment source" }, 400);
   const hosts = sandbox ? ["sandbox.payfast.co.za"] : ["www.payfast.co.za", "w1w.payfast.co.za", "w2w.payfast.co.za"];
   const allowedIps = new Set<string>();
@@ -69,6 +69,18 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ payment_status: "complete", order_status: "paid" }),
     });
     if (!orderPatch.ok) return json({ error: "Order confirmation failed" }, 500);
+  }
+  if (params.get("payment_status") === "FAILED" && order.payment_status === "pending") {
+    const failedPayment = await fetch(`${supabaseUrl}/rest/v1/scholentra_payments?order_id=eq.${order.id}&status=eq.pending`, {
+      method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "failed", provider_payload: Object.fromEntries(params.entries()) }),
+    });
+    if (!failedPayment.ok) return json({ error: "Failed payment update could not be saved" }, 500);
+    const failedOrder = await fetch(`${supabaseUrl}/rest/v1/scholentra_orders?id=eq.${order.id}&payment_status=eq.pending`, {
+      method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_status: "failed" }),
+    });
+    if (!failedOrder.ok) return json({ error: "Failed order update could not be saved" }, 500);
   }
   return new Response("OK", { status: 200 });
 });
