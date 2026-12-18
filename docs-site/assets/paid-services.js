@@ -9,7 +9,15 @@ document.addEventListener("DOMContentLoaded",async()=>{
  if(result.error){list.textContent="Services are temporarily unavailable. Please try again later.";return;}
  const services=result.data||[],select=document.getElementById("paid-service"),total=document.getElementById("paid-total");
  if(!services.length){list.textContent="No services are currently available for online ordering. Please check again later.";return;}
- list.innerHTML=services.map(s=>'<article class="portal-card"><h3>'+esc(s.title)+'</h3><p>'+esc(s.description)+'</p><strong>'+(s.price_cents==null?"Price coming soon":money(s.price_cents))+'</strong></article>').join("");
+ list.innerHTML=services.map(s=>'<article class="portal-card paid-service-card"><h3>'+esc(s.title)+'</h3><p>'+esc(s.description)+'</p><strong>'+(s.price_cents==null?"Price coming soon":money(s.price_cents))+'</strong><button class="button dark paid-service-choose" type="button" data-service-id="'+esc(s.id)+'" '+(s.price_cents==null?"disabled":"")+' >'+(s.price_cents==null?"Not yet available":"Select this service")+'</button></article>').join("");
+ list.querySelectorAll(".paid-service-choose").forEach(button=>button.addEventListener("click",()=>{
+  const chosen=services.find(s=>s.id===button.dataset.serviceId);if(!chosen)return;
+  if(chosen.price_cents==null){notice.textContent="This service is not available for online ordering yet.";return;}
+  select.value=chosen.id;select.dispatchEvent(new Event("change",{bubbles:true}));
+  if(!session){notice.innerHTML='Please <a href="account.html?next=paid-services.html">sign in</a> or create an account to continue with this service.';notice.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  form.scrollIntoView({behavior:"smooth",block:"start"});
+  document.getElementById("paid-module").focus({preventScroll:true});
+ }));
  services.forEach(s=>{const o=new Option(s.title+(s.price_cents==null?" — price coming soon":" — "+money(s.price_cents)),s.id);o.disabled=s.price_cents==null;select.add(o);});
  if(!session){notice.innerHTML='Please <a href="account.html?next=paid-services.html">sign in</a> or create an account before placing an order.';return;}
  notice.textContent="Signed in as "+(session.user.email||"your Scholentra account")+".";
