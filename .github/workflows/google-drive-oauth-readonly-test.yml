@@ -1,0 +1,66 @@
+name: Google Drive OAuth connection test (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-google-drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone version
+
+      - name: Load and validate the Google Drive configuration
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$RCLONE_CONFIG_B64" ]; then
+            echo "::error::RCLONE_CONFIG_B64 is missing."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          python - <<'PY'
+          from pathlib import Path
+          import configparser
+          p = Path.home() / ".config/rclone/rclone.conf"
+          c = configparser.ConfigParser()
+          if not c.read(p):
+              raise SystemExit("Could not read decoded rclone configuration.")
+          if "gdrive" not in c or c["gdrive"].get("type") != "drive":
+              raise SystemExit("Expected Google Drive remote [gdrive] was not found.")
+          print("Configuration decoded and Google Drive remote section validated.")
+          PY
+
+      - name: Verify Google Drive root access (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rclone lsd gdrive:
+          echo "Google Drive root access: OK"
+
+      - name: Verify Student Module Hub folder access (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rclone lsd gdrive:student-module-hub
+          echo "Student Module Hub folder access: OK"
+
+      - name: Confirm test scope
+        run: |
+          echo "READ-ONLY TEST PASSED"
+          echo "No Telegram collector was started."
+          echo "No Supabase queue was accessed."
+          echo "No Google Drive files or folders were changed."
