@@ -66,7 +66,9 @@ document.addEventListener("DOMContentLoaded",function(){
       return;
     }
     var name=safeName(session.user);
-    authControl.innerHTML='<div class="profile-menu"><button class="profile-trigger" type="button" aria-expanded="false" aria-haspopup="true"><span class="profile-avatar" aria-hidden="true">●</span><span class="profile-name"></span><span class="profile-chevron" aria-hidden="true">⌄</span></button><div class="profile-dropdown" hidden><div class="profile-dropdown-heading"><strong class="profile-full-name"></strong><small></small></div><a href="dashboard.html">Student dashboard</a><a href="account.html">My account</a><button type="button" class="profile-signout">Sign out</button></div></div>';
+    authControl.innerHTML='<div class="profile-menu"><button class="profile-trigger" type="button" aria-label="Open account menu" aria-expanded="false" aria-haspopup="true"><span class="profile-avatar" aria-hidden="true"></span><span class="profile-name"></span><span class="profile-chevron" aria-hidden="true">⌄</span></button><div class="profile-dropdown" hidden><div class="profile-dropdown-heading"><strong class="profile-full-name"></strong><small></small></div><a href="dashboard.html">Student dashboard</a><a href="account.html">My account</a><button type="button" class="profile-signout">Sign out</button></div></div>';
+    var avatarUrl=session.user.user_metadata&&(session.user.user_metadata.avatar_url||session.user.user_metadata.picture||session.user.user_metadata.photo_url);
+    if(avatarUrl){var avatarImage=document.createElement("img");avatarImage.src=avatarUrl;avatarImage.alt="";avatarImage.referrerPolicy="no-referrer";authControl.querySelector(".profile-avatar").appendChild(avatarImage);}
     authControl.querySelector(".profile-name").textContent=name;
     authControl.querySelector(".profile-full-name").textContent=session.user.user_metadata&&(session.user.user_metadata.display_name||session.user.user_metadata.full_name)||session.user.email||"Signed in";
     authControl.querySelector(".profile-dropdown-heading small").textContent=session.user.email||"";
