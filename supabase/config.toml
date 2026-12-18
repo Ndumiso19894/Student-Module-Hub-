@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.mega-materials]
 verify_jwt = true
+
+[functions.payfast-itn]
+verify_jwt = false
