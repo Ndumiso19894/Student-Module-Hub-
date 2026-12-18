@@ -4,44 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1520">
-  <meta name="description" content="Find practical UNISA student guidance, explore study support and access learning resources with Scholentra, an independent student-support platform.">
+  <meta name="description" content="Find UNISA study modules, learning materials and practical student guidance with Scholentra, an independent student-support platform.">
   <link rel="canonical" href="https://scholentra.co.za/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Scholentra">
-  <meta property="og:title" content="Scholentra — UNISA study guidance and student support">
-  <meta property="og:description" content="Practical student guidance, study support and learning resources for UNISA students.">
+  <meta property="og:title" content="Scholentra — UNISA study modules and student support">
+  <meta property="og:description" content="Find study modules, learning materials and practical UNISA student guidance in one place.">
   <meta property="og:url" content="https://scholentra.co.za/">
-  <title>Scholentra | UNISA study guides, modules and student support</title>
+  <title>Scholentra | UNISA study modules and student support</title>
   <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/site.css?v=3">
   <link rel="stylesheet" href="assets/study-library.css?v=3">
-  <link rel="stylesheet" href="assets/site-redesign.css?v=17">
-  <link rel="stylesheet" href="assets/student-guide-carousel.css?v=2">
-
+  <link rel="stylesheet" href="assets/site-redesign.css?v=18">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=5"></script>
   <script defer src="assets/global-search.js"></script>
-  <script defer src="assets/homepage.js?v=8"></script>
-  <script defer src="assets/student-guide-carousel.js?v=1"></script>
-
+  <script defer src="assets/homepage.js?v=9"></script>
 </head>
 <body>
 <header class="site-header">
   <div class="container nav-wrap">
-    <a class="brand" href="/" aria-label="Scholentra home">
-      <span class="brand-mark">S</span>
-      <span class="brand-text">Scholentra</span>
-    </a>
-    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">
-      <span></span><span></span>
-    </button>
+    <a class="brand" href="/" aria-label="Scholentra home"><span class="brand-mark">S</span><span class="brand-text">Scholentra</span></a>
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-links" aria-label="Main navigation">
       <a href="modules.html">Modules</a>
+      <a href="/guide">Student guides</a>
       <a href="/student-services">Services</a>
-      <a href="catalogue.html">Catalogue</a>
-      <a href="/guide">Student guide</a>
+      <a href="#about">About</a>
     </nav>
     <div class="header-actions">
       <button class="search-nav" type="button" data-open-global-search aria-label="Search study materials">⌕</button>
@@ -50,162 +41,70 @@
   </div>
 </header>
 <main>
-  <section class="sg-carousel" id="top" data-sg-carousel aria-label="UNISA Student Guide topics">
-    <div class="sg-track" data-sg-track tabindex="0" aria-label="Swipe or scroll to explore eight UNISA student guide topics">
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-applications.jpg" alt="A prospective university student preparing an application" fetchpriority="high" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">01 · APPLICATIONS · UNISA STUDENT GUIDE</span>
-          <h1>How to Apply to UNISA</h1>
-          <p>Find out how to choose a qualification, check the admission requirements, prepare your documents and submit your application.</p>
-          <a class="sg-cta" href="/guide#chapter-1">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-admission.jpg" alt="A student reviewing a university admission decision" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">02 · ADMISSION DECISIONS · UNISA STUDENT GUIDE</span>
-          <h2>How to Check Your UNISA Admission Status</h2>
-          <p>Learn how to understand your application outcome, accept an offer and know what to do if your application is unsuccessful.</p>
-          <a class="sg-cta" href="/guide#chapter-2">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-registration.jpg" alt="A student completing university registration online" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">03 · REGISTRATION · UNISA STUDENT GUIDE</span>
-          <h2>How to Register at UNISA</h2>
-          <p>Follow the registration process, select the correct modules, check fees and confirm that your registration is finalised.</p>
-          <a class="sg-cta" href="/guide#chapter-3">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-module-planning.jpg" alt="A student organising study notes and a module plan" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">04 · MODULE PLANNING · UNISA STUDENT GUIDE</span>
-          <h2>How to Choose Your Modules and Track Progress</h2>
-          <p>Learn how to read your academic record, identify outstanding modules and plan a manageable study load.</p>
-          <a class="sg-cta" href="/guide#chapter-4">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-online-portals.jpg" alt="A student using a laptop to access online study portals" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">05 · myUNISA AND myLIFE · UNISA STUDENT GUIDE</span>
-          <h2>How to Use myUNISA and myLife</h2>
-          <p>Find out how to access your student portal, university email, module sites and important online services.</p>
-          <a class="sg-cta" href="/guide#chapter-5">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-assignments.jpg" alt="A student working on a written university assignment" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">06 · ASSIGNMENTS · UNISA STUDENT GUIDE</span>
-          <h2>How to Complete and Submit UNISA Assignments</h2>
-          <p>Understand assignment instructions, prepare your work, submit online before the deadline and check your submission status.</p>
-          <a class="sg-cta" href="/guide#chapter-6">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-examinations.jpg" alt="A student preparing study materials for examinations" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">07 · EXAMINATIONS AND RESULTS · UNISA STUDENT GUIDE</span>
-          <h2>How to Prepare for UNISA Exams and Check Results</h2>
-          <p>Get ready for assessments, understand the examination process and learn where to find your results.</p>
-          <a class="sg-cta" href="/guide#chapter-7">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-rpl.jpg" alt="An adult learner reviewing prior learning and qualifications" loading="eager" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">08 · RECOGNITION OF PRIOR LEARNING · UNISA STUDENT GUIDE</span>
-          <h2>How to Apply for RPL or Credit</h2>
-          <p>Learn the difference between recognition of prior learning and credit transfer, and how to explore the relevant application process.</p>
-          <a class="sg-cta" href="/guide#chapter-8">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-    </div>
-    <div class="sg-controls" aria-label="Student Guide carousel controls">
-      <span class="sg-count" data-sg-count aria-live="polite">01 / 08</span>
-      <div class="sg-dots" data-sg-dots aria-label="Choose a guide topic">
-        <button type="button" aria-label="Show slide 1: Applications" aria-pressed="true"></button>
-        <button type="button" aria-label="Show slide 2: Admission decisions" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 3: Registration" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 4: Module planning" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 5: Student portals" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 6: Assignments" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 7: Examinations" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 8: Recognition of prior learning" aria-pressed="false"></button>
-      </div>
-      <div class="sg-arrows">
-        <button type="button" data-sg-prev aria-label="Previous guide topic">‹</button>
-        <button type="button" data-sg-next aria-label="Next guide topic">›</button>
-      </div>
-    </div>
-  </section>
-  <section class="home-search-section" aria-label="Search study modules">
-    <div class="container">
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="container home-hero-inner">
+      <span class="home-eyebrow">STUDY SUPPORT, MADE SIMPLE</span>
+      <h1 id="home-title">Your studies.<br><em>Your resources.</em></h1>
+      <p>Find your UNISA module, access available study materials and get practical guidance for your studies.</p>
       <form class="home-search" action="modules.html" method="get" role="search">
         <label class="sr-only" for="home-module-search">Search study modules</label>
-        <input id="home-module-search" name="q" type="search" placeholder="Search a module code or name…" autocomplete="off">
+        <input id="home-module-search" name="q" type="search" placeholder="Search by module code or name…" autocomplete="off">
         <button type="submit">Search modules</button>
       </form>
+      <a class="home-secondary-cta" href="modules.html">Explore the module library <span aria-hidden="true">→</span></a>
     </div>
   </section>
-  <section class="section" aria-labelledby="modules-heading">
+
+  <section class="home-modules section" aria-labelledby="modules-heading">
     <div class="container">
-      <span class="section-label">Your library</span>
-      <h2 class="section-title" id="modules-heading">Continue studying</h2>
-      <p class="section-desc">Recently updated modules from your account.</p>
-      <p class="home-library-status" id="home-library-status" role="status" style="margin-bottom:16px;color:var(--muted);font-size:.9rem">Sign in to see your available modules.</p>
-      <div class="module-grid" id="home-module-grid">
+      <div class="home-section-heading">
+        <div>
+          <span class="section-label">Explore your library</span>
+          <h2 class="section-title" id="modules-heading">Study modules</h2>
+          <p class="section-desc">Open a module to see the study materials available for it.</p>
+        </div>
+        <a class="home-view-all" href="modules.html">View all modules <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="home-library-status" id="home-library-status" role="status">Sign in to see the modules available in your study library.</p>
+      <div class="module-grid home-module-grid" id="home-module-grid">
         <div class="library-empty" style="grid-column:1/-1">
           <strong>Your study materials, together.</strong>
-          <p>Sign in to browse the modules available in your account.</p>
-          <a href="account.html">Sign in →</a>
+          <p>Sign in to see your available modules, or browse the module library.</p>
+          <a href="modules.html">Browse modules →</a>
         </div>
       </div>
     </div>
   </section>
-  <section class="section" id="recently-viewed" hidden aria-labelledby="recent-heading" style="padding-top:0">
+
+  <section class="home-quick section" aria-labelledby="quick-heading">
     <div class="container">
-      <span class="section-label">Pick up where you left off</span>
-      <h2 class="section-title" id="recent-heading">Recently viewed</h2>
-      <p class="section-desc">Return to a module you opened on this device.</p>
-      <div class="home-recent-grid" id="home-recent-list"></div>
-    </div>
-  </section>
-  <section class="section" style="padding-top:0" aria-labelledby="quick-heading">
-    <div class="container">
-      <span class="section-label">More from Scholentra</span>
-      <h2 class="section-title" id="quick-heading">Quick access</h2>
-      <p class="section-desc">Support tools and information, without the clutter.</p>
-      <div class="quick-grid">
-        <a href="/unisa-how-to"><span><strong>UNISA Student How-To Centre</strong><small>Practical answers to common student questions about applications, registration, assignments, examinations, myUnisa and study material.</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/student-services"><span><strong>Student services</strong><small>Account and platform support</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="module-requests.html"><span><strong>Module requests</strong><small>Request missing study materials</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="catalogue.html"><span><strong>UNISA catalogue</strong><small>Explore qualifications and modules</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/guide"><span><strong>Student guide</strong><small>Guidance for common study processes</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="videos.html"><span><strong>Study videos</strong><small>Featured learning content</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="reviews.html"><span><strong>Student reviews</strong><small>Read feedback and share your experience</small></span><span class="chev" aria-hidden="true">›</span></a>
+      <span class="section-label">Find what you need</span>
+      <h2 class="section-title" id="quick-heading">Explore Scholentra</h2>
+      <p class="section-desc">Go directly to the resources and support you need.</p>
+      <div class="home-feature-grid">
+        <a class="home-feature-card" href="/guide">
+          <span class="home-feature-icon" aria-hidden="true">01</span>
+          <strong>UNISA Student Guides</strong>
+          <span>Understand applications, registration, assignments and more.</span>
+          <b>Explore guides →</b>
+        </a>
+        <a class="home-feature-card" href="/unisa-how-to">
+          <span class="home-feature-icon" aria-hidden="true">02</span>
+          <strong>How-To Centre</strong>
+          <span>Practical answers to common UNISA student questions.</span>
+          <b>Visit the How-To Centre →</b>
+        </a>
+        <a class="home-feature-card" href="/student-services">
+          <span class="home-feature-icon" aria-hidden="true">03</span>
+          <strong>Student Services</strong>
+          <span>Get help with your account, platform and study materials.</span>
+          <b>View student services →</b>
+        </a>
       </div>
     </div>
   </section>
-  <section class="section" aria-labelledby="student-guides-heading">
-    <div class="container">
-      <span class="section-label">Student planning resources</span>
-      <h2 class="section-title" id="student-guides-heading">Practical UNISA study guides</h2>
-      <p class="section-desc">Clear explanations for choosing qualifications, understanding module codes, checking academic progress and preparing for registration.</p>
-      <div class="quick-grid">
-        <a href="/choose-unisa-qualification"><span><strong>How to Choose the Right UNISA Qualification</strong><small>Learn how to compare UNISA qualifications, check admission requirements and APS, review curricula and choose a programme that fits your study goals.</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/unisa-module-codes"><span><strong>UNISA Module Codes: How to Find and Understand Them</strong><small>Understand UNISA module codes, credits, NQF levels, semester and year modules, prerequisites and how to verify the current curriculum.</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/unisa-academic-record"><span><strong>How to Read Your UNISA Academic Record</strong><small>Learn how to compare your UNISA academic record with your approved curriculum, identify passed and outstanding modules and plan your next registration.</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/unisa-registration-guide"><span><strong>UNISA Registration: A Practical Student Checklist</strong><small>A practical UNISA registration checklist covering approved curricula, module selection, prerequisites, fees, payment confirmation and final registration status.</small></span><span class="chev" aria-hidden="true">›</span></a>
-        <a href="/unisa-rpl-credit-exemptions"><span><strong>UNISA RPL vs Credit Exemptions: What Is the Difference?</strong><small>Understand the difference between UNISA recognition of prior learning for experiential knowledge and credit exemptions for previously passed formal modules.</small></span><span class="chev" aria-hidden="true">›</span></a>
-      </div>
-    </div>
-  </section>
-  <section class="section" style="background:var(--white);border-top:1px solid var(--line)" id="about">
+
+  <section class="home-about section" id="about">
     <div class="container">
       <div class="about-block">
         <span class="section-label">About Scholentra</span>
@@ -224,7 +123,7 @@
         <p>Study materials and student support for UNISA students.</p>
       </div>
       <div class="footer-col"><h3>Explore</h3><a href="modules.html">Study modules</a><a href="/student-services">Student services</a><a href="account.html">Student account</a><a href="catalogue.html">UNISA catalogue</a></div>
-      <div class="footer-col"><h3>Information</h3><a href="/guide">Student guide</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></div>
+      <div class="footer-col"><h3>Information</h3><a href="/guide">Student guide</a><a href="/unisa-how-to">How-To Centre</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></div>
       <div class="footer-col footer-contact"><h3>Contact Scholentra</h3><a href="mailto:info@scholentra.co.za">info@scholentra.co.za</a><a href="https://wa.me/27738222664" target="_blank" rel="noopener noreferrer">WhatsApp support</a><a href="https://t.me/ndumisomsani" target="_blank" rel="noopener noreferrer">Telegram support</a></div>
     </div>
     <div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div>
