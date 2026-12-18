@@ -478,9 +478,9 @@ Deno.serve(async (req) => {
             id: megaPathId(String(item.nodeId || ""), folderRef.account), name: item.name,
             mimeType: "application/vnd.google-apps.folder", modifiedTime: "",
           })),
-          files: entries.filter((item: any) => !item.directory && /\.pdf$/i.test(String(item.name || ""))).map((item: any) => ({
+          files: entries.filter((item: any) => !item.directory).map((item: any) => ({
             id: megaPathId(String(item.nodeId || ""), folderRef.account), name: item.name,
-            mimeType: "application/pdf", size: String(item.size || 0), modifiedTime: "",
+            mimeType: String((item as any).mime || "application/octet-stream"), size: String(item.size || 0), modifiedTime: "",
           })),
           nextPageToken: null, provider: folderRef.account,
         });
