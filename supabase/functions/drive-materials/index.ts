@@ -30,7 +30,7 @@ async function googleAccessToken(): Promise<string> {
   const header = textB64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = textB64url(JSON.stringify({
     iss: email,
-    scope: "https://www.googleapis.com/auth/drive.readonly",
+    scope: "https://www.googleapis.com/auth/drive",
     aud: "https://oauth2.googleapis.com/token",
     iat: now,
     exp: now + 3600,
@@ -81,6 +81,40 @@ async function listDriveAll(query: string, token: string, fields: string, pageSi
     if (!pageToken) return results;
   }
   throw new Error("Google Drive returned too many pages. Narrow the study folder or contact support.");
+}
+
+async function getOrCreateThumbnailFolder(rootId: string, token: string): Promise<string> {
+  const q = "'" + rootId + "' in parents and name = 'Student Module Hub Thumbnails' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+  const found = await listDriveAll(q, token, "id,name,mimeType", 10);
+  if (found[0]?.id) return String(found[0].id);
+  const r = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Student Module Hub Thumbnails", mimeType: "application/vnd.google-apps.folder", parents: [rootId] }),
+  });
+  if (!r.ok) throw new Error("Cannot create thumbnail folder. Give the Google service account Editor access to the configured Drive root.");
+  const data = await r.json();
+  if (!data.id) throw new Error("Google Drive did not return the thumbnail folder ID.");
+  return String(data.id);
+}
+
+async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64: string, token: string, rootId: string): Promise<void> {
+  await getMegaDocumentForThumbnail(fileId, folderId);
+  if (imageBase64.length < 100 || imageBase64.length > 420000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) throw new Error("Invalid thumbnail image.");
+  const bytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
+  if (bytes.length < 50 || bytes.length > 300000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Error("Thumbnail must be a JPEG no larger than 300 KB.");
+  const parent = await getOrCreateThumbnailFolder(rootId, token);
+  const name = fileId + ".jpg";
+  const matches = await listDriveAll("'" + parent + "' in parents and name = '" + name + "' and trashed = false", token, "id,mimeType", 10);
+  const existing = matches.find((x: any) => x.mimeType === "image/jpeg");
+  const metadata = existing ? {} : { name, mimeType: "image/jpeg", parents: [parent] };
+  const boundary = "smh_thumbnail_boundary";
+  const prefix = new TextEncoder().encode("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(metadata) + "\r\n--" + boundary + "\r\nContent-Type: image/jpeg\r\n\r\n");
+  const suffix = new TextEncoder().encode("\r\n--" + boundary + "--");
+  const multipart = new Uint8Array(prefix.length + bytes.length + suffix.length);
+  multipart.set(prefix); multipart.set(bytes, prefix.length); multipart.set(suffix, prefix.length + bytes.length);
+  const url = existing ? "https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(String(existing.id)) + "?uploadType=multipart&supportsAllDrives=true" : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true";
+  const upload = await fetch(url, { method: existing ? "PATCH" : "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "multipart/related; boundary=" + boundary }, body: multipart });
+  if (!upload.ok) throw new Error("Google Drive thumbnail upload failed (HTTP " + upload.status + ").");
 }
 
 async function moduleRootForFolder(folderId: string, token: string, rootId: string): Promise<string | null> {
@@ -555,6 +589,18 @@ Deno.serve(async (req) => {
       if (contentLength) headers.set("Content-Length", contentLength);
       if (contentRange) headers.set("Content-Range", contentRange);
       return new Response(pdfResponse.body, { status: pdfResponse.status, headers });
+    }
+
+    if (action === "save_thumbnail") {
+      const fileId = String(body?.file_id ?? "");
+      const folderId = String(body?.folder_id ?? "");
+      const imageBase64 = String(body?.image_base64 ?? "");
+      if (!/^mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30}$/.test(fileId) || !/^(?:module|dir)_[A-Za-z0-9_-]{4,240}$/.test(folderId)) return json({ error: "Invalid MEGA document or module folder." }, 400);
+      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
+      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
+      const token = await googleAccessToken();
+      await saveDriveThumbnail(fileId, folderId, imageBase64, token, rootId);
+      return json({ saved: true });
     }
 
     if (action === "thumbnail") {
