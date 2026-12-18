@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded",function(){
       {href:"catalogue.html",label:"UNISA catalogue",active:page==="catalogue.html"},
       {href:"guide.html",label:"Student guide",active:page==="guide.html"},
       {href:"student-services.html",label:"Student services",active:page==="student-services.html"},
+      {href:"assignment-support.html",label:"Assignment support",active:page==="assignment-support.html"},
       {href:"videos.html",label:"Study videos",active:page==="videos.html"},
       {href:home?"#about":"index.html#about",label:"About",active:false}
     ];
