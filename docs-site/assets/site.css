@@ -309,3 +309,47 @@ h1,h2,h3,p{margin-top:0}.kicker{display:inline-block;color:#5c8198;font-size:.7r
 .website-hit-snippet{display:block;margin-top:7px;color:#596579;font-size:.75rem;line-height:1.5}
 .website-hit-open{flex:none;color:var(--navy);font-size:.72rem;font-weight:700}
 @media(max-width:620px){.search-field-wide{grid-column:1}.website-hit{align-items:flex-start}.website-hit-open{font-size:.65rem}}
+
+
+/* Mobile footer: keep navigation in two columns and contact links inline */
+@media(max-width:560px){
+  .site-footer .footer-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:24px 14px;
+  }
+  .site-footer .footer-brand,
+  .site-footer .footer-contact{
+    grid-column:1/-1;
+  }
+  .site-footer .footer-col{
+    min-width:0;
+    align-items:flex-start;
+    text-align:left;
+  }
+  .site-footer .footer-col h3{
+    width:100%;
+    text-align:left;
+    margin-bottom:10px;
+  }
+  .site-footer .footer-col a{
+    max-width:100%;
+    margin:7px 0;
+    text-align:left;
+    overflow-wrap:anywhere;
+  }
+  .site-footer .footer-contact{
+    flex-direction:row;
+    justify-content:center;
+    align-items:center;
+    gap:10px 18px;
+  }
+  .site-footer .footer-contact h3{
+    flex-basis:100%;
+    text-align:center;
+  }
+  .site-footer .footer-contact a{
+    margin:0;
+    text-align:center;
+  }
+  .site-footer .footer-bottom{flex-direction:column}
+}
