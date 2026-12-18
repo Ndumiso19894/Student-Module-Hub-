@@ -595,7 +595,7 @@ Deno.serve(async (req) => {
       const fileId = String(body?.file_id ?? "");
       const folderId = String(body?.folder_id ?? "");
       const imageBase64 = String(body?.image_base64 ?? "");
-      if (!/^mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30}$/.test(fileId) || !/^(?:module|dir)_[A-Za-z0-9_-]{4,240}$/.test(folderId)) return json({ error: "Invalid MEGA document or module folder." }, 400);
+      if (!/^mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30}$/.test(fileId) || (!decodeVirtualMegaFolderId(folderId) && !decodeMegaPathId(folderId))) return json({ error: "Invalid MEGA document or module folder." }, 400);
       const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
       if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
       const token = await googleAccessToken();
@@ -615,17 +615,10 @@ Deno.serve(async (req) => {
 
       if (/^mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30}$/.test(fileId)) {
         await getMegaDocumentForThumbnail(fileId, folderId);
-        const thumbnailFolders = await listDriveAll(
-          "'" + rootId + "' in parents and name = 'Student Module Hub Thumbnails' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
-          token,
-          "id,name,mimeType,parents",
-          10,
-        );
-        const thumbnailFolder = thumbnailFolders[0];
-        if (!thumbnailFolder?.id) return json({ error: "The thumbnail library has not been generated yet." }, 404);
+        const thumbnailFolderId = await getOrCreateThumbnailFolder(rootId, token);
         const thumbnailName = fileId + ".jpg";
         const matches = await listDriveAll(
-          "'" + String(thumbnailFolder.id) + "' in parents and name = '" + thumbnailName + "' and trashed = false",
+          "'" + thumbnailFolderId + "' in parents and name = '" + thumbnailName + "' and trashed = false",
           token,
           "id,name,mimeType",
           10,
