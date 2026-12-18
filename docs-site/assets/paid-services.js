@@ -5,15 +5,15 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const money=cents=>new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR"}).format(Number(cents)/100);
  const auth=await db.auth.getSession(),session=auth.data?.session;
  const notice=document.getElementById("paid-auth-notice");
- if(!session){notice.innerHTML='Please <a href="account.html?next=paid-services.html">sign in</a> or create an account before placing an order.';return;}
- notice.textContent="Signed in as "+(session.user.email||"your Scholentra account")+".";
- form.hidden=false;
  const result=await db.from("scholentra_services").select("id,slug,title,description,price_cents,active,requires_module").eq("active",true).order("display_order").order("title");
  if(result.error){list.textContent="Services are temporarily unavailable. Please try again later.";return;}
  const services=result.data||[],select=document.getElementById("paid-service"),total=document.getElementById("paid-total");
  if(!services.length){list.textContent="No services are currently available for online ordering. Please check again later.";return;}
  list.innerHTML=services.map(s=>'<article class="portal-card"><h3>'+esc(s.title)+'</h3><p>'+esc(s.description)+'</p><strong>'+(s.price_cents==null?"Price coming soon":money(s.price_cents))+'</strong></article>').join("");
  services.forEach(s=>{const o=new Option(s.title+(s.price_cents==null?" — price coming soon":" — "+money(s.price_cents)),s.id);o.disabled=s.price_cents==null;select.add(o);});
+ if(!session){notice.innerHTML='Please <a href="account.html?next=paid-services.html">sign in</a> or create an account before placing an order.';return;}
+ notice.textContent="Signed in as "+(session.user.email||"your Scholentra account")+".";
+ form.hidden=false;
  const update=()=>{const s=services.find(x=>x.id===select.value);total.textContent=s&&s.price_cents!=null?"Full payment due now: "+money(s.price_cents):"Select a service with a published price to see the full amount.";document.getElementById("paid-module").required=!!s?.requires_module;};
  select.addEventListener("change",update);
  form.addEventListener("submit",async e=>{
