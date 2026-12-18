@@ -4,6 +4,24 @@ const formValue = (value: string) => new URLSearchParams({ v: value.trim() }).to
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+function ipv4Number(ip: string): number | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  const octets = parts.map((part) => Number(part));
+  if (octets.some((part, i) => !/^\d{1,3}$/.test(parts[i]) || part < 0 || part > 255)) return null;
+  return (((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]) >>> 0;
+}
+
+function isInCidr(ip: string, cidr: string): boolean {
+  const [network, prefixText] = cidr.split("/");
+  const addressNumber = ipv4Number(ip);
+  const networkNumber = ipv4Number(network);
+  const prefix = Number(prefixText);
+  if (addressNumber === null || networkNumber === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return (addressNumber & mask) === (networkNumber & mask);
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -19,22 +37,29 @@ Deno.serve(async (req) => {
   const signatureBase = pairs.map(([key, value]) => `${key}=${formValue(value)}`).join("&");
   const expected = CryptoJS.MD5(`${signatureBase}&passphrase=${formValue(passphrase)}`).toString();
   if (!params.get("signature") || params.get("signature")!.toLowerCase() !== expected.toLowerCase()) {
+    console.warn("[payfast-itn] signature_rejected");
     return json({ error: "Invalid payment signature" }, 400);
   }
 
   const reference = params.get("m_payment_id");
   const gross = Number(params.get("amount_gross"));
   if (params.get("merchant_id") !== merchantId || !reference || !Number.isFinite(gross) || gross < 5 || !params.get("pf_payment_id")) {
+    console.warn("[payfast-itn] payment_fields_rejected");
     return json({ error: "Invalid payment details" }, 400);
   }
 
-  // PayFast publishes multiple notification hosts. Resolve all of them at
-  // request time because their A records can change as their network grows.
-  const forwardedIps = [
-    ...(req.headers.get("x-forwarded-for") || "").split(","),
-    req.headers.get("x-real-ip") || "",
-  ].map((ip) => ip.trim()).filter(Boolean);
-  if (!forwardedIps.length) return json({ error: "Unable to verify payment source" }, 400);
+  // PayFast's published ITN network includes fixed ranges and a dedicated
+  // notification IP. DNS checks are retained to support future host changes.
+  // Trust only the client IP supplied by Cloudflare, not arbitrary X-Forwarded-For entries.
+  const sourceIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+  const officialRanges = [
+    "197.97.145.144/28",
+    "41.74.179.192/27",
+    "102.216.36.0/28",
+    "102.216.36.128/28",
+    "144.126.193.139/32",
+  ];
+  let trustedSource = officialRanges.some((range) => isInCidr(sourceIp, range));
   const hosts = ["www.payfast.co.za", "sandbox.payfast.co.za", "w1w.payfast.co.za", "w2w.payfast.co.za"];
   const allowedIps = new Set<string>();
   for (const host of hosts) {
@@ -44,7 +69,9 @@ Deno.serve(async (req) => {
       // A DNS lookup failure for one host must not block other valid hosts.
     }
   }
-  if (!forwardedIps.some((ip) => allowedIps.has(ip))) {
+  trustedSource ||= allowedIps.has(sourceIp);
+  if (!trustedSource) {
+    console.warn("[payfast-itn] source_ip_rejected", { sourceIp: sourceIp || "missing" });
     return json({ error: "Untrusted payment source" }, 400);
   }
 
@@ -52,7 +79,9 @@ Deno.serve(async (req) => {
   const validation = await fetch(`https://${validationHost}/eng/query/validate`, {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: rawBody,
   });
-  if (!validation.ok || (await validation.text()).trim() !== "VALID") {
+  const validationResult = (await validation.text()).trim();
+  if (!validation.ok || validationResult !== "VALID") {
+    console.warn("[payfast-itn] provider_validation_rejected", { httpStatus: validation.status, result: validationResult.slice(0, 20) });
     return json({ error: "PayFast could not validate this notification" }, 400);
   }
 
