@@ -33,8 +33,11 @@ Deno.serve(async (req) => {
 
   const rawBody = await req.text();
   const params = new URLSearchParams(rawBody);
-  const pairs = [...params.entries()].filter(([key, value]) => key !== "signature" && value !== "");
-  const signatureBase = pairs.map(([key, value]) => `${key}=${formValue(value)}`).join("&");
+  // PayFast's ITN verification example includes every posted field except
+  // signature, including blank custom fields. Do not trim ITN values: the
+  // notification signature must be calculated from the exact returned values.
+  const pairs = [...params.entries()].filter(([key]) => key !== "signature");
+  const signatureBase = pairs.map(([key, value]) => `${key}=${new URLSearchParams({ v: value }).toString().slice(2)}`).join("&");
   const expected = CryptoJS.MD5(`${signatureBase}&passphrase=${formValue(passphrase)}`).toString();
   if (!params.get("signature") || params.get("signature")!.toLowerCase() !== expected.toLowerCase()) {
     console.warn("[payfast-itn] signature_rejected");
