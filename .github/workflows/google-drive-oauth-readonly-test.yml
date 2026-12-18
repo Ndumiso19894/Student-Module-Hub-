@@ -64,3 +64,71 @@ jobs:
           echo "No Telegram collector was started."
           echo "No Supabase queue was accessed."
           echo "No Google Drive files or folders were changed."
+
+
+      - name: Verify private Telegram credentials and session (read-only)
+        shell: bash
+        env:
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+        run: |
+          set -euo pipefail
+          config="$HOME/.config/rclone/rclone.conf"
+          add_mega_remote() {
+            local remote="$1" email="$2" password="$3" obscured
+            if [ -z "$email" ] || [ -z "$password" ]; then
+              echo "::error::$remote credentials are missing from GitHub Actions secrets."
+              return 1
+            fi
+            obscured="$(rclone obscure "$password")"
+            {
+              printf '\\n[%s]\\n' "$remote"
+              printf 'type = mega\\nuser = %s\\npass = %s\\n' "$email" "$obscured"
+            } >> "$config"
+          }
+          add_mega_remote mega4 "$MEGA4_EMAIL" "$MEGA4_PASSWORD"
+          add_mega_remote mega5 "$MEGA5_EMAIL" "$MEGA5_PASSWORD"
+
+          for remote in mega4 mega5; do
+            quota="$(rclone about "$remote:" --json)"
+            python -c 'import json,sys; q=json.load(sys.stdin); assert int(q.get("total") or 0)>0 and 0<=int(q.get("free") or 0)<=int(q["total"]); print("MEGA quota verified.")' <<< "$quota"
+            rclone lsd "$remote:student-module-hub" >/dev/null
+            echo "$remote: authenticated; Student Module Hub root is readable."
+          done
+
+          private="gdrive:student-module-hub/.telegram_collector_private"
+          listing="$(rclone lsf "$private" --files-only)"
+          grep -Fxq 'telegram_credentials.json' <<< "$listing"
+          grep -Fxq 'telegram_account.session' <<< "$listing"
+          echo "Private credentials and Telegram session files are present."
+
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          rclone copyto "$private/telegram_credentials.json" "$tmp/telegram_credentials.json"
+          python - "$tmp/telegram_credentials.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          data=json.loads(p.read_text(encoding="utf-8"))
+          assert isinstance(data,dict), "Credentials JSON must be an object."
+          assert isinstance(data.get("api_id"),(int,str)) and str(data["api_id"]).isdigit(), "api_id is missing or invalid."
+          assert isinstance(data.get("api_hash"),str) and len(data["api_hash"])>=20, "api_hash is missing or invalid."
+          print("Telegram credentials JSON is valid; required fields are present (values hidden).")
+          PY
+
+          rclone copyto "$private/telegram_account.session" "$tmp/telegram_account.session"
+          python - "$tmp/telegram_account.session" <<'PY'
+          import sqlite3,sys
+          db=sqlite3.connect(f"file:{sys.argv[1]}?mode=ro",uri=True)
+          result=db.execute("PRAGMA quick_check").fetchone()[0]
+          assert result=="ok", "Telegram session SQLite integrity check failed."
+          tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          assert "sessions" in tables, "Expected Telethon sessions table is missing."
+          db.close()
+          print("Telegram session SQLite integrity verified; no Telegram login or connection was attempted.")
+          PY
+
+          echo "PRIVATE TELEGRAM FILES VERIFIED (READ-ONLY)."
+          echo "No Telegram groups were joined or left; no documents were downloaded."
