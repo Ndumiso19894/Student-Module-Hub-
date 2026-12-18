@@ -99,9 +99,9 @@ async function getOrCreateThumbnailFolder(rootId: string, token: string): Promis
 
 async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64: string, token: string, rootId: string): Promise<void> {
   await getMegaDocumentForThumbnail(fileId, folderId);
-  if (imageBase64.length < 100 || imageBase64.length > 420000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) throw new Error("Invalid thumbnail image.");
+  if (imageBase64.length < 100 || imageBase64.length > 35000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) throw new Error("Invalid thumbnail image.");
   const bytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
-  if (bytes.length < 50 || bytes.length > 300000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Error("Thumbnail must be a JPEG no larger than 300 KB.");
+  if (bytes.length < 50 || bytes.length > 25000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Error("Thumbnail must be a JPEG no larger than 25 KB.");
   const parent = await getOrCreateThumbnailFolder(rootId, token);
   const name = fileId + ".jpg";
   const matches = await listDriveAll("'" + parent + "' in parents and name = '" + name + "' and trashed = false", token, "id,mimeType", 10);
