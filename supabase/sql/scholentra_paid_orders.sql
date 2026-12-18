@@ -18,6 +18,8 @@ create table if not exists public.scholentra_services (
 create table if not exists public.scholentra_orders (
   id uuid primary key default gen_random_uuid(),
   customer_id uuid not null references auth.users(id) on delete restrict,
+  customer_email text not null,
+  customer_name text not null default '',
   service_id uuid not null references public.scholentra_services(id) on delete restrict,
   service_title_snapshot text not null,
   amount_cents bigint not null check (amount_cents >= 500),
