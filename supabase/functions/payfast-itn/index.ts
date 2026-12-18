@@ -24,18 +24,29 @@ Deno.serve(async (req) => {
 
   const reference = params.get("m_payment_id");
   const gross = Number(params.get("amount_gross"));
-  if (params.get("merchant_id") !== merchantId || !reference || !Number.isFinite(gross)) {
+  if (params.get("merchant_id") !== merchantId || !reference || !Number.isFinite(gross) || gross < 5 || !params.get("pf_payment_id")) {
     return json({ error: "Invalid payment details" }, 400);
   }
 
-  const sourceIp = (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "").split(",")[0].trim();
-  if (!sourceIp) return json({ error: "Unable to verify payment source" }, 400);
-  const hosts = sandbox ? ["sandbox.payfast.co.za"] : ["www.payfast.co.za", "w1w.payfast.co.za", "w2w.payfast.co.za"];
+  // PayFast publishes multiple notification hosts. Resolve all of them at
+  // request time because their A records can change as their network grows.
+  const forwardedIps = [
+    ...(req.headers.get("x-forwarded-for") || "").split(","),
+    req.headers.get("x-real-ip") || "",
+  ].map((ip) => ip.trim()).filter(Boolean);
+  if (!forwardedIps.length) return json({ error: "Unable to verify payment source" }, 400);
+  const hosts = ["www.payfast.co.za", "sandbox.payfast.co.za", "w1w.payfast.co.za", "w2w.payfast.co.za"];
   const allowedIps = new Set<string>();
   for (const host of hosts) {
-    try { for (const ip of await Deno.resolveDns(host, "A")) allowedIps.add(ip); } catch (_) { /* Retry on the next ITN if DNS is unavailable. */ }
+    try {
+      for (const ip of await Deno.resolveDns(host, "A")) allowedIps.add(ip);
+    } catch (_) {
+      // A DNS lookup failure for one host must not block other valid hosts.
+    }
   }
-  if (!allowedIps.has(sourceIp)) return json({ error: "Untrusted payment source" }, 400);
+  if (!forwardedIps.some((ip) => allowedIps.has(ip))) {
+    return json({ error: "Untrusted payment source" }, 400);
+  }
 
   const validationHost = sandbox ? "sandbox.payfast.co.za" : "www.payfast.co.za";
   const validation = await fetch(`https://${validationHost}/eng/query/validate`, {
