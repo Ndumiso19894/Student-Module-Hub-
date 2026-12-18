@@ -27,7 +27,7 @@
 </head>
 <body>
 <header class="site-header"><div class="container nav-wrap"><a class="brand" href="/" aria-label="Scholentra home"><span class="brand-mark">S</span><span>Scholentra</span></a><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button><nav class="nav-links" aria-label="Main navigation"></nav><div class="header-actions"><a class="nav-cta" href="account.html">Sign in</a></div></div></header>
-<section class="page-hero"><div class="container"><span class="eyebrow">Personalised academic support</span><h1>Assignment & Exam Support</h1><p>Get practical help with academic writing, research, editing, model answers and exam preparation. Choose a service, view its published price and pay online without waiting for a quotation.</p></div></section>
+<section class="page-hero"><div class="container"><span class="eyebrow">Personalised academic support</span><h1>Assignment & Exam Support</h1><p>Get practical help with academic writing, research, editing, model answers and exam preparation. Choose a service, view its published price and pay online without waiting for a manual response.</p></div></section>
 <main class="container" style="padding-top:38px;padding-bottom:64px">
 <div class="academic-grid">
 <section class="service-card">
@@ -52,13 +52,5 @@
 </div>
 </main>
 <footer class="site-footer"><div class="container"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="/"><span class="brand-mark">S</span><span>Scholentra</span></a><p>Study materials and student support for UNISA students.</p></div><div class="footer-col"><h3>Explore</h3><a href="modules.html">Study modules</a><a href="student-services.html">Student services</a><a href="assignment-support.html">Assignment & exam support</a></div><div class="footer-col"><h3>Information</h3><a href="/guide">Student guide</a><a href="/unisa-how-to">How-To Centre</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></div><div class="footer-col footer-contact"><h3>Contact Scholentra</h3><a href="mailto:info@scholentra.co.za">info@scholentra.co.za</a><a href="https://wa.me/27738222664">WhatsApp support</a></div></div><div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div></div></footer>
-<script>
-document.getElementById("academic-enquiry-form").addEventListener("submit",function(event){
- event.preventDefault();var f=event.currentTarget;
- var values={name:f.elements.name.value.trim(),email:f.elements.email.value.trim(),module:f.elements.module.value.trim(),service:f.elements.service.value,deadline:f.elements.deadline.value||"Not specified",details:f.elements.details.value.trim()};
- var body=["Name: "+values.name,"Email: "+values.email,"Module / subject: "+values.module,"Support required: "+values.service,"Deadline / exam date: "+values.deadline,"","Request details:",values.details].join("\n");
- var subject="Scholentra academic support quotation request";
- window.location.href="mailto:info@scholentra.co.za?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
-});
-</script>
+
 </body></html>
