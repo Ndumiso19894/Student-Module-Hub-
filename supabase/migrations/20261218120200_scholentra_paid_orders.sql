@@ -103,14 +103,6 @@ create policy "Admins update Scholentra orders"
   on public.scholentra_orders for update to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
-drop policy if exists "Customers read own Scholentra payments" on public.scholentra_payments;
-create policy "Customers read own Scholentra payments"
-  on public.scholentra_payments for select to authenticated
-  using (exists (
-    select 1 from public.scholentra_orders o
-    where o.id = order_id and (o.customer_id = (select auth.uid()) or (select public.is_admin()))
-  ));
-
 drop policy if exists "Customers read visible Scholentra order updates" on public.scholentra_order_updates;
 create policy "Customers read visible Scholentra order updates"
   on public.scholentra_order_updates for select to authenticated
@@ -149,7 +141,8 @@ before update of role on public.profiles
 for each row execute function private.prevent_profile_role_self_promotion();
 
 grant select on public.scholentra_services to anon, authenticated;
-grant select on public.scholentra_orders, public.scholentra_payments, public.scholentra_order_updates to authenticated;
+grant select on public.scholentra_orders, public.scholentra_order_updates to authenticated;
+revoke all on public.scholentra_payments from anon, authenticated;
 grant insert, update, delete on public.scholentra_order_updates to authenticated;
 grant insert, update, delete on public.scholentra_services to authenticated;
 grant update on public.scholentra_orders to authenticated;
