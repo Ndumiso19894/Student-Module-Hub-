@@ -121,24 +121,6 @@ async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64:
   if (!upload.ok) throw new Error("Google Drive thumbnail upload failed (HTTP " + upload.status + ").");
 }
 
-async function moduleRootForFolder(folderId: string, token: string, rootId: string): Promise<string | null> {
-  let currentId = folderId;
-  for (let depth = 0; depth < 20; depth++) {
-    const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(currentId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
-      headers: { Authorization: "Bearer " + token },
-    });
-    if (!response.ok) return null;
-    const folder = await response.json();
-    if (folder.mimeType !== "application/vnd.google-apps.folder") return null;
-    const parents: string[] = folder.parents ?? [];
-    if (parents.includes(rootId)) return folder.id as string;
-    if (parents.length === 0) return null;
-    currentId = parents[0];
-  }
-  return null;
-}
-
-
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
 const megaStoragePromises = new Map<string, Promise<any>>();
 type MegaAccountKey = "mega" | "mega2" | "mega3" | "mega4" | "mega5";
@@ -475,17 +457,6 @@ Deno.serve(async (req) => {
           console.error("MEGA module listing failed for " + account, error);
         }
       }
-      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (rootId) {
-        try {
-          const token = await googleAccessToken();
-          const query = "'" + rootId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'";
-          const items = await listDriveAll(query, token, "id,name,mimeType,modifiedTime");
-          folders.push(...items.map((item: any) => ({ ...item, provider: "google_drive" })));
-        } catch (error) {
-          console.error("Google Drive module listing failed", error);
-        }
-      }
       if (folders.length === 0) return json({ error: "No connected storage provider could list module folders." }, 503);
       folders.sort((a: any, b: any) => a.name.localeCompare(b.name) || String(a.provider).localeCompare(String(b.provider)));
       return json({ folders, nextPageToken: null, providers: [...new Set(folders.map((item: any) => item.provider))] });
@@ -514,36 +485,7 @@ Deno.serve(async (req) => {
           nextPageToken: null, provider: folderRef.account,
         });
       }
-      const token = await googleAccessToken();
-      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,name,mimeType,parents&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
-      const folder = await folderResponse.json();
-      const moduleRootId = await moduleRootForFolder(folderId, token, rootId);
-      if (!moduleRootId || folder.mimeType !== "application/vnd.google-apps.folder") {
-        return json({ error: "This folder is not inside the configured study library." }, 403);
-      }
-      const escapedFolder = folderId.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-      let entries: any[];
-      try {
-        entries = await listDriveAll(
-          "'" + escapedFolder + "' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType = 'application/vnd.google-apps.folder')",
-          token,
-          "id,name,mimeType,size,modifiedTime",
-        );
-      } catch (error) {
-        console.error("Google Drive folder contents listing failed", error);
-        return json({ error: "Could not list all files in this module folder." }, 502);
-      }
-      return json({
-        folder: { id: folder.id, name: folder.name },
-        folders: entries.filter((item: any) => item.mimeType === "application/vnd.google-apps.folder"),
-        files: entries.filter((item: any) => item.mimeType === "application/pdf"),
-        nextPageToken: null
-      });
+      return json({ error: "Study folders must be read from MEGA storage." }, 400);
     }
 
     if (action === "preview_pdf") {
@@ -556,43 +498,7 @@ Deno.serve(async (req) => {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, false);
       }
-      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const token = await googleAccessToken();
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
-      const folder = await folderResponse.json();
-      if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
-        return json({ error: "Invalid module folder." }, 403);
-      }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
-      const file = await fileResponse.json();
-      if (file.mimeType !== "application/pdf" || !(file.parents ?? []).includes(folderId)) {
-        return json({ error: "This PDF does not belong to the selected module folder." }, 403);
-      }
-      const range = req.headers.get("Range");
-      const upstreamHeaders = new Headers({ Authorization: "Bearer " + token });
-      if (range) upstreamHeaders.set("Range", range);
-      const pdfResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media", {
-        headers: upstreamHeaders,
-      });
-      if (![200, 206].includes(pdfResponse.status) || !pdfResponse.body) {
-        return json({ error: "Google Drive could not provide the PDF preview." }, 502);
-      }
-      const headers = new Headers(cors);
-      headers.set("Content-Type", "application/pdf");
-      headers.set("Accept-Ranges", "bytes");
-      headers.set("Cache-Control", "private, no-store");
-      const contentLength = pdfResponse.headers.get("Content-Length");
-      const contentRange = pdfResponse.headers.get("Content-Range");
-      if (contentLength) headers.set("Content-Length", contentLength);
-      if (contentRange) headers.set("Content-Range", contentRange);
-      return new Response(pdfResponse.body, { status: pdfResponse.status, headers });
+      return json({ error: "Study PDFs must be previewed from MEGA storage." }, 400);
     }
 
     if (action === "save_thumbnail") {
@@ -639,31 +545,7 @@ Deno.serve(async (req) => {
         headers.set("Cache-Control", "private, max-age=86400");
         return new Response(imageResponse.body, { status: 200, headers });
       }
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
-      const folder = await folderResponse.json();
-      if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
-        return json({ error: "Invalid module folder." }, 403);
-      }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,mimeType,parents,thumbnailLink&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
-      const file = await fileResponse.json();
-      if (file.mimeType !== "application/pdf" || !(file.parents ?? []).includes(folderId)) {
-        return json({ error: "This PDF does not belong to the selected module folder." }, 403);
-      }
-      if (!file.thumbnailLink) return json({ error: "A preview is not available for this PDF." }, 404);
-      const imageResponse = await fetch(file.thumbnailLink, { headers: { Authorization: "Bearer " + token } });
-      if (!imageResponse.ok || !imageResponse.body) return json({ error: "Google Drive could not provide the PDF preview." }, 502);
-      const contentType = imageResponse.headers.get("Content-Type") ?? "image/jpeg";
-      if (!contentType.startsWith("image/")) return json({ error: "Google Drive returned an invalid preview." }, 502);
-      const headers = new Headers(cors);
-      headers.set("Content-Type", contentType);
-      headers.set("Cache-Control", "private, max-age=86400");
-      return new Response(imageResponse.body, { status: 200, headers });
+      return json({ error: "Only MEGA study documents have stored thumbnails." }, 400);
     }
 
     if (action === "download_drive_pdf") {
@@ -676,88 +558,12 @@ Deno.serve(async (req) => {
         const file = await getMegaFile(fileId, folderId);
         return await megaPdfResponse(file, true);
       }
-      const token = await googleAccessToken();
-      const rootId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!rootId) return json({ error: "Drive folder is not configured." }, 503);
-      const folderResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(folderId) + "?fields=id,mimeType,parents&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!folderResponse.ok) return json({ error: "Module folder not found." }, 404);
-      const folder = await folderResponse.json();
-      if (folder.mimeType !== "application/vnd.google-apps.folder" || !(await moduleRootForFolder(folderId, token, rootId))) {
-        return json({ error: "Invalid module folder." }, 403);
-      }
-      const fileResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,parents,size&supportsAllDrives=true", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!fileResponse.ok) return json({ error: "PDF not found." }, 404);
-      const file = await fileResponse.json();
-      if (file.mimeType !== "application/pdf" || !(file.parents ?? []).includes(folderId)) {
-        return json({ error: "This PDF does not belong to the selected module folder." }, 403);
-      }
-      const pdfResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media", {
-        headers: { Authorization: "Bearer " + token },
-      });
-      if (!pdfResponse.ok || !pdfResponse.body) return json({ error: "Google Drive could not provide this PDF." }, 502);
-      const safeName = String(file.name || "study-material.pdf").replace(/[\\/:*?"<>|\\r\\n]/g, "_").slice(0, 180);
-      const headers = new Headers(cors);
-      headers.set("Content-Type", "application/pdf");
-      headers.set("Content-Disposition", 'attachment; filename="' + safeName.replace(/"/g, "") + '"');
-      headers.set("Cache-Control", "private, no-store");
-      const length = pdfResponse.headers.get("Content-Length") || (file.size ? String(file.size) : null);
-      if (length) headers.set("Content-Length", length);
-      return new Response(pdfResponse.body, { status: 200, headers });
+      return json({ error: "Study PDFs must be downloaded from MEGA storage." }, 400);
     }
 
-    if (action === "list") {
+    if (action === "list" || action === "link") {
       if (!isAdmin) return json({ error: "Administrator access required." }, 403);
-      const folderId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!folderId) return json({ error: "Drive folder is not configured." }, 503);
-      const token = await googleAccessToken();
-      const q = "'" + folderId.replace(/\\/g, "\\\\").replace(/'/g, "\\'") +
-        "' in parents and trashed = false and mimeType = 'application/pdf'";
-      try {
-        const files = await listDriveAll(q, token, "id,name,mimeType,size,modifiedTime");
-        return json({ files, nextPageToken: null });
-      } catch (error) {
-        console.error("Google Drive PDF listing failed", error);
-        return json({ error: "Could not list all Drive PDFs." }, 502);
-      }
-    }
-
-    if (action === "link") {
-      if (!isAdmin) return json({ error: "Administrator access required." }, 403);
-      const documentId = String(body?.document_id ?? "");
-      const fileId = String(body?.file_id ?? "");
-      if (!/^[0-9a-f-]{36}$/i.test(documentId) || !/^[a-zA-Z0-9_-]{10,200}$/.test(fileId)) {
-        return json({ error: "Invalid document or Drive file ID." }, 400);
-      }
-      const { data: document } = await admin.from("documents").select("id").eq("id", documentId).maybeSingle();
-      if (!document) return json({ error: "Document record not found." }, 404);
-      const folderId = Deno.env.get("GOOGLE_DRIVE_FOLDER_ID");
-      if (!folderId) return json({ error: "Drive folder is not configured." }, 503);
-      const token = await googleAccessToken();
-      const fileResponse = await fetch(
-        "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) +
-          "?fields=id,name,mimeType,size,modifiedTime,parents&supportsAllDrives=true",
-        { headers: { Authorization: "Bearer " + token } },
-      );
-      if (!fileResponse.ok) return json({ error: "Drive file not found or not accessible." }, 404);
-      const file = await fileResponse.json();
-      if (file.mimeType !== "application/pdf" || !(file.parents ?? []).includes(folderId)) {
-        return json({ error: "Only PDF files inside the configured study folder can be linked." }, 400);
-      }
-      const { error: saveError } = await admin.from("document_sources").upsert({
-        document_id: documentId,
-        provider: "google_drive",
-        external_file_id: file.id,
-        mime_type: file.mimeType,
-        size_bytes: file.size ? Number(file.size) : null,
-        drive_modified_at: file.modifiedTime ?? null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "document_id" });
-      if (saveError) return json({ error: "Could not save the Drive link." }, 500);
-      return json({ linked: true, document_id: documentId, file_name: file.name });
+      return json({ error: "Google Drive is reserved for thumbnail storage; study materials are served from MEGA." }, 410);
     }
 
     if (action === "download") {
@@ -792,15 +598,7 @@ Deno.serve(async (req) => {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return await megaPdfResponse(megaFile, true);
       }
-      const token = await googleAccessToken();
-      const driveResponse = await fetch(
-        "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(source.external_file_id) + "?alt=media",
-        { headers: { Authorization: "Bearer " + token } },
-      );
-      if (!driveResponse.ok || !driveResponse.body) return json({ error: "Drive could not provide this PDF." }, 502);
-      const length = driveResponse.headers.get("Content-Length") || (source.size_bytes ? String(source.size_bytes) : null);
-      if (length) headers.set("Content-Length", length);
-      return new Response(driveResponse.body, { status: 200, headers });
+      return json({ error: "This material is not stored in MEGA. Google Drive is reserved for thumbnails." }, 410);      return new Response(driveResponse.body, { status: 200, headers });
     }
 
     return json({ error: "Unknown action." }, 400);
