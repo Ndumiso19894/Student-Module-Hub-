@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/create-payfast-checkout/**"
       - "supabase/functions/payfast-itn/**"
+      - "supabase/migrations/*scholentra_paid_orders.sql"
       - "docs-site/assets/paid-services.js"
       - "docs-site/assets/my-orders.js"
       - "docs-site/assets/admin-paid-orders.js"
