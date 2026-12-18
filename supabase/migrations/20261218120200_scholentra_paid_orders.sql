@@ -38,7 +38,7 @@ create table if not exists public.scholentra_orders (
 
 create table if not exists public.scholentra_payments (
   id uuid primary key default gen_random_uuid(),
-  order_id uuid not null references public.scholentra_orders(id) on delete restrict,
+  order_id uuid not null unique references public.scholentra_orders(id) on delete restrict,
   provider text not null default 'payfast' check (provider = 'payfast'),
   provider_reference text unique,
   amount_cents bigint not null check (amount_cents >= 500),
@@ -153,3 +153,10 @@ grant select on public.scholentra_orders, public.scholentra_payments, public.sch
 grant insert, update, delete on public.scholentra_order_updates to authenticated;
 grant insert, update, delete on public.scholentra_services to authenticated;
 grant update on public.scholentra_orders to authenticated;
+
+-- Edge Functions use the service role through PostgREST; explicit grants are
+-- required on projects where new public tables are not exposed by default.
+grant select, insert, update, delete on public.scholentra_services to service_role;
+grant select, insert, update, delete on public.scholentra_orders to service_role;
+grant select, insert, update, delete on public.scholentra_payments to service_role;
+grant select, insert, update, delete on public.scholentra_order_updates to service_role;
