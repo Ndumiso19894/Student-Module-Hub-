@@ -5,6 +5,7 @@
 // Each configured account is independently checked before it is used.
 import { createClient } from "@supabase/supabase-js";
 import { Storage } from "megajs";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { createExactRangeStream } from "./range_stream.ts";
 
 const cors = {
@@ -566,16 +567,99 @@ async function streamMegaFileChunk(fileId: string, folderId: string, startValue:
   return new Response(body, { status: 206, headers: documentHeaders(file.name, String((file as any).mime || (file as any).type || "application/octet-stream"), size, range.start, range.end) });
 }
 
+
+async function publicPdfPreview(fileId: string, folderId: string): Promise<Response> {
+  const { file } = await getMegaFile(fileId, folderId);
+  const mime = String((file as any).mime || (file as any).type || "").toLowerCase();
+  const name = String(file.name || "study-material.pdf");
+  if (mime !== "application/pdf" && !/\\.pdf$/i.test(name)) {
+    return json({ error: "Preview is available for PDF documents only." }, 415);
+  }
+  const size = Number(file.size || 0);
+  const maxPreviewSourceBytes = 60 * 1024 * 1024;
+  if (!Number.isSafeInteger(size) || size < 1) return json({ error: "The PDF size is unavailable." }, 422);
+  if (size > maxPreviewSourceBytes) return json({ error: "This PDF is too large to prepare a safe five-page preview. Please contact support." }, 413);
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for await (const value of file.download({ start: 0, end: size - 1 })) {
+    const chunk = new Uint8Array(value);
+    received += chunk.length;
+    if (received > size) throw new Error("MEGA returned more data than the PDF file size.");
+    chunks.push(chunk);
+  }
+  if (received !== size) throw new Error("The PDF download was incomplete while preparing its preview.");
+  const sourceBytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) { sourceBytes.set(chunk, offset); offset += chunk.length; }
+  if (new TextDecoder().decode(sourceBytes.subarray(0, 5)) !== "%PDF-") {
+    return json({ error: "The selected file is not a valid PDF." }, 415);
+  }
+  const sourcePdf = await PDFDocument.load(sourceBytes, { ignoreEncryption: true, updateMetadata: false });
+  const pageCount = sourcePdf.getPageCount();
+  if (pageCount < 1) return json({ error: "This PDF does not contain any pages." }, 422);
+  const previewPdf = await PDFDocument.create();
+  const pageIndexes = Array.from({ length: Math.min(5, pageCount) }, (_, index) => index);
+  const pages = await previewPdf.copyPages(sourcePdf, pageIndexes);
+  for (const page of pages) previewPdf.addPage(page);
+  const previewBytes = await previewPdf.save({ useObjectStreams: true });
+  const headers = new Headers(cors);
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Content-Disposition", "inline; filename=\"" + safeDocumentName(name) + "\"");
+  headers.set("Cache-Control", "public, max-age=300");
+  headers.set("X-Preview-Pages", String(pageIndexes.length));
+  headers.set("X-Source-Pages", String(pageCount));
+  headers.set("Content-Length", String(previewBytes.length));
+  const previewBody = new Uint8Array(previewBytes.byteLength);
+  previewBody.set(previewBytes);
+  return new Response(previewBody.buffer, { status: 200, headers });
+}
+
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
-    const authHeader = req.headers.get("Authorization") || "";
-    if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") return json({ error: "Invalid request." }, 400);
+    const action = String(body.action || "");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // These three read-only actions expose only module metadata, folder listings,
+    // or a server-trimmed PDF containing at most the first five pages.
+    if (action === "public_modules") {
+      const response = await listModules(admin, body.force_refresh === true);
+      if (!response.ok) return response;
+      const payload = await response.json();
+      return json({ ...payload, folders: (payload.folders || []).slice(0, 6) });
+    }
+    if (action === "public_folder_contents" || action === "public_pdf_preview") {
+      const folderId = String(body.folder_id || "");
+      const virtualFolder = decodeVirtualFolderId(folderId);
+      if (!virtualFolder) return json({ error: "Public access is limited to recently updated modules." }, 403);
+      const moduleResponse = await listModules(admin);
+      if (!moduleResponse.ok) return moduleResponse;
+      const modulePayload = await moduleResponse.json();
+      const allowed = (modulePayload.folders || []).slice(0, 6)
+        .some((folder: any) => String(folder.name || "") === virtualFolder.moduleName);
+      if (!allowed) return json({ error: "This module requires a student account. Sign in to browse the full module library." }, 403);
+      if (action === "public_folder_contents") {
+        return await folderContents(folderId, admin, body.force_refresh === true);
+      }
+      const fileId = String(body.file_id || "");
+      if (!/^(mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(fileId)) {
+        return json({ error: "Invalid PDF preview reference." }, 400);
+      }
+      return await publicPdfPreview(fileId, folderId);
+    }
+
+    const authHeader = req.headers.get("Authorization") || "";
+    if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -583,16 +667,9 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData.user) return json({ error: "Invalid or expired session." }, 401);
 
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     const { data: profile, error: profileError } = await admin
       .from("profiles").select("role").eq("id", userData.user.id).maybeSingle();
     if (profileError || !profile) return json({ error: "Account profile unavailable." }, 403);
-
-    const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") return json({ error: "Invalid request." }, 400);
-    const action = String(body.action || "");
     const isAdmin = profile.role === "admin";
 
     if (action === "modules") return await listModules(admin, body.force_refresh === true);

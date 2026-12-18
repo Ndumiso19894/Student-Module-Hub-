@@ -42,17 +42,15 @@ document.addEventListener("DOMContentLoaded",async function(){
  function renderRecent(){let items=[];try{items=JSON.parse(localStorage.getItem("scholentra-recent-modules")||"[]")}catch(_){}if(!Array.isArray(items)||!items.length)return;const section=document.getElementById("recently-viewed"),list=document.getElementById("home-recent-list");if(!section||!list)return;list.innerHTML=items.slice(0,6).map(x=>'<a class="home-recent-item" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong><span>Open →</span></a>').join("");section.hidden=false}
  initGuideCarousel();
  renderRecent();
- if(!db||!grid)return;
+ if(!grid)return;
  try{
-  const auth=await db.auth.getSession(),session=auth.data&&auth.data.session;
-  if(!session){status.textContent="Sign in to see the modules available in your study library.";return}
-  status.textContent="Loading your latest module updates…";
-  const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify({action:"modules"})});
+  status.textContent="Loading the latest module updates…";
+  const response=await fetch("https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",{method:"POST",headers:{apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify({action:"public_modules"})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Your module list could not be loaded.");
   const folders=(data.folders||[]).filter(x=>x&&x.id&&x.name&&!isAdminStorageFolder(x)).sort((a,b)=>String(b.modifiedTime||"").localeCompare(String(a.modifiedTime||""))||a.name.localeCompare(b.name)).slice(0,6);
   if(!folders.length){grid.innerHTML='<div class="home-library-empty"><strong>No modules are available yet.</strong><span>Open the full study library or contact support if you think something is missing.</span><a href="modules.html">Open study modules →</a></div>';status.textContent="Your account is connected.";return}
   grid.innerHTML=folders.map((x,i)=>'<a class="home-module-card home-module-card-'+(i%4+1)+'" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><span class="home-module-thumb" aria-hidden="true"><span>STUDY MODULE</span><b>'+esc(String(x.name).split(/[\s-]+/).slice(0,2).join(" ").slice(0,18))+'</b></span><span class="home-module-copy"><small>'+(x.modifiedTime?"Updated "+esc(String(x.modifiedTime).slice(0,10)):"Study module")+'</small><strong>'+esc(x.name)+'</strong><span class="home-module-link">View module →</span></span></a>').join("");
-  status.textContent="Showing the latest updated modules in your library.";
- }catch(e){status.textContent="Your module list could not be refreshed. "+e.message;grid.innerHTML='<div class="home-library-empty"><strong>Your study library is still available.</strong><span>Open the full module list to try again.</span><a href="modules.html">Browse all modules →</a></div>'}
+  status.textContent="Showing the latest updated modules. Preview up to five pages of each PDF without signing in.";
+ }catch(e){status.textContent="The latest module updates could not be refreshed. "+e.message;grid.innerHTML='<div class="home-library-empty"><strong>Your study library is still available.</strong><span>Open the full module list to try again.</span><a href="modules.html">Browse all modules →</a></div>'}
 });
