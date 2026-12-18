@@ -104,8 +104,12 @@ async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64:
   if (bytes.length < 50 || bytes.length > 10000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Error("Thumbnail must be a JPEG no larger than 10 KB.");
   const parent = await getOrCreateThumbnailFolder(rootId, token);
   const name = fileId + ".jpg";
-  const matches = await listDriveAll("'" + parent + "' in parents and name = '" + name + "' and trashed = false", token, "id,mimeType", 10);
+  const matches = await listDriveAll("'" + parent + "' in parents and name = '" + name + "' and trashed = false", token, "id,mimeType,size", 10);
   const existing = matches.find((x: any) => x.mimeType === "image/jpeg");
+  const thumbnailFiles = await listDriveAll("'" + parent + "' in parents and trashed = false", token, "id,size", 1000);
+  const usedBytes = thumbnailFiles.reduce((total: number, item: any) => total + (String(item.id) === String(existing?.id) ? 0 : Number(item.size ?? 0)), 0);
+  const storageLimitBytes = 6 * 1024 * 1024 * 1024;
+  if (usedBytes + bytes.length > storageLimitBytes) throw new Error("Thumbnail storage limit reached (6 GB). Remove old thumbnails before generating more.");
   const metadata = existing ? {} : { name, mimeType: "image/jpeg", parents: [parent] };
   const boundary = "smh_thumbnail_boundary";
   const prefix = new TextEncoder().encode("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(metadata) + "\r\n--" + boundary + "\r\nContent-Type: image/jpeg\r\n\r\n");
