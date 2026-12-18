@@ -148,5 +148,6 @@ for each row execute function private.prevent_profile_role_self_promotion();
 
 grant select on public.scholentra_services to anon, authenticated;
 grant select on public.scholentra_orders, public.scholentra_payments, public.scholentra_order_updates to authenticated;
+grant insert, update, delete on public.scholentra_order_updates to authenticated;
 grant insert, update, delete on public.scholentra_services to authenticated;
 grant update on public.scholentra_orders to authenticated;
