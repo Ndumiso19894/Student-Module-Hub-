@@ -1,6 +1,6 @@
 import CryptoJS from "npm:crypto-js@4.2.0";
 
-const formValue = (value: string) => new URLSearchParams({ v: value }).toString().slice(2);
+const formValue = (value: string) => new URLSearchParams({ v: value.trim() }).toString().slice(2);
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
