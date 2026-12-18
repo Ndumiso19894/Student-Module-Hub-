@@ -609,7 +609,9 @@ async function publicPdfPreview(fileId: string, folderId: string): Promise<Respo
   headers.set("X-Preview-Pages", String(pageIndexes.length));
   headers.set("X-Source-Pages", String(pageCount));
   headers.set("Content-Length", String(previewBytes.length));
-  return new Response(previewBytes, { status: 200, headers });
+  const previewBody = new Uint8Array(previewBytes.byteLength);
+  previewBody.set(previewBytes);
+  return new Response(previewBody.buffer, { status: 200, headers });
 }
 
 
