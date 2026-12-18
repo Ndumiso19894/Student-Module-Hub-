@@ -56,6 +56,20 @@ create table if not exists public.scholentra_order_updates (
   created_at timestamptz not null default now()
 );
 
+
+insert into public.scholentra_services (slug, title, description, price_cents, active, requires_module, display_order)
+values
+ ('assignment-writing-guidance','Assignment writing guidance','Help unpacking questions, planning responses, developing arguments and improving academic structure.',null,false,true,10),
+ ('model-answers-worked-examples','Model answers & worked examples','Illustrative answers and worked examples designed to explain concepts and support independent learning.',null,false,true,20),
+ ('research-assistance','Research assistance','Research planning, source discovery, literature support and help understanding relevant academic material.',null,false,true,30),
+ ('editing-proofreading','Editing & proofreading','Improve grammar, clarity, flow, academic tone and presentation in your own draft.',null,false,true,40),
+ ('referencing-assistance','Referencing assistance','Help applying Harvard and other required referencing styles, including checking citations and reference lists.',null,false,true,50),
+ ('exam-preparation','Exam preparation','Revision notes, practice questions, mock tests, topic explanations and worked solutions for learning before an exam.',null,false,true,60),
+ ('practice-questions-mock-tests','Practice questions & mock tests','Original practice materials and mock assessments for preparation before an examination.',null,false,true,70),
+ ('assignment-feedback','Assignment feedback','Constructive feedback on your draft, reasoning, organisation and alignment with assignment instructions.',null,false,true,80),
+ ('one-to-one-academic-coaching','One-to-one academic coaching','Personalised support with difficult topics, study planning and building confidence in academic work.',null,false,false,90)
+on conflict (slug) do nothing;
+
 create index if not exists scholentra_orders_customer_created_idx
   on public.scholentra_orders(customer_id, created_at desc);
 create index if not exists scholentra_orders_status_created_idx
