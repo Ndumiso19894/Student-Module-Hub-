@@ -20,7 +20,7 @@ Configure these in Supabase Dashboard → Edge Functions → Secrets. Do not com
 The project-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are read from the Edge Function environment. Never expose the service-role key to the browser.
 
 ## Deployment sequence
-1. Review and apply `supabase/migrations/20261218120200_scholentra_paid_orders.sql` to the intended Supabase environment.
+1. Review and apply `supabase/migrations/20261218120200_scholentra_paid_orders.sql` to the intended Supabase environment. The migration includes explicit `service_role` grants because newer Supabase projects may not expose new tables automatically, and it restricts one PayFast payment record to each order.
 2. Deploy `create-payfast-checkout` and `payfast-itn` Edge Functions.
 3. Configure the secrets above using your PayFast Sandbox merchant credentials.
 4. Test a successful sandbox payment and confirm that the ITN changes both the payment and order to complete/paid.
