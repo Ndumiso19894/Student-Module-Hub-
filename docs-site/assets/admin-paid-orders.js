@@ -7,9 +7,9 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money=c=>new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR"}).format(Number(c)/100);
  const section=document.createElement("section");section.className="portal-section";
- section.innerHTML='<h2>Paid academic-support orders</h2><p>Manage the public service catalogue, set prices and monitor paid orders. An order only becomes paid after the PayFast notification is verified.</p><div class="portal-card"><h3>Add a service</h3><form id="paid-add-service" class="portal-form"><label>Service name<input name="title" maxlength="160" required></label><label>Short description<textarea name="description" maxlength="1000"></textarea></label><label>Price in rand<input name="price" type="number" min="5" step="0.01" placeholder="Leave blank until priced"></label><label><input name="requires_module" type="checkbox"> Requires module code</label><label><input name="active" type="checkbox"> Publish for student checkout</label><button class="button dark" type="submit">Add service</button><p id="paid-add-status" role="status"></p></form></div><h3>Service catalogue and prices</h3><div id="paid-admin-services" class="portal-list">Loading services…</div><h3 style="margin-top:30px">Orders</h3><div id="paid-admin-orders" class="portal-list">Loading orders…</div>';
+ section.innerHTML='<h2>Paid academic-support orders</h2><p>Manage the public service catalogue, set prices and monitor paid orders. An order only becomes paid after the PayFast notification is verified.</p><div class="portal-card"><h3>Add a service</h3><form id="paid-add-service" class="portal-form"><label>Service name<input name="title" maxlength="160" required></label><label>Short description<textarea name="description" maxlength="1000"></textarea></label><label>Price in rand<input name="price" type="number" min="5" step="0.01" placeholder="Leave blank until priced"></label><label><input name="requires_module" type="checkbox"> Requires module code</label><label><input name="active" type="checkbox"> Publish for student checkout</label><button class="button dark" type="submit">Add service</button><p id="paid-add-status" role="status"></p></form></div><h3>Service catalogue and prices</h3><div id="paid-admin-services" class="portal-list">Loading services…</div><h3 style="margin-top:30px">Verified paid orders</h3><div id="paid-admin-orders" class="portal-list">Loading orders…</div><h3 style="margin-top:30px">Unpaid or failed checkout attempts</h3><div id="paid-admin-pending" class="portal-list">Loading payment attempts…</div>';
  root.appendChild(section);
- const serviceRoot=section.querySelector("#paid-admin-services"),orderRoot=section.querySelector("#paid-admin-orders");
+ const serviceRoot=section.querySelector("#paid-admin-services"),orderRoot=section.querySelector("#paid-admin-orders"),pendingRoot=section.querySelector("#paid-admin-pending");
  async function loadServices(){
   const q=await db.from("scholentra_services").select("*").order("display_order").order("title");
   if(q.error){serviceRoot.textContent=q.error.message;return;}
@@ -22,6 +22,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
    const r=await db.from("scholentra_services").update({title:String(d.get("title")).trim(),description:String(d.get("description")||"").trim(),price_cents:cents,active:d.has("active")&&cents!==null,requires_module:d.has("requires_module"),updated_at:new Date().toISOString()}).eq("id",f.dataset.id);
    b.disabled=false;b.textContent=r.error?"Retry":"Saved";if(r.error)alert(r.error.message);
   }));
+ }
+ async function loadPending(){
+  const q=await db.from("scholentra_orders").select("payment_reference,customer_email,customer_name,amount_cents,payment_status,created_at").in("payment_status",["pending","failed"]).order("created_at",{ascending:false}).limit(100);
+  if(q.error){pendingRoot.textContent=q.error.message;return;}
+  pendingRoot.innerHTML=(q.data||[]).map(o=>'<div class="portal-row"><div><strong>'+esc(o.payment_reference)+' · '+esc(o.payment_status)+'</strong><small>'+esc(o.customer_name||"Student")+' · '+esc(o.customer_email)+' · '+money(o.amount_cents)+' · '+new Date(o.created_at).toLocaleString()+'</small></div></div>').join("")||"No unpaid or failed attempts.";
  }
  async function loadOrders(){
   const q=await db.from("scholentra_orders").select("id,payment_reference,customer_id,customer_email,customer_name,service_title_snapshot,amount_cents,payment_status,order_status,module_code,instructions,deadline,created_at").eq("payment_status","complete").order("created_at",{ascending:false}).limit(100);
@@ -43,5 +48,5 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const r=await db.from("scholentra_services").insert({slug,title,description:String(d.get("description")||"").trim(),price_cents:cents,active:d.has("active")&&cents!==null,requires_module:d.has("requires_module")});
   document.getElementById("paid-add-status").textContent=r.error?r.error.message:"Service added.";if(!r.error){f.reset();await loadServices();}
  });
- await Promise.all([loadServices(),loadOrders()]);
+ await Promise.all([loadServices(),loadOrders(),loadPending()]);
 });
