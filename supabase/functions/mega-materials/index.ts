@@ -82,7 +82,7 @@ function encodeVirtualFolderId(moduleName: string, relativePath: string): string
   return prefix + btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function decodeVirtualFolderId(value: string): { moduleName: string; relativePath: string } | null {
-  const match = /^(module|dir)_([A-Za-z0-9_-]{4,240})$/.exec(value);
+  const match = /^(module|dir)_([A-Za-z0-9_-]{4,2048})$/.exec(value);
   if (!match) return null;
   try {
     const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
