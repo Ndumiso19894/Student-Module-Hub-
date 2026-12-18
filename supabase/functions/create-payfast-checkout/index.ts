@@ -48,12 +48,15 @@ Deno.serve(async (req) => {
   }
   if (service.requires_module && !moduleCode) return json({ error: "Please enter the module code or subject." }, 400);
 
+  const profileResponse = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${user.id}&select=display_name`, { headers });
+  const profiles = profileResponse.ok ? await profileResponse.json() : [];
+  const customerName = String(profiles[0]?.display_name || user.user_metadata?.display_name || "").slice(0, 120);
   const amountCents = Number(service.price_cents);
   const reference = `SCH-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
   const orderResponse = await fetch(`${supabaseUrl}/rest/v1/scholentra_orders`, {
     method: "POST", headers: { ...headers, Prefer: "return=representation" },
     body: JSON.stringify({
-      customer_id: user.id, service_id: service.id, service_title_snapshot: service.title,
+      customer_id: user.id, customer_email: user.email, customer_name: customerName, service_id: service.id, service_title_snapshot: service.title,
       amount_cents: amountCents, currency: "ZAR", module_code: moduleCode, instructions,
       deadline, payment_reference: reference,
     }),
