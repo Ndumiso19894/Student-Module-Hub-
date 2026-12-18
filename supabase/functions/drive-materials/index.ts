@@ -598,7 +598,7 @@ Deno.serve(async (req) => {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return await megaPdfResponse(megaFile, true);
       }
-      return json({ error: "This material is not stored in MEGA. Google Drive is reserved for thumbnails." }, 410);      return new Response(driveResponse.body, { status: 200, headers });
+      return json({ error: "This material is not stored in MEGA. Google Drive is reserved for thumbnails." }, 410);
     }
 
     return json({ error: "Unknown action." }, 400);
