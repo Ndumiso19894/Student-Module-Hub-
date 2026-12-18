@@ -631,20 +631,26 @@ Deno.serve(async (req) => {
     // These three read-only actions expose only module metadata, folder listings,
     // or a server-trimmed PDF containing at most the first five pages.
     if (action === "public_modules") {
-      return await listModules(admin, body.force_refresh === true);
+      const response = await listModules(admin, body.force_refresh === true);
+      if (!response.ok) return response;
+      const payload = await response.json();
+      return json({ ...payload, folders: (payload.folders || []).slice(0, 6) });
     }
-    if (action === "public_folder_contents") {
+    if (action === "public_folder_contents" || action === "public_pdf_preview") {
       const folderId = String(body.folder_id || "");
-      if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
-        return json({ error: "Invalid MEGA folder reference." }, 400);
+      const virtualFolder = decodeVirtualFolderId(folderId);
+      if (!virtualFolder) return json({ error: "Public access is limited to recently updated modules." }, 403);
+      const moduleResponse = await listModules(admin);
+      if (!moduleResponse.ok) return moduleResponse;
+      const modulePayload = await moduleResponse.json();
+      const allowed = (modulePayload.folders || []).slice(0, 6)
+        .some((folder: any) => String(folder.name || "") === virtualFolder.moduleName);
+      if (!allowed) return json({ error: "This module requires a student account. Sign in to browse the full module library." }, 403);
+      if (action === "public_folder_contents") {
+        return await folderContents(folderId, admin, body.force_refresh === true);
       }
-      return await folderContents(folderId, admin, body.force_refresh === true);
-    }
-    if (action === "public_pdf_preview") {
       const fileId = String(body.file_id || "");
-      const folderId = String(body.folder_id || "");
-      if (!/^(mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(fileId) ||
-          !/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
+      if (!/^(mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(fileId)) {
         return json({ error: "Invalid PDF preview reference." }, 400);
       }
       return await publicPdfPreview(fileId, folderId);
