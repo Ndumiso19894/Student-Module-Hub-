@@ -6,3 +6,5 @@
 .study-folder-card{cursor:pointer;transition:border-color .15s,box-shadow .15s}.study-folder-card:hover,.study-folder-card:focus-visible{border-color:#9bb7c8;box-shadow:0 6px 22px rgba(20,35,61,.09);outline:none}.study-folder-card .study-file-actions{pointer-events:none}
 
 .study-module-link{color:inherit;text-decoration:none;text-underline-offset:4px}.study-module-link:hover{text-decoration:underline;color:#5c8198}.study-module-link:focus-visible{outline:2px solid #9bb7c8;outline-offset:3px;border-radius:3px}.study-card-hint{color:#5c8198;font-weight:700;font-size:.8rem;white-space:nowrap}
+
+.pdf-render-stage{padding:16px;background:#eef1f5;text-align:center;overflow:auto}.pdf-render-stage p{margin:0 0 12px;color:#64748b;font-size:.85rem}.pdf-render-stage canvas{display:block;max-width:100%;height:auto!important;margin:0 auto;background:#fff;box-shadow:0 3px 16px rgba(20,35,61,.12)}
