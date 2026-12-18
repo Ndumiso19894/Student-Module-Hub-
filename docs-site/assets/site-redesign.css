@@ -610,3 +610,17 @@ body .hero.guide-carousel .guide-slide:not(.is-active) {
 body .hero.guide-carousel .guide-slide.is-active .guide-slide-image {
   display: block !important;
 }
+
+
+/* Mobile footer navigation: final override after all responsive footer rules. */
+@media (max-width: 560px) {
+  body .site-footer .footer-grid { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; column-gap:16px !important; row-gap:24px !important; }
+  body .site-footer .footer-brand, body .site-footer .footer-contact { grid-column:1 / -1 !important; }
+  body .site-footer .footer-col:not(.footer-contact) { display:flex !important; flex-direction:column !important; align-items:flex-start !important; min-width:0 !important; text-align:left !important; }
+  body .site-footer .footer-col:not(.footer-contact) h3 { width:100% !important; text-align:left !important; }
+  body .site-footer .footer-col:not(.footer-contact) a { display:block !important; max-width:100% !important; overflow-wrap:anywhere !important; text-align:left !important; }
+  body .site-footer .footer-contact { display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; justify-content:center !important; align-items:center !important; gap:10px 18px !important; }
+  body .site-footer .footer-contact h3 { flex:0 0 100% !important; text-align:center !important; }
+  body .site-footer .footer-contact a { display:inline-block !important; margin:0 !important; text-align:center !important; }
+  body .site-footer .footer-bottom { flex-direction:column !important; }
+}
