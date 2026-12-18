@@ -84,8 +84,8 @@ jobs:
             fi
             obscured="$(rclone obscure "$password")"
             {
-              printf '\\n[%s]\\n' "$remote"
-              printf 'type = mega\\nuser = %s\\npass = %s\\n' "$email" "$obscured"
+              printf '\n[%s]\n' "$remote"
+              printf 'type = mega\nuser = %s\npass = %s\n' "$email" "$obscured"
             } >> "$config"
           }
           add_mega_remote mega4 "$MEGA4_EMAIL" "$MEGA4_PASSWORD"
