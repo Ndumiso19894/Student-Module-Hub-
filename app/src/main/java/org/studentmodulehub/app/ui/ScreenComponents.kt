@@ -1012,7 +1012,7 @@ internal fun HubFloatingContact(
             }
             ContactActionRow("Email support", Icons.Filled.Email) {
                 expanded = false
-                openExternalLink("mailto:msanindumiso@gmail.com")
+                openExternalLink("mailto:info@scholentra.co.za")
             }
         }
         FloatingActionButton(

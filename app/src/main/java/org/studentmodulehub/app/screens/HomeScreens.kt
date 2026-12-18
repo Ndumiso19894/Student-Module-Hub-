@@ -376,7 +376,7 @@ fun ContactScreen(openExternalLink: (String) -> Unit) {
                     Text("Send a detailed message; you will get a reply as soon as possible.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     HubButton(
                         label = "Send email",
-                        onClick = { openExternalLink("mailto:msanindumiso@gmail.com") },
+                        onClick = { openExternalLink("mailto:info@scholentra.co.za") },
                         variant = HubButtonVariant.Primary
                     )
                 }
