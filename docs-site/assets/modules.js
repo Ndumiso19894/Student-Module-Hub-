@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded",async function(){
  const db=window.scholentraDb,grid=document.getElementById("module-grid"),status=document.getElementById("module-status"),search=document.getElementById("module-search"),sort=document.getElementById("module-sort"),count=document.getElementById("module-count");
- const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";let session=null,folders=[];const initialQuery=new URLSearchParams(location.search).get("q")||"";if(search)search.value=initialQuery;
+ const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";let session=null,folders=[];const initialQuery=new URLSearchParams(location.search).get("q")||"";if(search)search.value=initialQuery;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function isAdminStorageFolder(folder){const name=String(folder?.name||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");return /^(?:telegram(?: imports?)?|gdrive(?: imports?)?|google drive(?: imports?)?|backup(?:s)?(?: .*)?|\.telegram collector private)$/.test(name)||name.startsWith(".telegram collector private ")||name.startsWith("student module hub");}
  function favourites(){try{return JSON.parse(localStorage.getItem("scholentra-module-favourites")||"[]")}catch(_){return[]}}
