@@ -88,68 +88,72 @@ def extract_period(source, exam=False):
         if m: return "Period "+m.group(1)
     return "Semester "+m.group(1) if m else ""
 
+def extract_exam_session(source):
+    # Filename-safe form: May-June, October-November, or a single month.
+    pair=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\s*[/&-]\s*(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
+    if pair:
+        return pair.group(1).title()+"-"+pair.group(2).title()
+    single=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
+    return single.group(1).title() if single else ""
+
+def textbook_title_and_edition(text, original_name=""):
+    title=title_candidate(text)
+    edition_source=(text or "")+"\\n"+(original_name or "").replace("_"," ").replace("-"," ")
+    em=re.search(r"\b(1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
+    edition=""
+    if em:
+        raw=next((x for x in em.groups() if x), "")
+        if raw.isdigit():
+            n=int(raw)
+            suffix="th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")
+            edition=f"{n}{suffix} Edition"
+        else:
+            edition=raw.lower().replace(" edition","").upper()+" Edition"
+    if title:
+        title=re.sub(r"\b(?:1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b","",title,flags=re.I).strip()
+    return title,edition
+
 def classify(text,module,original_name=""):
-    flat=re.sub(r"\s+"," ",text).strip()
-    if len(flat)<20: return None,0.0,"First page contains too little readable text."
+    flat=re.sub(r"\s+"," ",text or "").strip()
+    if len(flat)<20:
+        return None,0.0,"Too little readable text to identify the document."
     original_flat=re.sub(r"[_-]+"," ",original_name or "")
-    source=metadata_sources(text,original_flat)
+    source=(text or "")+"\\n"+original_flat
     code=module.upper().replace(" ","")
     found=next((x.replace(" ","").upper() for x in CODE_RE.findall(source)),None)
-    if found and found.startswith(module[:3].upper()): code=found
+    if found and found.startswith(module[:3].upper()):
+        code=found
 
-    # Identify document type from the document heading area, not questions deep in the page.
-    heading="\n".join((text or "").splitlines()[:16])
-    rules=[
-      ("Memorandum",r"\b(assignment\s*[1-9]?\s*memorand(?:um|a)|memorand(?:um|a)|suggested solutions|marking guideline|model answers?)\b"),
-      ("Assignment",r"\b(assignment|assessment)\s*(?:(?:no|number)\s*[:#-]?\s*)?0?[1-9]\b"),
-      ("Tutorial Letter",r"\btutorial\s*letter\b"),
-      ("Online Examination Access",r"\b(online\s+examination\s+access|examination\s+access|qr\s+code|access\s+code)\b"),
-      ("Previous Question Paper",r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper)\b"),
-      ("Examination Paper",r"\b(examination\s+paper|exam\s+paper|university\s+examinations?\b|home(?:my)?exm\b)"),
-      ("Study Guide",r"\b(study\s+guide|learning\s+guide)\b"),
-      ("Textbook",r"\b(textbook|prescribed\s+(?:book|text))\b"),
-      ("Lecture Notes",r"\b(lecture\s+notes?|class\s+notes?)\b"),
-      ("Practical",r"\b(practical\s+(?:guide|manual|assignment)|laboratory\s+manual)\b"),
-      ("Work Integrated Learning",r"\b(work\s+integrated\s+learning|WIL\s+portfolio)\b"),
-    ]
-    dtype=next((name for name,pat in rules if re.search(pat,heading,re.I)),"")
-    # Use the original filename only as a secondary document-type clue when the page heading is incomplete.
-    if not dtype:
-        for name,pat in rules:
-            if re.search(pat,original_flat,re.I): dtype=name; break
-    if not dtype: return None,0.0,"Document type could not be identified confidently from its heading."
-    year=extract_year(source)
-    details=[]
-    if dtype=="Tutorial Letter":
-        m=re.search(r"tutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})",source,re.I)
-        if m: details.append(m.group(1))
-    elif dtype in ("Assignment","Memorandum"):
-        m=re.search(r"\b(?:assignment|assessment)\s*(?:(?:no|number)\s*[:#-]?\s*)?0?([1-9])\b",heading,re.I)
-        if not m: m=re.search(r"\b(?:assignment|assessment)[ _-]*(?:(?:no|number)[ _:-]*)?0?([1-9])\b",original_flat,re.I)
-        if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
-    period=extract_period(source,exam=(dtype in ("Previous Question Paper","Examination Paper")))
-    if dtype in ("Assignment","Memorandum","Previous Question Paper","Examination Paper") and (not period or not year):
-        missing=[]
-        if not period: missing.append("academic period")
-        if not year: missing.append("year")
-        return None,0.0,"Could not verify "+ " and ".join(missing)+" from the first page or original filename."
-    if period: details.append(period)
-    if year: details.append(year)
-    title=""
-    if dtype in ("Study Guide","Textbook","Lecture Notes","Practical","Work Integrated Learning"):
-        title=title_candidate(text)
-    parts=[code]
-    if dtype=="Memorandum":
-        assignment_detail=next((x for x in details if x.startswith("Assignment ")), "")
-        period_year=[x for x in details if x != assignment_detail]
-        if assignment_detail: parts.extend(assignment_detail.split())
-        parts.append("Memorandum")
-        parts.extend(period_year)
-    else:
-        parts.append(dtype)
-        parts.extend(details)
-    target=clean(" ".join(parts)+("_"+title if title and title.lower() not in " ".join(parts).lower() else ""))+".pdf"
-    return target,.93,""
+    heading="\\n".join((text or "").splitlines()[:20])
+    original_heading=original_flat
+    # Deliberately support only the document categories with user-approved naming rules.
+    if re.search(r"\b(study\s+guide|learning\s+guide)\b",heading,re.I) or re.search(r"\b(study\s+guide|learning\s+guide)\b",original_heading,re.I):
+        return clean(code+" Study Guide")+".pdf",0.99,""
+    if re.search(r"\btutorial\s*letter\b",heading,re.I) or re.search(r"\btutorial\s*letter\b",original_heading,re.I):
+        m=re.search(r"\btutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})\b",source,re.I)
+        if not m:
+            return None,0.0,"Tutorial Letter number could not be verified."
+        return clean(code+" Tutorial Letter "+m.group(1))+".pdf",0.99,""
+    if re.search(r"\b(textbook|prescribed\s+(?:book|text))\b",heading,re.I) or re.search(r"\b(textbook|prescribed\s+(?:book|text))\b",original_heading,re.I):
+        title,edition=textbook_title_and_edition(text,original_name)
+        if not title or not edition:
+            return None,0.0,"Textbook title or edition number could not be verified."
+        return clean(title+" "+edition)+".pdf",0.96,""
+    is_memo=bool(re.search(r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b",heading,re.I)
+                 or re.search(r"\b(memorand(?:um|a)|memo)\b",original_heading,re.I))
+    is_exam=bool(re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
+                 or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I))
+    if is_memo or is_exam:
+        session=extract_exam_session(source)
+        year=extract_year(source)
+        if not session or not year:
+            missing=[]
+            if not session: missing.append("exam session/month")
+            if not year: missing.append("year")
+            return None,0.0,"Could not verify "+" and ".join(missing)+"; skipped."
+        suffix="Memorandum" if is_memo else "Examination"
+        return clean(code+" "+session+" "+year+" "+suffix)+".pdf",0.99,""
+    return None,0.0,"Document type is not covered by the approved naming rules; skipped."
 
 def run(cmd):
     p=subprocess.run(cmd,text=True,capture_output=True)
