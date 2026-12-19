@@ -28,6 +28,8 @@ for module, page, oldname, expected in cases:
 # Explicitly test month-pair parsing, including full and abbreviated cover-page forms.
 session_cases = {
     'May/June 2024': 'May-June',
+    'MayJune2023': 'May-June',
+    'OctNov2022': 'October-November',
     'Oct/Nov 2024': 'October-November',
     'October-November 2024': 'October-November',
     'May & June 2024': 'May-June',
@@ -59,6 +61,12 @@ assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reaso
 # Regression: use the title adjacent to edition metadata, not authors or chapter headings.
 book_text = "T Brevis and M Vrba (editors)\nMANAGEMENT PRINCIPLES\n\nCONTEMPORARY MANAGEMENT PRINCIPLES\nEditors\n\nContemporary management principles\nFirst edition 2014\nPrint fourth edition 2014\n© Juta and Company Ltd, 2014"
 actual, _, reason = classify(book_text, "MNG2601", "MNG2601 Prescribed Book.pdf")
-assert actual == "Contemporary management principles 1st Edition.pdf" or actual == "Contemporary management principles 4th Edition.pdf", (actual, reason)
+assert actual == "Contemporary management principles 4th Edition.pdf", (actual, reason)
 
 print(f"{len(cases) + 4} approved naming fixtures passed; assignments and unsupported types are skipped")
+
+# Aggressive evidence-based recognition regressions.
+actual, _, reason = classify("MNE3702\nCorporate Entrepreneurship\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
+assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reason)
+actual, _, reason = classify("RORA TUTORIALS MEMOS-2016\nMNG2602\nSOLUTIONS", "MNG2602", "MNG2602-%202016%20Memo-1.pdf")
+assert actual == "MNG2602 Memorandum.pdf", (actual, reason)

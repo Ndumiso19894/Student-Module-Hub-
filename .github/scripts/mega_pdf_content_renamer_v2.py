@@ -2,7 +2,7 @@
 """Versioned, conservative academic PDF naming. No deletes, uploads or overwrites."""
 import json, os, re, subprocess, tempfile, hashlib
 from datetime import datetime, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, unquote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from pypdf import PdfReader
@@ -15,7 +15,7 @@ DRY_RUN=os.getenv("DRY_RUN","false").lower() in ("1","true","yes")
 TARGET_IDS=[x.strip() for x in os.getenv("TARGET_DOCUMENT_IDS","").split(",") if x.strip()]
 H={"apikey":KEY,"Authorization":f"Bearer {KEY}","Content-Type":"application/json"}
 CODE_RE=re.compile(r"\b[A-Z]{3,4}\s?\d{4}\b",re.I)
-YEAR_RE=re.compile(r"\b(?:19|20)\d{2}\b")
+YEAR_RE=re.compile(r"(?<!\d)(?:19|20)\d{2}\b")
 TYPE_RULES=[
  ("Memorandum",r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b"),
  ("Assignment",r"\b(assignment|assessment)\s*(?:\d+|[123])?\b"),
@@ -89,8 +89,7 @@ def extract_period(source, exam=False):
     return "Semester "+m.group(1) if m else ""
 
 def extract_exam_session(source):
-    # UNISA examination sessions are grouped into Jan-Feb, May-June and Oct-Nov.
-    # If only one month appears on the cover, infer its standard paired month.
+    # Recognise full, abbreviated and concatenated UNISA month pairs (MayJune2023).
     month_names = {
         'jan':'January', 'january':'January', 'feb':'February', 'february':'February',
         'mar':'March', 'march':'March', 'apr':'April', 'april':'April',
@@ -99,26 +98,26 @@ def extract_exam_session(source):
         'september':'September', 'oct':'October', 'october':'October',
         'nov':'November', 'november':'November', 'dec':'December', 'december':'December'
     }
-    month_pattern = r'\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\b'
-    matches = list(re.finditer(month_pattern, source or '', re.I))
-    for first, second in zip(matches, matches[1:]):
-        between = (source or '')[first.end():second.start()]
-        if re.fullmatch(r'\s*(?:[/&-]|\s)\s*', between):
-            return month_names[first.group(1).lower()] + '-' + month_names[second.group(1).lower()]
-    if matches:
-        month = month_names[matches[0].group(1).lower()]
-        paired_sessions = {
-            'January': 'January-February', 'February': 'January-February',
-            'May': 'May-June', 'June': 'May-June',
-            'October': 'October-November', 'November': 'October-November'
-        }
-        return paired_sessions.get(month, month)
+    names='|'.join(sorted(month_names, key=len, reverse=True))
+    pair=re.search(r'(?<![A-Za-z])(' + names + r')(?:\s*[/&-]?\s*)(' + names + r')(?![A-Za-z])', source or '', re.I)
+    if pair:
+        return month_names[pair.group(1).lower()] + '-' + month_names[pair.group(2).lower()]
+    single=re.search(r'(?<![A-Za-z])(' + names + r')(?![A-Za-z])', source or '', re.I)
+    if single:
+        month=month_names[single.group(1).lower()]
+        paired={'January':'January-February','February':'January-February',
+                'May':'May-June','June':'May-June',
+                'October':'October-November','November':'October-November'}
+        return paired.get(month,month)
     return ''
 
 def textbook_title_and_edition(text, original_name=""):
     lines=[clean(x) for x in (text or "").splitlines()]
-    edition_source=(text or "")+"\n"+(original_name or "").replace("_"," ").replace("-"," ")
-    em=re.search(r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
+    edition_source=(text or "")+"\n"+unquote((original_name or "").replace("_"," ").replace("-"," "))
+    pattern=r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b"
+    matches=list(re.finditer(pattern,edition_source,re.I))
+    # Prefer explicit print/reprint edition metadata over an older first-edition line.
+    em=max(matches,key=lambda m:(bool(re.search(r"\b(?:print|printed|reprint|revised|updated)\b",edition_source[max(0,m.start()-40):m.start()],re.I)),m.start())) if matches else None
     edition=""
     if em:
         raw=next((x for x in em.groups() if x), "")
@@ -133,11 +132,8 @@ def textbook_title_and_edition(text, original_name=""):
             edition=f"{n}{suffix} Edition"
         else:
             edition=raw.lower()+" Edition"
-        # In a book's front matter, the title is commonly printed immediately
-        # before "First edition", "2nd edition", etc. Prefer that over author names
-        # or chapter headings on the opening page.
         before=edition_source[:em.start()].splitlines()
-        for candidate in reversed(before[-18:]):
+        for candidate in reversed(before[-22:]):
             candidate=clean(candidate)
             words=re.findall(r"[A-Za-z]{3,}",candidate)
             if not (8<=len(candidate)<=100 and 2<=len(words)<=12): continue
@@ -158,7 +154,7 @@ def classify(text,module,original_name=""):
     flat=re.sub(r"\s+"," ",text or "").strip()
     if len(flat)<20:
         return None,0.0,"Too little readable text to identify the document."
-    original_flat=re.sub(r"[_-]+"," ",original_name or "")
+    original_flat=unquote(re.sub(r"[_-]+"," ",original_name or ""))
     source=(text or "")+"\n"+original_flat
     code=module.upper().replace(" ","")
     found=next((x.replace(" ","").upper() for x in CODE_RE.findall(source)),None)
@@ -183,13 +179,15 @@ def classify(text,module,original_name=""):
     # A filename saying MEMO is not sufficient when the PDF is clearly a
     # revision-class advert or coaching handout rather than an answer memorandum.
     revision_advert=bool(re.search(r"\b(final\s+)?revision\s+class\b|\bregistration\s+contact\b|\bzoom\b|\bfee\s*:",heading,re.I))
-    is_memo=not revision_advert and bool(
-        re.search(r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b",heading,re.I)
-        or re.search(r"\b(memorand(?:um|a)|memo)\b",original_heading,re.I))
+    memo_terms=r"\b(memorand(?:um|a)s?|memos?|suggested\s+solutions|marking\s+guidelines?|model\s+answers?)\b"
+    is_memo=not revision_advert and bool(re.search(memo_terms,heading,re.I) or re.search(memo_terms,original_heading,re.I))
+    # Some exam filenames separate "Exam" and "Paper" with month/year tokens.
+    filename_exam=("exam" in original_heading.lower() and "paper" in original_heading.lower())
     is_exam=bool(
         re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
         or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I)
-        or re.search(r"\b[A-Z]{3,4}\s?\d{4}\s+.{0,50}\bexamination\b",heading,re.I))
+        or filename_exam
+        or re.search(r"\b[A-Z]{3,4}\s?\d{4}\s+.{0,70}\bexamination\b",source,re.I))
     # Memorandums use the module-only filename requested by the user.
     # Do not append exam sessions or years, even when they appear on the cover.
     if is_memo:
@@ -205,8 +203,12 @@ def classify(text,module,original_name=""):
         return clean(code+" "+session+" "+year+" Examination")+".pdf",0.99,""
     return None,0.0,"Document type is not covered by the approved naming rules; skipped."
 
-def run(cmd):
-    p=subprocess.run(cmd,text=True,capture_output=True)
+def run(cmd, timeout=180):
+    try:
+        p=subprocess.run(cmd,text=True,capture_output=True,timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        label=" ".join(cmd[:2])
+        raise TimeoutError(f"Command timed out after {timeout}s: {label}") from e
     if p.returncode: raise RuntimeError((p.stderr or p.stdout)[-1200:])
 def main():
     docs=[]; offset=0
@@ -237,17 +239,20 @@ def main():
     if not docs:
         print(json.dumps({"message":"No PDFs remain for naming version 2.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
-    for row in docs:
+    for index,row in enumerate(docs, start=1):
         stats["checked"]+=1
+        print(json.dumps({"progress":index,"batch":len(docs),"id":row["id"],"file":row["file_name"],"stage":"starting"},ensure_ascii=False),flush=True)
         oldpath=row["remote_path"]; oldname=row["file_name"]
         try:
             if not oldpath.startswith(("mega:","mega2:","mega3:","mega4:","mega5:")):
                 record_job(row,"needs_review",error_message="Unrecognised MEGA remote prefix."); stats["needs_review"]+=1; continue
             with tempfile.TemporaryDirectory() as td:
                 local=os.path.join(td,"source.pdf")
-                run(["node",".github/scripts/mega_pdf_file.mjs","download",oldpath,local])
+                # Bound each MEGA download so one stalled transfer cannot block the whole batch.
+                run(["node",".github/scripts/mega_pdf_file.mjs","download",oldpath,local],timeout=180)
                 with open(local,"rb") as f:
                     if f.read(5)!=b"%PDF-": raise ValueError("Invalid PDF signature.")
+                print(json.dumps({"progress":index,"batch":len(docs),"id":row["id"],"stage":"download_complete"},ensure_ascii=False),flush=True)
                 reader=PdfReader(local,strict=False)
                 if reader.is_encrypted:
                     if not reader.decrypt(""): raise ValueError("Encrypted PDF.")
