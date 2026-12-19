@@ -79,8 +79,8 @@ def classify(text,module):
         if m: details.append(m.group(1))
     elif dtype in ("Assignment","Memorandum"):
         m=re.search(r"\b(?:assignment|assessment)\s*(?:number\s*)?([1-9])\b",flat,re.I)
-        if m: details.append("Assignment "+m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1)+" Memorandum")
-        elif dtype=="Memorandum": details.append("Memorandum")
+        if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
+        elif dtype=="Memorandum": details=[]
     elif dtype=="Previous Question Paper":
         m=re.search(r"\b(january|february|may|june|october|november|semester\s*[12]|first\s+semester|second\s+semester)\b",flat,re.I)
         if m: details.append(m.group(1).title())
@@ -89,8 +89,13 @@ def classify(text,module):
     if dtype in ("Study Guide","Textbook","Lecture Notes","Practical","Work Integrated Learning"):
         title=title_candidate(text)
         if title and title.lower() in {dtype.lower(),"study material","module guide","learning material"}: title=""
-    parts=[code,dtype]
-    parts.extend(details)
+    parts=[code]
+    if dtype=="Memorandum":
+        parts.extend(details)
+        parts.append("Memorandum")
+    else:
+        parts.append(dtype)
+        parts.extend(details)
     if year and year not in " ".join(parts): parts.append(year)
     base=" ".join(parts)
     target=clean(base+("_"+title if title and title.lower() not in base.lower() else ""))+".pdf"
