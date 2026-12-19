@@ -10,6 +10,7 @@ on:
     paths:
       - "telegram_collector/collector.py"
       - "telegram_collector/storage_router.py"
+      - "telegram_collector/group_manager.py"
       - "telegram_collector/tests/**"
       - ".github/workflows/multi-drive-router-tests.yml"
   workflow_dispatch:
