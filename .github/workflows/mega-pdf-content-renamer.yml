@@ -77,7 +77,7 @@ jobs:
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
       BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '10' }}
       DRY_RUN: 'true'
-      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids != '' && inputs.target_document_ids || '26a1ff44-6eab-4d28-8de9-8cebd547b451,9b159399-3999-4009-8630-fd2f64da84d7,0844a88e-de86-4787-8f46-e1006647fa44,be30af31-87c4-4d6d-8d3e-91eb3f29b6e3,ceb1ff1f-a52c-4253-a2fe-52df9ee9a095,2191913b-38ec-4cbb-9458-b477390bcaf8,be5326b5-7e07-4066-b7ec-d6e9f0c028e0,a7ce33fe-28ec-4b77-bccf-98c56c7d9043,e1231aa0-6354-4999-815b-e937e24da15b,2e018098-0e95-41cc-ae74-70ced1745812' }}
+      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids != '' && inputs.target_document_ids || '931ba8f1-948c-4f69-af62-022e7ef3f3a8,b0354843-0259-407b-9e8e-2bd6b3c26d71,f11ea959-f7e7-40cf-b50d-fb0cd909eec2,b31fae51-f150-48da-b02c-9a4d0180cbec,ec1f04fb-9e1f-4f0c-8b3a-1ae8ea860221,5b83546d-fb12-408e-8d8f-5e68f03acec3,61825647-5925-46c1-8053-b71c0c5c0646,cfef9f1d-a21f-4a2e-9907-074916e056fd,0782ee45-6e40-4b68-81da-5fe20fa59859,2a63d505-2ac2-4805-8065-6c863f3938b4' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MEGAJS and validate credentials
@@ -99,4 +99,4 @@ jobs:
       - name: Run conservative academic naming v2
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
 
-# Controlled batch trigger: dry-run remains hard-coded true.
+# Controlled 10-PDF validation batch: 4 examination papers, 3 memorandums and 3 textbooks selected from existing MEGA records. DRY_RUN remains hard-coded true; no file or database changes are permitted.
