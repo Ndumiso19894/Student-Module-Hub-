@@ -53,7 +53,7 @@ def title_candidate(text):
     reject=re.compile(r"\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete|undertake|undertaken|must|should|will|may|submit|provide|write|read)\b",re.I)
     for line in lines[:12]:
         if not (8<=len(line)<=85) or len(line.split())<2 or len(line.split())>9: continue
-        if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line) or re.search(r"\\bedition\\b|\\bed\\.?$",line,re.I): continue
+        if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line) or re.search(r"\bedition\b|\bed\.?$",line,re.I): continue
         if re.search(r"[?=<>]|^\d+[\).]|\[[0-9]+\]",line): continue
         words=re.findall(r"[A-Za-z]{3,}",line)
         if len(words)<2 or line.count(".")>0: continue
