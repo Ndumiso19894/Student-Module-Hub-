@@ -17,8 +17,6 @@ on:
       - ".github/scripts/mega_pdf_content_renamer_v2.py"
       - ".github/scripts/test_mega_pdf_naming_v2.py"
       - ".github/workflows/mega-pdf-content-renamer.yml"
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       batch_size:
@@ -27,9 +25,9 @@ on:
         default: "50"
         type: string
       dry_run:
-        description: "Run live renaming and update Supabase (disable only for a dry run)"
+        description: "Dry run only. Set false only after reviewing the proposed names."
         required: true
-        default: false
+        default: true
         type: boolean
       target_document_ids:
         description: "Optional comma-separated storage document IDs for a controlled test"
@@ -64,7 +62,7 @@ jobs:
           python .github/scripts/test_mega_pdf_naming_v2.py
 
   rename:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -81,7 +79,7 @@ jobs:
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
       BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '50' }}
-      DRY_RUN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) && 'false' || github.event_name == 'schedule' && 'false' || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
       TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -99,9 +97,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr poppler-utils
           python -m pip install --disable-pip-version-check pypdf==5.9.0
-      - name: Validate naming script syntax
-        run: python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
-      - name: Run academic naming v2 with forced fallback names
+      - name: Validate naming script and regression fixtures
+        run: |
+          python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
+          python .github/scripts/test_mega_pdf_naming_v2.py
+      - name: Run academic naming v3 with confidence gate
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
 
-# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v2. Branch pushes and manual dispatches default to dry-run. A push to main runs the approved live batch; uncertain non-assignment PDFs receive deterministic fallback names. Assignments remain excluded. No deletions or duplicate cleanup.
+# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v3. All pushes and manual runs default to dry-run. There is no unattended schedule. A live run requires an explicit manual dispatch with dry_run=false. Low-confidence and unidentified files are held for review. No deletions or duplicate cleanup.
