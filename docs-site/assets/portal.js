@@ -109,6 +109,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  document.getElementById("profile-form").addEventListener("submit",async e=>{e.preventDefault();const display_name=document.getElementById("profile-name").value.trim();const saved=await db.from("profiles").update({display_name}).eq("id",user.id);document.getElementById("profile-status").textContent=saved.error?saved.error.message:"Profile updated.";});
  return;
  }
+ if(page==="admin.html") return;
  if(page==="admin.html"){
  const session=await needAuth("admin");if(!session)return;const p=await db.from("profiles").select("role,display_name").eq("id",session.user.id).maybeSingle();if(p.error||p.data?.role!=="admin"){shell("RESTRICTED AREA","Administrator access required","Your account does not have the administrator role.","<p>Contact the platform administrator if you believe this is incorrect.</p>");return}
  shell("ADMINISTRATION","Website control centre","Read-only operational overview of existing Scholentra records.",'<div id="admin-status">Loading administration data…</div><div id="admin-grid" class="portal-grid"></div><section class="portal-section"><h2>Recent module requests</h2><div id="admin-requests" class="portal-list"></div></section><p class="portal-note">Administrative data is read using your authenticated Supabase account and existing row-level security. Sensitive storage credentials and Telegram sessions are never displayed here.</p>');
