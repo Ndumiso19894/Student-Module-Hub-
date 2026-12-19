@@ -101,7 +101,6 @@ def main():
         print(json.dumps({"message":"No unprocessed eligible PDFs remain in the catalogue scan.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
     for row in docs:
-        if seen.get(row["id"]) in ("renamed","unchanged","needs_review"): continue
         stats["checked"]+=1
         oldpath=row["remote_path"]; oldname=row["file_name"]
         try:
