@@ -99,7 +99,7 @@ def extract_exam_session(source):
         'september':'September', 'oct':'October', 'october':'October',
         'nov':'November', 'november':'November', 'dec':'December', 'december':'December'
     }
-    month_pattern = r'\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\\b'
+    month_pattern = r'\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\b'
     matches = list(re.finditer(month_pattern, source or '', re.I))
     for first, second in zip(matches, matches[1:]):
         between = (source or '')[first.end():second.start()]
