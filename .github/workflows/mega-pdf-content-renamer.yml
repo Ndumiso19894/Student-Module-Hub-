@@ -1,6 +1,11 @@
 name: MEGA PDF first-page renamer
 
 on:
+  push:
+    branches:
+      - "fix/intelligent-pdf-naming-v2"
+    paths:
+      - ".github/workflows/mega-pdf-content-renamer.yml"
   pull_request:
     paths:
       - ".github/scripts/mega_pdf_content_renamer_v2.py"
@@ -51,7 +56,7 @@ jobs:
           python .github/scripts/test_mega_pdf_naming_v2.py
 
   rename:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -67,9 +72,9 @@ jobs:
       MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
-      BATCH_SIZE: ${{ inputs.batch_size }}
-      DRY_RUN: ${{ inputs.dry_run }}
-      TARGET_DOCUMENT_IDS: ${{ inputs.target_document_ids }}
+      BATCH_SIZE: ${{ github.event_name == 'push' && '10' || inputs.batch_size }}
+      DRY_RUN: ${{ github.event_name == 'push' && 'true' || inputs.dry_run }}
+      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'push' && '77aeefe5-9bfe-46be-a5b8-2b2be87233b1,0a2598a7-06c5-4f38-83c1-c3f8a1bf65ab,df0b9875-200d-4bb1-869b-8cfc55d3cf73,3c5b42e4-1c12-4d40-8c23-a2ab18dc0d78,ae7e8e22-b9e9-414a-9266-ed4a5c517bcc,f3008517-00e3-41ca-be2f-287ecada885d,6ad9f7ef-8e3a-4fb3-9e10-46006c0e1fcc,2ba5d73b-c725-4208-b992-3faf901563b2,7c0cae07-07c5-4991-9a00-b4ea86cb1f18,42ec74b0-1f7a-4c42-95b0-008da19f2c77' || inputs.target_document_ids }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MEGAJS and validate credentials
