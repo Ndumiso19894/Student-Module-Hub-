@@ -45,16 +45,16 @@ def record_job(row,status,**kw):
     api("mega_pdf_rename_jobs?on_conflict=storage_document_id","POST",payload,
         {"Prefer":"resolution=merge-duplicates,return=minimal"})
 def clean(s):
-    s=re.sub(r'[\\/:*?"<>|\r\n]+'," ",s)
+    s=re.sub(r'[\/:*?"<>|\r\n]+'," ",s)
     s=re.sub(r"\s+"," ",s).strip(" .-_")
     return s[:115].strip()
 def title_candidate(text):
     lines=[clean(x) for x in text.splitlines()]
-    reject=re.compile(r"\\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete|undertake|undertaken|must|should|will|may|submit|provide|write|read)\\b",re.I)
+    reject=re.compile(r"\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete|undertake|undertaken|must|should|will|may|submit|provide|write|read)\b",re.I)
     for line in lines[:12]:
         if not (8<=len(line)<=85) or len(line.split())<2 or len(line.split())>9: continue
         if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line): continue
-        if re.search(r"[?=<>]|^\\d+[\\).]|\\[[0-9]+\\]",line): continue
+        if re.search(r"[?=<>]|^\d+[\).]|\[[0-9]+\]",line): continue
         words=re.findall(r"[A-Za-z]{3,}",line)
         if len(words)<2 or line.count(".")>0: continue
         if line.lower() in {"contents","table of contents","references","bibliography","introduction","study guide","tutorial letter","assignment","memorandum","learning outcomes","module outcomes"}: continue
@@ -63,29 +63,29 @@ def title_candidate(text):
 
 def metadata_sources(text, original_name=""):
     # Prefer first-page text, but retain explicit metadata already present in the source filename.
-    return (text or "") + "\\n" + (original_name or "")
+    return (text or "") + "\n" + (original_name or "")
 
 def extract_year(source):
     years=YEAR_RE.findall(source)
     return years[0] if years else ""
 
 def extract_period(source, exam=False):
-    month=re.search(r"\\b(january|february|march|april|may|june|july|august|september|october|november|december)\\b",source,re.I)
+    month=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
     if exam and month:
         return month.group(1).title()
-    m=re.search(r"\\b(?:semester|sem)\\s*[-_ ]?0?([12])\\b",source,re.I)
+    m=re.search(r"\b(?:semester|sem)\s*[-_ ]?0?([12])\b",source,re.I)
     if not m:
-        m=re.search(r"\\bS\\s*[-_]?0?([12])\\b",source,re.I)
+        m=re.search(r"\bS\s*[-_]?0?([12])\b",source,re.I)
     if not m:
-        m=re.search(r"\\b(first|second)\\s+semester\\b",source,re.I)
+        m=re.search(r"\b(first|second)\s+semester\b",source,re.I)
         if m: return "Semester 1" if m.group(1).lower()=="first" else "Semester 2"
     if not m:
-        m=re.search(r"\\bperiod\\s*[-_ ]?([12])\\b",source,re.I)
+        m=re.search(r"\bperiod\s*[-_ ]?([12])\b",source,re.I)
         if m: return "Period "+m.group(1)
     return "Semester "+m.group(1) if m else ""
 
 def classify(text,module,original_name=""):
-    flat=re.sub(r"\\s+"," ",text).strip()
+    flat=re.sub(r"\s+"," ",text).strip()
     if len(flat)<20: return None,0.0,"First page contains too little readable text."
     source=metadata_sources(text,original_name)
     code=module.upper().replace(" ","")
@@ -93,17 +93,17 @@ def classify(text,module,original_name=""):
     if found and found.startswith(module[:3].upper()): code=found
 
     # Identify document type from the document heading area, not questions deep in the page.
-    heading="\\n".join((text or "").splitlines()[:16])
+    heading="\n".join((text or "").splitlines()[:16])
     rules=[
-      ("Memorandum",r"\\b(assignment\\s*[1-9]?\\s*memorand(?:um|a)|memorand(?:um|a)|suggested solutions|marking guideline|model answers?)\\b"),
-      ("Assignment",r"\\b(assignment|assessment)\\s*(?:number\\s*)?[1-9]\\b"),
-      ("Tutorial Letter",r"\\btutorial\\s*letter\\b"),
-      ("Previous Question Paper",r"\\b(previous\\s+(?:examination\\s+)?question\\s+paper|question\\s+paper|examination\\s+paper|exam\\s+paper)\\b"),
-      ("Study Guide",r"\\b(study\\s+guide|learning\\s+guide)\\b"),
-      ("Textbook",r"\\b(textbook|prescribed\\s+(?:book|text))\\b"),
-      ("Lecture Notes",r"\\b(lecture\\s+notes?|class\\s+notes?)\\b"),
-      ("Practical",r"\\b(practical\\s+(?:guide|manual|assignment)|laboratory\\s+manual)\\b"),
-      ("Work Integrated Learning",r"\\b(work\\s+integrated\\s+learning|WIL\\s+portfolio)\\b"),
+      ("Memorandum",r"\b(assignment\s*[1-9]?\s*memorand(?:um|a)|memorand(?:um|a)|suggested solutions|marking guideline|model answers?)\b"),
+      ("Assignment",r"\b(assignment|assessment)\s*(?:number\s*)?[1-9]\b"),
+      ("Tutorial Letter",r"\btutorial\s*letter\b"),
+      ("Previous Question Paper",r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b"),
+      ("Study Guide",r"\b(study\s+guide|learning\s+guide)\b"),
+      ("Textbook",r"\b(textbook|prescribed\s+(?:book|text))\b"),
+      ("Lecture Notes",r"\b(lecture\s+notes?|class\s+notes?)\b"),
+      ("Practical",r"\b(practical\s+(?:guide|manual|assignment)|laboratory\s+manual)\b"),
+      ("Work Integrated Learning",r"\b(work\s+integrated\s+learning|WIL\s+portfolio)\b"),
     ]
     dtype=next((name for name,pat in rules if re.search(pat,heading,re.I)),"")
     # Use the original filename only as a secondary document-type clue when the page heading is incomplete.
@@ -114,11 +114,11 @@ def classify(text,module,original_name=""):
     year=extract_year(source)
     details=[]
     if dtype=="Tutorial Letter":
-        m=re.search(r"tutorial\\s*letter\\s*(?:number\\s*)?([0-9]{2,3})",source,re.I)
+        m=re.search(r"tutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})",source,re.I)
         if m: details.append(m.group(1))
     elif dtype in ("Assignment","Memorandum"):
-        m=re.search(r"\\b(?:assignment|assessment)\\s*(?:number\\s*)?([1-9])\\b",heading,re.I)
-        if not m: m=re.search(r"\\b(?:assignment|assessment)[ _-]*0?([1-9])\\b",original_name,re.I)
+        m=re.search(r"\b(?:assignment|assessment)\s*(?:number\s*)?([1-9])\b",heading,re.I)
+        if not m: m=re.search(r"\b(?:assignment|assessment)[ _-]*0?([1-9])\b",original_name,re.I)
         if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
     period=extract_period(source,exam=(dtype=="Previous Question Paper"))
     if dtype in ("Assignment","Memorandum","Previous Question Paper") and (not period or not year):
