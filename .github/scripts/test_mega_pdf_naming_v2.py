@@ -10,6 +10,7 @@ cases = [
  ("PEN2601","PEN2601\nASSIGNMENT 2 MEMORANDUM\n2025\nSemester 2","", "PEN2601 Assignment 2 Memorandum Semester 2 2025.pdf"),
  ("PEN2601","PEN2601\nPREVIOUS QUESTION PAPER\nOCTOBER 2024","", "PEN2601 Previous Question Paper October 2024.pdf"),
  ("PEN2601","PEN2601\nEXAMINATION PAPER\nSEMESTER 2\n2025","", "PEN2601 Examination Paper Semester 2 2025.pdf"),
+ ("AME4802","UNIVERSITY EXAMINATIONS\nOct/Nov 2026\nAME4802\nAgricultural Policy Analysis\nHOMEMYEXM\n100 Marks\nDuration: 3 Hours","", "AME4802 Examination Paper October November 2026.pdf"),
  ("AME2603","AME2603\nONLINE EXAMINATION ACCESS\nSCAN QR CODE TO ACCESS EXAM","", "AME2603 Online Examination Access.pdf"),
  ("AME2603","AME2603\nASSIGNMENT 1\n2024","AME2603 S1 ASSIGNMENT 1 2024.pdf", "AME2603 Assignment 1 Semester 1 2024.pdf"),
  ("AME2603","AME2603\nASSIGNMENT 2\n2025","AME2603 S1 ASSIGNMENT 2 2025.pdf", "AME2603 Assignment 2 Semester 1 2025.pdf"),
