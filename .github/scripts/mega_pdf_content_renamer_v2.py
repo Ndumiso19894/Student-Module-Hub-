@@ -43,7 +43,7 @@ def record_job(row,status,**kw):
     api("mega_pdf_rename_jobs?on_conflict=storage_document_id","POST",payload,
         {"Prefer":"resolution=merge-duplicates,return=minimal"})
 def clean(s):
-    s=re.sub(r"[\\/:*?""<>|\r\n]+"," ",s)
+    s=re.sub(r'[\\/:*?"<>|\r\n]+'," ",s)
     s=re.sub(r"\s+"," ",s).strip(" .-_")
     return s[:115].strip()
 def title_candidate(text):
