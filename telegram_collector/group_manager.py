@@ -626,7 +626,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
             "telegram_chat_id": chat_id, "last_error": "",
             "is_selected": keep_selected,
         }, {"id": f"eq.{row['id']}"})
-        if leave_after and origin == "joined_by_app":
+        if leave_after:
             lifecycle = await finish_download_group(client, supabase_request, chat_id)
             if lifecycle.get("error"):
                 errors += 1
@@ -742,7 +742,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
 
 
 async def finish_download_group(client, supabase_request, chat_id: str):
-    """Leave and remove the dialog for app-joined groups only after a completed scan."""
+    """Leave and remove this account's dialog after extraction, regardless of when it joined."""
     chat_id = str(chat_id)
     group_rows = supabase_request(
         "GET", "telegram_groups",
@@ -757,13 +757,6 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         or (candidate_rows[0].get("membership_origin") if candidate_rows else None)
         or "pre_existing"
     )
-    if origin != "joined_by_app":
-        supabase_request("PATCH", "telegram_groups", {
-            "is_selected": False, "lifecycle_status": "preserved_pre_existing",
-        }, {"telegram_chat_id": f"eq.{chat_id}"})
-        supabase_request("PATCH", "telegram_group_candidates", {"is_selected": False}, {"telegram_chat_id": f"eq.{chat_id}"})
-        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "reason": "pre_existing_membership"}
-
     dialogs = await _dialogs_by_id(client)
     dialog = dialogs.get(chat_id)
     entity = dialog.entity if dialog else None
@@ -847,9 +840,9 @@ async def finish_download_group(client, supabase_request, chat_id: str):
 
 
 async def retry_failed_group_cleanup(client, supabase_request):
-    """Retry only groups whose completed scan previously failed during exit or chat removal."""
-    # Recover both failed exits and groups left behind by older download runs
-    # where the collector never called the lifecycle finalizer in regular mode.
+    """Retry cleanup for every processed group, including pre-existing memberships."""
+    # Recover failed exits and completed/paused groups left behind by older runs.
+    # Membership origin is deliberately irrelevant: extraction always ends with exit.
     query_sets = (
         {"lifecycle_status": "in.(exit_failed,chat_delete_failed)"},
         {
@@ -866,7 +859,6 @@ async def retry_failed_group_cleanup(client, supabase_request):
     for extra_filters in query_sets:
         params = {
             "select": "telegram_chat_id,title",
-            "membership_origin": "eq.joined_by_app",
             **extra_filters,
         }
         for row in supabase_request("GET", "telegram_groups", params=params):
