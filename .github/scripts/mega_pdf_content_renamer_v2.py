@@ -70,9 +70,13 @@ def extract_year(source):
     return years[0] if years else ""
 
 def extract_period(source, exam=False):
-    month=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
-    if exam and month:
-        return month.group(1).title()
+    if exam:
+        session=re.search(r"\b(oct(?:ober)?|nov(?:ember)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|dec(?:ember)?)\s*[/&-]\s*(oct(?:ober)?|nov(?:ember)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|dec(?:ember)?)\b",source,re.I)
+        if session:
+            names={"oct":"October","nov":"November","jan":"January","feb":"February","mar":"March","apr":"April","may":"May","jun":"June","jul":"July","aug":"August","sep":"September","dec":"December"}
+            return " ".join(names.get(x[:3].lower(),x.title()) for x in session.groups())
+        month=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
+        if month: return month.group(1).title()
     m=re.search(r"\b(?:semester|sem)\s*[-_ ]?0?([12])\b",source,re.I)
     if not m:
         m=re.search(r"\bS\s*[-_]?0?([12])\b",source,re.I)
@@ -101,7 +105,7 @@ def classify(text,module,original_name=""):
       ("Tutorial Letter",r"\btutorial\s*letter\b"),
       ("Online Examination Access",r"\b(online\s+examination\s+access|examination\s+access|qr\s+code|access\s+code)\b"),
       ("Previous Question Paper",r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper)\b"),
-      ("Examination Paper",r"\b(examination\s+paper|exam\s+paper)\b"),
+      ("Examination Paper",r"\b(examination\s+paper|exam\s+paper|university\s+examinations?\b|home(?:my)?exm\b)"),
       ("Study Guide",r"\b(study\s+guide|learning\s+guide)\b"),
       ("Textbook",r"\b(textbook|prescribed\s+(?:book|text))\b"),
       ("Lecture Notes",r"\b(lecture\s+notes?|class\s+notes?)\b"),
