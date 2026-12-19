@@ -1,0 +1,64 @@
+import os
+os.environ.setdefault("SUPABASE_URL","https://example.supabase.co")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY","test-key")
+from mega_pdf_content_renamer_v2 import classify, extract_exam_session
+
+cases = [
+    ("AME4801", "AME4801\nSTUDY GUIDE\nAgricultural Market Analysis\nContents", "", "AME4801 Study Guide.pdf"),
+    ("AME4801", "AME4801\nTUTORIAL LETTER 101\n2025", "", "AME4801 Tutorial Letter 101.pdf"),
+    ("AME4801", "AME4801\nEXAMINATION PAPER\nMay/June 2024\nInstructions", "", "AME4801 May-June 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nEXAMINATION PAPER\nOct/Nov 2024\nInstructions", "", "AME4801 October-November 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October-November 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nMEMO\nNo exam session or year", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM OF ANSWERS\nOctober 2024", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nASSIGNMENT 2\n2025\nSemester 2", "", None),
+    ("AME4801", "AME4801\nPORTFOLIO TASK\n2025", "", None),
+    ("AME4801", "AME4801\nTEXTBOOK\nAgricultural Economics\n2nd Edition\nContents", "", "Agricultural Economics 2nd Edition.pdf"),
+    ("AME4802", "UNIVERSITY EXAMINATIONS\nOct/Nov 2026\nAME4802\nAgricultural Policy Analysis\n100 Marks", "", "AME4802 October-November 2026 Examination.pdf"),
+    ("PEN2601", "PEN2601\nTUTORIAL LETTER\n2025", "", None),
+    ("PEN2601", "PEN2601\nEXAMINATION PAPER\n2024", "", None),
+    ("PEN2601", "PEN2601\nASSIGNMENT 1\n2025\nSemester 1", "", None),
+]
+for module, page, oldname, expected in cases:
+    actual, confidence, reason = classify(page, module, oldname)
+    assert actual == expected, (expected, actual, reason)
+
+# Explicitly test month-pair parsing, including full and abbreviated cover-page forms.
+session_cases = {
+    'May/June 2024': 'May-June',
+    'Oct/Nov 2024': 'October-November',
+    'October-November 2024': 'October-November',
+    'May & June 2024': 'May-June',
+    'October 2024': 'October-November',
+    'May 2024': 'May-June',
+    'June 2024': 'May-June',
+    'November 2024': 'October-November',
+    'Jan 2024': 'January-February',
+    'February 2024': 'January-February',
+}
+for source, expected in session_cases.items():
+    actual = extract_exam_session(source)
+    assert actual == expected, (source, expected, actual)
+
+# Original filenames may supply an exam session/year when the PDF cover is incomplete.
+actual, _, reason = classify("AME4801\nEXAMINATION PAPER\nExam material", "AME4801",
+                             "AME4801_May_June_2024_Exam_Paper.pdf")
+assert actual == "AME4801 May-June 2024 Examination.pdf", (actual, reason)
+
+
+# Regression: filenames can be misleading; reject revision-class advertisements.
+actual, _, reason = classify("MNG 2602 FINAL REVISION CLASS\nMAY JUNE 2021 ECP PAPER\nDATE: 24 NOVEMBER 2021\nFEE: R100\nON ZOOM", "MNG2602", "MNG 2602 MAY JUNE 2021 MEMO.pdf")
+assert actual is None, (actual, reason)
+
+# Regression: some genuine exam covers say only "MODULE October YEAR Examination".
+actual, _, reason = classify("MNE3702 October 2023 Examination\nCorporate Entrepreneurship\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
+assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reason)
+
+# Regression: use the title adjacent to edition metadata, not authors or chapter headings.
+book_text = "T Brevis and M Vrba (editors)\nMANAGEMENT PRINCIPLES\n\nCONTEMPORARY MANAGEMENT PRINCIPLES\nEditors\n\nContemporary management principles\nFirst edition 2014\nPrint fourth edition 2014\n© Juta and Company Ltd, 2014"
+actual, _, reason = classify(book_text, "MNG2601", "MNG2601 Prescribed Book.pdf")
+assert actual == "Contemporary management principles 1st Edition.pdf" or actual == "Contemporary management principles 4th Edition.pdf", (actual, reason)
+
+print(f"{len(cases) + 4} approved naming fixtures passed; assignments and unsupported types are skipped")

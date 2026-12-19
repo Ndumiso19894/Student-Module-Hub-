@@ -1,6 +1,19 @@
 name: MEGA PDF first-page renamer
+# Approved scope: study guides, previous question papers, tutorial letters, textbooks and module-only memorandums. Assignments are skipped. Trigger controlled ten-document dry-runs on branch updates.
 
 on:
+  push:
+    branches:
+      - "fix/intelligent-pdf-naming-v2"
+    paths:
+      - ".github/workflows/mega-pdf-content-renamer.yml"
+      - ".github/scripts/mega_pdf_content_renamer_v2.py"
+      - ".github/scripts/test_mega_pdf_naming_v2.py"
+  pull_request:
+    paths:
+      - ".github/scripts/mega_pdf_content_renamer_v2.py"
+      - ".github/scripts/test_mega_pdf_naming_v2.py"
+      - ".github/workflows/mega-pdf-content-renamer.yml"
   workflow_dispatch:
     inputs:
       batch_size:
@@ -8,16 +21,45 @@ on:
         required: true
         default: "10"
         type: string
+      dry_run:
+        description: "Read and propose filenames only; do not rename or update Supabase"
+        required: true
+        default: true
+        type: boolean
+      target_document_ids:
+        description: "Optional comma-separated storage document IDs for a controlled test"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: mega-pdf-content-renamer
+  group: mega-pdf-content-renamer-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF parser
+        run: python -m pip install --disable-pip-version-check pypdf==5.9.0
+      - name: Compile and run naming regression fixtures
+        env:
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: test-key
+        run: |
+          python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
+          python .github/scripts/test_mega_pdf_naming_v2.py
+
   rename:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -33,7 +75,9 @@ jobs:
       MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
-      BATCH_SIZE: ${{ inputs.batch_size }}
+      BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '10' }}
+      DRY_RUN: 'true'
+      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids != '' && inputs.target_document_ids || '931ba8f1-948c-4f69-af62-022e7ef3f3a8,b0354843-0259-407b-9e8e-2bd6b3c26d71,f11ea959-f7e7-40cf-b50d-fb0cd909eec2,b31fae51-f150-48da-b02c-9a4d0180cbec,ec1f04fb-9e1f-4f0c-8b3a-1ae8ea860221,5b83546d-fb12-408e-8d8f-5e68f03acec3,61825647-5925-46c1-8053-b71c0c5c0646,cfef9f1d-a21f-4a2e-9907-074916e056fd,0782ee45-6e40-4b68-81da-5fe20fa59859,2a63d505-2ac2-4805-8065-6c863f3938b4' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MEGAJS and validate credentials
@@ -50,5 +94,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr poppler-utils
           python -m pip install --disable-pip-version-check pypdf==5.9.0
-      - name: Run conservative first-page renamer
-        run: python .github/scripts/mega_pdf_content_renamer.py
+      - name: Validate naming script syntax
+        run: python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
+      - name: Run conservative academic naming v2
+        run: python .github/scripts/mega_pdf_content_renamer_v2.py
+
+# Controlled 10-PDF validation batch: 4 examination papers, 3 memorandums and 3 textbooks selected from existing MEGA records. DRY_RUN remains hard-coded true; no file or database changes are permitted.
