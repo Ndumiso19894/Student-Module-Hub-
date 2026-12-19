@@ -102,7 +102,7 @@ def extract_exam_session(source):
     matches = list(re.finditer(month_pattern, source or '', re.I))
     for first, second in zip(matches, matches[1:]):
         between = (source or '')[first.end():second.start()]
-        if re.fullmatch(r'\s*[/&-]\s*', between):
+        if re.fullmatch(r'\s*(?:[/&-]|\s)\s*', between):
             return month_names[first.group(1).lower()] + '-' + month_names[second.group(1).lower()]
     if matches:
         return month_names[matches[0].group(1).lower()]
