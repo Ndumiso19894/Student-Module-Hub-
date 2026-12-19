@@ -99,7 +99,7 @@ def extract_exam_session(source):
         'nov':'November', 'november':'November', 'dec':'December', 'december':'December'
     }
     names='|'.join(sorted(month_names, key=len, reverse=True))
-    pair=re.search(r'(?<![A-Za-z])(' + names + r')(?:\\s*[/&-]?\\s*)(' + names + r')(?![A-Za-z])', source or '', re.I)
+    pair=re.search(r'(?<![A-Za-z])(' + names + r')(?:\s*[/&-]?\s*)(' + names + r')(?![A-Za-z])', source or '', re.I)
     if pair:
         return month_names[pair.group(1).lower()] + '-' + month_names[pair.group(2).lower()]
     single=re.search(r'(?<![A-Za-z])(' + names + r')(?![A-Za-z])', source or '', re.I)
@@ -113,11 +113,11 @@ def extract_exam_session(source):
 
 def textbook_title_and_edition(text, original_name=""):
     lines=[clean(x) for x in (text or "").splitlines()]
-    edition_source=(text or "")+"\\n"+unquote((original_name or "").replace("_"," ").replace("-"," "))
-    pattern=r"\\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|1st|2nd|3rd|[4-9]th|\\d{1,2}(?:st|nd|rd|th)?)\\s+edition\\b|\\bedition\\s*(\\d{1,2})\\b|\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+ed\\.?\\b"
+    edition_source=(text or "")+"\n"+unquote((original_name or "").replace("_"," ").replace("-"," "))
+    pattern=r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b"
     matches=list(re.finditer(pattern,edition_source,re.I))
     # Prefer explicit print/reprint edition metadata over an older first-edition line.
-    em=max(matches,key=lambda m:(bool(re.search(r"\\b(?:print|printed|reprint|revised|updated)\\b",edition_source[max(0,m.start()-40):m.start()],re.I)),m.start())) if matches else None
+    em=max(matches,key=lambda m:(bool(re.search(r"\b(?:print|printed|reprint|revised|updated)\b",edition_source[max(0,m.start()-40):m.start()],re.I)),m.start())) if matches else None
     edition=""
     if em:
         raw=next((x for x in em.groups() if x), "")
@@ -138,8 +138,8 @@ def textbook_title_and_edition(text, original_name=""):
             words=re.findall(r"[A-Za-z]{3,}",candidate)
             if not (8<=len(candidate)<=100 and 2<=len(words)<=12): continue
             if BAD_LINE.search(candidate) or CODE_RE.search(candidate): continue
-            if re.search(r"\\b(editor|editors|author|isbn|copyright|publisher|edition|chapter|contents|preface)\\b",candidate,re.I): continue
-            if re.search(r"\\b(is|are|was|were|should|must|will|may|can|explain|describe|discuss)\\b",candidate,re.I): continue
+            if re.search(r"\b(editor|editors|author|isbn|copyright|publisher|edition|chapter|contents|preface)\b",candidate,re.I): continue
+            if re.search(r"\b(is|are|was|were|should|must|will|may|can|explain|describe|discuss)\b",candidate,re.I): continue
             title=candidate
             break
         else:
@@ -147,7 +147,7 @@ def textbook_title_and_edition(text, original_name=""):
     else:
         title=title_candidate(text)
     if title:
-        title=re.sub(r"\\b(?:1st|2nd|3rd|[4-9]th|\\d{1,2}(?:st|nd|rd|th)?)\\s+edition\\b","",title,flags=re.I).strip()
+        title=re.sub(r"\b(?:1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b","",title,flags=re.I).strip()
     return title,edition
 
 def classify(text,module,original_name=""):
@@ -179,15 +179,15 @@ def classify(text,module,original_name=""):
     # A filename saying MEMO is not sufficient when the PDF is clearly a
     # revision-class advert or coaching handout rather than an answer memorandum.
     revision_advert=bool(re.search(r"\b(final\s+)?revision\s+class\b|\bregistration\s+contact\b|\bzoom\b|\bfee\s*:",heading,re.I))
-    memo_terms=r"\\b(memorand(?:um|a)s?|memos?|suggested\\s+solutions|marking\\s+guidelines?|model\\s+answers?)\\b"
+    memo_terms=r"\b(memorand(?:um|a)s?|memos?|suggested\s+solutions|marking\s+guidelines?|model\s+answers?)\b"
     is_memo=not revision_advert and bool(re.search(memo_terms,heading,re.I) or re.search(memo_terms,original_heading,re.I))
     # Some exam filenames separate "Exam" and "Paper" with month/year tokens.
     filename_exam=("exam" in original_heading.lower() and "paper" in original_heading.lower())
     is_exam=bool(
-        re.search(r"\\b(previous\\s+(?:examination\\s+)?question\\s+paper|question\\s+paper|examination\\s+paper|exam\\s+paper|university\\s+examinations?)\\b",heading,re.I)
-        or re.search(r"\\b(previous\\s+(?:examination\\s+)?question\\s+paper|question\\s+paper|examination\\s+paper|exam\\s+paper)\\b",original_heading,re.I)
+        re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
+        or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I)
         or filename_exam
-        or re.search(r"\\b[A-Z]{3,4}\\s?\\d{4}\\s+.{0,70}\\bexamination\\b",source,re.I))
+        or re.search(r"\b[A-Z]{3,4}\s?\d{4}\s+.{0,70}\bexamination\b",source,re.I))
     # Memorandums use the module-only filename requested by the user.
     # Do not append exam sessions or years, even when they appear on the cover.
     if is_memo:
