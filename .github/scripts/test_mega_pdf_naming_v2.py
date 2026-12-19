@@ -64,7 +64,7 @@ assert actual == "Contemporary management principles 4th Edition.pdf", (actual, 
 print(f"{len(cases) + 4} approved naming fixtures passed; assignments and unsupported types are skipped")
 
 # Aggressive evidence-based recognition regressions.
-actual, _, reason = classify("MNE3702\\nCorporate Entrepreneurship\\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
+actual, _, reason = classify("MNE3702\nCorporate Entrepreneurship\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
 assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reason)
-actual, _, reason = classify("RORA TUTORIALS MEMOS-2016\\nMNG2602\\nSOLUTIONS", "MNG2602", "MNG2602-%202016%20Memo-1.pdf")
+actual, _, reason = classify("RORA TUTORIALS MEMOS-2016\nMNG2602\nSOLUTIONS", "MNG2602", "MNG2602-%202016%20Memo-1.pdf")
 assert actual == "MNG2602 Memorandum.pdf", (actual, reason)
