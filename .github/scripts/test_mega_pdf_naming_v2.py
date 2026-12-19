@@ -7,6 +7,8 @@ cases = [
     ("AME4801", "AME4801\nSTUDY GUIDE\nAgricultural Market Analysis\nContents", "", "AME4801 Study Guide.pdf"),
     ("AME4801", "AME4801\nTUTORIAL LETTER 101\n2025", "", "AME4801 Tutorial Letter 101.pdf"),
     ("AME4801", "AME4801\nEXAMINATION PAPER\nMay/June 2024\nInstructions", "", "AME4801 May-June 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nEXAMINATION PAPER\nOct/Nov 2024\nInstructions", "", "AME4801 October-November 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October 2024 Examination.pdf"),
     ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 May-June 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nTEXTBOOK\nAgricultural Economics\n2nd Edition\nContents", "", "Agricultural Economics 2nd Edition.pdf"),
@@ -24,4 +26,4 @@ actual, _, reason = classify("AME4801\nEXAMINATION PAPER\nExam material", "AME48
                              "AME4801_May_June_2024_Exam_Paper.pdf")
 assert actual == "AME4801 May-June 2024 Examination.pdf", (actual, reason)
 
-print("11 approved naming fixtures passed")
+print("13 approved naming fixtures passed")
