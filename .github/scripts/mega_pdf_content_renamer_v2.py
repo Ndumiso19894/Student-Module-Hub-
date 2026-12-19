@@ -53,7 +53,7 @@ def title_candidate(text):
     reject=re.compile(r"\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete|undertake|undertaken|must|should|will|may|submit|provide|write|read)\b",re.I)
     for line in lines[:12]:
         if not (8<=len(line)<=85) or len(line.split())<2 or len(line.split())>9: continue
-        if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line): continue
+        if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line) or re.search(r"\\bedition\\b|\\bed\\.?$",line,re.I): continue
         if re.search(r"[?=<>]|^\d+[\).]|\[[0-9]+\]",line): continue
         words=re.findall(r"[A-Za-z]{3,}",line)
         if len(words)<2 or line.count(".")>0: continue
@@ -98,7 +98,7 @@ def extract_exam_session(source):
 
 def textbook_title_and_edition(text, original_name=""):
     title=title_candidate(text)
-    edition_source=(text or "")+"\\n"+(original_name or "").replace("_"," ").replace("-"," ")
+    edition_source=(text or "")+"\n"+(original_name or "").replace("_"," ").replace("-"," ")
     em=re.search(r"\b(1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
     edition=""
     if em:
@@ -118,13 +118,13 @@ def classify(text,module,original_name=""):
     if len(flat)<20:
         return None,0.0,"Too little readable text to identify the document."
     original_flat=re.sub(r"[_-]+"," ",original_name or "")
-    source=(text or "")+"\\n"+original_flat
+    source=(text or "")+"\n"+original_flat
     code=module.upper().replace(" ","")
     found=next((x.replace(" ","").upper() for x in CODE_RE.findall(source)),None)
     if found and found.startswith(module[:3].upper()):
         code=found
 
-    heading="\\n".join((text or "").splitlines()[:20])
+    heading="\n".join((text or "").splitlines()[:20])
     original_heading=original_flat
     # Deliberately support only the document categories with user-approved naming rules.
     if re.search(r"\b(study\s+guide|learning\s+guide)\b",heading,re.I) or re.search(r"\b(study\s+guide|learning\s+guide)\b",original_heading,re.I):
