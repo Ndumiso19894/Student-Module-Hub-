@@ -1,7 +1,7 @@
 // MEGA-only study document gateway.
 // Google Drive is intentionally not used by this function.
 // Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
-// MEGA_EMAIL, MEGA_PASSWORD, MEGA2_EMAIL, MEGA2_PASSWORD, MEGA3_EMAIL, MEGA3_PASSWORD, MEGA4_EMAIL, MEGA4_PASSWORD, MEGA5_EMAIL, MEGA5_PASSWORD.
+// MEGA_EMAIL, MEGA_PASSWORD, MEGA2_EMAIL, MEGA2_PASSWORD, MEGA3_EMAIL, MEGA3_PASSWORD, MEGA4_EMAIL, MEGA4_PASSWORD, MEGA5_EMAIL, MEGA5_PASSWORD, MEGA6_EMAIL, MEGA6_PASSWORD, MEGA7_EMAIL, MEGA7_PASSWORD.
 // Each configured account is independently checked before it is used.
 import { createClient } from "@supabase/supabase-js";
 import { Storage } from "megajs";
@@ -18,7 +18,7 @@ const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
-const ACCOUNTS = ["mega", "mega2", "mega3", "mega4", "mega5"] as const;
+const ACCOUNTS = ["mega", "mega2", "mega3", "mega4", "mega5", "mega6", "mega7"] as const;
 type MegaAccount = typeof ACCOUNTS[number];
 const storagePromises = new Map<string, Promise<any>>();
 const MAX_RANGE_BYTES = 1024 * 1024;
@@ -54,12 +54,12 @@ function megaId(nodeId: string, account: MegaAccount): string {
   return (account === "mega" ? "mega_" : account + "_") + nodeId;
 }
 function decodeMegaId(value: string): { nodeId: string; account: MegaAccount } | null {
-  const match = /^(mega(?:2|3|4|5)?)_([A-Za-z0-9_-]{8,30})$/.exec(value);
+  const match = /^(mega(?:2|3|4|5|6|7)?)_([A-Za-z0-9_-]{8,30})$/.exec(value);
   if (!match) return null;
   return { nodeId: match[2], account: match[1] as MegaAccount };
 }
 function decodeMegaFilePath(value: string): { path: string; account: MegaAccount } | null {
-  const match = /^(mega(?:2|3|4|5)?)_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+  const match = /^(mega(?:2|3|4|5|6|7)?)_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
   if (!match) return null;
   try {
     const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
