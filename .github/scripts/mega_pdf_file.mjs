@@ -6,7 +6,7 @@ const [operation, remotePath, arg] = process.argv.slice(2);
 if (!["download", "rename"].includes(operation) || !remotePath) {
   throw new Error("Usage: mega_pdf_file.mjs download|rename mega:path [localPath|newName]");
 }
-const match = /^(mega(?:2|3|4|5)?):(.*)$/.exec(remotePath);
+const match = /^(mega(?:2|3|4|5)?):([\\s\\S]*)$/.exec(remotePath);
 if (!match) throw new Error("Unsupported MEGA remote path.");
 const account = match[1];
 const prefix = account === "mega" ? "MEGA" : account.toUpperCase();
