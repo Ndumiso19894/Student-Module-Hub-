@@ -10,7 +10,7 @@ from pypdf import PdfReader
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 BATCH=max(1,min(int(os.getenv("BATCH_SIZE","10")),50))
-VERSION=3
+VERSION=4
 DRY_RUN=os.getenv("DRY_RUN","false").lower() in ("1","true","yes")
 TARGET_IDS=[x.strip() for x in os.getenv("TARGET_DOCUMENT_IDS","").split(",") if x.strip()]
 H={"apikey":KEY,"Authorization":f"Bearer {KEY}","Content-Type":"application/json"}
@@ -74,6 +74,22 @@ def metadata_sources(text, original_name=""):
 def extract_year(source):
     years=YEAR_RE.findall(source)
     return years[0] if years else ""
+
+def extract_assignment_year(text, original_name=""):
+    # Prefer the year explicitly attached to the assignment in its source filename.
+    filename=unquote(re.sub(r"[_-]+"," ",original_name or ""))
+    match=YEAR_RE.search(filename)
+    if match:
+        return match.group(0)
+    lines=(text or "").splitlines()
+    for i,line in enumerate(lines):
+        if re.search(r"\\bassignment\\b",line,re.I):
+            nearby="\\n".join(lines[max(0,i-1):min(len(lines),i+3)])
+            match=YEAR_RE.search(nearby)
+            if match:
+                return match.group(0)
+    years=set(YEAR_RE.findall(text or ""))
+    return next(iter(years)) if len(years)==1 else ""
 
 def extract_period(source, exam=False):
     if exam:
@@ -181,7 +197,7 @@ def classify(text,module,original_name=""):
         assignment_match=re.search(r"\bassignment\s*0?(\d{1,2})\b",original_heading,re.I)
     if assignment_match:
         number=next((x for x in assignment_match.groups() if x),None)
-        year=extract_year(source)
+        year=extract_assignment_year(text,original_name)
         is_solution=bool(re.search(r"\b(solutions?|memorand(?:um|a)|memo)\b",heading,re.I))
         suffix=f" Assignment {int(number):02d}"
         if is_solution: suffix += " Memorandum"
@@ -266,7 +282,7 @@ def main():
         offset+=len(page)
         if len(page)<500: break
     if not docs:
-        print(json.dumps({"message":"No PDFs remain for naming version 3.","processed":0})); return
+        print(json.dumps({"message":"No PDFs remain for naming version 4.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
     for index,row in enumerate(docs, start=1):
         stats["checked"]+=1
