@@ -6,6 +6,8 @@ on:
     branches:
       - "fix/intelligent-pdf-naming-v2"
       - "fix/mega-renamer-aggressive-detection"
+      - "feat/mega-renamer-batch50-live"
+      - "main"
     paths:
       - ".github/workflows/mega-pdf-content-renamer.yml"
       - ".github/scripts/mega_pdf_content_renamer_v2.py"
@@ -20,7 +22,7 @@ on:
       batch_size:
         description: "Maximum PDFs to process in this run (1–50)"
         required: true
-        default: "10"
+        default: "50"
         type: string
       dry_run:
         description: "Read and propose filenames only; do not rename or update Supabase"
@@ -76,9 +78,9 @@ jobs:
       MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
-      BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '10' }}
-      DRY_RUN: 'true'
-      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids != '' && inputs.target_document_ids || '931ba8f1-948c-4f69-af62-022e7ef3f3a8,b0354843-0259-407b-9e8e-2bd6b3c26d71,f11ea959-f7e7-40cf-b50d-fb0cd909eec2,b31fae51-f150-48da-b02c-9a4d0180cbec,ec1f04fb-9e1f-4f0c-8b3a-1ae8ea860221,5b83546d-fb12-408e-8d8f-5e68f03acec3,61825647-5925-46c1-8053-b71c0c5c0646,cfef9f1d-a21f-4a2e-9907-074916e056fd,0782ee45-6e40-4b68-81da-5fe20fa59859,2a63d505-2ac2-4805-8065-6c863f3938b4' }}
+      BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '50' }}
+      DRY_RUN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) && 'false' || 'true' }}
+      TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MEGAJS and validate credentials
@@ -100,4 +102,4 @@ jobs:
       - name: Run conservative academic naming v2
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
 
-# Controlled 10-PDF validation batch: 4 examination papers, 3 memorandums and 3 textbooks selected from existing MEGA records. DRY_RUN remains hard-coded true; no file or database changes are permitted.
+# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v2. Branch pushes and manual dispatches default to dry-run. A push to main runs the approved live batch; ambiguous documents remain needs_review. No deletions or duplicate cleanup.
