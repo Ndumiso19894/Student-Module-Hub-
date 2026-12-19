@@ -36,28 +36,15 @@ jobs:
       BATCH_SIZE: ${{ inputs.batch_size }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validate credentials and configure MEGA remotes
+      - name: Install MEGAJS and validate credentials
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y rclone
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
-          mkdir -p "$HOME/.config/rclone"
-          : > "$HOME/.config/rclone/rclone.conf"
-          for n in "" 2 3 4 5; do
-            if [ -z "$n" ]; then name=mega; prefix=MEGA; else name="mega$n"; prefix="MEGA$n"; fi
-            email_var="${prefix}_EMAIL"; pass_var="${prefix}_PASSWORD"
-            email="${!email_var:-}"; password="${!pass_var:-}"
-            if [ -n "$email" ] && [ -n "$password" ]; then
-              obscured="$(rclone obscure "$password")"
-              printf '[%s]\ntype = mega\nuser = %s\npass = %s\n' "$name" "$email" "$obscured" >> "$HOME/.config/rclone/rclone.conf"
-              unset password obscured
-            fi
-          done
-          chmod 600 "$HOME/.config/rclone/rclone.conf"
-          rclone version
+          test -n "$MEGA_EMAIL"
+          test -n "$MEGA_PASSWORD"
+          npm install --no-save megajs@1.3.0
       - name: Install PDF extraction dependencies
         run: |
           sudo apt-get update
