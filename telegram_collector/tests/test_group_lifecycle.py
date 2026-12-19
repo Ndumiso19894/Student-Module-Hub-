@@ -122,17 +122,17 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(should_exit_app_joined_group(False, True, False, False))
         self.assertFalse(should_exit_app_joined_group(False, False, True, False))
 
-    async def test_pre_existing_group_is_preserved(self):
+    async def test_pre_existing_group_is_left_and_chat_removed(self):
         client = FakeClient()
         db = FakeSupabase(origin="pre_existing")
 
         result = await finish_download_group(client, db, "123")
 
-        self.assertFalse(result["left"])
-        self.assertFalse(result["chat_deleted"])
-        self.assertEqual(client.delete_calls, 0)
+        self.assertTrue(result["left"])
+        self.assertTrue(result["chat_deleted"])
+        self.assertEqual(client.delete_calls, 1)
         self.assertTrue(any(
-            table == "telegram_groups" and payload.get("lifecycle_status") == "preserved_pre_existing"
+            table == "telegram_groups" and payload.get("lifecycle_status") == "chat_deleted"
             for table, payload, _ in db.patches
         ))
 
