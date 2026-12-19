@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versioned, conservative academic PDF naming. No deletes, uploads or overwrites."""
+"""Versioned academic PDF naming with forced fallbacks for uncertain non-assignment PDFs. No deletes, uploads or overwrites."""
 import json, os, re, subprocess, tempfile, hashlib
 from datetime import datetime, timezone
 from urllib.parse import urlencode, unquote
