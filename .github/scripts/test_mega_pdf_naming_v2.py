@@ -1,7 +1,7 @@
 import os
 os.environ.setdefault("SUPABASE_URL","https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY","test-key")
-from mega_pdf_content_renamer_v2 import classify
+from mega_pdf_content_renamer_v2 import classify, extract_exam_session
 
 cases = [
     ("AME4801", "AME4801\nSTUDY GUIDE\nAgricultural Market Analysis\nContents", "", "AME4801 Study Guide.pdf"),
@@ -20,6 +20,18 @@ cases = [
 for module, page, oldname, expected in cases:
     actual, confidence, reason = classify(page, module, oldname)
     assert actual == expected, (expected, actual, reason)
+
+# Explicitly test month-pair parsing, including full and abbreviated cover-page forms.
+session_cases = {
+    'May/June 2024': 'May-June',
+    'Oct/Nov 2024': 'October-November',
+    'October-November 2024': 'October-November',
+    'May & June 2024': 'May-June',
+    'October 2024': 'October',
+}
+for source, expected in session_cases.items():
+    actual = extract_exam_session(source)
+    assert actual == expected, (source, expected, actual)
 
 # Original filenames may supply an exam session/year when the PDF cover is incomplete.
 actual, _, reason = classify("AME4801\nEXAMINATION PAPER\nExam material", "AME4801",
