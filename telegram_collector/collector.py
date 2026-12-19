@@ -1399,9 +1399,8 @@ async def main():
                 raise RuntimeError("Selected Telegram groups have duplicate titles: " + ", ".join(repr(x) for x in duplicates))
             print(f"Next batch prepared: {len(selected_groups)} groups.")
 
-        # Retry cleanup failures for every download mode. The group manager only
-        # exits memberships explicitly marked as joined_by_app; pre-existing
-        # memberships are always preserved.
+        # Retry cleanup for every processed group, regardless of whether the
+        # Telegram account joined before or during this collector run.
         from group_manager import run_group_manager
         cleanup = await run_group_manager(
             client, "leave_app_joined", supabase_request, drive_download, DRIVE_ROOT,
