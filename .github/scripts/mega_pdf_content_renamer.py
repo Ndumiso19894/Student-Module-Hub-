@@ -109,7 +109,7 @@ def main():
                 stats["needs_review"]+=1; continue
             with tempfile.TemporaryDirectory() as td:
                 local=os.path.join(td,"source.pdf")
-                run(["rclone","copyto",oldpath,local,"--retries","2","--low-level-retries","2"])
+                run(["node",".github/scripts/mega_pdf_file.mjs","download",oldpath,local])
                 with open(local,"rb") as f:
                     if f.read(5)!=b"%PDF-": raise ValueError("File does not have a PDF signature.")
                 try:
@@ -155,12 +155,9 @@ def main():
                     newpath=parent+"/"+target
                     conflicts=rows("telegram_document_storage",{"select":"id","remote_path":"eq."+newpath,"limit":"1"})
                     if conflicts: raise ValueError("Target filename collision; no move performed.")
-                # Explicit directory listing prevents accidental overwrite on MEGA.
-                check=subprocess.run(["rclone","lsjson",parent,"--files-only"],text=True,capture_output=True)
-                if check.returncode: raise RuntimeError(check.stderr[-500:])
-                names={x.get("Name") for x in json.loads(check.stdout or "[]")}
-                if target in names: raise ValueError("Target already exists in MEGA; no overwrite allowed.")
-                run(["rclone","moveto",oldpath,newpath,"--retries","2","--low-level-retries","2"])
+                # MEGAJS renames the existing node in place; it does not upload/delete a replacement.
+                # The helper checks the destination folder and verifies the same MEGA node ID after rename.
+                run(["node",".github/scripts/mega_pdf_file.mjs","rename",oldpath,target])
                 try:
                     api("telegram_document_storage?id=eq."+row["id"],"PATCH",
                       {"file_name":target,"relative_path":row["relative_path"].rsplit("/",1)[0]+"/"+target,
@@ -168,7 +165,7 @@ def main():
                       {"Prefer":"return=minimal"})
                 except Exception:
                     # Restore the original MEGA path if the database update fails.
-                    try: run(["rclone","moveto",newpath,oldpath,"--retries","2"])
+                    try: run(["node",".github/scripts/mega_pdf_file.mjs","rename",newpath,oldname])
                     except Exception as rollback:
                         record_job(row,"rollback_required",proposed_file_name=target,
                           error_message="DB update failed and MEGA rollback failed: "+str(rollback)[:350])
