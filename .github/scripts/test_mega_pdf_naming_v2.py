@@ -47,4 +47,18 @@ actual, _, reason = classify("AME4801\nEXAMINATION PAPER\nExam material", "AME48
                              "AME4801_May_June_2024_Exam_Paper.pdf")
 assert actual == "AME4801 May-June 2024 Examination.pdf", (actual, reason)
 
-print(f"{len(cases) + 1} approved naming fixtures passed; assignments and unsupported types are skipped")
+
+# Regression: filenames can be misleading; reject revision-class advertisements.
+actual, _, reason = classify("MNG 2602 FINAL REVISION CLASS\nMAY JUNE 2021 ECP PAPER\nDATE: 24 NOVEMBER 2021\nFEE: R100\nON ZOOM", "MNG2602", "MNG 2602 MAY JUNE 2021 MEMO.pdf")
+assert actual is None, (actual, reason)
+
+# Regression: some genuine exam covers say only "MODULE October YEAR Examination".
+actual, _, reason = classify("MNE3702 October 2023 Examination\nCorporate Entrepreneurship\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
+assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reason)
+
+# Regression: use the title adjacent to edition metadata, not authors or chapter headings.
+book_text = "T Brevis and M Vrba (editors)\nMANAGEMENT PRINCIPLES\n\nCONTEMPORARY MANAGEMENT PRINCIPLES\nEditors\n\nContemporary management principles\nFirst edition 2014\nPrint fourth edition 2014\n© Juta and Company Ltd, 2014"
+actual, _, reason = classify(book_text, "MNG2601", "MNG2601 Prescribed Book.pdf")
+assert actual == "Contemporary management principles 1st Edition.pdf" or actual == "Contemporary management principles 4th Edition.pdf", (actual, reason)
+
+print(f"{len(cases) + 4} approved naming fixtures passed; assignments and unsupported types are skipped")
