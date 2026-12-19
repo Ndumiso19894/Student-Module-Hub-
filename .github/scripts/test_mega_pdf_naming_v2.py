@@ -84,3 +84,10 @@ assert safe_text("APM1514\x00 Tutorial Letter 101") == "APM1514 Tutorial Letter 
 actual, confidence, reason = classify("IRIS troubleshooting for students\nHow to access myUnisa", "APM1514", "IRIS_FAQ.pdf")
 assert actual is None and confidence == 0.0, (actual, confidence, reason)
 print("Additional assignment-priority, memorandum, null-byte and safe-fallback regressions passed.")
+
+# Assignment year must come from the filename's assignment year, not a parent tutorial-letter year.
+actual, confidence, reason = classify(
+    "AME2603\nTutorial Letter 101/0/2023\nAssignment 2 questions",
+    "AME2603", "AME2603 S1 ASSIGNMENT 2 2024.pdf")
+assert actual == "AME2603 Assignment 02 2024.pdf", (actual, reason)
+print("Assignment-year priority regression passed.")
