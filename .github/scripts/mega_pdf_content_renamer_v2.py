@@ -89,7 +89,8 @@ def extract_period(source, exam=False):
     return "Semester "+m.group(1) if m else ""
 
 def extract_exam_session(source):
-    # Tokenise months, then pair adjacent month tokens separated only by /, & or -.
+    # UNISA examination sessions are grouped into Jan-Feb, May-June and Oct-Nov.
+    # If only one month appears on the cover, infer its standard paired month.
     month_names = {
         'jan':'January', 'january':'January', 'feb':'February', 'february':'February',
         'mar':'March', 'march':'March', 'apr':'April', 'april':'April',
@@ -98,14 +99,20 @@ def extract_exam_session(source):
         'september':'September', 'oct':'October', 'october':'October',
         'nov':'November', 'november':'November', 'dec':'December', 'december':'December'
     }
-    month_pattern = r'\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\b'
+    month_pattern = r'\\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\\b'
     matches = list(re.finditer(month_pattern, source or '', re.I))
     for first, second in zip(matches, matches[1:]):
         between = (source or '')[first.end():second.start()]
-        if re.fullmatch(r'\s*(?:[/&-]|\s)\s*', between):
+        if re.fullmatch(r'\\s*(?:[/&-]|\\s)\\s*', between):
             return month_names[first.group(1).lower()] + '-' + month_names[second.group(1).lower()]
     if matches:
-        return month_names[matches[0].group(1).lower()]
+        month = month_names[matches[0].group(1).lower()]
+        paired_sessions = {
+            'January': 'January-February', 'February': 'January-February',
+            'May': 'May-June', 'June': 'May-June',
+            'October': 'October-November', 'November': 'October-November'
+        }
+        return paired_sessions.get(month, month)
     return ''
 
 def textbook_title_and_edition(text, original_name=""):
