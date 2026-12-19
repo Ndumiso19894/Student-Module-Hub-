@@ -84,14 +84,21 @@ def run(cmd):
     p=subprocess.run(cmd,text=True,capture_output=True)
     if p.returncode: raise RuntimeError((p.stderr or p.stdout)[-1200:])
 def main():
-    query={"select":"id,sha256,file_name,relative_path,file_size_bytes,remote_path,upload_status",
-      "upload_status":"eq.stored","file_name":"ilike.*.pdf","order":"created_at.asc","limit":str(BATCH)}
-    docs=rows("telegram_document_storage",query)
+    docs=[]; offset=0
+    # Walk the catalogue in stable pages until a full batch of unprocessed PDFs is collected.
+    while len(docs)<BATCH:
+        page=rows("telegram_document_storage",{"select":"id,sha256,file_name,relative_path,file_size_bytes,remote_path,upload_status",
+          "upload_status":"eq.stored","file_name":"ilike.*.pdf","order":"created_at.asc,id.asc","limit":"500","offset":str(offset)})
+        if not page: break
+        ids="("+",".join(x["id"] for x in page)+")"
+        done=rows("mega_pdf_rename_jobs",{"select":"storage_document_id,status","storage_document_id":"in."+ids})
+        seen={x["storage_document_id"]:x["status"] for x in done}
+        docs.extend(x for x in page if seen.get(x["id"]) not in ("renamed","unchanged","needs_review"))
+        offset+=len(page)
+        if len(page)<500: break
+    docs=docs[:BATCH]
     if not docs:
-        print(json.dumps({"message":"No eligible PDFs in this batch.","processed":0})); return
-    ids="("+",".join(x["id"] for x in docs)+")"
-    done=rows("mega_pdf_rename_jobs",{"select":"storage_document_id,status","storage_document_id":"in."+ids})
-    seen={x["storage_document_id"]:x["status"] for x in done}
+        print(json.dumps({"message":"No unprocessed eligible PDFs remain in the catalogue scan.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
     for row in docs:
         if seen.get(row["id"]) in ("renamed","unchanged","needs_review"): continue
@@ -117,9 +124,18 @@ def main():
                 except Exception as e:
                     raise ValueError("First-page PDF extraction failed: "+str(e)[:250])
                 if len(text.strip())<40:
-                    record_job(row,"needs_review",extracted_first_page_text=text[:6000],
-                      extraction_method=method,error_message="First page has insufficient selectable text; OCR review required.")
-                    stats["needs_review"]+=1; continue
+                    # OCR only the first page; never rasterise or download the whole library.
+                    prefix=os.path.join(td,"first-page")
+                    run(["pdftoppm","-f","1","-l","1","-r","160","-singlefile","-png",local,prefix])
+                    png=prefix+".png"
+                    ocr=subprocess.run(["tesseract",png,"stdout","--psm","6"],text=True,capture_output=True)
+                    if ocr.returncode==0 and len(ocr.stdout.strip())>=40:
+                        text=ocr.stdout
+                        method="ocr"
+                    else:
+                        record_job(row,"needs_review",extracted_first_page_text=text[:6000],
+                          extraction_method="ocr",error_message="First page text and OCR were insufficient.")
+                        stats["needs_review"]+=1; continue
                 module=row["relative_path"].split("/")[0]
                 target,extracted,confidence=infer(text,oldname,module)
                 if not target:
@@ -140,8 +156,7 @@ def main():
                     newpath=parent+"/"+target
                     conflicts=rows("telegram_document_storage",{"select":"id","remote_path":"eq."+newpath,"limit":"1"})
                     if conflicts: raise ValueError("Target filename collision; no move performed.")
-                run(["rclone","lsf",parent+"/"+target,"--files-only"])
-                # lsf returns empty for a missing target; explicit lsjson checks existence reliably.
+                # Explicit directory listing prevents accidental overwrite on MEGA.
                 check=subprocess.run(["rclone","lsjson",parent,"--files-only"],text=True,capture_output=True)
                 if check.returncode: raise RuntimeError(check.stderr[-500:])
                 names={x.get("Name") for x in json.loads(check.stdout or "[]")}
