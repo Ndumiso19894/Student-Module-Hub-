@@ -87,7 +87,8 @@ def extract_period(source, exam=False):
 def classify(text,module,original_name=""):
     flat=re.sub(r"\s+"," ",text).strip()
     if len(flat)<20: return None,0.0,"First page contains too little readable text."
-    source=metadata_sources(text,original_name)
+    original_flat=re.sub(r"[_-]+"," ",original_name or "")
+    source=metadata_sources(text,original_flat)
     code=module.upper().replace(" ","")
     found=next((x.replace(" ","").upper() for x in CODE_RE.findall(source)),None)
     if found and found.startswith(module[:3].upper()): code=found
@@ -96,7 +97,7 @@ def classify(text,module,original_name=""):
     heading="\n".join((text or "").splitlines()[:16])
     rules=[
       ("Memorandum",r"\b(assignment\s*[1-9]?\s*memorand(?:um|a)|memorand(?:um|a)|suggested solutions|marking guideline|model answers?)\b"),
-      ("Assignment",r"\b(assignment|assessment)\s*(?:number\s*)?[1-9]\b"),
+      ("Assignment",r"\b(assignment|assessment)\s*(?:(?:no|number)\s*[:#-]?\s*)?0?[1-9]\b"),
       ("Tutorial Letter",r"\btutorial\s*letter\b"),
       ("Previous Question Paper",r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b"),
       ("Study Guide",r"\b(study\s+guide|learning\s+guide)\b"),
@@ -109,7 +110,7 @@ def classify(text,module,original_name=""):
     # Use the original filename only as a secondary document-type clue when the page heading is incomplete.
     if not dtype:
         for name,pat in rules:
-            if re.search(pat,original_name,re.I): dtype=name; break
+            if re.search(pat,original_flat,re.I): dtype=name; break
     if not dtype: return None,0.0,"Document type could not be identified confidently from its heading."
     year=extract_year(source)
     details=[]
@@ -117,8 +118,8 @@ def classify(text,module,original_name=""):
         m=re.search(r"tutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})",source,re.I)
         if m: details.append(m.group(1))
     elif dtype in ("Assignment","Memorandum"):
-        m=re.search(r"\b(?:assignment|assessment)\s*(?:number\s*)?([1-9])\b",heading,re.I)
-        if not m: m=re.search(r"\b(?:assignment|assessment)[ _-]*0?([1-9])\b",original_name,re.I)
+        m=re.search(r"\b(?:assignment|assessment)\s*(?:(?:no|number)\s*[:#-]?\s*)?0?([1-9])\b",heading,re.I)
+        if not m: m=re.search(r"\b(?:assignment|assessment)[ _-]*(?:(?:no|number)[ _:-]*)?0?([1-9])\b",original_flat,re.I)
         if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
     period=extract_period(source,exam=(dtype=="Previous Question Paper"))
     if dtype in ("Assignment","Memorandum","Previous Question Paper") and (not period or not year):
