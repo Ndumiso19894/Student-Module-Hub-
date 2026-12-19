@@ -1,0 +1,73 @@
+name: Fetch renamed MEGA PDFs for review
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fetch-review-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+      MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+      MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+      MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+      MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+      MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+      MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+      MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+      MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+      MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install MEGA download dependency
+        run: npm install --no-save megajs@1.3.0
+      - name: Download the 15 renamed PDFs (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p renamed-pdfs-review
+          cat > /tmp/manifest.tsv <<'EOF'
+AME4802|Others|AME4802 October-November 2026 Examination.pdf
+AME4802|Study Guides|AME4802 Study Guide.pdf
+AME4801|Others|AME4801 Tutorial Letter 101.pdf
+AME4801|Others|AME4801 Study Guide.pdf
+AME4801|Others|AME4801 October-November 2026 Examination.pdf
+AME3704|Others|AME3704 Tutorial Letter 101.pdf
+AME3704|Others|AME3704 Study Guide.pdf
+AME3704|Others|AME3704 May-June 2024 Examination.pdf
+AME3703|Study Guides|AME3703 Study Guide.pdf
+AME3702|Others|AME3702 Study Guide.pdf
+APM2611|Previous Question Papers|APM2611 Tutorial Letter 102.pdf
+APM2611|Others|APM2611 Study Guide.pdf
+APM2611|Tutorial Letters|APM2611 Tutorial Letter 101.pdf
+APM2611|Others|APM2611 Tutorial Letter 202.pdf
+APM2611|Others|APM2611 Tutorial Letter 101.pdf
+EOF
+          count=0
+          while IFS='|' read -r module folder filename; do
+            [[ -n "$module" ]] || continue
+            remote="mega:student-module-hub/$module/$folder/$filename"
+            safe="${module}_${folder// /_}_${filename// /_}"
+            echo "Fetching: $remote"
+            node .github/scripts/mega_pdf_file.mjs download "$remote" "renamed-pdfs-review/$safe"
+            test -s "renamed-pdfs-review/$safe"
+            count=$((count+1))
+          done < /tmp/manifest.tsv
+          test "$count" -eq 15
+          printf 'Downloaded %s PDFs\n' "$count"
+          (cd renamed-pdfs-review && sha256sum *.pdf > SHA256SUMS.txt)
+      - name: Upload review ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: renamed-pdfs-review
+          path: renamed-pdfs-review/
+          if-no-files-found: error
+          retention-days: 7
