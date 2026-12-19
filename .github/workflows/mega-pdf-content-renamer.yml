@@ -27,9 +27,9 @@ on:
         default: "50"
         type: string
       dry_run:
-        description: "Read and propose filenames only; do not rename or update Supabase"
+        description: "Run live renaming and update Supabase (disable only for a dry run)"
         required: true
-        default: true
+        default: false
         type: boolean
       target_document_ids:
         description: "Optional comma-separated storage document IDs for a controlled test"
