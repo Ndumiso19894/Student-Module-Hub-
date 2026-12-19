@@ -10,7 +10,7 @@ cases = [
     ("AME4801", "AME4801\nEXAMINATION PAPER\nOct/Nov 2024\nInstructions", "", "AME4801 October-November 2024 Examination.pdf"),
     ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October-November 2024 Examination.pdf"),
-    ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 May-June 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nMEMO\nNo exam session or year", "", None),
     ("AME4801", "AME4801\nMEMORANDUM OF ANSWERS\nOctober 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nASSIGNMENT 2\n2025\nSemester 2", "", "AME4801 Assignment 02 2025.pdf"),
@@ -19,7 +19,7 @@ cases = [
     ("AME4802", "UNIVERSITY EXAMINATIONS\nOct/Nov 2026\nAME4802\nAgricultural Policy Analysis\n100 Marks", "", "AME4802 October-November 2026 Examination.pdf"),
     ("PEN2601", "PEN2601\nTUTORIAL LETTER\n2025", "", None),
     ("PEN2601", "PEN2601\nEXAMINATION PAPER\n2024", "", None),
-    ("PEN2601", "PEN2601\nASSIGNMENT 1\n2025\nSemester 1", "", None),
+    ("PEN2601", "PEN2601\nASSIGNMENT 1\n2025\nSemester 1", "", "PEN2601 Assignment 01 2025.pdf"),
 ]
 for module, page, oldname, expected in cases:
     actual, confidence, reason = classify(page, module, oldname)
