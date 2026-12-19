@@ -89,21 +89,24 @@ def extract_period(source, exam=False):
     return "Semester "+m.group(1) if m else ""
 
 def extract_exam_session(source):
-    # Read full and abbreviated month names from the cover page or nearby pages.
-    months = {
-        "jan":"January", "feb":"February", "mar":"March", "apr":"April",
-        "may":"May", "jun":"June", "jul":"July", "aug":"August",
-        "sep":"September", "oct":"October", "nov":"November", "dec":"December"
+    # Tokenise months, then pair adjacent month tokens separated only by /, & or -.
+    month_names = {
+        'jan':'January', 'january':'January', 'feb':'February', 'february':'February',
+        'mar':'March', 'march':'March', 'apr':'April', 'april':'April',
+        'may':'May', 'jun':'June', 'june':'June', 'jul':'July', 'july':'July',
+        'aug':'August', 'august':'August', 'sep':'September', 'sept':'September',
+        'september':'September', 'oct':'October', 'october':'October',
+        'nov':'November', 'november':'November', 'dec':'December', 'december':'December'
     }
-    month = r"(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)"
-    pair = re.search(r"\b("+month+r")\.?\s*[/&-]\s*("+month+r")\.?\b", source, re.I)
-    if pair:
-        first, second = pair.groups()
-        return months[first[:3].lower()]+"-"+months[second[:3].lower()]
-    single = re.search(r"\b("+month+r")\.?\b", source, re.I)
-    if single:
-        return months[single.group(1)[:3].lower()]
-    return ""
+    month_pattern = r'\\b(' + '|'.join(sorted(month_names, key=len, reverse=True)) + r')\\b'
+    matches = list(re.finditer(month_pattern, source or '', re.I))
+    for first, second in zip(matches, matches[1:]):
+        between = (source or '')[first.end():second.start()]
+        if re.fullmatch(r'\\s*[/&-]\\s*', between):
+            return month_names[first.group(1).lower()] + '-' + month_names[second.group(1).lower()]
+    if matches:
+        return month_names[matches[0].group(1).lower()]
+    return ''
 
 def textbook_title_and_edition(text, original_name=""):
     title=title_candidate(text)
