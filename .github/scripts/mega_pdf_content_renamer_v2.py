@@ -83,8 +83,8 @@ def extract_assignment_year(text, original_name=""):
         return match.group(0)
     lines=(text or "").splitlines()
     for i,line in enumerate(lines):
-        if re.search(r"\\bassignment\\b",line,re.I):
-            nearby="\\n".join(lines[max(0,i-1):min(len(lines),i+3)])
+        if re.search(r"\bassignment\b",line,re.I):
+            nearby="\n".join(lines[max(0,i-1):min(len(lines),i+3)])
             match=YEAR_RE.search(nearby)
             if match:
                 return match.group(0)
