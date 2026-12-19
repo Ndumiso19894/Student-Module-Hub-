@@ -50,47 +50,79 @@ def clean(s):
     return s[:115].strip()
 def title_candidate(text):
     lines=[clean(x) for x in text.splitlines()]
-    for i,line in enumerate(lines[:24]):
-        if not (8<=len(line)<=95) or len(line.split())<2 or len(line.split())>11: continue
-        if BAD_LINE.search(line) or CODE_RE.search(line): continue
-        if line.lower() in {"contents","table of contents","references","bibliography","introduction","study guide","tutorial letter","assignment","memorandum","learning outcomes","module outcomes"}: continue
-        if re.search(r"[?=<>]{1,}|^\d+[\).]",line): continue
+    reject=re.compile(r"\\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete|undertake|undertaken|must|should|will|may|submit|provide|write|read)\\b",re.I)
+    for line in lines[:12]:
+        if not (8<=len(line)<=85) or len(line.split())<2 or len(line.split())>9: continue
+        if BAD_LINE.search(line) or CODE_RE.search(line) or reject.search(line): continue
+        if re.search(r"[?=<>]|^\\d+[\\).]|\\[[0-9]+\\]",line): continue
         words=re.findall(r"[A-Za-z]{3,}",line)
-        if len(words)<2: continue
-        if sum(w.lower() in {"the","and","for","with","from","this","that","unisa","university","module","student","assignment","tutorial","letter","study","guide"} for w in words)/len(words)>.35: continue
-        # A plausible title is a short heading, not a sentence or a question.
-        if line.count(".")>1 or len(line.split())>10: continue
-        if len(re.findall(r"\b(is|are|was|were|answer|explain|discuss|describe|calculate|identify|complete)\b",line,re.I))>0: continue
+        if len(words)<2 or line.count(".")>0: continue
+        if line.lower() in {"contents","table of contents","references","bibliography","introduction","study guide","tutorial letter","assignment","memorandum","learning outcomes","module outcomes"}: continue
         return line
     return ""
-def classify(text,module):
-    flat=re.sub(r"\s+"," ",text).strip()
-    if len(flat)<35: return None,0.0,"First page contains too little readable text."
+
+def metadata_sources(text, original_name=""):
+    # Prefer first-page text, but retain explicit metadata already present in the source filename.
+    return (text or "") + "\\n" + (original_name or "")
+
+def extract_year(source):
+    years=YEAR_RE.findall(source)
+    return years[0] if years else ""
+
+def extract_period(source, exam=False):
+    month=re.search(r"\\b(january|february|march|april|may|june|july|august|september|october|november|december)\\b",source,re.I)
+    if exam and month:
+        return month.group(1).title()
+    m=re.search(r"\\b(?:semester|sem)\\s*[-_ ]?0?([12])\\b",source,re.I)
+    if not m:
+        m=re.search(r"\\bS\\s*[-_]?0?([12])\\b",source,re.I)
+    if not m:
+        m=re.search(r"\\b(first|second)\\s+semester\\b",source,re.I)
+        if m: return "Semester 1" if m.group(1).lower()=="first" else "Semester 2"
+    return "Semester "+m.group(1) if m else ""
+
+def classify(text,module,original_name=""):
+    flat=re.sub(r"\\s+"," ",text).strip()
+    if len(flat)<20: return None,0.0,"First page contains too little readable text."
+    source=metadata_sources(text,original_name)
     code=module.upper().replace(" ","")
-    found=next((x.replace(" ","").upper() for x in CODE_RE.findall(flat)),None)
+    found=next((x.replace(" ","").upper() for x in CODE_RE.findall(source)),None)
     if found and found.startswith(module[:3].upper()): code=found
-    dtype=""
-    for name,pat in TYPE_RULES:
-        if re.search(pat,flat,re.I): dtype=name; break
-    if not dtype: return None,0.0,"Document type could not be identified confidently."
-    year=next(iter(YEAR_RE.findall(flat)), "")
-    # Capture meaningful document identifiers rather than arbitrary prose.
+
+    # Identify document type from the document heading area, not questions deep in the page.
+    heading="\\n".join((text or "").splitlines()[:16])
+    rules=[
+      ("Memorandum",r"\\b(assignment\\s*[1-9]?\\s*memorand(?:um|a)|memorand(?:um|a)|suggested solutions|marking guideline|model answers?)\\b"),
+      ("Assignment",r"\\b(assignment|assessment)\\s*(?:number\\s*)?[1-9]\\b"),
+      ("Tutorial Letter",r"\\btutorial\\s*letter\\b"),
+      ("Previous Question Paper",r"\\b(previous\\s+(?:examination\\s+)?question\\s+paper|question\\s+paper|examination\\s+paper|exam\\s+paper)\\b"),
+      ("Study Guide",r"\\b(study\\s+guide|learning\\s+guide)\\b"),
+      ("Textbook",r"\\b(textbook|prescribed\\s+(?:book|text))\\b"),
+      ("Lecture Notes",r"\\b(lecture\\s+notes?|class\\s+notes?)\\b"),
+      ("Practical",r"\\b(practical\\s+(?:guide|manual|assignment)|laboratory\\s+manual)\\b"),
+      ("Work Integrated Learning",r"\\b(work\\s+integrated\\s+learning|WIL\\s+portfolio)\\b"),
+    ]
+    dtype=next((name for name,pat in rules if re.search(pat,heading,re.I)),"")
+    # Use the original filename only as a secondary document-type clue when the page heading is incomplete.
+    if not dtype:
+        for name,pat in rules:
+            if re.search(pat,original_name,re.I): dtype=name; break
+    if not dtype: return None,0.0,"Document type could not be identified confidently from its heading."
+    year=extract_year(source)
     details=[]
     if dtype=="Tutorial Letter":
-        m=re.search(r"tutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})",flat,re.I)
+        m=re.search(r"tutorial\\s*letter\\s*(?:number\\s*)?([0-9]{2,3})",source,re.I)
         if m: details.append(m.group(1))
     elif dtype in ("Assignment","Memorandum"):
-        m=re.search(r"\b(?:assignment|assessment)\s*(?:number\s*)?([1-9])\b",flat,re.I)
+        m=re.search(r"\\b(?:assignment|assessment)\\s*(?:number\\s*)?([1-9])\\b",heading,re.I)
+        if not m: m=re.search(r"\\b(?:assignment|assessment)[ _-]*0?([1-9])\\b",original_name,re.I)
         if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
-        elif dtype=="Memorandum": details=[]
-    elif dtype=="Previous Question Paper":
-        m=re.search(r"\b(january|february|may|june|october|november|semester\s*[12]|first\s+semester|second\s+semester)\b",flat,re.I)
-        if m: details.append(m.group(1).title())
-    # Do not force a title. Only add one when a standalone heading is clear.
+    period=extract_period(source,exam=(dtype=="Previous Question Paper"))
+    if period: details.append(period)
+    if year: details.append(year)
     title=""
     if dtype in ("Study Guide","Textbook","Lecture Notes","Practical","Work Integrated Learning"):
         title=title_candidate(text)
-        if title and title.lower() in {dtype.lower(),"study material","module guide","learning material"}: title=""
     parts=[code]
     if dtype=="Memorandum":
         parts.extend(details)
@@ -98,11 +130,9 @@ def classify(text,module):
     else:
         parts.append(dtype)
         parts.extend(details)
-    if year and year not in " ".join(parts): parts.append(year)
-    base=" ".join(parts)
-    target=clean(base+("_"+title if title and title.lower() not in base.lower() else ""))+".pdf"
-    confidence=.93 if code and dtype else .0
-    return target,confidence,""
+    target=clean(" ".join(parts)+("_"+title if title and title.lower() not in " ".join(parts).lower() else ""))+".pdf"
+    return target,.93,""
+
 def run(cmd):
     p=subprocess.run(cmd,text=True,capture_output=True)
     if p.returncode: raise RuntimeError((p.stderr or p.stdout)[-1200:])
@@ -156,7 +186,7 @@ def main():
                     ocr=subprocess.run(["tesseract",prefix+".png","stdout","--psm","6"],text=True,capture_output=True)
                     if ocr.returncode==0 and len(ocr.stdout.strip())>=35: text=ocr.stdout; method="ocr"
                 module=row["relative_path"].split("/")[0]
-                target,confidence,reason=classify(text,module)
+                target,confidence,reason=classify(text,module,row.get("_original_name",oldname))
                 if not target:
                     if DRY_RUN:
                         print(json.dumps({"id":row["id"],"module":module,"current_name":oldname,"original_name":row.get("_original_name",oldname),"proposed_name":None,"status":"needs_review","reason":reason,"extraction_method":method,"first_page_text":text[:2500]},ensure_ascii=False))
