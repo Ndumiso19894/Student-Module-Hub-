@@ -9,7 +9,8 @@ cases = [
  ("PEN2601","PEN2601\nASSIGNMENT 2\n2025\nSemester 1\nAnswer all questions","", "PEN2601 Assignment 2 Semester 1 2025.pdf"),
  ("PEN2601","PEN2601\nASSIGNMENT 2 MEMORANDUM\n2025\nSemester 2","", "PEN2601 Assignment 2 Memorandum Semester 2 2025.pdf"),
  ("PEN2601","PEN2601\nPREVIOUS QUESTION PAPER\nOCTOBER 2024","", "PEN2601 Previous Question Paper October 2024.pdf"),
- ("PEN2601","PEN2601\nEXAMINATION PAPER\nSEMESTER 2\n2025","", "PEN2601 Previous Question Paper Semester 2 2025.pdf"),
+ ("PEN2601","PEN2601\nEXAMINATION PAPER\nSEMESTER 2\n2025","", "PEN2601 Examination Paper Semester 2 2025.pdf"),
+ ("AME2603","AME2603\nONLINE EXAMINATION ACCESS\nSCAN QR CODE TO ACCESS EXAM","", "AME2603 Online Examination Access.pdf"),
  ("AME2603","AME2603\nASSIGNMENT 1\n2024","AME2603 S1 ASSIGNMENT 1 2024.pdf", "AME2603 Assignment 1 Semester 1 2024.pdf"),
  ("AME2603","AME2603\nASSIGNMENT 2\n2025","AME2603 S1 ASSIGNMENT 2 2025.pdf", "AME2603 Assignment 2 Semester 1 2025.pdf"),
  ("AME4802","AME4802\nASSIGNMENT 3\n2026","AME4802 S2 Assignment 3 2026.pdf", "AME4802 Assignment 3 Semester 2 2026.pdf"),
@@ -26,4 +27,4 @@ assert actual=="PEN2601 Study Guide.pdf",actual
 for page, oldname in [("PEN2601\nASSIGNMENT 1\n2025", "assignment.pdf"), ("PEN2601\nPREVIOUS QUESTION PAPER\nOCTOBER", "exam.pdf")]:
     actual, confidence, reason=classify(page,"PEN2601",oldname)
     assert actual is None and "Could not verify" in reason,(actual,reason)
-print("15 academic naming fixtures passed")
+print("16 academic naming fixtures passed")
