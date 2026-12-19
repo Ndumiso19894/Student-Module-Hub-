@@ -742,7 +742,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
 
 
 async def finish_download_group(client, supabase_request, chat_id: str):
-    """Leave and remove this account's dialog after extraction, regardless of when it joined."""
+    """Leave collector-joined groups; preserve memberships that predate the collector."""
     chat_id = str(chat_id)
     group_rows = supabase_request(
         "GET", "telegram_groups",
@@ -757,6 +757,18 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         or (candidate_rows[0].get("membership_origin") if candidate_rows else None)
         or "pre_existing"
     )
+    # A group that was already in the account before the collector selected it
+    # is not owned by this workflow. Preserve membership and its Telegram dialog.
+    if origin == "pre_existing":
+        supabase_request("PATCH", "telegram_groups", {
+            "is_selected": False, "lifecycle_status": "preserved_pre_existing",
+            "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        supabase_request("PATCH", "telegram_group_candidates", {
+            "is_selected": False, "membership_status": "member", "last_error": "",
+        }, {"telegram_chat_id": f"eq.{chat_id}"})
+        return {"chat_id": chat_id, "left": False, "chat_deleted": False, "preserved": True}
+
     dialogs = await _dialogs_by_id(client)
     dialog = dialogs.get(chat_id)
     entity = dialog.entity if dialog else None
