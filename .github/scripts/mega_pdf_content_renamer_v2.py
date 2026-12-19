@@ -118,11 +118,16 @@ def extract_exam_session(source):
 def textbook_title_and_edition(text, original_name=""):
     lines=[clean(x) for x in (text or "").splitlines()]
     edition_source=(text or "")+"\n"+(original_name or "").replace("_"," ").replace("-"," ")
-    em=re.search(r"\b(1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
+    em=re.search(r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
     edition=""
     if em:
         raw=next((x for x in em.groups() if x), "")
-        if raw.isdigit():
+        word_numbers={"first":1,"second":2,"third":3,"fourth":4,"fifth":5,"sixth":6,"seventh":7,"eighth":8,"ninth":9,"tenth":10}
+        if raw.lower() in word_numbers:
+            n=word_numbers[raw.lower()]
+            suffix="th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")
+            edition=f"{n}{suffix} Edition"
+        elif raw.isdigit():
             n=int(raw)
             suffix="th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")
             edition=f"{n}{suffix} Edition"
