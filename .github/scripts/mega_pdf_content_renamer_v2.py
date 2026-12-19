@@ -11,6 +11,8 @@ BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 BATCH=max(1,min(int(os.getenv("BATCH_SIZE","10")),50))
 VERSION=2
+DRY_RUN=os.getenv("DRY_RUN","false").lower() in ("1","true","yes")
+TARGET_IDS=[x.strip() for x in os.getenv("TARGET_DOCUMENT_IDS","").split(",") if x.strip()]
 H={"apikey":KEY,"Authorization":f"Bearer {KEY}","Content-Type":"application/json"}
 CODE_RE=re.compile(r"\b[A-Z]{3,4}\s?\d{4}\b",re.I)
 YEAR_RE=re.compile(r"\b(?:19|20)\d{2}\b")
@@ -107,8 +109,13 @@ def run(cmd):
 def main():
     docs=[]; offset=0
     while len(docs)<BATCH:
-        page=rows("telegram_document_storage",{"select":"id,sha256,file_name,relative_path,file_size_bytes,remote_path,upload_status",
-          "upload_status":"eq.stored","file_name":"ilike.*.pdf","order":"created_at.asc,id.asc","limit":"500","offset":str(offset)})
+        query={"select":"id,sha256,file_name,relative_path,file_size_bytes,remote_path,upload_status",
+          "upload_status":"eq.stored","file_name":"ilike.*.pdf","order":"created_at.asc,id.asc","limit":"500","offset":str(offset)}
+        if TARGET_IDS:
+            query["id"]="in.("+",".join(TARGET_IDS)+")"
+            query["limit"]=str(len(TARGET_IDS))
+            query.pop("offset",None)
+        page=rows("telegram_document_storage",query)
         if not page: break
         ids="("+",".join(x["id"] for x in page)+")"
         ledger=rows("mega_pdf_rename_jobs",{"select":"storage_document_id,status,naming_version,original_file_name,original_relative_path,original_remote_path",
@@ -151,12 +158,18 @@ def main():
                 module=row["relative_path"].split("/")[0]
                 target,confidence,reason=classify(text,module)
                 if not target:
-                    record_job(row,"needs_review",extracted_first_page_text=text[:6000],extraction_method=method,
-                      confidence=confidence,error_message=reason)
+                    if DRY_RUN:
+                        print(json.dumps({"id":row["id"],"module":module,"current_name":oldname,"original_name":row.get("_original_name",oldname),"proposed_name":None,"status":"needs_review","reason":reason,"extraction_method":method,"first_page_text":text[:2500]},ensure_ascii=False))
+                    else:
+                        record_job(row,"needs_review",extracted_first_page_text=text[:6000],extraction_method=method,confidence=confidence,error_message=reason)
                     stats["needs_review"]+=1; continue
+                if DRY_RUN:
+                    print(json.dumps({"id":row["id"],"module":module,"current_name":oldname,"original_name":row.get("_original_name",oldname),"proposed_name":target,"status":"unchanged" if target==oldname else "would_rename","confidence":confidence,"extraction_method":method,"first_page_text":text[:2500]},ensure_ascii=False))
+                    key="unchanged" if target==oldname else "would_rename"
+                    stats[key]=stats.get(key,0)+1
+                    continue
                 if target==oldname:
-                    record_job(row,"unchanged",proposed_file_name=target,extracted_first_page_text=text[:6000],
-                      extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
+                    record_job(row,"unchanged",proposed_file_name=target,extracted_first_page_text=text[:6000],extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
                     stats["unchanged"]+=1; continue
                 parent=oldpath.rsplit("/",1)[0]; newpath=parent+"/"+target
                 conflicts=rows("telegram_document_storage",{"select":"id","remote_path":"eq."+newpath,"limit":"1"})
@@ -177,8 +190,9 @@ def main():
                   extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
                 stats["renamed"]+=1
         except Exception as e:
-            try: record_job(row,"failed",error_message=str(e)[:700])
-            except Exception: pass
-            stats["failed"]+=1; print(json.dumps({"id":row["id"],"error":str(e)[:500]}))
-    print(json.dumps(stats))
+            if not DRY_RUN:
+                try: record_job(row,"failed",error_message=str(e)[:700])
+                except Exception: pass
+            stats["failed"]+=1; print(json.dumps({"id":row["id"],"status":"failed","error":str(e)[:500]}))
+    print(json.dumps({"dry_run":DRY_RUN,"stats":stats}))
 if __name__=="__main__": main()
