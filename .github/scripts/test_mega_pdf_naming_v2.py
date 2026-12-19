@@ -27,7 +27,9 @@ for module, page, oldname, expected in cases:
 
 # Explicitly test month-pair parsing, including full and abbreviated cover-page forms.
 session_cases = {
-    'May/June 2024': 'May-June',\n    'MayJune2023': 'May-June',\n    'OctNov2022': 'October-November',
+    'May/June 2024': 'May-June',
+    'MayJune2023': 'May-June',
+    'OctNov2022': 'October-November',
     'Oct/Nov 2024': 'October-November',
     'October-November 2024': 'October-November',
     'May & June 2024': 'May-June',
