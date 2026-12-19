@@ -15,7 +15,7 @@ DRY_RUN=os.getenv("DRY_RUN","false").lower() in ("1","true","yes")
 TARGET_IDS=[x.strip() for x in os.getenv("TARGET_DOCUMENT_IDS","").split(",") if x.strip()]
 H={"apikey":KEY,"Authorization":f"Bearer {KEY}","Content-Type":"application/json"}
 CODE_RE=re.compile(r"\b[A-Z]{3,4}\s?\d{4}\b",re.I)
-YEAR_RE=re.compile(r"\b(?:19|20)\d{2}\b")
+YEAR_RE=re.compile(r"(?<!\d)(?:19|20)\d{2}\b")
 TYPE_RULES=[
  ("Memorandum",r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b"),
  ("Assignment",r"\b(assignment|assessment)\s*(?:\d+|[123])?\b"),
