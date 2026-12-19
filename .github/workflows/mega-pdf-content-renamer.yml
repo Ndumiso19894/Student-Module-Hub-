@@ -64,7 +64,7 @@ jobs:
           python .github/scripts/test_mega_pdf_naming_v2.py
 
   rename:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -101,7 +101,7 @@ jobs:
           python -m pip install --disable-pip-version-check pypdf==5.9.0
       - name: Validate naming script syntax
         run: python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
-      - name: Run conservative academic naming v2
+      - name: Run academic naming v2 with forced fallback names
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
 
-# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v2. Branch pushes and manual dispatches default to dry-run. A push to main runs the approved live batch; ambiguous documents remain needs_review. No deletions or duplicate cleanup.
+# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v2. Branch pushes and manual dispatches default to dry-run. A push to main runs the approved live batch; uncertain non-assignment PDFs receive deterministic fallback names. Assignments remain excluded. No deletions or duplicate cleanup.
