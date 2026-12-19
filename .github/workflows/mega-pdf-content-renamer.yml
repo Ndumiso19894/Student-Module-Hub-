@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - "fix/intelligent-pdf-naming-v2"
+      - "fix/mega-renamer-aggressive-detection"
     paths:
       - ".github/workflows/mega-pdf-content-renamer.yml"
       - ".github/scripts/mega_pdf_content_renamer_v2.py"
