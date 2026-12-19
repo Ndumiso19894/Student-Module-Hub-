@@ -1,0 +1,65 @@
+name: MEGA PDF first-page renamer
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "Maximum PDFs to process in this run (1–50)"
+        required: true
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mega-pdf-content-renamer
+  cancel-in-progress: false
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+      MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+      MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+      MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+      MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+      MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+      MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+      MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+      MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+      MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+      BATCH_SIZE: ${{ inputs.batch_size }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate credentials and configure MEGA remotes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          mkdir -p "$HOME/.config/rclone"
+          : > "$HOME/.config/rclone/rclone.conf"
+          for n in "" 2 3 4 5; do
+            if [ -z "$n" ]; then name=mega; prefix=MEGA; else name="mega$n"; prefix="MEGA$n"; fi
+            email_var="${prefix}_EMAIL"; pass_var="${prefix}_PASSWORD"
+            email="${!email_var:-}"; password="${!pass_var:-}"
+            if [ -n "$email" ] && [ -n "$password" ]; then
+              obscured="$(rclone obscure "$password")"
+              printf '[%s]\ntype = mega\nuser = %s\npass = %s\n' "$name" "$email" "$obscured" >> "$HOME/.config/rclone/rclone.conf"
+              unset password obscured
+            fi
+          done
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone version
+      - name: Install PDF extraction dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr poppler-utils
+          python -m pip install --disable-pip-version-check pypdf==5.9.0
+      - name: Run conservative first-page renamer
+        run: python .github/scripts/mega_pdf_content_renamer.py
