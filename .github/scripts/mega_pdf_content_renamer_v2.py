@@ -203,8 +203,12 @@ def classify(text,module,original_name=""):
         return clean(code+" "+session+" "+year+" Examination")+".pdf",0.99,""
     return None,0.0,"Document type is not covered by the approved naming rules; skipped."
 
-def run(cmd):
-    p=subprocess.run(cmd,text=True,capture_output=True)
+def run(cmd, timeout=180):
+    try:
+        p=subprocess.run(cmd,text=True,capture_output=True,timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        label=" ".join(cmd[:2])
+        raise TimeoutError(f"Command timed out after {timeout}s: {label}") from e
     if p.returncode: raise RuntimeError((p.stderr or p.stdout)[-1200:])
 def main():
     docs=[]; offset=0
@@ -235,17 +239,20 @@ def main():
     if not docs:
         print(json.dumps({"message":"No PDFs remain for naming version 2.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
-    for row in docs:
+    for index,row in enumerate(docs, start=1):
         stats["checked"]+=1
+        print(json.dumps({"progress":index,"batch":len(docs),"id":row["id"],"file":row["file_name"],"stage":"starting"},ensure_ascii=False),flush=True)
         oldpath=row["remote_path"]; oldname=row["file_name"]
         try:
             if not oldpath.startswith(("mega:","mega2:","mega3:","mega4:","mega5:")):
                 record_job(row,"needs_review",error_message="Unrecognised MEGA remote prefix."); stats["needs_review"]+=1; continue
             with tempfile.TemporaryDirectory() as td:
                 local=os.path.join(td,"source.pdf")
-                run(["node",".github/scripts/mega_pdf_file.mjs","download",oldpath,local])
+                # Bound each MEGA download so one stalled transfer cannot block the whole batch.
+                run(["node",".github/scripts/mega_pdf_file.mjs","download",oldpath,local],timeout=180)
                 with open(local,"rb") as f:
                     if f.read(5)!=b"%PDF-": raise ValueError("Invalid PDF signature.")
+                print(json.dumps({"progress":index,"batch":len(docs),"id":row["id"],"stage":"download_complete"},ensure_ascii=False),flush=True)
                 reader=PdfReader(local,strict=False)
                 if reader.is_encrypted:
                     if not reader.decrypt(""): raise ValueError("Encrypted PDF.")
