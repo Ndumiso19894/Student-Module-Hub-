@@ -1,0 +1,65 @@
+name: Student Module Hub - MEGA7 connection and quota verification
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/mega7-connection-test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-mega7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install rclone
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+      - name: Configure MEGA7 securely
+        env:
+          MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
+          MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${MEGA7_EMAIL:-}" && test -n "${MEGA7_PASSWORD:-}" || { echo "::error::Missing MEGA7_EMAIL or MEGA7_PASSWORD secret"; exit 1; }
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          pass="$(rclone obscure "$MEGA7_PASSWORD")"
+          printf '[mega7]\ntype = mega\nuser = %s\npass = %s\n' "$MEGA7_EMAIL" "$pass" > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA7_PASSWORD pass
+      - name: Verify MEGA7 and create library folder
+        run: |
+          set -euo pipefail
+          rclone lsd mega7:
+          rclone mkdir mega7:student-module-hub
+          rclone lsd mega7:student-module-hub
+      - name: Check quota and activate in Supabase
+        env:
+          MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_SERVICE_ROLE_KEY:-}" || { echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY secret"; exit 1; }
+          rclone about mega7: --json > "$RUNNER_TEMP/mega7-quota.json"
+          python - <<'PY'
+          import json, os, datetime
+          from pathlib import Path
+          d=json.loads(Path(os.environ["RUNNER_TEMP"]+"/mega7-quota.json").read_text())
+          total,used,free=(int(d.get(k) or 0) for k in ("total","used","free"))
+          if total<=0 or min(used,free)<0 or used>total or free>total: raise SystemExit("Invalid MEGA7 quota response")
+          print(f"MEGA7 quota verified: {free} bytes free of {total} bytes")
+          payload=json.dumps({"mega_email":os.environ["MEGA7_EMAIL"],"connection_status":"connected","enabled":True,"quota_bytes":total,"total_bytes":total,"used_bytes":used,"free_bytes":free,"last_verified_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"last_error":""})
+          import urllib.request
+          base=os.environ["SUPABASE_URL"]+"/rest/v1/storage_accounts"
+          headers={"apikey":os.environ["SUPABASE_SERVICE_ROLE_KEY"],"Authorization":"Bearer "+os.environ["SUPABASE_SERVICE_ROLE_KEY"]}
+          req=urllib.request.Request(base+"?provider=eq.mega&rclone_remote_name=eq.mega7%3A&select=id",headers=headers)
+          with urllib.request.urlopen(req) as response: rows=json.load(response)
+          if not rows: raise SystemExit("MEGA7 storage account record not found")
+          headers.update({"Content-Type":"application/json","Prefer":"return=minimal"})
+          req=urllib.request.Request(base+"?id=eq."+rows[0]["id"],data=payload.encode(),headers=headers,method="PATCH")
+          with urllib.request.urlopen(req) as response: response.read()
+          print("MEGA7 activated in Student Module Hub.")
+          PY
