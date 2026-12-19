@@ -50,5 +50,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr poppler-utils
           python -m pip install --disable-pip-version-check pypdf==5.9.0
+      - name: Validate naming script syntax
+        run: python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
       - name: Run conservative academic naming v2
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
