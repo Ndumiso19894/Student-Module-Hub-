@@ -79,6 +79,9 @@ def extract_period(source, exam=False):
     if not m:
         m=re.search(r"\\b(first|second)\\s+semester\\b",source,re.I)
         if m: return "Semester 1" if m.group(1).lower()=="first" else "Semester 2"
+    if not m:
+        m=re.search(r"\\bperiod\\s*[-_ ]?([12])\\b",source,re.I)
+        if m: return "Period "+m.group(1)
     return "Semester "+m.group(1) if m else ""
 
 def classify(text,module,original_name=""):
@@ -118,6 +121,11 @@ def classify(text,module,original_name=""):
         if not m: m=re.search(r"\\b(?:assignment|assessment)[ _-]*0?([1-9])\\b",original_name,re.I)
         if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
     period=extract_period(source,exam=(dtype=="Previous Question Paper"))
+    if dtype in ("Assignment","Memorandum","Previous Question Paper") and (not period or not year):
+        missing=[]
+        if not period: missing.append("academic period")
+        if not year: missing.append("year")
+        return None,0.0,"Could not verify "+ " and ".join(missing)+" from the first page or original filename."
     if period: details.append(period)
     if year: details.append(year)
     title=""
