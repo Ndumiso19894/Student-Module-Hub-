@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const root=document.getElementById("portal-content");if(!root)return;
- const page=location.pathname.split("/").pop();const db=window.scholentraDb;
+ const rawPage=location.pathname.replace(/\/+$/,"").split("/").pop();const page=rawPage==="admin"?"admin.html":rawPage;const db=window.scholentraDb;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const shell=(eyebrow,title,lead,body)=>{root.innerHTML='<div class="portal-head"><span class="kicker">'+eyebrow+'</span><h1>'+title+'</h1><p>'+lead+'</p></div>'+body};
  const card=(title,desc,href,label="Open")=>'<a class="portal-card" href="'+href+'"><span class="portal-card-arrow">↗</span><h3>'+title+'</h3><p>'+desc+'</p><strong>'+label+' →</strong></a>';
