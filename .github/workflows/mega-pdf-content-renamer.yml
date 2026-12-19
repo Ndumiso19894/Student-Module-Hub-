@@ -1,5 +1,5 @@
 name: MEGA PDF first-page renamer
-# Trigger the fixed ten-document dry-run on branch updates.
+# Trigger the next controlled ten-document dry-run on branch updates.
 
 on:
   push:
