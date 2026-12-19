@@ -1,19 +1,19 @@
 import os
 os.environ.setdefault("SUPABASE_URL","https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY","test-key")
-from mega_pdf_content_renamer_v2 import classify, extract_exam_session
+from mega_pdf_content_renamer_v2 import classify, extract_exam_session, safe_text
 
 cases = [
     ("AME4801", "AME4801\nSTUDY GUIDE\nAgricultural Market Analysis\nContents", "", "AME4801 Study Guide.pdf"),
     ("AME4801", "AME4801\nTUTORIAL LETTER 101\n2025", "", "AME4801 Tutorial Letter 101.pdf"),
     ("AME4801", "AME4801\nEXAMINATION PAPER\nMay/June 2024\nInstructions", "", "AME4801 May-June 2024 Examination.pdf"),
     ("AME4801", "AME4801\nEXAMINATION PAPER\nOct/Nov 2024\nInstructions", "", "AME4801 October-November 2024 Examination.pdf"),
-    ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 Memorandum.pdf"),
+    ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October-November 2024 Examination.pdf"),
     ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 Memorandum.pdf"),
-    ("AME4801", "AME4801\nMEMO\nNo exam session or year", "", "AME4801 Memorandum.pdf"),
-    ("AME4801", "AME4801\nMEMORANDUM OF ANSWERS\nOctober 2024", "", "AME4801 Memorandum.pdf"),
-    ("AME4801", "AME4801\nASSIGNMENT 2\n2025\nSemester 2", "", None),
+    ("AME4801", "AME4801\nMEMO\nNo exam session or year", "", None),
+    ("AME4801", "AME4801\nMEMORANDUM OF ANSWERS\nOctober 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
+    ("AME4801", "AME4801\nASSIGNMENT 2\n2025\nSemester 2", "", "AME4801 Assignment 02 2025.pdf"),
     ("AME4801", "AME4801\nPORTFOLIO TASK\n2025", "", None),
     ("AME4801", "AME4801\nTEXTBOOK\nAgricultural Economics\n2nd Edition\nContents", "", "Agricultural Economics 2nd Edition.pdf"),
     ("AME4802", "UNIVERSITY EXAMINATIONS\nOct/Nov 2026\nAME4802\nAgricultural Policy Analysis\n100 Marks", "", "AME4802 October-November 2026 Examination.pdf"),
@@ -69,4 +69,18 @@ print(f"{len(cases) + 4} approved naming fixtures passed; assignments and unsupp
 actual, _, reason = classify("MNE3702\nCorporate Entrepreneurship\n70 Marks", "MNE3702", "MNE3702-Exam-Oct2023 Paper.Final.pdf")
 assert actual == "MNE3702 October-November 2023 Examination.pdf", (actual, reason)
 actual, _, reason = classify("RORA TUTORIALS MEMOS-2016\nMNG2602\nSOLUTIONS", "MNG2602", "MNG2602-%202016%20Memo-1.pdf")
-assert actual == "MNG2602 Memorandum.pdf", (actual, reason)
+assert actual is None, (actual, reason)
+
+# Assignment covers can identify their parent as Tutorial Letter 101.
+assignment_cover = ("BAR CODE\nUniversity of South Africa\nTutorial Letter 101/0/2025\n"
+                    "Mathematical Modelling\nAPM1514\nSolutions: Assignment 08\n")
+actual, confidence, reason = classify(assignment_cover, "APM1514", "APM1514_ASSIGNMENT_8_Solutions.pdf")
+assert actual == "APM1514 Assignment 08 Memorandum 2025.pdf", (actual, reason)
+assignment_questions = ("University of South Africa\nTutorial Letter 101/0/2025\n"
+                        "APM1514\nProblems: Assignment 04\nDue date 30 June 2025")
+actual, confidence, reason = classify(assignment_questions, "APM1514", "APM1514_TL_101_ASSIGNMENT04.pdf")
+assert actual == "APM1514 Assignment 04 2025.pdf", (actual, reason)
+assert safe_text("APM1514\x00 Tutorial Letter 101") == "APM1514 Tutorial Letter 101"
+actual, confidence, reason = classify("IRIS troubleshooting for students\nHow to access myUnisa", "APM1514", "IRIS_FAQ.pdf")
+assert actual is None and confidence == 0.0, (actual, confidence, reason)
+print("Additional assignment-priority, memorandum, null-byte and safe-fallback regressions passed.")
