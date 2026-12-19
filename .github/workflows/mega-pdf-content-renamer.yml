@@ -79,7 +79,7 @@ jobs:
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
       BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '50' }}
-      DRY_RUN: ${{ github.ref == 'refs/heads/main' && 'false' || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) && 'false' || 'true' }}
       TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids || '' }}
     steps:
       - uses: actions/checkout@v4
