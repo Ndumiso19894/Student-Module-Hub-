@@ -89,12 +89,21 @@ def extract_period(source, exam=False):
     return "Semester "+m.group(1) if m else ""
 
 def extract_exam_session(source):
-    # Filename-safe form: May-June, October-November, or a single month.
-    pair=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\s*[/&-]\s*(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
+    # Read full and abbreviated month names from the cover page or nearby pages.
+    months = {
+        "jan":"January", "feb":"February", "mar":"March", "apr":"April",
+        "may":"May", "jun":"June", "jul":"July", "aug":"August",
+        "sep":"September", "oct":"October", "nov":"November", "dec":"December"
+    }
+    month = r"(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)"
+    pair = re.search(r"\b("+month+r")\.?\s*[/&-]\s*("+month+r")\.?\b", source, re.I)
     if pair:
-        return pair.group(1).title()+"-"+pair.group(2).title()
-    single=re.search(r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\b",source,re.I)
-    return single.group(1).title() if single else ""
+        first, second = pair.groups()
+        return months[first[:3].lower()]+"-"+months[second[:3].lower()]
+    single = re.search(r"\b("+month+r")\.?\b", source, re.I)
+    if single:
+        return months[single.group(1)[:3].lower()]
+    return ""
 
 def textbook_title_and_edition(text, original_name=""):
     title=title_candidate(text)
@@ -201,12 +210,23 @@ def main():
                 reader=PdfReader(local,strict=False)
                 if reader.is_encrypted:
                     if not reader.decrypt(""): raise ValueError("Encrypted PDF.")
-                page=reader.pages[0]; text=page.extract_text() or ""; method="text"
-                if len(text.strip())<35:
-                    prefix=os.path.join(td,"first-page")
-                    run(["pdftoppm","-f","1","-l","1","-r","180","-singlefile","-png",local,prefix])
-                    ocr=subprocess.run(["tesseract",prefix+".png","stdout","--psm","6"],text=True,capture_output=True)
-                    if ocr.returncode==0 and len(ocr.stdout.strip())>=35: text=ocr.stdout; method="ocr"
+                # Use the cover plus up to four following pages. The cover normally
+                # carries the exam session; nearby pages can supply a missing year/session.
+                extracted=[]; methods=set()
+                for page_no,page in enumerate(reader.pages[:5],start=1):
+                    page_text=page.extract_text() or ""
+                    if len(page_text.strip())<35:
+                        prefix=os.path.join(td,f"page-{page_no}")
+                        run(["pdftoppm","-f",str(page_no),"-l",str(page_no),"-r","180","-singlefile","-png",local,prefix])
+                        ocr=subprocess.run(["tesseract",prefix+".png","stdout","--psm","6"],text=True,capture_output=True)
+                        if ocr.returncode==0 and len(ocr.stdout.strip())>len(page_text.strip()):
+                            page_text=ocr.stdout
+                            methods.add("ocr")
+                    if page_text.strip():
+                        extracted.append(f"\n[PAGE {page_no}]\n"+page_text)
+                        if "ocr" not in methods: methods.add("text")
+                text="\n".join(extracted)
+                method="+".join(sorted(methods)) if methods else "none"
                 module=row["relative_path"].split("/")[0]
                 target,confidence,reason=classify(text,module,row.get("_original_name",oldname))
                 if not target:
