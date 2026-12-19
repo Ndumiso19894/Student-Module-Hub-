@@ -7,7 +7,7 @@ cases = [
  ("PEN2601","PEN2601\\nSTUDY GUIDE\\nIntroduction to Corrections Management\\nContents","", "PEN2601 Study Guide_Introduction to Corrections Management.pdf"),
  ("PEN2601","PEN2601\\nTUTORIAL LETTER 101\\n2025","", "PEN2601 Tutorial Letter 101 2025.pdf"),
  ("PEN2601","PEN2601\\nASSIGNMENT 2\\n2025\\nSemester 1\\nAnswer all questions","", "PEN2601 Assignment 2 Semester 1 2025.pdf"),
- ("PEN2601","PEN2601\\nASSIGNMENT 2 MEMORANDUM\\n2025\\nSemester 2","", "PEN2601 Assignment 2 Semester 2 2025 Memorandum.pdf"),
+ ("PEN2601","PEN2601\\nASSIGNMENT 2 MEMORANDUM\\n2025\\nSemester 2","", "PEN2601 Assignment 2 Memorandum Semester 2 2025.pdf"),
  ("PEN2601","PEN2601\\nPREVIOUS QUESTION PAPER\\nOCTOBER 2024","", "PEN2601 Previous Question Paper October 2024.pdf"),
  ("PEN2601","PEN2601\\nEXAMINATION PAPER\\nSEMESTER 2\\n2025","", "PEN2601 Previous Question Paper Semester 2 2025.pdf"),
  ("AME2603","AME2603\\nASSIGNMENT 1\\n2024","AME2603 S1 ASSIGNMENT 1 2024.pdf", "AME2603 Assignment 1 Semester 1 2024.pdf"),
@@ -24,4 +24,4 @@ assert actual=="PEN2601 Study Guide.pdf",actual
 for page, oldname in [("PEN2601\\nASSIGNMENT 1\\n2025", "assignment.pdf"), ("PEN2601\\nPREVIOUS QUESTION PAPER\\nOCTOBER", "exam.pdf")]:
     actual, confidence, reason=classify(page,"PEN2601",oldname)
     assert actual is None and "Could not verify" in reason,(actual,reason)
-print("11 academic naming fixtures passed")
+print("12 academic naming fixtures passed")
