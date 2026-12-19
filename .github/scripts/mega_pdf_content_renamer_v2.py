@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versioned academic PDF naming with forced fallbacks for uncertain non-assignment PDFs. No deletes, uploads or overwrites."""
+"""Evidence-based academic PDF naming v3. Uncertain files are held for review. No deletes, uploads or overwrites."""
 import json, os, re, subprocess, tempfile, hashlib
 from datetime import datetime, timezone
 from urllib.parse import urlencode, unquote
@@ -10,7 +10,7 @@ from pypdf import PdfReader
 BASE=os.environ["SUPABASE_URL"].rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 BATCH=max(1,min(int(os.getenv("BATCH_SIZE","10")),50))
-VERSION=2
+VERSION=3
 DRY_RUN=os.getenv("DRY_RUN","false").lower() in ("1","true","yes")
 TARGET_IDS=[x.strip() for x in os.getenv("TARGET_DOCUMENT_IDS","").split(",") if x.strip()]
 H={"apikey":KEY,"Authorization":f"Bearer {KEY}","Content-Type":"application/json"}
@@ -44,6 +44,12 @@ def record_job(row,status,**kw):
       "status":status,"naming_version":VERSION,"updated_at":datetime.now(timezone.utc).isoformat(),**kw}
     api("mega_pdf_rename_jobs?on_conflict=storage_document_id","POST",payload,
         {"Prefer":"resolution=merge-duplicates,return=minimal"})
+def safe_text(value):
+    """Remove PostgreSQL-incompatible NULs and unsafe control characters."""
+    if value is None: return ""
+    value=str(value).replace("\x00", "")
+    return "".join(ch for ch in value if ch in "\n\r\t" or ord(ch) >= 32)
+
 def clean(s):
     s=re.sub(r'[\/:*?"<>|\r\n]+'," ",s)
     s=re.sub(r"\s+"," ",s).strip(" .-_")
@@ -151,6 +157,8 @@ def textbook_title_and_edition(text, original_name=""):
     return title,edition
 
 def classify(text,module,original_name=""):
+    text=safe_text(text)
+    original_name=safe_text(original_name)
     flat=re.sub(r"\s+"," ",text or "").strip()
     if len(flat)<20:
         original_flat=unquote(re.sub(r"[_-]+"," ",original_name or ""))
@@ -164,9 +172,22 @@ def classify(text,module,original_name=""):
     if found and found.startswith(module[:3].upper()):
         code=found
 
-    heading="\n".join((text or "").splitlines()[:20])
+    heading="\n".join((text or "").splitlines()[:30])
     original_heading=original_flat
-    # Deliberately support only the document categories with user-approved naming rules.
+    # Assignment cover pages may also say "Tutorial Letter 101". An explicit
+    # assignment heading takes priority so it cannot be mislabeled as a TL.
+    assignment_match=re.search(r"\b(?:problems|solutions|questions)?\s*:?\s*assignment\s*0?(\d{1,2})\b|\bassignment\s*0?(\d{1,2})\b",heading,re.I)
+    if not assignment_match:
+        assignment_match=re.search(r"\bassignment\s*0?(\d{1,2})\b",original_heading,re.I)
+    if assignment_match:
+        number=next((x for x in assignment_match.groups() if x),None)
+        year=extract_year(source)
+        is_solution=bool(re.search(r"\b(solutions?|memorand(?:um|a)|memo)\b",heading,re.I))
+        suffix=f" Assignment {int(number):02d}"
+        if is_solution: suffix += " Memorandum"
+        if year: suffix += " "+year
+        return clean(code+suffix)+".pdf",0.96,""
+    # Positive cover-page evidence is required for every automatic category.
     if re.search(r"\b(study\s+guide|learning\s+guide)\b",heading,re.I) or re.search(r"\b(study\s+guide|learning\s+guide)\b",original_heading,re.I):
         return clean(code+" Study Guide")+".pdf",0.99,""
     if re.search(r"\btutorial\s*letter\b",heading,re.I) or re.search(r"\btutorial\s*letter\b",original_heading,re.I):
@@ -193,10 +214,12 @@ def classify(text,module,original_name=""):
         or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I)
         or filename_exam
         or re.search(r"\b[A-Z]{3,4}\s?\d{4}\s+.{0,70}\bexamination\b",source,re.I))
-    # Memorandums use the module-only filename requested by the user.
-    # Do not append exam sessions or years, even when they appear on the cover.
+    # Examination memorandums follow the same session/year convention as papers.
     if is_memo:
-        return clean(code+" Memorandum")+".pdf",0.99,""
+        session=extract_exam_session(source); year=extract_year(source)
+        if not session or not year:
+            return None,0.0,"Memorandum requires a verifiable examination session and year."
+        return clean(code+" "+session+" "+year+" Memorandum")+".pdf",0.99,""
     if is_exam:
         session=extract_exam_session(source)
         year=extract_year(source)
@@ -206,11 +229,8 @@ def classify(text,module,original_name=""):
             if not year: missing.append("year")
             return clean(code+" Examination")+".pdf",0.45,"Forced fallback: could not verify "+" and ".join(missing)+"."
         return clean(code+" "+session+" "+year+" Examination")+".pdf",0.99,""
-    # Assignments remain excluded. Other unidentified PDFs receive a deterministic
-    # module-level fallback name rather than blocking the 50-file batch.
-    if re.search(r"\b(assignment|portfolio\s+task)\b",source,re.I):
-        return None,0.0,"Assignments and portfolio tasks are excluded."
-    return clean(code+" Document")+".pdf",0.35,"Forced fallback: document type not recognised."
+    # Never invent a generic filename. Unidentified PDFs are held for human review.
+    return None,0.0,"Document type or required title/session could not be verified; held for review."
 
 def run(cmd, timeout=180):
     try:
@@ -246,7 +266,7 @@ def main():
         offset+=len(page)
         if len(page)<500: break
     if not docs:
-        print(json.dumps({"message":"No PDFs remain for naming version 2.","processed":0})); return
+        print(json.dumps({"message":"No PDFs remain for naming version 3.","processed":0})); return
     stats={"checked":0,"renamed":0,"unchanged":0,"needs_review":0,"failed":0}
     for index,row in enumerate(docs, start=1):
         stats["checked"]+=1
@@ -277,18 +297,23 @@ def main():
                         if ocr.returncode==0 and len(ocr.stdout.strip())>len(page_text.strip()):
                             page_text=ocr.stdout
                             methods.add("ocr")
+                    page_text=safe_text(page_text)
                     if page_text.strip():
                         extracted.append(f"\n[PAGE {page_no}]\n"+page_text)
                         if "ocr" not in methods: methods.add("text")
-                text="\n".join(extracted)
+                text=safe_text("\n".join(extracted))
                 method="+".join(sorted(methods)) if methods else "none"
                 module=row["relative_path"].split("/")[0]
                 target,confidence,reason=classify(text,module,row.get("_original_name",oldname))
+                # Safety gate: no live rename below 0.90 confidence.
+                if confidence < 0.90:
+                    target=None
+                    if not reason: reason="Confidence below the 0.90 automatic-rename threshold."
                 if not target:
                     if DRY_RUN:
                         print(json.dumps({"id":row["id"],"module":module,"current_name":oldname,"original_name":row.get("_original_name",oldname),"proposed_name":None,"status":"needs_review","reason":reason,"extraction_method":method,"first_page_text":text[:2500]},ensure_ascii=False))
                     else:
-                        record_job(row,"needs_review",extracted_first_page_text=text[:6000],extraction_method=method,confidence=confidence,error_message=reason)
+                        record_job(row,"needs_review",extracted_first_page_text=safe_text(text[:6000]),extraction_method=method,confidence=confidence,error_message=safe_text(reason))
                     stats["needs_review"]+=1; continue
                 if DRY_RUN:
                     print(json.dumps({"id":row["id"],"module":module,"current_name":oldname,"original_name":row.get("_original_name",oldname),"proposed_name":target,"status":"unchanged" if target==oldname else "would_rename","confidence":confidence,"extraction_method":method,"first_page_text":text[:2500]},ensure_ascii=False))
@@ -296,7 +321,7 @@ def main():
                     stats[key]=stats.get(key,0)+1
                     continue
                 if target==oldname:
-                    record_job(row,"unchanged",proposed_file_name=target,extracted_first_page_text=text[:6000],extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
+                    record_job(row,"unchanged",proposed_file_name=target,extracted_first_page_text=safe_text(text[:6000]),extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
                     stats["unchanged"]+=1; continue
                 parent=oldpath.rsplit("/",1)[0]; newpath=parent+"/"+target
                 conflicts=rows("telegram_document_storage",{"select":"id","remote_path":"eq."+newpath,"limit":"1"})
@@ -313,7 +338,7 @@ def main():
                       {"Prefer":"return=minimal"})
                 except Exception:
                     run(["node",".github/scripts/mega_pdf_file.mjs","rename",newpath,oldname]); raise
-                record_job(row,"renamed",proposed_file_name=target,extracted_first_page_text=text[:6000],
+                record_job(row,"renamed",proposed_file_name=target,extracted_first_page_text=safe_text(text[:6000]),
                   extraction_method=method,confidence=confidence,processed_at=datetime.now(timezone.utc).isoformat())
                 stats["renamed"]+=1
         except Exception as e:
