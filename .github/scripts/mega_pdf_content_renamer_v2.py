@@ -117,7 +117,7 @@ def textbook_title_and_edition(text, original_name=""):
             suffix="th" if 10<=n%100<=20 else {1:"st",2:"nd",3:"rd"}.get(n%10,"th")
             edition=f"{n}{suffix} Edition"
         else:
-            edition=raw.lower().replace(" edition","").upper()+" Edition"
+            edition=raw.lower().replace(" edition","").title()+" Edition"
     if title:
         title=re.sub(r"\b(?:1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b","",title,flags=re.I).strip()
     return title,edition
