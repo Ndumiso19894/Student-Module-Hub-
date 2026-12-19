@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded",async()=>{
- const db=window.scholentraDb,root=document.getElementById("portal-content");if(!db||!root||!location.pathname.endsWith("admin.html"))return;
+ const db=window.scholentraDb,root=document.getElementById("portal-content");const path=location.pathname.replace(/\/+$/,"");if(!db||!root||!(path.endsWith("/admin.html")||path.endsWith("/admin")))return;
  const auth=await db.auth.getSession();const user=auth.data&&auth.data.session&&auth.data.session.user;if(!user)return;
  const role=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();if(!role.data||role.data.role!=="admin")return;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
