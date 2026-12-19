@@ -96,3 +96,5 @@ jobs:
         run: python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
       - name: Run conservative academic naming v2
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
+
+# Controlled batch trigger: dry-run remains hard-coded true.
