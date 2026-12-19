@@ -572,7 +572,7 @@ async function publicPdfPreview(fileId: string, folderId: string): Promise<Respo
   const { file } = await getMegaFile(fileId, folderId);
   const mime = String((file as any).mime || (file as any).type || "").toLowerCase();
   const name = String(file.name || "study-material.pdf");
-  if (mime !== "application/pdf" && !/\\.pdf$/i.test(name)) {
+  if (mime !== "application/pdf" && !/\.pdf$/i.test(name)) {
     return json({ error: "Preview is available for PDF documents only." }, 415);
   }
   const size = Number(file.size || 0);
