@@ -27,4 +27,4 @@ assert actual=="PEN2601 Study Guide.pdf",actual
 for page, oldname in [("PEN2601\nASSIGNMENT 1\n2025", "assignment.pdf"), ("PEN2601\nPREVIOUS QUESTION PAPER\nOCTOBER", "exam.pdf")]:
     actual, confidence, reason=classify(page,"PEN2601",oldname)
     assert actual is None and "Could not verify" in reason,(actual,reason)
-print("16 academic naming fixtures passed")
+print("15 academic naming fixtures passed")
