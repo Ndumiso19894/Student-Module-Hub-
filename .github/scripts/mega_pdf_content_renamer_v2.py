@@ -162,7 +162,11 @@ def classify(text,module,original_name=""):
                  or re.search(r"\b(memorand(?:um|a)|memo)\b",original_heading,re.I))
     is_exam=bool(re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
                  or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I))
-    if is_memo or is_exam:
+    # Memorandums use the module-only filename requested by the user.
+    # Do not append exam sessions or years, even when they appear on the cover.
+    if is_memo:
+        return clean(code+" Memorandum")+".pdf",0.99,""
+    if is_exam:
         session=extract_exam_session(source)
         year=extract_year(source)
         if not session or not year:
@@ -170,8 +174,7 @@ def classify(text,module,original_name=""):
             if not session: missing.append("exam session/month")
             if not year: missing.append("year")
             return None,0.0,"Could not verify "+" and ".join(missing)+"; skipped."
-        suffix="Memorandum" if is_memo else "Examination"
-        return clean(code+" "+session+" "+year+" "+suffix)+".pdf",0.99,""
+        return clean(code+" "+session+" "+year+" Examination")+".pdf",0.99,""
     return None,0.0,"Document type is not covered by the approved naming rules; skipped."
 
 def run(cmd):
