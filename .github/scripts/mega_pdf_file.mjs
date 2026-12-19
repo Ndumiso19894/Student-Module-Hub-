@@ -6,7 +6,7 @@ const [operation, remotePath, arg] = process.argv.slice(2);
 if (!["download", "rename"].includes(operation) || !remotePath) {
   throw new Error("Usage: mega_pdf_file.mjs download|rename mega:path [localPath|newName]");
 }
-const match = /^(mega(?:2|3|4|5)?):([\\s\\S]*)$/.exec(remotePath);
+const match = /^(mega(?:2|3|4|5)?):([\s\S]*)$/.exec(remotePath);
 if (!match) throw new Error("Unsupported MEGA remote path.");
 const account = match[1];
 const prefix = account === "mega" ? "MEGA" : account.toUpperCase();
@@ -29,7 +29,7 @@ try {
     await writeFile(arg, buffer);
     console.log(JSON.stringify({ nodeId: originalNodeId, size: buffer.length }));
   } else {
-    if (!arg || arg.includes("/") || arg.includes("\\\\")) throw new Error("Invalid target filename.");
+    if (!arg || arg.includes("/") || arg.includes("\\")) throw new Error("Invalid target filename.");
     const parentPath = parts.slice(0, -1).join("/");
     const parent = storage.navigate(parentPath);
     if (!parent || !parent.directory || !Array.isArray(parent.children)) throw new Error("MEGA parent folder not found.");
