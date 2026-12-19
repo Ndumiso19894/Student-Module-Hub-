@@ -121,8 +121,8 @@ def classify(text,module,original_name=""):
         m=re.search(r"\b(?:assignment|assessment)\s*(?:(?:no|number)\s*[:#-]?\s*)?0?([1-9])\b",heading,re.I)
         if not m: m=re.search(r"\b(?:assignment|assessment)[ _-]*(?:(?:no|number)[ _:-]*)?0?([1-9])\b",original_flat,re.I)
         if m: details.append(m.group(1) if dtype=="Assignment" else "Assignment "+m.group(1))
-    period=extract_period(source,exam=(dtype=="Previous Question Paper"))
-    if dtype in ("Assignment","Memorandum","Previous Question Paper") and (not period or not year):
+    period=extract_period(source,exam=(dtype in ("Previous Question Paper","Examination Paper")))
+    if dtype in ("Assignment","Memorandum","Previous Question Paper","Examination Paper") and (not period or not year):
         missing=[]
         if not period: missing.append("academic period")
         if not year: missing.append("year")
