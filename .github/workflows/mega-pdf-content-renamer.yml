@@ -17,6 +17,8 @@ on:
       - ".github/scripts/mega_pdf_content_renamer_v2.py"
       - ".github/scripts/test_mega_pdf_naming_v2.py"
       - ".github/workflows/mega-pdf-content-renamer.yml"
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       batch_size:
@@ -39,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mega-pdf-content-renamer-${{ github.event_name }}
+  group: mega-pdf-content-renamer
   cancel-in-progress: false
 
 jobs:
@@ -79,7 +81,7 @@ jobs:
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
       BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '50' }}
-      DRY_RUN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) && 'false' || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'false' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) && 'false' || github.event_name == 'schedule' && 'false' || 'true' }}
       TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids || '' }}
     steps:
       - uses: actions/checkout@v4
