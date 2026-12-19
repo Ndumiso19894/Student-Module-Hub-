@@ -125,8 +125,11 @@ def classify(text,module,original_name=""):
         title=title_candidate(text)
     parts=[code]
     if dtype=="Memorandum":
-        parts.extend(details)
+        assignment_detail=next((x for x in details if x.startswith("Assignment ")), "")
+        period_year=[x for x in details if x != assignment_detail]
+        if assignment_detail: parts.extend(assignment_detail.split())
         parts.append("Memorandum")
+        parts.extend(period_year)
     else:
         parts.append(dtype)
         parts.extend(details)
