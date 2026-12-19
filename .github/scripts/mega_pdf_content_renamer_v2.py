@@ -164,7 +164,7 @@ def classify(text,module,original_name=""):
         original_flat=unquote(re.sub(r"[_-]+"," ",original_name or ""))
         if re.search(r"\b(assignment|portfolio\s+task)\b",original_flat,re.I):
             return None,0.0,"Assignments and portfolio tasks are excluded."
-        return clean(module.upper()+" Document")+".pdf",0.35,"Forced fallback: insufficient readable text."
+        return None,0.0,"Insufficient readable text; held for review."
     original_flat=unquote(re.sub(r"[_-]+"," ",original_name or ""))
     source=(text or "")+"\n"+original_flat
     code=module.upper().replace(" ","")
@@ -193,14 +193,14 @@ def classify(text,module,original_name=""):
     if re.search(r"\btutorial\s*letter\b",heading,re.I) or re.search(r"\btutorial\s*letter\b",original_heading,re.I):
         m=re.search(r"\btutorial\s*letter\s*(?:number\s*)?([0-9]{2,3})\b",source,re.I)
         if not m:
-            return clean(code+" Tutorial Letter")+".pdf",0.45,"Forced fallback: tutorial letter number unavailable."
+            return None,0.0,"Tutorial letter number unavailable; held for review."
         return clean(code+" Tutorial Letter "+m.group(1))+".pdf",0.99,""
     if re.search(r"\b(textbook|prescribed\s+(?:book|text))\b",heading,re.I) or re.search(r"\b(textbook|prescribed\s+(?:book|text))\b",original_heading,re.I):
         title,edition=textbook_title_and_edition(text,original_name)
         if not title:
-            return clean(code+" Textbook")+".pdf",0.35,"Forced fallback: textbook title unavailable."
+            return None,0.0,"Textbook title unavailable; held for review."
         if not edition:
-            return clean(title)+" Textbook.pdf",0.45,"Forced fallback: textbook edition unavailable."
+            return None,0.0,"Textbook edition unavailable; held for review."
         return clean(title+" "+edition)+".pdf",0.96,""
     # A filename saying MEMO is not sufficient when the PDF is clearly a
     # revision-class advert or coaching handout rather than an answer memorandum.
@@ -227,7 +227,7 @@ def classify(text,module,original_name=""):
             missing=[]
             if not session: missing.append("exam session/month")
             if not year: missing.append("year")
-            return clean(code+" Examination")+".pdf",0.45,"Forced fallback: could not verify "+" and ".join(missing)+"."
+            return None,0.0,"Could not verify "+" and ".join(missing)+"; held for review."
         return clean(code+" "+session+" "+year+" Examination")+".pdf",0.99,""
     # Never invent a generic filename. Unidentified PDFs are held for human review.
     return None,0.0,"Document type or required title/session could not be verified; held for review."
