@@ -51,6 +51,7 @@ def title_candidate(text):
     for i,line in enumerate(lines[:24]):
         if not (8<=len(line)<=95) or len(line.split())<2 or len(line.split())>11: continue
         if BAD_LINE.search(line) or CODE_RE.search(line): continue
+        if line.lower() in {"contents","table of contents","references","bibliography","introduction","study guide","tutorial letter","assignment","memorandum","learning outcomes","module outcomes"}: continue
         if re.search(r"[?=<>]{1,}|^\d+[\).]",line): continue
         words=re.findall(r"[A-Za-z]{3,}",line)
         if len(words)<2: continue
@@ -91,8 +92,8 @@ def classify(text,module):
     parts=[code,dtype]
     parts.extend(details)
     if year and year not in " ".join(parts): parts.append(year)
-    if title and title.lower() not in " ".join(parts).lower(): parts.append("_"+title)
-    target=clean(" ".join(parts))+".pdf"
+    base=" ".join(parts)
+    target=clean(base+("_"+title if title and title.lower() not in base.lower() else ""))+".pdf"
     confidence=.93 if code and dtype else .0
     return target,confidence,""
 def run(cmd):
