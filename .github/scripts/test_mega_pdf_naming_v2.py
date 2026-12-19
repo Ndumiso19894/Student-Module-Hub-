@@ -9,7 +9,7 @@ cases = [
     ("AME4801", "AME4801\nEXAMINATION PAPER\nMay/June 2024\nInstructions", "", "AME4801 May-June 2024 Examination.pdf"),
     ("AME4801", "AME4801\nEXAMINATION PAPER\nOct/Nov 2024\nInstructions", "", "AME4801 October-November 2024 Examination.pdf"),
     ("AME4801", "AME4801\nMEMORANDUM\nOCT/NOV 2024", "", "AME4801 October-November 2024 Memorandum.pdf"),
-    ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October 2024 Examination.pdf"),
+    ("AME4801", "AME4801\nPREVIOUS QUESTION PAPER\nOctober 2024", "", "AME4801 October-November 2024 Examination.pdf"),
     ("AME4801", "AME4801\nMEMORANDUM\nMay/June 2024", "", "AME4801 May-June 2024 Memorandum.pdf"),
     ("AME4801", "AME4801\nTEXTBOOK\nAgricultural Economics\n2nd Edition\nContents", "", "Agricultural Economics 2nd Edition.pdf"),
     ("AME4802", "UNIVERSITY EXAMINATIONS\nOct/Nov 2026\nAME4802\nAgricultural Policy Analysis\n100 Marks", "", "AME4802 October-November 2026 Examination.pdf"),
@@ -27,7 +27,12 @@ session_cases = {
     'Oct/Nov 2024': 'October-November',
     'October-November 2024': 'October-November',
     'May & June 2024': 'May-June',
-    'October 2024': 'October',
+    'October 2024': 'October-November',
+    'May 2024': 'May-June',
+    'June 2024': 'May-June',
+    'November 2024': 'October-November',
+    'Jan 2024': 'January-February',
+    'February 2024': 'January-February',
 }
 for source, expected in session_cases.items():
     actual = extract_exam_session(source)
