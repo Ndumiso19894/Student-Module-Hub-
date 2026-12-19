@@ -116,7 +116,7 @@ def extract_exam_session(source):
     return ''
 
 def textbook_title_and_edition(text, original_name=""):
-    title=title_candidate(text)
+    lines=[clean(x) for x in (text or "").splitlines()]
     edition_source=(text or "")+"\n"+(original_name or "").replace("_"," ").replace("-"," ")
     em=re.search(r"\b(1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b|\bedition\s*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+ed\.?\b",edition_source,re.I)
     edition=""
@@ -128,6 +128,23 @@ def textbook_title_and_edition(text, original_name=""):
             edition=f"{n}{suffix} Edition"
         else:
             edition=raw.lower()+" Edition"
+        # In a book's front matter, the title is commonly printed immediately
+        # before "First edition", "2nd edition", etc. Prefer that over author names
+        # or chapter headings on the opening page.
+        before=edition_source[:em.start()].splitlines()
+        for candidate in reversed(before[-18:]):
+            candidate=clean(candidate)
+            words=re.findall(r"[A-Za-z]{3,}",candidate)
+            if not (8<=len(candidate)<=100 and 2<=len(words)<=12): continue
+            if BAD_LINE.search(candidate) or CODE_RE.search(candidate): continue
+            if re.search(r"\b(editor|editors|author|isbn|copyright|publisher|edition|chapter|contents|preface)\b",candidate,re.I): continue
+            if re.search(r"\b(is|are|was|were|should|must|will|may|can|explain|describe|discuss)\b",candidate,re.I): continue
+            title=candidate
+            break
+        else:
+            title=title_candidate(text)
+    else:
+        title=title_candidate(text)
     if title:
         title=re.sub(r"\b(?:1st|2nd|3rd|[4-9]th|\d{1,2}(?:st|nd|rd|th)?)\s+edition\b","",title,flags=re.I).strip()
     return title,edition
@@ -158,10 +175,16 @@ def classify(text,module,original_name=""):
         if not title or not edition:
             return None,0.0,"Textbook title or edition number could not be verified."
         return clean(title+" "+edition)+".pdf",0.96,""
-    is_memo=bool(re.search(r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b",heading,re.I)
-                 or re.search(r"\b(memorand(?:um|a)|memo)\b",original_heading,re.I))
-    is_exam=bool(re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
-                 or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I))
+    # A filename saying MEMO is not sufficient when the PDF is clearly a
+    # revision-class advert or coaching handout rather than an answer memorandum.
+    revision_advert=bool(re.search(r"\b(final\s+)?revision\s+class\b|\bregistration\s+contact\b|\bzoom\b|\bfee\s*:",heading,re.I))
+    is_memo=not revision_advert and bool(
+        re.search(r"\b(memorand(?:um|a)|memo|suggested solutions|marking guideline|model answers?)\b",heading,re.I)
+        or re.search(r"\b(memorand(?:um|a)|memo)\b",original_heading,re.I))
+    is_exam=bool(
+        re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper|university\s+examinations?)\b",heading,re.I)
+        or re.search(r"\b(previous\s+(?:examination\s+)?question\s+paper|question\s+paper|examination\s+paper|exam\s+paper)\b",original_heading,re.I)
+        or re.search(r"\b[A-Z]{3,4}\s?\d{4}\s+.{0,50}\bexamination\b",heading,re.I))
     # Memorandums use the module-only filename requested by the user.
     # Do not append exam sessions or years, even when they appear on the cover.
     if is_memo:
