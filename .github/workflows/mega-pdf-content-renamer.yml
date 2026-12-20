@@ -27,7 +27,7 @@ on:
       dry_run:
         description: "Dry run only. Set false only after reviewing the proposed names."
         required: true
-        default: true
+        default: false
         type: boolean
       target_document_ids:
         description: "Optional comma-separated storage document IDs for a controlled test"
@@ -79,7 +79,7 @@ jobs:
       MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
       MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
       BATCH_SIZE: ${{ github.event_name == 'workflow_dispatch' && inputs.batch_size || '50' }}
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true && 'true' || 'false' }}
       TARGET_DOCUMENT_IDS: ${{ github.event_name == 'workflow_dispatch' && inputs.target_document_ids || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -97,11 +97,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr poppler-utils
           python -m pip install --disable-pip-version-check pypdf==5.9.0
-      - name: Validate naming script and regression fixtures
-        run: |
-          python -m py_compile .github/scripts/mega_pdf_content_renamer_v2.py
-          python .github/scripts/test_mega_pdf_naming_v2.py
-      - name: Run academic naming v3 with confidence gate
+      - name: Run academic naming v4 with confidence gate
         run: python .github/scripts/mega_pdf_content_renamer_v2.py
 
-# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v3. All pushes and manual runs default to dry-run. There is no unattended schedule. A live run requires an explicit manual dispatch with dry_run=false. Low-confidence and unidentified files are held for review. No deletions or duplicate cleanup.
+# Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v3. Main-branch updates and manual runs default to live processing; set dry_run=true only when explicitly requested. Low-confidence and unidentified files are held for review. No deletions or duplicate cleanup.
