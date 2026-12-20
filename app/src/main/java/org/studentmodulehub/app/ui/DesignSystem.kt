@@ -82,13 +82,13 @@ fun HubButton(
 ) {
     val active = enabled && !loading
     val background = when (variant) {
-        HubButtonVariant.Primary -> if (active) Blue else Blue.copy(alpha = 0.45f)
+        HubButtonVariant.Primary -> if (active) Gold else Gold.copy(alpha = 0.45f)
         HubButtonVariant.Secondary -> Surface
         HubButtonVariant.Quiet -> Color.Transparent
         HubButtonVariant.Danger -> if (active) Danger else Danger.copy(alpha = 0.35f)
     }
     val content = when (variant) {
-        HubButtonVariant.Primary -> Color.White
+        HubButtonVariant.Primary -> Color(0xFF202020)
         HubButtonVariant.Danger -> Color.White
         HubButtonVariant.Secondary -> Ink
         HubButtonVariant.Quiet -> AccentText
@@ -212,8 +212,8 @@ fun HubBadge(text: String, color: Color = Teal, background: Color = TealMist) {
 
 @Composable
 fun HubChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) Blue else Surface
-    val fg = if (selected) Color.White else Ink
+    val bg = if (selected) Gold else Surface
+    val fg = Ink
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -222,7 +222,7 @@ fun HubChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(Radius.chip))
             .background(bg)
-            .border(BorderStroke(1.dp, if (selected) Blue else Hairline), RoundedCornerShape(Radius.chip))
+            .border(BorderStroke(1.dp, if (selected) Gold else Hairline), RoundedCornerShape(Radius.chip))
             .clickable(onClickLabel = text, onClick = onClick)
             .padding(horizontal = Space.md, vertical = Space.sm)
     )
@@ -277,11 +277,11 @@ fun HubTextField(
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             keyboardActions = KeyboardActions.Default,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Blue,
+                focusedBorderColor = Gold,
                 unfocusedBorderColor = Hairline,
                 errorBorderColor = Danger,
-                focusedLabelColor = Blue,
-                cursorColor = Blue,
+                focusedLabelColor = Navy,
+                cursorColor = Navy,
                 focusedContainerColor = Surface,
                 unfocusedContainerColor = Surface
             )

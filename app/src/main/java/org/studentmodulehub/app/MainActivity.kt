@@ -411,7 +411,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         val folder = File(context.filesDir, "studymate-downloads")
         folder.listFiles()?.forEach { it.delete() }
         refreshDownloads()
-        message = "Removed Studymate local download copies. Files saved to folders you selected were not deleted."
+        message = "Removed Scholentra local download copies. Files saved to folders you selected were not deleted."
     }
 
     // --- Navigation flows ----------------------------------------------------
@@ -479,7 +479,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         } catch (error: android.content.ActivityNotFoundException) {
             message = "No installed app can open this file type. Install a compatible app and try again."
         } catch (error: Exception) {
-            message = error.message?.takeIf { it.isNotBlank() } ?: "Studymate could not open this downloaded file."
+            message = error.message?.takeIf { it.isNotBlank() } ?: "Scholentra could not open this downloaded file."
         }
     }
 
@@ -818,7 +818,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         run {
             backend.submitModuleRequest(currentProfile.id, code, name, qualification, notes)
             message = "Your module request has been saved. Your email app will open so you can send the notification."
-            val subject = "Studymate - Module request: ${code.trim()}"
+            val subject = "Scholentra - Module request: ${code.trim()}"
             val body = "Module code: ${code.trim()}\nModule name: ${name.trim()}\nQualification: ${qualification.trim()}\nAdditional details: ${notes.trim()}\nStudent email: ${currentProfile.email}"
             val mailUri = android.net.Uri.parse("mailto:msanindumiso@gmail.com?subject=${android.net.Uri.encode(subject)}&body=${android.net.Uri.encode(body)}")
             try {
@@ -932,7 +932,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     (context as? Activity)?.finish()
                 } else {
                     exitArmedAt = now
-                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Studymate") }
+                    scope.launch { snackbarHostState.showSnackbar("Press back again to exit Scholentra") }
                 }
             }
             else -> (context as? Activity)?.finish()
@@ -1275,10 +1275,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 scope.launch {
                                     try {
                                         val update = StudymateUpdater.checkLatest()
-                                        if (update == null) snackbarHostState.showSnackbar("Studymate is up to date.")
+                                        if (update == null) snackbarHostState.showSnackbar("Scholentra is up to date.")
                                         else {
                                             availableUpdate = update
-                                            snackbarHostState.showSnackbar("Studymate ${update.versionName} is available.")
+                                            snackbarHostState.showSnackbar("Scholentra ${update.versionName} is available.")
                                         }
                                     } catch (_: Exception) {
                                         snackbarHostState.showSnackbar("Could not check for updates. Check your connection and try again.")
@@ -1397,7 +1397,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         )
 
                         else -> Column(Modifier.fillMaxWidth().padding(Space.gutter)) {
-                            ScreenLead("Studymate", "This screen is not available.")
+                            ScreenLead("Scholentra", "This screen is not available.")
                             Spacer(Modifier.height(Space.md))
                             HubButton(label = "Go home", onClick = { resetTo(Screen(Routes.HOME, label = "Home")) })
                         }
@@ -1417,14 +1417,14 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     availableUpdate?.let { update ->
         AlertDialog(
             onDismissRequest = { if (!updateBusy) { dismissedUpdateVersion = update.versionName; prefs.edit().putString("dismissed_update_version", update.versionName).apply(); availableUpdate = null } },
-            title = { Text("Studymate update available") },
+            title = { Text("Scholentra update available") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Version " + update.versionName + " is ready to install.")
                     if (update.notes.isNotBlank()) Text(update.notes, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                     if (updateBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (updateMessage.isNotBlank()) Text(updateMessage, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
-                    Text("Android will ask you to confirm installation. Studymate cannot silently replace an installed app outside Google Play.")
+                    Text("Android will ask you to confirm installation. Scholentra cannot silently replace an installed app outside Google Play.")
                 }
             },
             confirmButton = {
@@ -1434,7 +1434,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         try {
                             if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
                                 context.startActivity(StudymateUpdater.installPermissionIntent(context))
-                                updateMessage = "Allow installs from Studymate in Android settings, return here, then tap Install update."
+                                updateMessage = "Allow installs from Scholentra in Android settings, return here, then tap Install update."
                             } else {
                                 StudymateUpdater.install(context, existing, update)
                             }
