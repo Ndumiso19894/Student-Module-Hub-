@@ -2,7 +2,7 @@ const CACHE="scholentra-static-v25";
 const CORE=[
  "./","./index.html","./guide.html","./student-services.html","./unisa-how-to.html",
  "./student-assistant.html","./assets/site.css?v=3","./assets/site-redesign.css?v=20",
- "./assets/student-tools.css?v=1","./assets/site.js?v=6","./assets/student-assistant.js?v=1",
+ "./assets/student-tools.css?v=1","./assets/site.js?v=6","./assets/global-search.js","./assets/student-assistant.js?v=1",
  "./assets/brand-mark.svg","./assets/guide-images/guide-applications.jpg",
  "./assets/guide-images/guide-admission.jpg","./assets/guide-images/guide-registration.jpg",
  "./assets/guide-images/guide-module-planning.jpg","./assets/guide-images/guide-online-portals.jpg",
