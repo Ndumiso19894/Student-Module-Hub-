@@ -752,11 +752,18 @@ async def finish_download_group(client, supabase_request, chat_id: str):
         "GET", "telegram_group_candidates",
         params={"select": "id,membership_origin", "telegram_chat_id": f"eq.{chat_id}", "is_selected": "eq.true"},
     )
-    origin = (
-        (group_rows[0].get("membership_origin") if group_rows else None)
-        or (candidate_rows[0].get("membership_origin") if candidate_rows else None)
-        or "pre_existing"
-    )
+    # Candidate rows record the collector's explicit join action. Prefer that
+    # provenance when reconciling, because older telegram_groups rows can retain
+    # a stale pre_existing value from the initial dialog sync.
+    origins = {
+        str(value or "").strip()
+        for value in (
+            group_rows[0].get("membership_origin") if group_rows else None,
+            candidate_rows[0].get("membership_origin") if candidate_rows else None,
+        )
+        if value
+    }
+    origin = "joined_by_app" if "joined_by_app" in origins else "pre_existing"
     # A group that was already in the account before the collector selected it
     # is not owned by this workflow. Preserve membership and its Telegram dialog.
     if origin == "pre_existing":
