@@ -1,0 +1,63 @@
+/* Scholentra visual refresh: richer public cards and a more visual admin workspace. */
+.visual-feature-grid{align-items:stretch}
+.visual-feature-card{position:relative;overflow:hidden;padding:0 0 20px!important;border-radius:12px!important;box-shadow:0 8px 26px rgba(12,21,32,.07)!important;transition:transform .2s ease,box-shadow .2s ease}
+.visual-feature-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(12,21,32,.12)!important}
+.visual-feature-image{display:block;position:relative;height:158px;overflow:hidden;background:#14283f}
+.visual-feature-image:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,31,.02) 35%,rgba(8,18,31,.72))}
+.visual-feature-image img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.visual-feature-card:hover .visual-feature-image img{transform:scale(1.045)}
+.visual-feature-image>span{position:absolute;z-index:1;left:16px;bottom:13px;color:#fff;font-size:.65rem;font-weight:800;letter-spacing:.14em}
+.visual-feature-card .home-feature-icon{position:absolute;top:170px;right:16px;width:30px;height:30px;display:grid;place-items:center;border:1px solid rgba(197,163,91,.55);border-radius:50%;background:#14283f;color:#e3c77f;font-size:.7rem}
+.visual-feature-card>strong,.visual-feature-card>span:not(.visual-feature-image):not(.home-feature-icon),.visual-feature-card>b{display:block;margin-left:19px;margin-right:19px}
+.visual-feature-card>strong{margin-top:19px}
+.visual-feature-card>span:not(.visual-feature-image):not(.home-feature-icon){margin-top:7px;min-height:48px}
+.visual-feature-card>b{margin-top:16px;color:#92702f}
+.sg-carousel{background:#101f31}
+.sg-slide{isolation:isolate}
+.sg-photo{filter:saturate(.88)}
+.sg-copy{backdrop-filter:blur(2px)}
+.unisa-dates-section{position:relative;background:linear-gradient(135deg,#f7f5ef 0%,#ece8df 100%);border-block:1px solid #e4ded1}
+.unisa-dates-head h2,.home-section-heading .section-title,.home-quick .section-title{color:#14283f}
+.home-quick{background:#f8f7f3}
+.home-about .about-block{position:relative}
+.home-about .about-block:before{content:"SCHOLENTRA";display:block;margin:0 auto 15px;width:max-content;padding:6px 12px;border:1px solid rgba(197,163,91,.55);border-radius:99px;color:#92702f;font-size:.65rem;font-weight:800;letter-spacing:.18em}
+.home-feature-card:focus-visible{outline:3px solid #c5a35b;outline-offset:3px}
+.smh-admin{--smh-navy:#10243a;--smh-gold:#c5a35b}
+.smh-admin-menu{gap:16px}
+.smh-admin-group{padding:13px 0 2px;border-bottom:1px solid #e6dfd1}
+.smh-admin-card{min-height:176px;padding:20px 20px 18px 78px;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#faf9f5 100%);box-shadow:0 5px 18px rgba(16,36,58,.055);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.smh-admin-card:hover{transform:translateY(-2px);border-color:#c5a35b;box-shadow:0 12px 26px rgba(16,36,58,.10)}
+.smh-admin-card-icon{position:absolute;left:20px;top:22px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(197,163,91,.5);border-radius:12px;background:linear-gradient(145deg,#142c46,#0d1d30);color:#e6c982;font-size:1.35rem;font-weight:600;box-shadow:0 4px 12px rgba(16,36,58,.16)}
+.smh-admin-card-arrow{right:18px;top:15px}
+.smh-admin-card strong{font-family:Georgia,serif;font-size:1.12rem}
+.smh-admin-card b{display:inline-flex;align-items:center;gap:7px;margin-top:8px}
+.smh-admin-head{padding:18px 0 26px}
+.smh-admin-head h1{letter-spacing:-.025em}
+.smh-admin-panel{padding:22px;border-radius:12px;box-shadow:0 6px 20px rgba(16,36,58,.045)}
+.smh-admin-panel h2{font-size:1.3rem}
+.smh-admin-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.smh-admin-stats>div,.smh-metric-card{position:relative;min-height:104px;padding:17px;border:1px solid #e6e0d4;border-radius:10px;background:linear-gradient(145deg,#fff,#faf9f5);box-shadow:0 3px 12px rgba(16,36,58,.035)}
+.smh-admin-stats strong,.smh-metric-card strong{display:block;margin-top:6px;font-size:1.8rem;line-height:1.15;color:#14283f;font-variant-numeric:tabular-nums}
+#admin-insights-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.smh-metric-card>span{display:block;color:#647181;font-size:.82rem;line-height:1.35}
+.smh-metric-track,.smh-coverage-row>i{display:block;height:6px;margin-top:13px;overflow:hidden;border-radius:20px;background:#ece9e1}
+.smh-metric-track>i,.smh-coverage-row>i>i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#14283f,#c5a35b)}
+.smh-coverage-chart{margin-top:18px;padding:19px;border:1px solid #e6e0d4;border-radius:11px;background:#fbfaf7}
+.smh-coverage-chart h3{margin:0 0 16px;color:#14283f;font:600 1.05rem Georgia,serif}
+.smh-coverage-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;margin:12px 0}
+.smh-coverage-row>span{font-size:.84rem;color:#48576a}
+.smh-coverage-row>strong{font-size:.82rem;color:#14283f;font-variant-numeric:tabular-nums}
+.smh-coverage-row>i{grid-column:1/-1;margin-top:2px;height:8px}
+.smh-admin-row,.smh-admin-status{border-radius:10px}
+.smh-admin-form{border-radius:12px;box-shadow:0 5px 18px rgba(16,36,58,.045)}
+@media(max-width:620px){
+ .visual-feature-image{height:145px}
+ .visual-feature-card .home-feature-icon{top:157px}
+ .smh-admin-menu{grid-template-columns:1fr}
+ .smh-admin-card{min-height:150px;padding-left:72px}
+ .smh-admin-card-icon{left:16px;top:18px}
+ .smh-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-insights-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .smh-metric-card{min-height:94px;padding:13px}
+}
+@media(prefers-reduced-motion:reduce){.visual-feature-card,.visual-feature-image img,.smh-admin-card{transition:none!important}}
