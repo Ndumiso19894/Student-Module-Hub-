@@ -29,8 +29,8 @@ val SoftGold = Color(0xFFFFE766)
 val PaleGold = Color(0xFFFFF9D6)
 val AccentText = Color(0xFF172B40)
 
-val Blue = Color(0xFFFFD400)
-val BlueBright = Color(0xFFEAC300)
+val Blue = Color(0xFF172B40)
+val BlueBright = Color(0xFF243D57)
 val BlueMist = Color(0xFFFFF4B8)
 
 val Teal = Color(0xFF0F766E)
