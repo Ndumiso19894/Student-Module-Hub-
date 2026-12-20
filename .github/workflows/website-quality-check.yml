@@ -6,6 +6,7 @@ on:
       - "docs-site/**"
       - "supabase/migrations/**"
       - ".github/workflows/website-quality-check.yml"
+      - "scripts/monitor_unisa_dates.py"
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check changed website JavaScript
+      - name: Check website JavaScript
         run: |
           for file in \
             docs-site/assets/site.js \
@@ -35,10 +36,13 @@ jobs:
             docs-site/assets/admin-insights.js \
             docs-site/assets/library-actions.js \
             docs-site/assets/related-materials.js \
-            docs-site/assets/community.js \\\n            docs-site/assets/unisa-important-dates.js; do
+            docs-site/assets/community.js \
+            docs-site/assets/unisa-important-dates.js; do
             node --check "$file"
           done
-      - name: Validate daily UNISA monitor Python syntax\n        run: python -m py_compile scripts/monitor_unisa_dates.py\n      - name: Validate website metadata files
+      - name: Validate daily UNISA monitor Python syntax
+        run: python -m py_compile scripts/monitor_unisa_dates.py
+      - name: Validate website metadata files
         run: |
           python - <<'PY'
           import json
