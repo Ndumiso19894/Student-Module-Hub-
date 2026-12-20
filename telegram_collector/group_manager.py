@@ -750,7 +750,7 @@ async def finish_download_group(client, supabase_request, chat_id: str):
     )
     candidate_rows = supabase_request(
         "GET", "telegram_group_candidates",
-        params={"select": "id,membership_origin", "telegram_chat_id": f"eq.{chat_id}", "is_selected": "eq.true"},
+        params={"select": "id,membership_origin", "telegram_chat_id": f"eq.{chat_id}"},
     )
     # Candidate rows record the collector's explicit join action. Prefer that
     # provenance when reconciling, because older telegram_groups rows can retain
