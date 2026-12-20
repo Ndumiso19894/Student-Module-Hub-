@@ -163,6 +163,10 @@ jobs:
           MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
           MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
           MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+          MEGA6_EMAIL: ${{ secrets.MEGA6_EMAIL }}
+          MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
+          MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
+          MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         shell: bash
@@ -257,6 +261,8 @@ jobs:
           configure_mega_remote "mega3" "MEGA3_EMAIL" "MEGA3_PASSWORD" || echo "::warning::MEGA3 is unavailable; continuing with the remaining verified storage accounts."
           configure_mega_remote "mega4" "MEGA4_EMAIL" "MEGA4_PASSWORD" || echo "::warning::MEGA4 is unavailable; continuing with the remaining verified storage accounts."
           configure_mega_remote "mega5" "MEGA5_EMAIL" "MEGA5_PASSWORD" || echo "::warning::MEGA5 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega6" "MEGA6_EMAIL" "MEGA6_PASSWORD" || echo "::warning::MEGA6 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega7" "MEGA7_EMAIL" "MEGA7_PASSWORD" || echo "::warning::MEGA7 is unavailable; continuing with the remaining verified storage accounts."
           rclone listremotes
           
       - name: Install Python dependencies
@@ -271,7 +277,7 @@ jobs:
           # Private credentials/session/state stay on the primary gdrive remote.
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
           # Google Drive remains configured for separate assets such as thumbnails.
-          # The document router accepts only MEGA4, then MEGA5; no Drive fallback.
+          # The document router accepts MEGA4, then MEGA5, MEGA6 and MEGA7; no Drive fallback.
           IMPORTS_REMOTE: "gdrive:student-module-hub"
           DOWNLOAD_CONCURRENCY: "3"
           UPLOAD_CONCURRENCY: "2"
