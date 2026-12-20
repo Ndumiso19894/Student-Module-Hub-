@@ -53,7 +53,7 @@ internal object StudymateUpdater {
             connection.readTimeout = 20000
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            connection.setRequestProperty("User-Agent", "Studymate-Android")
+            connection.setRequestProperty("User-Agent", "Scholentra-Android")
             if (connection.responseCode !in 200..299) return@withContext null
             val release = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
             if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@withContext null
@@ -142,7 +142,7 @@ internal object StudymateUpdater {
         try {
             connection.connectTimeout = 20000
             connection.readTimeout = 180000
-            connection.setRequestProperty("User-Agent", "Studymate-Android")
+            connection.setRequestProperty("User-Agent", "Scholentra-Android")
             connection.setRequestProperty("Accept", "application/octet-stream")
             val status = connection.responseCode
             if (status !in 200..299) throw java.io.IOException("Could not download the update (HTTP $status).")
@@ -176,7 +176,7 @@ internal object StudymateUpdater {
             }
             if (!isValidDownloadedApk(context, apk, update)) {
                 apk.delete()
-                throw java.io.IOException("The downloaded package does not match this Studymate update. Please try again.")
+                throw java.io.IOException("The downloaded package does not match this Scholentra update. Please try again.")
             }
             apk
         } catch (error: Exception) {
@@ -206,7 +206,7 @@ internal object StudymateUpdater {
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Notifications when a new Studymate version is available"
+                    description = "Notifications when a new Scholentra version is available"
                 }
             )
         }
@@ -217,9 +217,9 @@ internal object StudymateUpdater {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Studymate " + update.versionName + " is available")
-            .setContentText("Open Studymate to download and install the update.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("A new version of Studymate is ready. Open Studymate to download and install it."))
+            .setContentTitle("Scholentra " + update.versionName + " is available")
+            .setContentText("Open Scholentra to download and install the update.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("A new version of Scholentra is ready. Open Scholentra to download and install it."))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
