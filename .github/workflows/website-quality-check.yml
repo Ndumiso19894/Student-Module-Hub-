@@ -31,6 +31,10 @@ jobs:
             docs-site/assets/study-planner.js \
             docs-site/assets/academic-progress.js \
             docs-site/assets/revision-centre.js \
+            docs-site/assets/study-space.js \
+            docs-site/assets/admin-insights.js \
+            docs-site/assets/library-actions.js \
+            docs-site/assets/related-materials.js \
             docs-site/assets/community.js; do
             node --check "$file"
           done
@@ -48,4 +52,4 @@ jobs:
           PY
       - name: Verify private pages are not in the sitemap
         run: |
-          ! grep -E '<loc>https://scholentra\\.co\\.za/(dashboard|admin|study-planner|academic-progress|revision-centre|community|modules|materials|catalogue|account|my-orders)(/|</loc>)' docs-site/sitemap.xml
+          ! grep -E '<loc>https://scholentra\\.co\\.za/(dashboard|admin|admin-insights|study-planner|academic-progress|revision-centre|study-space|community|modules|materials|catalogue|account|my-orders)(\\.html)?(/|</loc>)' docs-site/sitemap.xml
