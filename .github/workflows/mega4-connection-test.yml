@@ -1,0 +1,65 @@
+name: Student Module Hub - MEGA4 connection verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mega4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install current rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          rclone version
+      - name: Configure MEGA4 securely
+        env:
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          test -n "${MEGA4_EMAIL:-}" -a -n "${MEGA4_PASSWORD:-}" || { echo "::error::MEGA4 credentials are missing."; exit 1; }
+          if [[ "$MEGA4_EMAIL" != "ndumisombayi8@gmail.com" ]]; then
+            echo "::error::MEGA4_EMAIL does not match the registered MEGA4 account. No storage changes made."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          obscured_password="$(rclone obscure "$MEGA4_PASSWORD")"
+          {
+            printf '[mega4]\n'
+            printf 'type = mega\n'
+            printf 'user = %s\n' "$MEGA4_EMAIL"
+            printf 'pass = %s\n' "$obscured_password"
+          } > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          unset MEGA4_PASSWORD obscured_password
+          echo "MEGA4 remote configured securely."
+      - name: Verify MEGA4 login and quota (read-only)
+        shell: bash
+        run: |
+          set +x
+          rclone lsd mega4: >/dev/null
+          echo "MEGA4 authentication and root listing succeeded."
+          rclone about mega4: --json > "$RUNNER_TEMP/mega4-quota.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"mega4-quota.json"
+          d=json.loads(p.read_text())
+          free=d.get("free")
+          if not isinstance(free,(int,float)) or free <= 0:
+              raise SystemExit("MEGA4 returned no positive free-space value.")
+          print("MEGA4 quota verified.")
+          print(f"Free bytes: {int(free)}")
+          for k in ("used","total"):
+              if isinstance(d.get(k),(int,float)):
+                  print(f"{k.capitalize()} bytes: {int(d[k])}")
+          PY
