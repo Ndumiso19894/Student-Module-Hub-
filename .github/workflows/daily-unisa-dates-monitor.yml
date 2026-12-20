@@ -1,5 +1,10 @@
 name: Daily UNISA important-dates monitor
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/monitor_unisa_dates.py"
+      - ".github/workflows/daily-unisa-dates-monitor.yml"
   schedule:
     - cron: "0 5 * * *"
   workflow_dispatch:
