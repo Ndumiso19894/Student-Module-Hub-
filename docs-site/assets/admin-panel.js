@@ -16,7 +16,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     ["STUDY LIBRARY","Drive material importer","Scan PDFs and approve or reject uncertain module matches.","importer",["importer","scan","pdf review","material identification"]],
     ["CATALOGUE","Module catalogue","Add or manage colleges, qualifications and module records.","qualifications",["catalogue","colleges","qualifications","modules"]],
     ["CATALOGUE","Archived UNISA catalogue","Review preserved catalogue records that are hidden from student browsing.","archive",["archive","archived"]],
-    ["MEDIA & COMMUNICATION","Featured YouTube / media","Choose the video highlighted in the student video section.","youtube",["youtube","media","featured video"]]
+    ["MEDIA & COMMUNICATION","Featured YouTube / media","Choose the video highlighted in the student video section.","youtube",["youtube","media","featured video"]],
+    ["STUDENT COMMUNITY","Community moderation","Review student discussions and replies before they are published.","community",["community","posts","replies","moderation"]]
   ];
   const btn=(label,action,cls="secondary")=>'<button class="button '+cls+'" data-action="'+action+'">'+label+'</button>';
   function frame(title,lead,body){root.innerHTML='<div class="smh-admin"><header class="smh-admin-head"><div><span class="smh-admin-kicker">STUDENT MODULE HUB · ADMINISTRATION</span><h1>'+title+'</h1><p>'+lead+'</p></div>'+btn("Back to admin menu","menu")+'</header><div id="smh-admin-notice" role="status"></div>'+body+'</div>';bind();}
@@ -47,7 +48,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Expanded administration centre: these controls mirror the existing Android admin backend.
   async function dashboard(){
-    const specs=[["profiles","Student accounts"],["qualifications","Qualifications"],["modules","Modules"],["documents","Study documents"],["storage_accounts","Storage destinations"],["telegram_worker_jobs","Telegram jobs"]];
+    const specs=[["profiles","Student accounts"],["qualifications","Qualifications"],["modules","Modules"],["documents","Study documents"],["storage_accounts","Storage destinations"],["telegram_worker_jobs","Telegram jobs"],["study_planner_tasks","Planner tasks"],["community_posts","Community discussions"]];
     const metrics=await Promise.all(specs.map(async ([table,label])=>{try{const r=await db.from(table).select("id",{count:"exact",head:true});return {label,count:r.count,error:r.error?.message};}catch(e){return {label,error:e.message};}}));
     let control=null,worker=null;
     try{const r=await db.from("telegram_collection_control").select("*").eq("id",1).maybeSingle();control=r.data;}catch(e){}
@@ -124,8 +125,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(mode==="reject"){const {data,error}=await db.functions.invoke("drive-importer",{body:{action:"reject",candidate_id:id}});if(error)throw error;note("Candidate rejected.");await importer();return;}
     if(mode==="approve"){const title=el("imp-title-"+id)?.value||"";const moduleId=el("imp-module-"+id)?.value||"";const category=el("imp-cat-"+id)?.value||"Other Study Materials";const {data,error}=await db.functions.invoke("drive-importer",{body:{action:"approve",candidate_id:id,module_id:moduleId,category,title}});if(error)throw error;if(!data?.imported)throw new Error(data?.error||"The material was not imported.");note("Imported as an unpublished material.");await importer();}
   }
+  async function community(){
+    try{
+      const [posts,replies]=await Promise.all([
+        db.from("community_posts").select("id,display_name,title,body,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100),
+        db.from("community_replies").select("id,post_id,display_name,body,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(150)
+      ]);
+      if(posts.error)throw posts.error;if(replies.error)throw replies.error;
+      const postRows=posts.data||[],replyRows=replies.data||[];
+      const html='<section class="smh-admin-panel"><h2>Pending discussions ('+postRows.length+')</h2><div class="smh-admin-list">'+(postRows.length?postRows.map(x=>'<article class="smh-admin-row"><strong>'+esc(x.title)+'</strong><span>'+esc(x.display_name||"Student")+' · '+esc((x.created_at||"").slice(0,10))+'</span><p>'+esc(x.body)+'</p><div class="smh-admin-actions"><button class="button primary" data-community-kind="post" data-community-id="'+x.id+'" data-community-status="approved">Approve</button><button class="button secondary" data-community-kind="post" data-community-id="'+x.id+'" data-community-status="rejected">Reject</button></div></article>').join(""):'<p class="smh-admin-empty">No pending discussions.</p>')+'</div></section><section class="smh-admin-panel"><h2>Pending replies ('+replyRows.length+')</h2><div class="smh-admin-list">'+(replyRows.length?replyRows.map(x=>'<article class="smh-admin-row"><strong>'+esc(x.display_name||"Student")+'</strong><small>Discussion: '+esc(x.post_id)+'</small><p>'+esc(x.body)+'</p><div class="smh-admin-actions"><button class="button primary" data-community-kind="reply" data-community-id="'+x.id+'" data-community-status="approved">Approve</button><button class="button secondary" data-community-kind="reply" data-community-id="'+x.id+'" data-community-status="rejected">Reject</button></div></article>').join(""):'<p class="smh-admin-empty">No pending replies.</p>')+'</div></section>';
+      frame("Community moderation","Review every submission before it appears to students.",html);
+      root.querySelectorAll("[data-community-id]").forEach(b=>b.addEventListener("click",async()=>{
+        b.disabled=true;const table=b.dataset.communityKind==="post"?"community_posts":"community_replies";
+        const result=await db.from(table).update({status:b.dataset.communityStatus}).eq("id",b.dataset.communityId);
+        if(result.error){b.disabled=false;note(result.error.message,true);return;}
+        note("Submission "+b.dataset.communityStatus+".");await community();
+      }));
+    }catch(e){frame("Community moderation","The moderation queue could not be loaded.",'<p class="smh-admin-error">'+esc(e.message)+'</p>');}
+  }
+
   async function adminAction(actionName){
     if(actionName==="dashboard"){await dashboard();return;}
+    if(actionName==="community"){await community();return;}
     if(actionName==="importer"){await importer();return;}
     if(actionName.startsWith("importer:")){await importerAction(actionName);return;}
     if(actionName.startsWith("storage:save:")){const id=actionName.split(":")[2];const reserve=Number(el("reserve-"+id)?.value);const enabled=!!el("enabled-"+id)?.checked;if(!Number.isFinite(reserve)||reserve<0||reserve>100)throw new Error("Reserve must be between 0 and 100 GB.");const {error}=await db.from("storage_accounts").update({reserve_bytes:Math.round(reserve*1073741824),enabled,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;note("Storage settings saved. Routing priority was not changed.");await storage();return;}

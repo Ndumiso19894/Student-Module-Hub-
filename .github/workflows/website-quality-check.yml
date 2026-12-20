@@ -1,0 +1,49 @@
+name: Scholentra website quality checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs-site/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/website-quality-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  website-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check changed website JavaScript
+        run: |
+          for file in \
+            docs-site/assets/site.js \
+            docs-site/assets/portal.js \
+            docs-site/assets/modules.js \
+            docs-site/assets/materials.js \
+            docs-site/assets/admin-panel.js \
+            docs-site/assets/global-search.js \
+            docs-site/sw.js \
+            docs-site/assets/student-assistant.js \
+            docs-site/assets/study-planner.js \
+            docs-site/assets/community.js; do
+            node --check "$file"
+          done
+      - name: Validate website metadata files
+        run: |
+          python - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          json.loads(Path("docs-site/manifest.webmanifest").read_text())
+          ET.parse("docs-site/sitemap.xml")
+          for name in ("robots.txt", "sitemap.xml", "manifest.webmanifest"):
+              assert Path("docs-site", name).is_file(), name
+          print("Manifest, sitemap and robots file checks passed.")
+          PY
+      - name: Verify private pages are not in the sitemap
+        run: |
+          ! grep -E '<loc>https://scholentra\\.co\\.za/(dashboard|admin|study-planner|community|modules|materials|catalogue|account|my-orders)(/|</loc>)' docs-site/sitemap.xml
