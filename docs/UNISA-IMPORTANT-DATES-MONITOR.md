@@ -6,10 +6,9 @@ The daily GitHub Actions workflow checks the official UNISA pages configured in 
 
 Configure these in GitHub → Settings → Secrets and variables → Actions:
 
-- `SUPABASE_URL`: the Scholentra Supabase project URL.
 - `SUPABASE_SERVICE_ROLE_KEY`: the project service-role key. Store it only as a GitHub Actions secret; never commit it or expose it in browser code.
 
-The workflow can also be started manually from Actions → Daily UNISA important-dates monitor → Run workflow.
+Only the `SUPABASE_SERVICE_ROLE_KEY` secret is required. The Scholentra project URL is configured as a non-secret default in the script.\n\nThe workflow can also be started manually from Actions → Daily UNISA important-dates monitor → Run workflow.
 
 ## Review and publishing
 
