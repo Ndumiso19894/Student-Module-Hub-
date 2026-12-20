@@ -65,7 +65,7 @@ jobs:
   rename:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 360
     env:
       SUPABASE_URL: https://kcejjvrbuuynwxobafzg.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -98,7 +98,25 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr poppler-utils
           python -m pip install --disable-pip-version-check pypdf==5.9.0
-      - name: Run academic naming v4 with confidence gate
-        run: python .github/scripts/mega_pdf_content_renamer_v2.py
+      - name: Process consecutive batches until the queue is empty
+        shell: bash
+        run: |
+          set -euo pipefail
+          batch=1
+          while [ "$batch" -le 200 ]; do
+            echo "========== RENAMING BATCH $batch (up to 50 PDFs) =========="
+            output="$(python .github/scripts/mega_pdf_content_renamer_v2.py 2>&1)" || {
+              printf '%s\\n' "$output"
+              exit 1
+            }
+            printf '%s\\n' "$output"
+            if grep -Fq '"message":"No PDFs remain for naming version 4."' <<< "$output"; then
+              echo "Queue empty. All eligible batches have been processed."
+              exit 0
+            fi
+            batch=$((batch + 1))
+          done
+          echo "Stopped at the 200-batch safety limit. Re-run to continue remaining eligible PDFs."
+          exit 0
 
 # Batch mode: process up to 50 eligible PDFs not already recorded in mega_pdf_rename_jobs v3. Main-branch updates and manual runs default to live processing; set dry_run=true only when explicitly requested. Low-confidence and unidentified files are held for review. No deletions or duplicate cleanup.
