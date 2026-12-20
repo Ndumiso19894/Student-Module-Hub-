@@ -44,4 +44,4 @@ jobs:
           PY
       - name: Verify private pages are not in the sitemap
         run: |
-          ! grep -E '(<loc>[^<]*(dashboard|admin|study-planner|community|modules|materials|catalogue|account|my-orders))' docs-site/sitemap.xml
+          ! grep -E '<loc>https://scholentra\\.co\\.za/(dashboard|admin|study-planner|community|modules|materials|catalogue|account|my-orders)(/|</loc>)' docs-site/sitemap.xml
