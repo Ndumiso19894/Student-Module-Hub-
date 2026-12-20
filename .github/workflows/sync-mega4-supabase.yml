@@ -1,14 +1,22 @@
 name: Sync MEGA4 credentials to Supabase
 
 on:
+  push:
+    paths:
+      - ".github/workflows/sync-mega4-supabase.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: sync-mega4-supabase-secrets
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: supabase/setup-cli@v1
         with:
@@ -18,9 +26,13 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
           MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+        shell: bash
         run: |
           set -euo pipefail
+          set +x
           test -n "$SUPABASE_ACCESS_TOKEN"
           test -n "$MEGA4_EMAIL"
           test -n "$MEGA4_PASSWORD"
           supabase secrets set --project-ref kcejjvrbuuynwxobafzg --yes "MEGA4_EMAIL=$MEGA4_EMAIL" "MEGA4_PASSWORD=$MEGA4_PASSWORD"
+          unset MEGA4_EMAIL MEGA4_PASSWORD SUPABASE_ACCESS_TOKEN
+          echo "MEGA4 secrets synchronized."
