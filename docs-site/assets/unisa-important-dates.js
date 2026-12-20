@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const statusFor=x=>{const open=daysUntil(x.opens_on),close=daysUntil(x.closes_on),todayOpen=open===null?null:open<=0,todayClose=close===null?null:close<=0;
   if(x.status==="cancelled")return {label:"Cancelled",tone:"muted",count:null,verb:""};
   if(x.status==="closed"||(todayClose&&close<0))return {label:"Closed",tone:"muted",count:null,verb:""};
-  if(todayOpen&&(!todayClose||close>=0)){if(close!==null&&close<=Number(x.closing_alert_days||14))return {label:close===0?"Closes today":"Closing soon",tone:"warning",count:close,verb:"until closing"};return {label:"Open now",tone:"success",count:null,verb:""};}
+  if(open===null&&close!==null&&close>=0){if(close<=Number(x.closing_alert_days||14))return {label:close===0?"Closes today":"Closing soon",tone:"warning",count:close,verb:"until closing"};return {label:"Open period",tone:"success",count:null,verb:""};}if(todayOpen&&(!todayClose||close>=0)){if(close!==null&&close<=Number(x.closing_alert_days||14))return {label:close===0?"Closes today":"Closing soon",tone:"warning",count:close,verb:"until closing"};return {label:"Open now",tone:"success",count:null,verb:""};}
   if(open!==null&&open>=0&&open<=Number(x.opening_alert_days||14))return {label:open===0?"Opens today":"Opening soon",tone:"info",count:open,verb:"until opening"};
   return {label:"Upcoming",tone:"muted",count:null,verb:""};
  };
