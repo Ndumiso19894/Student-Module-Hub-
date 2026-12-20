@@ -1,5 +1,12 @@
 name: Scholentra website quality checks
 on:
+  push:
+    branches: [main]
+    paths:
+      - "docs-site/**"
+      - "supabase/migrations/**"
+      - "scripts/monitor_unisa_dates.py"
+      - ".github/workflows/website-quality-check.yml"
   pull_request:
     branches: [main]
     paths:
