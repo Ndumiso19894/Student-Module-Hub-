@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 
-BASE=os.environ["SUPABASE_URL"].rstrip("/")
+BASE=os.environ.get("SUPABASE_URL","https://kcejjvrbuuynwxobafzg.supabase.co").rstrip("/")
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 HEAD={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"}
 KEYWORDS=("application","registration","examination","exam","closing date","opening date","academic calendar","semester","nsfas","results","deadline")
