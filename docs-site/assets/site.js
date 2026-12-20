@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded",function(){
       {href:"student-assistant.html",label:"Student assistant",active:page==="student-assistant.html"},
       {href:"study-planner.html",label:"Study planner",active:page==="study-planner.html"},
       {href:"academic-progress.html",label:"Academic progress",active:page==="academic-progress.html"},
+      {href:"revision-centre.html",label:"Revision centre",active:page==="revision-centre.html"},
       {href:"community.html",label:"Community",active:page==="community.html"},
       {href:"student-services.html",label:"Student services",active:page==="student-services.html"},
       {href:"assignment-support.html",label:"Assignment support",active:page==="assignment-support.html"},
@@ -107,3 +108,4 @@ document.addEventListener("DOMContentLoaded",function(){
     }
   });
 });
+.revision-filters{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#7a8491;font-size:.84rem}.revision-filters input{flex:1;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #d5d9de;border-radius:8px;background:#fff}.revision-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.revision-card{padding:16px;border:1px solid #e4dfd4;border-radius:12px;background:#fff}.revision-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.revision-card-head strong{color:#14283f}.revision-card-head span{color:#8a692f;font-size:.8rem}.revision-card p,.revision-face p{color:#526174;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.revision-card details{padding:10px 0;border-top:1px solid #eeeae2}.revision-card summary{color:#8a692f;font-weight:700;cursor:pointer}.revision-practice{margin:12px 0;padding:20px;border:1px solid #e4dfd4;border-radius:14px;background:#fff}.revision-face{margin-top:12px;padding:16px;border-radius:10px;background:#f8f7f3}.revision-face strong{color:#8a692f;font-size:.74rem;letter-spacing:.08em}.revision-face p{margin-bottom:0}.revision-answer{border-left:3px solid #b28a43}@media(max-width:650px){.revision-list{grid-template-columns:1fr}.revision-filters{align-items:stretch;flex-direction:column}}
