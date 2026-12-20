@@ -20,15 +20,15 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const items=(result.data||[]).map(x=>({...x,view:state(x)})).filter(x=>x.view).sort((a,b)=>{const rank={warning:0,info:1,success:2};return rank[a.view.tone]-rank[b.view.tone]||a.display_priority-b.display_priority;}).slice(0,8);
  if(!items.length){root.innerHTML='<div class="uid-empty">No upcoming UNISA deadlines at the moment.</div>';return;}
  let index=0,timer=null,paused=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- root.innerHTML='<div class="uid-stage" aria-live="polite" aria-atomic="true"></div><div class="uid-controls"><span class="uid-position"></span><div class="uid-dots" aria-label="Choose announcement"></div><button type="button" class="uid-prev" aria-label="Previous announcement">‹</button><button type="button" class="uid-pause" aria-label="Pause announcements">Ⅱ</button><button type="button" class="uid-next" aria-label="Next announcement">›</button></div>';
- const stage=root.querySelector(".uid-stage"),position=root.querySelector(".uid-position"),dots=root.querySelector(".uid-dots"),pause=root.querySelector(".uid-pause");
- const paint=()=>{const x=items[index],v=x.view;stage.innerHTML='<article class="uid-card uid-'+v.tone+'"><div class="uid-main"><span class="uid-category">'+esc(category[x.category]||"Important date")+' · '+esc(x.academic_year)+'</span><h3>'+esc(x.title)+'</h3><span class="uid-status">'+esc(v.label)+'</span></div>'+(v.count===null?"":'<div class="uid-countdown"><strong>'+v.count+'</strong><span>'+esc(v.verb)+'</span></div>')+'</article>';position.textContent=(index+1).toString().padStart(2,"0")+" / "+items.length;[...dots.children].forEach((b,i)=>b.setAttribute("aria-current",String(i===index)));};
+ root.innerHTML='<div class="uid-stage" aria-live="polite" aria-atomic="true"></div><div class="uid-controls"><div class="uid-dots" aria-label="Choose announcement"></div><button type="button" class="uid-prev" aria-label="Previous announcement">‹</button><button type="button" class="uid-next" aria-label="Next announcement">›</button></div>';
+ const stage=root.querySelector(".uid-stage"),dots=root.querySelector(".uid-dots");
+ const paint=()=>{const x=items[index],v=x.view;stage.innerHTML='<article class="uid-card uid-'+v.tone+'"><div class="uid-main"><span class="uid-category">'+esc(category[x.category]||"Important date")+' · '+esc(x.academic_year)+'</span><h3>'+esc(x.title)+'</h3><span class="uid-status">'+esc(v.label)+'</span></div>'+(v.count===null?"":'<div class="uid-countdown"><strong>'+v.count+'</strong><span>'+esc(v.verb)+'</span></div>')+'</article>';[...dots.children].forEach((b,i)=>b.setAttribute("aria-current",String(i===index)));};
  const stop=()=>{if(timer)clearInterval(timer);timer=null;};
  const start=()=>{stop();if(!paused&&items.length>1)timer=setInterval(()=>{index=(index+1)%items.length;paint();},6000);};
  const go=n=>{index=(n+items.length)%items.length;paint();start();};
  items.forEach((_,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Show announcement "+(i+1));b.addEventListener("click",()=>go(i));dots.append(b);});
  root.querySelector(".uid-prev").addEventListener("click",()=>go(index-1));root.querySelector(".uid-next").addEventListener("click",()=>go(index+1));
- pause.addEventListener("click",()=>{paused=!paused;pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-label",paused?"Play announcements":"Pause announcements");start();});
+
  root.addEventListener("mouseenter",()=>{stop();});root.addEventListener("mouseleave",start);root.addEventListener("focusin",stop);root.addEventListener("focusout",e=>{if(!root.contains(e.relatedTarget))start();});
  document.addEventListener("visibilitychange",()=>document.hidden?stop():start());
  paint();start();
