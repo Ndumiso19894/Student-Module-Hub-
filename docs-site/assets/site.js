@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded",function(){
       {href:"student-assistant.html",label:"Student assistant",active:page==="student-assistant.html"},
       {href:"study-planner.html",label:"Study planner",active:page==="study-planner.html"},
       {href:"academic-progress.html",label:"Academic progress",active:page==="academic-progress.html"},
+      {href:"revision-centre.html",label:"Revision centre",active:page==="revision-centre.html"},
       {href:"community.html",label:"Community",active:page==="community.html"},
       {href:"student-services.html",label:"Student services",active:page==="student-services.html"},
       {href:"assignment-support.html",label:"Assignment support",active:page==="assignment-support.html"},
