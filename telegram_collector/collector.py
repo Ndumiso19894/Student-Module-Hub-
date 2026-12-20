@@ -628,7 +628,7 @@ async def main():
                 "link_status": "eq.found",
                 "membership_status": "in.(not_checked,error,not_member)",
                 "order": "discovered_at.asc",
-                "limit": "1000",
+                "limit": "5000",
             }
             requested_rows = supabase_request(
                 "GET", "telegram_module_catalogue",
