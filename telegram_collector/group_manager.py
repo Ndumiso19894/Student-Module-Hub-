@@ -869,6 +869,15 @@ async def retry_failed_group_cleanup(client, supabase_request):
             "last_scan_status": "in.(completed,completed_with_errors,cancelled)",
         },
         {
+            # A transient scan interruption used to retain the membership for
+            # resume, allowing temporary collector joins to accumulate until
+            # Telegram's group-join limit was reached. Exit those groups too;
+            # the candidate is made eligible for a fresh join on the next run.
+            "lifecycle_status": "eq.processing",
+            "membership_origin": "eq.joined_by_app",
+            "last_scan_status": "eq.paused",
+        },
+        {
             "lifecycle_status": "eq.processing",
             "last_scan_status": "eq.paused",
             "last_error": "ilike.*private*",
@@ -877,7 +886,7 @@ async def retry_failed_group_cleanup(client, supabase_request):
     unique_rows = {}
     for extra_filters in query_sets:
         params = {
-            "select": "telegram_chat_id,title",
+            "select": "telegram_chat_id,title,last_scan_status",
             **extra_filters,
         }
         for row in supabase_request("GET", "telegram_groups", params=params):
@@ -885,7 +894,14 @@ async def retry_failed_group_cleanup(client, supabase_request):
     rows = list(unique_rows.values())
     results = []
     for row in rows:
-        results.append(await finish_download_group(client, supabase_request, row["telegram_chat_id"]))
+        result = await finish_download_group(client, supabase_request, row["telegram_chat_id"])
+        results.append(result)
+        if row.get("last_scan_status") == "paused" and result.get("left"):
+            # Re-queue interrupted modules as not_member so the next run can
+            # rejoin them, extract the remaining documents, and exit again.
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "membership_status": "not_member", "is_selected": False,
+            }, {"telegram_chat_id": f"eq.{row['telegram_chat_id']}"})
     return {
         "selected": len(rows),
         "left": sum(1 for item in results if item.get("left")),
