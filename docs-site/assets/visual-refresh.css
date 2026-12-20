@@ -169,3 +169,65 @@ input,select,textarea{border-color:#e8d9ad!important}
 .visual-feature-card>b,.home-feature-card b{color:#a87300!important}
 .smh-admin-group,.smh-admin-head{border-color:#eee4c9!important}
 @media(max-width:860px){.nav-links{background:#fff!important;border-color:#eee4c9!important}.nav-links a{color:#59400b!important;border-color:#f3ead4!important}}
+
+
+/* Pure yellow + white identity: deliberately no gold, mustard or brown. */
+:root{--navy:#252525;--navy-2:#303030;--navy-3:#3a3a3a;--gold:#ffd400;--gold-light:#ffe766;--gold-pale:#fff9d6;--ink:#252525;--muted:#666!important;--line:#ededed}
+html,body{background:#fff!important;color:#252525!important}
+.site-header{background:rgba(255,255,255,.99)!important;color:#252525!important;border-bottom:2px solid #ffd400!important}
+.site-header .brand,.site-header .brand-text,.site-header .brand>span:not(.brand-mark){color:#252525!important}
+.site-header .brand-mark{background:#ffd400!important;border:1px solid #ffd400!important;color:#252525!important}
+.nav-links a{color:#333!important}
+.nav-links a:hover,.nav-links a[aria-current=page]{color:#252525!important}
+.nav-links a[aria-current=page]:after{background:#ffd400!important}
+.menu-toggle,.search-nav,.profile-trigger{color:#252525!important;border-color:#ffd400!important;background:#fff!important}
+.menu-toggle span{background:#252525!important}
+.nav-cta,.button,.home-search button,.tool-primary,.guide-slide-cta,.sg-cta,.smh-admin .button.primary{background:#ffd400!important;border-color:#ffd400!important;color:#202020!important;box-shadow:0 5px 14px rgba(0,0,0,.09)!important}
+.nav-cta:hover,.button:hover,.home-search button:hover,.tool-primary:hover,.sg-cta:hover{background:#eac300!important;border-color:#eac300!important;color:#202020!important}
+.button.secondary,.outline-button{background:#fff!important;color:#252525!important;border:1px solid #ffd400!important}
+.hero,.page-hero{background-color:#252525!important;background-image:linear-gradient(115deg,#252525 0%,#343434 58%,#ffd400 100%)!important;color:#fff!important}
+.hero:before{background:radial-gradient(ellipse at 75% 26%,rgba(255,212,0,.24),transparent 36%),linear-gradient(115deg,#252525,#343434 68%,#ffd400)!important}
+.hero h1,.page-hero h1{color:#fff!important}
+.hero h1 em,.hero h2 em,.eyebrow,.kicker,.section-label{color:#ffe766!important}
+.hero-lede,.page-hero p{color:#fff!important}
+.proof-strip,.page-header,.module-card,.feature-card,.portal-card,.portal-form,.guide-manuscript,.smh-admin-panel{background:#fff!important}
+.section,.platform-section{background:#fff!important}
+.section-heading h2,.library-copy h2,.founder-copy h2,.closing-inner h2,.section-title,.page-header h1,.portal-head h1{color:#252525!important}
+.section-heading h2 em,.library-copy h2 em,.founder-copy h2 em,.module-code,.text-action,.library-empty a,.home-library-empty a{color:#252525!important;text-decoration-color:#ffd400!important}
+.feature-card,.module-card,.portal-card,.quick-grid,.home-recent-item,.guide-topic,.smh-admin-card,.smh-admin-panel,.smh-admin-form{border-color:#ededed!important;box-shadow:0 8px 24px rgba(0,0,0,.055)!important}
+.feature-card:hover,.module-card:hover,.portal-card:hover,.smh-admin-card:hover{border-color:#ffd400!important;box-shadow:0 12px 30px rgba(0,0,0,.1)!important}
+.site-footer{background:#252525!important;color:#fff!important;border-top:4px solid #ffd400!important}
+.site-footer .brand-text,.footer-col h3{color:#fff!important}
+.footer-brand p,.footer-col a,.footer-bottom{color:#eee!important}
+input,select,textarea{border-color:#ddd!important}
+input:focus,select:focus,textarea:focus{border-color:#ffd400!important}
+:focus-visible{outline:3px solid #ffd400!important}
+::selection{background:#ffd400;color:#202020}
+.smh-admin{--smh-navy:#252525!important;--smh-gold:#ffd400!important;color:#252525!important}
+.smh-admin-head h1,.smh-admin-panel h2,.smh-admin>h2,.smh-admin-card strong,.smh-admin-row strong,.smh-admin-stats strong,.smh-metric-card strong{color:#252525!important}
+.smh-admin-kicker,.smh-admin-group,.smh-admin-card b,.smh-admin-status>strong{color:#252525!important}
+.smh-admin-card-icon{background:#ffd400!important;color:#252525!important;border-color:#ffd400!important}
+.smh-admin-card,.smh-admin-stats>div,.smh-metric-card{background:#fff!important;border-color:#ededed!important}
+.smh-metric-track>i,.smh-coverage-row>i>i{background:#ffd400!important}
+.smh-admin-panel,.smh-admin-form,.smh-admin-row,.smh-admin-status{border-color:#ededed!important}
+.smh-admin .button.secondary{color:#252525!important;border-color:#ffd400!important}
+.smh-admin-tabs{border-color:#ededed!important}
+.smh-admin-tabs button.active{border-color:#ffd400!important;color:#252525!important;background:#fff9d6!important}
+.portal-card h3,.portal-section h2,.guide-topic-title strong{color:#252525!important}
+.portal-card strong,.portal-card>a,.portal-card-arrow,.catalogue-card summary,.guide-official-link,.guide-chevron,.guide-toc strong,.guide-toc a:hover{color:#252525!important}
+.portal-note,.guide-number,.book-callout,.book-example,.guide-toc a:hover{background:#fff9d6!important;color:#252525!important}
+.guide-number{color:#252525!important}
+.guide-topic[open] .guide-chevron{color:#252525!important}
+.guide-book,.guide-manuscript{background:#fff!important}
+.guide-book-heading h1,.guide-manuscript h2,.guide-manuscript h3,.guide-planning-table th,.glossary dt{color:#252525!important}
+.chapter-label,.chapter-lead,.official-links a,.direct-link-list>a b{color:#252525!important}
+.android-app-links a{background:#252525!important;border-color:#ffd400!important;color:#fff!important}
+.android-app-links a:hover{background:#111!important}
+.unisa-dates-section,.home-quick{background:#fff9d6!important;border-color:#ededed!important}
+.unisa-dates-head h2,.home-section-heading .section-title,.home-quick .section-title{color:#252525!important}
+.sg-carousel,.guide-carousel,.guide-carousel .guide-slide{background-color:#252525!important}
+.sg-eyebrow{color:#ffe766!important}
+.visual-feature-card .home-feature-icon{background:#ffd400!important;color:#252525!important;border-color:#ffd400!important}
+.visual-feature-card>b,.home-feature-card b{color:#252525!important}
+.smh-admin-group,.smh-admin-head{border-color:#ededed!important}
+@media(max-width:860px){.nav-links{background:#fff!important;border-color:#ededed!important}.nav-links a{color:#252525!important;border-color:#eee!important}}
