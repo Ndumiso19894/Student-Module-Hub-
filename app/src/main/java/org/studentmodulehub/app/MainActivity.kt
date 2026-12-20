@@ -1397,7 +1397,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         )
 
                         else -> Column(Modifier.fillMaxWidth().padding(Space.gutter)) {
-                            ScreenLead("Studymate", "This screen is not available.")
+                            ScreenLead("Scholentra", "This screen is not available.")
                             Spacer(Modifier.height(Space.md))
                             HubButton(label = "Go home", onClick = { resetTo(Screen(Routes.HOME, label = "Home")) })
                         }
