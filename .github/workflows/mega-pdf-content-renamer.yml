@@ -1,5 +1,6 @@
 name: MEGA PDF first-page renamer
 # Approved scope: study guides, previous question papers, tutorial letters, textbooks and module-only memorandums. Assignments are skipped. Trigger controlled ten-document dry-runs on branch updates.
+# Manual start requested: trigger the next live batch from main; keep the existing 50-file cap and confidence gate.
 
 on:
   push:
