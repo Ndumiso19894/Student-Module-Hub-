@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -14,96 +14,74 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Studymate — Template D "Study OS" dark design system.
- *
- * Dark navy foundation (#0B1220), dark slate cards (#151E32), bright blue
- * primary actions (#3B82F6), amber accent (#F59E0B) for stars/progress,
- * teal for positive states, and light text (#F1F5F9) throughout.
- *
- * Token semantics (unchanged names, dark values):
- * - [Navy] is the dark background / hero colour (not a text colour).
- * - [Ink] is the primary text colour on dark surfaces.
- * - [Surface] is the dark card colour; [Pale] is the dark page background.
- * - [Muted] is secondary text on dark; [Hairline] is borders on dark.
- *
- * UI-only change: navigation, routes, backend and workflows are untouched.
- */
+// Scholentra visual system aligned with scholentra.co.za.
+// Website palette: pure yellow, white, deep navy and charcoal.
+// Android uses the platform sans-serif family for consistent offline rendering.
 
-// ---- Foundation -----------------------------------------------------------
-val Navy = Color(0xFF0B1220)
-val NavyDeep = Color(0xFF070D18)
-val NavySecondary = Color(0xFF151E32)
-val NavyElevated = Color(0xFF1E2A44)
-val NavyMist = Color(0xFF1E3A5F)
+val Navy = Color(0xFF172B40)
+val NavyDeep = Color(0xFF102235)
+val NavySecondary = Color(0xFFF3F6F8)
+val NavyElevated = Color(0xFFEDF1F4)
+val NavyMist = Color(0xFFFFF4B8)
 
-// ---- Identity -------------------------------------------------------------
-val Gold = Color(0xFFF59E0B)
-val SoftGold = Color(0xFFFCD34D)
-val PaleGold = Color(0xFF422006)
-val AccentText = Color(0xFF93C5FD)
+val Gold = Color(0xFFFFD400)
+val SoftGold = Color(0xFFFFE766)
+val PaleGold = Color(0xFFFFF9D6)
+val AccentText = Color(0xFF172B40)
 
-// ---- Action ---------------------------------------------------------------
-val Blue = Color(0xFF3B82F6)
-val BlueBright = Color(0xFF60A5FA)
-val BlueMist = Color(0xFF1E3A5F)
+val Blue = Color(0xFFFFD400)
+val BlueBright = Color(0xFFEAC300)
+val BlueMist = Color(0xFFFFF4B8)
 
-// ---- Interactive highlight -------------------------------------------------
-val Teal = Color(0xFF2DD4BF)
-val TealMist = Color(0xFF134E4A)
+val Teal = Color(0xFF0F766E)
+val TealMist = Color(0xFFE6F4F1)
 
-// ---- Neutrals -------------------------------------------------------------
-val Ink = Color(0xFFF1F5F9)
-val Pale = Color(0xFF0B1220)
-val Surface = Color(0xFF151E32)
-val Muted = Color(0xFF94A3B8)
-val Hairline = Color(0xFF24314D)
+val Ink = Color(0xFF252525)
+val Pale = Color(0xFFFFFFFF)
+val Surface = Color(0xFFFFFFFF)
+val Muted = Color(0xFF667085)
+val Hairline = Color(0xFFE5E7EB)
 
-// ---- Status ---------------------------------------------------------------
-val Success = Color(0xFF34D399)
-val SuccessMist = Color(0xFF064E3B)
-val Warning = Color(0xFFFBBF24)
-val WarningMist = Color(0xFF451A03)
-val Danger = Color(0xFFF87171)
-val DangerMist = Color(0xFF450A0A)
+val Success = Color(0xFF16803C)
+val SuccessMist = Color(0xFFEAF6ED)
+val Warning = Color(0xFF9A6700)
+val WarningMist = Color(0xFFFFF4D6)
+val Danger = Color(0xFFB42318)
+val DangerMist = Color(0xFFFEECEB)
 
-val HubColorScheme = darkColorScheme(
+val HubColorScheme = lightColorScheme(
     primary = Blue,
-    onPrimary = Color.White,
-    primaryContainer = BlueMist,
+    onPrimary = Color(0xFF202020),
+    primaryContainer = PaleGold,
     onPrimaryContainer = Ink,
-    secondary = NavySecondary,
-    onSecondary = Ink,
-    secondaryContainer = NavyMist,
-    onSecondaryContainer = Ink,
+    secondary = Navy,
+    onSecondary = Color.White,
+    secondaryContainer = NavySecondary,
+    onSecondaryContainer = Navy,
     tertiary = Teal,
-    onTertiary = Navy,
+    onTertiary = Color.White,
     tertiaryContainer = TealMist,
-    onTertiaryContainer = Ink,
+    onTertiaryContainer = Teal,
     background = Pale,
     onBackground = Ink,
     surface = Surface,
     onSurface = Ink,
-    surfaceVariant = NavyElevated,
+    surfaceVariant = Color(0xFFF6F7F9),
     onSurfaceVariant = Muted,
     outline = Hairline,
     outlineVariant = Hairline,
     error = Danger,
-    onError = Navy
+    onError = Color.White
 )
 
 val HubShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(11.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp)
 )
 
-/**
- * Spacing rhythm. Every padding/gap in the app comes from this scale so that
- * alignment stays consistent across screens.
- */
 object Space {
     val xxs: Dp = 2.dp
     val xs: Dp = 4.dp
@@ -113,18 +91,16 @@ object Space {
     val xl: Dp = 20.dp
     val xxl: Dp = 24.dp
     val xxxl: Dp = 32.dp
-    /** Standard page gutter. */
     val gutter: Dp = 18.dp
 }
 
 object Radius {
     val chip: Dp = 999.dp
-    val small: Dp = 12.dp
-    val card: Dp = 18.dp
-    val panel: Dp = 24.dp
+    val small: Dp = 8.dp
+    val card: Dp = 11.dp
+    val panel: Dp = 16.dp
 }
 
-/** Minimum accessible touch target (Android guideline is 48dp). */
 val TouchTarget: Dp = 48.dp
 
 private val DisplaySans = FontFamily.SansSerif
