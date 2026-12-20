@@ -34,6 +34,7 @@ jobs:
             docs-site/assets/study-space.js \
             docs-site/assets/admin-insights.js \
             docs-site/assets/library-actions.js \
+            docs-site/assets/related-materials.js \
             docs-site/assets/community.js; do
             node --check "$file"
           done
