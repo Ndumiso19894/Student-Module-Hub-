@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded",function(){
       {href:"study-planner.html",label:"Study planner",active:page==="study-planner.html"},
       {href:"academic-progress.html",label:"Academic progress",active:page==="academic-progress.html"},
       {href:"revision-centre.html",label:"Revision centre",active:page==="revision-centre.html"},
+      {href:"study-space.html",label:"My Study Space",active:page==="study-space.html"},
       {href:"community.html",label:"Community",active:page==="community.html"},
       {href:"student-services.html",label:"Student services",active:page==="student-services.html"},
       {href:"assignment-support.html",label:"Assignment support",active:page==="assignment-support.html"},
@@ -31,6 +32,8 @@ document.addEventListener("DOMContentLoaded",function(){
   }
   if(toggle&&nav){toggle.addEventListener("click",function(){var open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",open?"true":"false");});}
   document.querySelectorAll("[data-year]").forEach(function(node){node.textContent=new Date().getFullYear();});
+  document.querySelectorAll("img").forEach(function(img){img.decoding="async";if(!img.closest(".hero,.hero-section,.home-hero,[data-eager-image]")&&!img.hasAttribute("loading"))img.loading="lazy";});
+  if(home&&!document.querySelector("[data-scholentra-structured-data]")){var schema=document.createElement("script");schema.type="application/ld+json";schema.setAttribute("data-scholentra-structured-data","");schema.textContent=JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"Scholentra","url":"https://scholentra.co.za/","description":"Independent study materials and practical student guidance platform."});document.head.appendChild(schema);}
 
   var overlay=document.getElementById("global-search-overlay");
   var headerActions=document.querySelector(".header-actions");
