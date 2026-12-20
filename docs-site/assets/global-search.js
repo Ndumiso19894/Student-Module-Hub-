@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded",function(){
     }
     return {files:found,foldersChecked:checks,limited:queue.length>0&&budget.left<=0};
   }
-  var websitePages=["index.html","guide.html","student-services.html","catalogue.html","modules.html","materials.html","downloads.html","videos.html","reviews.html","module-requests.html","privacy-policy.html","terms-of-service.html"];
+  var websitePages=["index.html","guide.html","student-services.html","catalogue.html","modules.html","materials.html","downloads.html","videos.html","reviews.html","module-requests.html","student-assistant.html","privacy-policy.html","terms-of-service.html"];
   var websiteIndexPromise=null;
   async function websiteIndex(){
     if(websiteIndexPromise)return websiteIndexPromise;
