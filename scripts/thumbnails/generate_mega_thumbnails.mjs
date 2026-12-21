@@ -14,6 +14,7 @@ const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
 const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
 const ACCOUNTS = ["mega","mega2","mega3","mega4","mega5","mega6","mega7"];
+const MAX_RUNTIME_MS = Math.max(60000, Number.parseInt(process.env.THUMBNAIL_MAX_RUNTIME_MS || "19800000", 10) || 19800000);
 
 function run(command,args,timeoutMs=180000) {
   return new Promise((resolve,reject)=>{
@@ -39,8 +40,11 @@ async function main(){
   if(!manifest.files||typeof manifest.files!=="object")manifest.files={};
   const existing=new Set((await readFile(EXISTING_FILE_LIST,"utf8").catch(()=>"")).split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
   if(!DRIVE_ROOT_ID)throw new Error("DRIVE_ROOT_ID is missing.");
-  const totals={scanned:0,generated:0,unchanged:0,failed:0,accountsUnavailable:[],accounts:{}};
+  const startedAt=Date.now();
+  let shouldContinue=false;
+  const totals={scanned:0,generated:0,unchanged:0,failed:0,accountsUnavailable:[],accounts:{},hasMore:false};
   for(const account of ACCOUNTS){
+    if(shouldContinue) break;
     const a={status:"connecting",scanned:0,generated:0,unchanged:0,failed:0,error:null}; totals.accounts[account]=a;
     try{
       console.log("ACCOUNT START "+account+": verifying rclone remote");
@@ -58,6 +62,11 @@ async function main(){
         const batch=files.slice(offset,offset+20);const pending=[];
         console.log("BATCH START "+account+": "+(offset+1)+"-"+(offset+batch.length)+" of "+files.length);
         for(let i=0;i<batch.length;i++){
+          if(Date.now()-startedAt>=MAX_RUNTIME_MS){
+            shouldContinue=true;
+            console.log("RUNTIME CHECKPOINT: safe time budget reached; saving this batch and continuing in the next workflow run.");
+            break;
+          }
           const item=batch[i], id=account+"_"+String(item.ID||item.Id||item.Path||item.Name).replace(/[^a-zA-Z0-9_-]/g,"_");
           const outputName=id+".jpg", size=Number(item.Size||0), timestamp=Date.parse(item.ModTime||"")||0;
           const previous=manifest.files[id];
@@ -83,15 +92,17 @@ async function main(){
           for(const name of pending){existing.add(name);await rm(path.join(OUTPUT,name),{force:true});}
         }
         console.log("BATCH COMPLETE "+account+": "+Math.min(offset+batch.length,files.length)+"/"+files.length);
+        if(shouldContinue) break;
       }
-      a.status="complete";
+      a.status=shouldContinue?"partial":"complete";
     }catch(e){a.status="incomplete";a.error=String(e);totals.accountsUnavailable.push(account+": "+String(e));console.error("ACCOUNT FAILED "+account+": "+String(e));}
   }
+  totals.hasMore=shouldContinue||totals.failed>0;
   await writeFile(MANIFEST_PATH,JSON.stringify(manifest,null,2));
   await writeFile(path.join(OUTPUT,"thumbnail-run-summary.json"),JSON.stringify(totals,null,2));
   for(const [name,a] of Object.entries(totals.accounts))console.log("ACCOUNT SUMMARY "+name+": "+JSON.stringify(a));
   if(totals.accountsUnavailable.length)throw new Error("Incomplete account coverage: "+totals.accountsUnavailable.join("; "));
-  if(!totals.generated&&!totals.unchanged)throw new Error("No thumbnails generated or verified.");
+  if(!totals.generated&&!totals.unchanged&&!totals.hasMore)throw new Error("No thumbnails generated or verified.");
   if(totals.failed)console.warn("Some files failed; successful checkpoints remain uploaded.");
   console.log(JSON.stringify(totals,null,2));
 }
