@@ -10,49 +10,48 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Twelve official UNISA myUnisa curriculum pages were fetched directly. Only module links in the actual curriculum table were counted; codes mentioned only in prerequisites, co-requisites or replacement notes were excluded. The extracted curriculum links were compared against the 921-row module master.
+Twenty-five official UNISA myUnisa curriculum pages have now been checked (the first 12 plus the 13 pages below). Only module links in the actual curriculum table were counted; codes mentioned only in prerequisites, co-requisites or replacement notes were excluded. Extracted curriculum links were compared against the 921-row module master.
 
 | Qualification | Code | Stream | Matching module records |
 |---|---:|---|---:|
-| Bachelor of Arts in Criminology | 98681 | General | 52 |
-| Diploma in Security Management | 98221 | General | 42 |
-| Diploma in Marketing Management | 98202 | General | 29 |
-| Diploma in Accounting Sciences | 98200 | General | 40 |
-| Diploma in Tourism Management | 98223 | General | 14 |
-| Bachelor of Commerce in Business Management | 98310 | BSM | 34 |
-| Bachelor of Business Administration | 98316 | BBA | 137 |
-| Advanced Diploma in Accounting Sciences | 98230 | FAC | 5 |
-| Advanced Diploma in Accounting Sciences | 98230 | AUI | 10 |
-| Advanced Diploma in Accounting Sciences | 98230 | TAX | 5 |
-| Advanced Diploma in Accounting Sciences | 98230 | MA1 | 10 |
-| Advanced Diploma in Accounting Sciences | 98230 | CT1 | 6 |
+| Diploma in Civil Engineering | 90137 | General | 26 |
+| Bachelor of Laws | 98680 | NEW | 51 |
+| Bachelor of Education in Foundation Phase Teaching | 90102 | General | 79 |
+| Diploma in Agricultural Management | 90097 | General | 27 |
+| Bachelor of Arts | 99311 | ALL | 200 |
+| Bachelor of Education in Intermediate Phase Teaching | 90103 | MSS | 80 |
+| Bachelor of Science | 98801 | MCS | 18 |
+| Advanced Diploma in Engineering Technology in Civil Engineering | 90142 | General | 12 |
+| Bachelor of Science in Life Sciences | 98053 | BZG | 25 |
+| Bachelor of Social Work | 90088 | General | 48 |
+| Bachelor of Theology | 90160 | General | 32 |
+| Bachelor of Commerce in Marketing Management | 98301 | MKT | 23 |
+| Bachelor of Education in Senior Phase and FET Teaching | 90104 | LAN | 43 |
 
-- Verified qualification-module relationships in register: 384
-- Unique module codes verified: 235
-- Newly added relationships after the first checkpoint: 221
-- Exact curriculum-table links only. Subject similarity, module prefix, source-key association or college label alone is insufficient.
+- Verified qualification-module relationships in register: 1048
+- Unique module codes verified: 621
 - A module may appear in more than one curriculum. Each qualification relationship is retained separately.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct. Do not combine their stream-specific module lists.
+- For qualifications with multiple streams, only the exact stream page listed in the mapping file is verified. This does not verify other streams sharing the same qualification code.
 
 ## Corrected triage of all 365 previously unmatched rows
 
-- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 189
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 159
+- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 152
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 198
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
-- LEGACY_QUALIFICATION_NOT_IN_2027_SNAPSHOT — lifecycle review: 3
+- LEGACY_QUALIFICATION_NOT_IN_2027_SNAPSHOT — lifecycle review: 1
 
-The triage register records the source type, source qualification code, whether that code appears in the new 2027 catalogue, and the next review action. It corrects the earlier resolver's false “code absent” classification for current qualification codes.
+The triage register records source type, source qualification code, whether that code appears in the new 2027 catalogue, and the next review action. It corrects the earlier resolver's false “code absent” classification for current qualification codes.
 
-The four code-98051 records point to the Bachelor of Arts in Communication Science, which was not found in the 2027 snapshot. Their absence is not by itself proof of discontinuation; lifecycle/teach-out verification is still required.
+The three remaining rows whose only qualification source points to code 98051 (Bachelor of Arts in Communication Science) are not found in the new 2027 snapshot. Their absence is not by itself proof of discontinuation; lifecycle/teach-out verification is still required.
 
 ## Remaining verification work
 
-- The twelve curricula above are a verified first batch, not a complete audit of all 124 undergraduate qualification codes.
-- Qualification-source rows not yet matched need exact module membership checks against the correct current curriculum page.
-- Subject/index-only rows need module-by-module searching across current official curriculum pages. A subject-page listing does not prove a module belongs to a particular qualification.
+- The verified curricula are a first substantial batch, not a complete audit of all 124 undergraduate qualification codes or every stream.
+- Subject/index-only rows still require module-by-module searching across current official qualification curriculum pages. A subject-page listing does not prove a qualification relationship.
 - Master's/doctoral source rows must remain outside undergraduate mapping.
-- Stream-specific qualifications must be checked against the exact stream page before stream assignments are confirmed.
-- No candidate relationship is accepted solely from a module prefix or subject area.
+- Legacy qualification codes need lifecycle/teach-out review.
+- No candidate relationship is accepted solely from a module prefix, source key, or subject area.
 
 ## Files
 
