@@ -43,3 +43,16 @@
 @keyframes scholentra-skeleton-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){.study-skeleton-grid{grid-template-columns:1fr}.study-skeleton-card{min-height:78px;padding:12px}.study-loading-state{padding:16px}}
 @media(prefers-reduced-motion:reduce){.study-loading-mark i,.study-loading-track span,.study-skeleton-icon:after,.study-skeleton-line:after,.study-skeleton-action:after,.study-skeleton-card{animation:none!important}.study-loading-track span{width:42%;transform:none}}
+
+/* Professional folder navigation */
+.study-folder-button{appearance:none;width:100%;min-width:0;display:flex;align-items:center;gap:14px;padding:17px 18px;text-align:left;color:#1d2939;background:#fff;border:1px solid #e6eaf0;border-radius:14px;box-shadow:0 3px 12px rgba(20,35,61,.035);cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.study-folder-button:hover,.study-folder-button:focus-visible{border-color:#e5c900;box-shadow:0 8px 22px rgba(20,35,61,.08);transform:translateY(-1px);outline:none}
+.study-folder-button:focus-visible{outline:3px solid rgba(242,204,0,.32);outline-offset:2px}
+.study-folder-button-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:13px;background:#fff9d6;color:#c5a900}
+.study-folder-button-icon svg{width:27px;height:27px}
+.study-folder-button-copy{display:grid;gap:4px;flex:1;min-width:0}
+.study-folder-button-copy strong{font-size:.96rem;line-height:1.35;font-weight:700;color:#202b3c;overflow-wrap:anywhere}
+.study-folder-button-copy small{font-size:.78rem;color:#8993a2}
+.study-folder-button-arrow{font-size:1.35rem;color:#a18b00;line-height:1}
+@media(max-width:600px){.study-folder-button{padding:14px;gap:12px}.study-folder-button-icon{width:44px;height:44px;flex-basis:44px}}
+@media(prefers-reduced-motion:reduce){.study-folder-button{transition:none}.study-folder-button:hover{transform:none}}
