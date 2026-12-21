@@ -60,9 +60,21 @@ jobs:
           mkdir -p "$HOME/.config/rclone"
           printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
           chmod 600 "$HOME/.config/rclone/rclone.conf"
-          echo "Configured rclone remotes:"
-          rclone listremotes
-          rclone listremotes | grep -qx 'gdrive_imports:' || { echo "::error::RCLONE_CONFIG_B64 decoded successfully but does not contain a [gdrive_imports] remote. Replace the repository secret with the base64-encoded complete rclone.conf containing [gdrive_imports]."; exit 1; }
+          mapfile -t REMOTES < <(rclone listremotes | sed 's/:$//')
+          if [[ ${#REMOTES[@]} -eq 0 ]]; then
+            echo "::error::RCLONE_CONFIG_B64 decoded, but rclone found no configured remotes. The GitHub runner cannot reuse the Colab mount automatically; it needs a valid rclone remote in this secret."
+            exit 1
+          fi
+          DRIVE_REMOTE=""
+          for preferred in gdrive_imports gdrive google_drive drive; do
+            for candidate in "${REMOTES[@]}"; do
+              if [[ "$candidate" == "$preferred" ]]; then DRIVE_REMOTE="$candidate"; break 2; fi
+            done
+          done
+          if [[ -z "$DRIVE_REMOTE" ]]; then DRIVE_REMOTE="${REMOTES[0]}"; fi
+          echo "Using configured Google Drive remote: $DRIVE_REMOTE"
+          echo "DRIVE_REMOTE=$DRIVE_REMOTE" >> "$GITHUB_ENV"
+          echo "drive_remote=$DRIVE_REMOTE" >> "$GITHUB_OUTPUT"
 
       - name: Check MEGA account configuration
         env:
@@ -100,9 +112,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEST="gdrive_imports:Student Module Hub Thumbnails"
+          DEST="$DRIVE_REMOTE:Student Module Hub Thumbnails"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
-          rclone about gdrive_imports: --json > thumbnail-drive-quota.json
+          rclone about "$DRIVE_REMOTE:" --json > thumbnail-drive-quota.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -136,7 +148,7 @@ jobs:
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
-          THUMBNAIL_REMOTE: "gdrive_imports:Student Module Hub Thumbnails"
+          THUMBNAIL_REMOTE: "$DRIVE_REMOTE:Student Module Hub Thumbnails"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
         run: |
@@ -147,7 +159,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEST="gdrive_imports:Student Module Hub Thumbnails"
+          DEST="$DRIVE_REMOTE:Student Module Hub Thumbnails"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
           rclone "${RCLONE_ARGS[@]}" copy thumbnail-output "$DEST" --include "*.jpg" --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 --log-level INFO --stats 30s --stats-one-line
           rclone "${RCLONE_ARGS[@]}" copyto thumbnail-output/thumbnail-manifest.json "$DEST/thumbnail-manifest.json"
