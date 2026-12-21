@@ -100,7 +100,32 @@
     "90184|": 1,
     "90102|": 1,
     "90103|MLS": 1,
-    "90103|MNT": 1
+    "90103|MNT": 1,
+    "90103|MSS": 1,
+    "90104|ARP": 1,
+    "90104|AGS": 1,
+    "90104|AGT": 1,
+    "90104|AGM": 1,
+    "90104|ARL": 1,
+    "90104|CAT": 1,
+    "90104|CON": 1,
+    "90104|EMS": 1,
+    "90104|FAC": 1,
+    "90104|GEL": 1,
+    "90104|HIG": 1,
+    "90104|HSB": 1,
+    "90104|HST": 1,
+    "90104|IFT": 1,
+    "90104|LAN": 1,
+    "90104|LOL": 1,
+    "90104|LSM": 1,
+    "90104|BIO": 1,
+    "90104|MLE": 1,
+    "90104|MFA": 1,
+    "90104|MTE": 1,
+    "90104|MML": 1,
+    "90104|PSM": 1,
+    "90104|RES": 1
   },
   "processed": {
     "98201|": {
@@ -749,14 +774,171 @@
       "module_count": 110,
       "attempts": 1,
       "http_status": 200
+    },
+    "90103|MSS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Social-Science-(90103-%E2%80%93-MSS)",
+      "module_count": 110,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|ARP": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|AGS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|AGT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|AGM": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Agriculture-and-Management-(90104-%E2%80%93-AGM)",
+      "module_count": 52,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|ARL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|CAT": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Computer-Application-Technology-(90104-%E2%80%93-CAT)",
+      "module_count": 50,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|CON": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|EMS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|FAC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|GEL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|HIG": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|HSB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|HST": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Hospitality-Studies-and-Tourism-(90104-%E2%80%93-HST)",
+      "module_count": 50,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|IFT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LAN": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Language-(90104-%E2%80%93-LAN)",
+      "module_count": 61,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|LOL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LSM": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Life-Science-and-Mathematics-(90104-%E2%80%93-LSM)",
+      "module_count": 52,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|BIO": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination:-Life-Sciences-(90104-%E2%80%93-BIO)",
+      "module_count": 52,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90104|MLE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|MFA": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|MTE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|MML": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|PSM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|RES": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 100,
-    "remaining_retryable": 323,
-    "module_evidence_rows": 1133,
+    "completed_or_terminal": 125,
+    "remaining_retryable": 298,
+    "module_evidence_rows": 1560,
     "listing_errors": []
   },
   "status": "processing",
