@@ -1,33 +1,42 @@
-# Module-to-qualification mapping — initial candidate pass
+# Module-to-qualification mapping — verification checkpoint
 
-Baseline: `official_undergraduate_qualifications_2027.csv` on this audit branch only. Historical catalogue comparison is not used.
+Baseline: the new 2027 undergraduate catalogue on this audit branch only. The older catalogue is not used.
 
-## Results
+## Correction to the initial unmatched report
 
-- Qualification listing rows: 448
-- Unique qualification codes: 126
-- Existing module master rows reviewed: 921
-- Provisional module–qualification relationships: 576
-- Unique modules with at least one candidate: 556
-- Unique qualifications with candidate links: 13
-- Modules without a candidate link: 365
-- Candidate links with a module-college / qualification-college mismatch: 138
+The initial report classified 129 records as having qualification source keys that pointed to codes absent from the 2027 catalogue. That conclusion was incorrect: the source registry's qualification key was not being resolved against the new catalogue's code list. Examples 98200, 98202, 98221 and 98681 are all present in the 2027 catalogue. Those records must not be excluded as absent or discontinued.
 
-## Method and safeguards
+The initial unmatched file had 365 rows. These have now been triaged using the source registry and the new catalogue, without treating subject-page membership as proof of a qualification relationship.
 
-Candidates were created only when an existing module-to-source-key record points to a source registry entry typed `qualification_page`, and the qualification code extracted from that source URL exists in the new 2027 catalogue. Links were deduplicated by module code + qualification code. Where one qualification code has multiple streams, all listed stream codes are retained; no individual stream is selected automatically.
+## Official curriculum pages checked
 
-**These are not approved mappings.** Every row is marked provisional. Each relationship still needs its official qualification curriculum page checked for the exact module code, and stream-specific rules must be verified. College mismatches are explicitly flagged for review. The underlying module master, catalogue, production database and website were not changed.
+The following current UNISA myUnisa curriculum pages were fetched directly and their module codes compared against the 921-row module master:
 
-## Files
+| Qualification | Code | Exact module-code matches in module master |
+|---|---:|---:|
+| Bachelor of Arts in Criminology | 98681 | 52 |
+| Diploma in Security Management | 98221 | 42 |
+| Diploma in Marketing Management | 98202 | 29 |
+| Diploma in Accounting Sciences | 98200 | 40 |
 
-- `module_qualification_candidates_2027.csv`: source-key-based candidate relationships.
-- `module_qualification_unmatched_2027.csv`: modules for which no candidate relationship could be safely derived from the available qualification-page source keys.
+- Verified mapping rows: 163
+- Unique module codes verified: 152
+- Verification rule: exact module code appears in the official curriculum page. Subject similarity, module prefix, source-key association or college name alone is not sufficient.
+- A module may legitimately occur in more than one curriculum. Each qualification relationship is recorded separately.
+- Stream-specific qualifications must be verified against the correct stream page before stream assignments are confirmed. The four pages above do not resolve every stream or every module in the catalogue.
 
-## Next validation pass
+## Triage of all previously unmatched rows
 
-1. Fetch official curriculum pages for each candidate qualification code.
-2. Confirm exact module codes and stream combinations against the page contents.
-3. Reject unrelated or stale source-key links, including college mismatches unless the official curriculum supports them.
-4. Investigate unmatched modules using their official subject pages and curriculum sources.
-5. Keep accepted mappings separate from candidates until independently confirmed.
+- SUBJECT_PAGE_ONLY — qualification not established: 207
+- CURRICULUM_VERIFIED — matched to current official qualification page: 111
+- QUALIFICATION_SOURCE_UNRESOLVED: 33
+- POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
+
+The triage file preserves all 365 original module rows. It identifies the source type, extracts qualification codes where available, checks those codes against the new 2027 catalogue, and states the next review action. It does not silently drop postgraduate, legacy or subject-only records.
+
+## Important limits
+
+- The 4 curricula checked here are a verified first batch, not a complete audit of all 126 qualification codes.
+- A code's presence in the 2027 admissions list establishes listing in that snapshot, not by itself that every historical module in its curriculum remains current.
+- Where a curriculum page is legacy-hosted, inaccessible, or not stream-specific, the relationship remains unverified.
+- No production data, website, Supabase tables, Drive files or module master rows have been changed. All outputs remain on `audit/unisa-undergraduate-catalogue-2027`.
