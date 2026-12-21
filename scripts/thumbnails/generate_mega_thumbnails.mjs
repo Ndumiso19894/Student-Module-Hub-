@@ -13,7 +13,7 @@ const THUMBNAIL_REMOTE = process.env.THUMBNAIL_REMOTE || "gdrive_imports:Student
 const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",".csv",".txt",".rtf",".odt",".ods",".odp",".epub",".jpg",".jpeg",".png",".webp",".gif"]);
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
 const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
-const ACCOUNTS = ["mega","mega2","mega3","mega4","mega5","mega6","mega7"];
+const ACCOUNTS = ["mega3","mega4","mega5","mega6","mega7"];
 const MAX_RUNTIME_MS = Math.max(60000, Number.parseInt(process.env.THUMBNAIL_MAX_RUNTIME_MS || "19800000", 10) || 19800000);
 
 function run(command,args,timeoutMs=180000) {
