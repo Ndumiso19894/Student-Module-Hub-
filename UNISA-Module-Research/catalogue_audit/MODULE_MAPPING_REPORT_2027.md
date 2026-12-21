@@ -31,8 +31,8 @@ Seventy-five current qualification curriculum pages/stream pages plus the former
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 14
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_ARCHIVE — no current curriculum match: 2
-- HISTORICAL_TEACHER_EDUCATION_CURRICULUM — qualification 02615 ended 2024: 5
-- EDUCATION_DIDACTICS_CURRICULUM_UNRESOLVED — no exact 2027 link: 1
+- HISTORICAL_TEACHER_EDUCATION_CURRICULUM — qualification 02615 ended 2024: 6
+- HISTORICAL_TEACHER_EDUCATION_CURRICULUM — qualification 02615 ended 2024: 6
 - SHORT_LEARNING_PROGRAMME_MODULE — outside qualification mapping: 1
 
 Current curriculum links, historical qualification curriculum evidence, teach-out curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
@@ -69,9 +69,9 @@ Current curriculum links, historical qualification curriculum evidence, teach-ou
 
 ## Remaining verification work
 
-Eight current-scope module records remain unresolved after the latest checks: ATC3701, ATC3702, ATC3703, ATC3705, CMM3705, ENE2601, LADTECX and PHY1502. They remain unassigned because no exact current 2027 qualification curriculum link or explicit official transition mapping has been verified.
+Seven current-scope module records remain unresolved after the latest checks: ATC3701, ATC3702, ATC3703, ATC3705, CMM3705, ENE2601 and PHY1502. LADTECX has been reclassified as historical after locating it in the official former 02615 curriculum. They remain unassigned because no exact current 2027 qualification curriculum link or explicit official transition mapping has been verified.
 
-Five other previously unmatched Education modules (LADNSCC, SDBIOLJ, SDCAT0P, SDCOS04 and SDPSC08) are now classified as historical curriculum modules from former BEd qualification 02615. UNISA states that qualification was offered until 2024 only for previously registered students. They are not current 2027 qualification links. The 2019 e-tutor advert also references LADTECX, but it was not located in the former 02615 curriculum PDF or a current qualification curriculum, so it remains unresolved.
+Six previously unmatched Education modules (LADNSCC, SDBIOLJ, SDCAT0P, SDCOS04, SDPSC08 and LADTECX) are now classified as historical curriculum modules from former BEd qualification 02615. UNISA states that qualification was offered until 2024 only for previously registered students. They are not current 2027 qualification links. The official former 02615 curriculum PDF explicitly lists LADTECX under Teaching Technology didactics. It is therefore historical-only and must not be assigned to a current 2027 qualification.
 
 - Continue detail-page and lifecycle checks for the additional 90104 streams discovered in the latest Education listing.
 - Complete checks of the remaining 99311 streams and remaining BEd 90104 streams.
@@ -105,3 +105,8 @@ No production data, website, Supabase tables, Drive files or module master rows 
 ## Stream lifecycle reconciliation: AGL and LAB
 
 The current detail pages explicitly state that 90104 AGL (Agriculture and Languages) and 90104 LAB (Language and Life Sciences/Biology) are offered until 2028 only for students previously registered. Both remain visible in qualification listings, but listing presence must not be interpreted as open admission. Their stream lifecycle records are now set to TEACH_OUT_ONLY. Sources: [AGL](https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-%26-honours-qualifications/Find-your-qualification-%26-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-Agriculture-and-Languages-%2890104-%E2%80%93-AGL%29), [LAB](https://m.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-%26-honours-qualifications/Find-your-qualification-%26-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-Language-and-Life-Sciences-%28Biology%29-%2890104-%E2%80%93-LAB%29).
+
+
+## Additional 90104 lifecycle checks
+
+Official UNISA detail pages explicitly state that 90104 streams ALN, LEC, LOB and LSG are offered until 2028 only for students previously registered. These four streams are now marked TEACH_OUT_ONLY in the lifecycle register, alongside previously confirmed AGL and LAB. This demonstrates that a stream appearing in the admissions catalogue is not, by itself, proof that new applicants may enter it. Other 90104 streams remain pending individual lifecycle confirmation until their own detail pages provide explicit status evidence. Sources: [ALN](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-295.HTM), [LEC](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-300.HTM), [LOB](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-304.HTM), [LSG](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-307.HTM).
