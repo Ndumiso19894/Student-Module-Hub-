@@ -10,7 +10,7 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Seventy-five current qualification curriculum pages/stream pages plus the former 02615 BEd curriculum have now been checked. The latter is historical evidence only. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+The curriculum coverage inventory now tracks all 423 undergraduate qualification/stream entries. It records 82 entries with an official detail page or exact curriculum mapping evidence and 341 still requiring direct page verification or curriculum extraction. Separately, 74 distinct official curriculum URLs currently contribute exact module relationships to the mapping register; the former 02615 BEd curriculum is historical evidence only. The latter is historical evidence only. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
 - Verified qualification-module relationships in register: 1,712
 - Unique module codes verified: 748
@@ -114,7 +114,7 @@ Official UNISA detail pages explicitly state that 90104 streams ALN, LEC, LOB an
 
 ## Complete 90104 stream lifecycle coverage register
 
-The 2027 catalogue contains 39 distinct 90104 stream codes. The lifecycle register now contains a row for every one of those streams, plus the separately identified AGL teach-out record. Six streams have explicit official teach-out evidence through 2028 for previously registered students only: AGL, ALN, LAB, LEC, LOB and LSG. The other 33 catalogue streams remain explicitly marked lifecycle-unverified; presence in the admissions listing is not treated as proof that new students can enrol. The register now makes the remaining evidence gap visible instead of silently omitting streams.
+The 2027 undergraduate catalogue contains 39 distinct 90104 stream codes. The lifecycle register now contains a row for every one of those streams, plus the separately identified AGL teach-out record. Six streams have explicit official teach-out evidence through 2028 for previously registered students only: AGL, ALN, LAB, LEC, LOB and LSG. The other 33 catalogue streams remain explicitly marked lifecycle-unverified; presence in the admissions listing is not treated as proof that new students can enrol. The register now makes the remaining evidence gap visible instead of silently omitting streams.
 
 
 ## Full catalogue-to-curriculum coverage inventory
