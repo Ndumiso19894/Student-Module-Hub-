@@ -37,7 +37,7 @@ async function main(){
   let manifest={version:1,files:{}};
   try{manifest=JSON.parse(await readFile(MANIFEST_PATH,"utf8"));}catch{}
   if(!manifest.files||typeof manifest.files!=="object")manifest.files={};
-  const existing=new Set((await readFile(EXISTING_FILE_LIST,"utf8").catch(()=>"")).split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean));
+  const existing=new Set((await readFile(EXISTING_FILE_LIST,"utf8").catch(()=>"")).split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
   if(!DRIVE_ROOT_ID)throw new Error("DRIVE_ROOT_ID is missing.");
   const totals={scanned:0,generated:0,unchanged:0,failed:0,accountsUnavailable:[],accounts:{}};
   for(const account of ACCOUNTS){
@@ -48,10 +48,10 @@ async function main(){
       const listing=await capture("rclone",["lsjson",account+":"+ROOT,"--recursive","--files-only","--no-mimetype"],300000);
       const rows=JSON.parse(listing);
       const files=rows.filter(x=>{
-        const rel=String(x.Path||x.Name||"").replace(/^\\/+|\\/+$/g,"");
+        const rel=String(x.Path||x.Name||"").split("/").filter(Boolean).join("/");
         const ext=path.extname(rel).toLowerCase();
         return EXTENSIONS.has(ext)&&!SENSITIVE_FILE.test(rel)&&!rel.split("/").some(part=>SENSITIVE_DIRS.has(part.toLowerCase()))&&Number(x.Size||0)>=0;
-      }).map(x=>({...x,relative:String(x.Path||x.Name||"").replace(/^\\/+|\\/+$/g,"")}));
+      }).map(x=>({...x,relative:String(x.Path||x.Name||"").split("/").filter(Boolean).join("/")}));
       a.status="processing";a.scanned=files.length;totals.scanned+=files.length;
       console.log("SCAN COMPLETE "+account+": "+files.length+" supported files found by rclone.");
       for(let offset=0;offset<files.length;offset+=20){
