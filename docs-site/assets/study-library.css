@@ -227,8 +227,8 @@
 .study-file-content .study-file-main{flex:1;min-width:0}
 .study-file-content .study-file-actions{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
 @media(max-width:700px){
-  #folder-grid .study-file-card{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:14px!important;box-sizing:border-box!important}
-  #folder-grid .study-file-card>.study-thumb-wrap{grid-column:1!important;grid-row:1!important;width:76px!important;height:88px!important;min-width:76px!important;max-width:76px!important;flex:none!important}
+  #folder-grid .study-file-card{display:grid!important;grid-template-columns:88px minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:14px!important;box-sizing:border-box!important}
+  #folder-grid .study-file-card>.study-thumb-wrap{grid-column:1!important;grid-row:1!important;width:88px!important;height:104px!important;min-width:88px!important;max-width:88px!important;flex:none!important}
   #folder-grid .study-file-card>.study-file-content{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-width:0!important;max-width:none!important}
   #folder-grid .study-file-card .study-file-main{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;overflow-wrap:anywhere!important}
   #folder-grid .study-file-card .study-file-main strong,
