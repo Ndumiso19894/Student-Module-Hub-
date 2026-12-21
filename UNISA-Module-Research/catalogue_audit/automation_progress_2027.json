@@ -25,7 +25,32 @@
     "90094|": 1,
     "98055|": 1,
     "98005|FAR": 1,
-    "98005|FSB": 1
+    "98005|FSB": 1,
+    "98005|FSM": 1,
+    "98005|FCL": 1,
+    "98005|FNU": 1,
+    "98005|HOM": 1,
+    "90082|ABM": 1,
+    "90082|ANS": 1,
+    "90082|PLS": 1,
+    "98052|EBO": 1,
+    "98052|ECH": 1,
+    "98052|EZO": 1,
+    "98053|BBM": 1,
+    "98053|BAB": 1,
+    "98053|BAM": 1,
+    "98053|BAP": 1,
+    "98053|BAZ": 1,
+    "98053|BMI": 1,
+    "98053|BIT": 1,
+    "98053|BNM": 1,
+    "98053|BZG": 1,
+    "98053|GZB": 1,
+    "98053|MAP": 1,
+    "98053|MAZ": 1,
+    "98053|PAZ": 1,
+    "98053|PPG": 1,
+    "98225|": 1
   },
   "processed": {
     "98201|": {
@@ -192,14 +217,169 @@
       "url": "",
       "module_count": 0,
       "attempts": 1
+    },
+    "98005|FSM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98005|FCL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98005|FNU": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98005|HOM": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Consumer-Science-Hospitality-Management-(98005-%E2%80%93-HOM)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90082|ABM": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Agricultural-Science-Agricultural-Business-and-Management-(90082-%E2%80%93-ABM)",
+      "module_count": 33,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90082|ANS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Agricultural-Science-Animal-Science-(90082-%E2%80%93-ANS)",
+      "module_count": 33,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90082|PLS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Agricultural-Science-Plant-Science-(90082-%E2%80%93-PLS)",
+      "module_count": 34,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98052|EBO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98052|ECH": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98052|EZO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BBM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BAB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BAM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BAP": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BAZ": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BMI": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BIT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BNM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|BZG": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Botany-and-Zoology-(with-Geography)-(98053-%E2%80%93-BZG)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98053|GZB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|MAP": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|MAZ": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|PAZ": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98053|PPG": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98225|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 25,
-    "remaining_retryable": 398,
-    "module_evidence_rows": 241,
+    "completed_or_terminal": 50,
+    "remaining_retryable": 373,
+    "module_evidence_rows": 401,
     "listing_errors": []
   },
   "status": "processing",
