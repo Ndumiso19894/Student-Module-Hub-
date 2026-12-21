@@ -275,7 +275,32 @@
     "99311|IST": 1,
     "99311|IPC": 1,
     "99311|IPE": 1,
-    "99311|IPH": 1
+    "99311|IPH": 1,
+    "99311|LAF": 1,
+    "99311|LAH": 1,
+    "99311|LAR": 1,
+    "99311|LCO": 1,
+    "99311|LFR": 1,
+    "99311|LGE": 1,
+    "99311|LHI": 1,
+    "99311|LIO": 1,
+    "99311|LIP": 1,
+    "99311|LMC": 1,
+    "99311|LPL": 1,
+    "99311|LPS": 1,
+    "99311|LPA": 1,
+    "99311|LTH": 1,
+    "99311|LTL": 1,
+    "99311|MCC": 1,
+    "99311|MCS": 1,
+    "99311|MHS": 1,
+    "99311|MPL": 1,
+    "99311|MHP": 1,
+    "99311|PHL": 1,
+    "99311|PHT": 1,
+    "99311|PTL": 1,
+    "99311|PAN": 1,
+    "99311|POC": 1
   },
   "processed": {
     "98201|": {
@@ -1987,14 +2012,165 @@
       "url": "",
       "module_count": 0,
       "attempts": 1
+    },
+    "99311|LAF": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LAH": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LAR": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LCO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LFR": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LGE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LHI": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LIO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LIP": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LMC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LPL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LPS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LPA": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LTH": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|LTL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|MCC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|MCS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-(Majors:-Ministry-&-Communication-Studies)-(99311-%E2%80%93-MCS)",
+      "module_count": 40,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99311|MHS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|MPL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|MHP": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|PHL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|PHT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|PTL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|PAN": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "99311|POC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 275,
-    "remaining_retryable": 148,
-    "module_evidence_rows": 3186,
+    "completed_or_terminal": 300,
+    "remaining_retryable": 123,
+    "module_evidence_rows": 3226,
     "listing_errors": []
   },
   "status": "processing",
