@@ -2,6 +2,8 @@ name: UNISA catalogue reconciliation (resumable)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "17 */6 * * *"
 
@@ -14,7 +16,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate script and run full dry audit
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/catalogue_reconciliation/run.py
+          python scripts/catalogue_reconciliation/run.py --state-dir /tmp/catalogue-audit-test --batch-size 1000
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          summary = json.loads(Path("/tmp/catalogue-audit-test/generated/audit_summary.json").read_text())
+          assert summary["module_master_rows"] == 921, summary
+          assert summary["module_rows_processed"] == 921, summary
+          assert summary["unique_module_codes"] == 921, summary
+          print(json.dumps(summary, indent=2))
+          PY
+
   reconcile:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
