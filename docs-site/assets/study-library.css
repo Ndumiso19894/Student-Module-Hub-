@@ -324,3 +324,101 @@
     white-space:normal!important;
   }
 }
+
+
+/* Definitive mobile card layout: position the actual direct-child content
+   wrapper, not its nested title/actions. */
+@media screen and (max-width:700px){
+  #folder-grid .study-file-card{
+    display:grid!important;
+    grid-template-columns:112px minmax(0,1fr)!important;
+    grid-template-rows:auto!important;
+    align-items:start!important;
+    gap:14px!important;
+    width:100%!important;
+    min-width:0!important;
+    padding:16px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  #folder-grid .study-file-card > .study-thumb-wrap{
+    grid-column:1!important;
+    grid-row:1!important;
+    display:grid!important;
+    width:112px!important;
+    height:136px!important;
+    min-width:112px!important;
+    max-width:112px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  #folder-grid .study-file-card > .study-thumb-wrap > .study-file-icon{
+    display:grid!important;
+    width:100%!important;
+    height:100%!important;
+    place-items:center!important;
+    font-size:1rem!important;
+  }
+  #folder-grid .study-file-card > .study-file-content{
+    grid-column:2!important;
+    grid-row:1!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    color:#22324b!important;
+  }
+  #folder-grid .study-file-card > .study-file-content > .study-file-main{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0 0 12px!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  #folder-grid .study-file-card > .study-file-content > .study-file-main strong{
+    display:block!important;
+    color:#22324b!important;
+    font-size:15px!important;
+    line-height:1.4!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  #folder-grid .study-file-card > .study-file-content > .study-file-main span{
+    display:block!important;
+    color:#66758a!important;
+    font-size:12px!important;
+    line-height:1.45!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  #folder-grid .study-file-card > .study-file-content > .study-file-actions{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:8px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  #folder-grid .study-file-card > .study-file-content > .study-file-actions > *{
+    display:inline-flex!important;
+    position:static!important;
+    float:none!important;
+    align-self:flex-start!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    white-space:normal!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+}
