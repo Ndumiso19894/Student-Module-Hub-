@@ -10,7 +10,7 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Seventy-five official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Seventy-five current qualification curriculum pages/stream pages plus the former 02615 BEd curriculum have now been checked. The latter is historical evidence only. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
 - Verified qualification-module relationships in register: 1,712
 - Unique module codes verified: 748
@@ -31,10 +31,11 @@ Seventy-five official UNISA curriculum pages/stream pages have now been checked.
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 14
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_ARCHIVE — no current curriculum match: 2
-- EDUCATION_DIDACTICS_CURRICULUM_UNRESOLVED — no exact 2027 link: 6
+- HISTORICAL_TEACHER_EDUCATION_CURRICULUM — qualification 02615 ended 2024: 5
+- EDUCATION_DIDACTICS_CURRICULUM_UNRESOLVED — no exact 2027 link: 1
 - SHORT_LEARNING_PROGRAMME_MODULE — outside qualification mapping: 1
 
-Current curriculum links, teach-out curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
+Current curriculum links, historical qualification curriculum evidence, teach-out curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
 
 ## Official module transition findings
 
@@ -88,3 +89,12 @@ Thirteen undergraduate-scope module records still have no exact current 2027 cur
 - [Original unmatched list](module_qualification_unmatched_2027.csv)
 
 No production data, website, Supabase tables, Drive files or module master rows have been changed. All outputs remain on `audit/unisa-undergraduate-catalogue-2027`.
+
+
+## New official-source verification (21 December 2026)
+
+- The official 2027 AGS detail page exists and identifies 90104 - AGS as the Agricultural Science stream. The stream is therefore confirmed as listed in the 2027 admissions catalogue; its full curriculum still needs extraction before mapping additional modules. [Official AGS page](https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination%3A-Agricultural-Science-%2890104-%E2%80%93-AGS%29).
+- UNISA's official former BEd Senior and Further Education and Training Phases qualification 02615 page states that it was offered until 2024, only for students previously registered. Its historical curriculum explicitly includes LADNSCC, SDBIOLJ, SDCAT0P, SDCOS04 and SDPSC08. These five are now classified as historical teacher-education curriculum codes and are excluded from the current 2027 qualification map. [Former qualification and lifecycle statement](https://www.unisa.ac.za/static/corporate_web/Content/Register%20to%20study%20through%20Unisa/UGH/Bachelor%20of%20Education-Senior%20and%20Further%20Education%20and%20Training%20Phases.pdf).
+- PHY1502 is confirmed on UNISA's current Physics subject page as an undergraduate module, but no exact current qualification curriculum link was found in the pages checked. A subject-page listing alone is not sufficient to assign it to a qualification. [Official Physics subject page](https://m.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Subjects-%26-modules/All-subjects/PHYSICS).
+- The AGS and IFT official detail pages are now accessible in search results. The IFT page identifies 90104 - IFT; curriculum extraction remains pending. [IFT page](https://m.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-%26-honours-qualifications/Find-your-qualification-%26-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-School-subject-combination%3A-Information-Technology-%2890104-%E2%80%93-IFT).
+- Targeted exact-code searches did not locate current qualification curriculum matches for the four ATC modules, CMM3705, ENE2601 or LADTECX. They remain unassigned. The presence of PHY1502 in the current subject catalogue is recorded, but it remains unassigned until a qualification curriculum table directly lists it.
