@@ -8,13 +8,13 @@ The new 2027 catalogue contains **448 listing rows and 126 unique qualification 
 - Provisional source-key candidate relationships: 690
 - Unique modules with at least one candidate: 667
 - Modules with no qualifying source-key match in the existing research registry: 254
-- Candidate relationships with module-college label mismatch: 165
+- Candidate relationships with module-college label mismatch: **165**
 
 The 254-row no-source-key list is **not a final unmatched-module verdict**. Official curriculum pages were searched and scraped independently; many of these modules appear in current qualification curricula and have now been identified. The list records only the gap in the pre-existing source-key registry.
 
 ## Official curriculum verification completed
 
-Current official myUnisa curriculum pages were scraped for 45 qualification/stream pages, including agriculture, animal welfare, social work, criminology, forensic science, psychology, business administration, development studies, accounting, horticulture, hospitality, information science, industrial and organisational psychology, education streams, engineering, theology, security management, physical sciences and selected BA 99311 streams.
+The verification register records **45 official myUnisa qualification/stream curriculum pages** checked. Two exact page URLs did not resolve in the attempted route (Higher Certificate in Education 90093 and BA 99311 Linguistics and Communication Studies stream LCS); those rows remain explicitly marked NOT_FOUND.
 
 The 30 pages processed in the three detailed comparison batches produced **199 module–qualification matches** against the 254-module no-source-key queue before cross-page deduplication. Additional selected BA stream pages were also examined. Examples of newly verified matches include:
 
@@ -29,7 +29,7 @@ The 30 pages processed in the three detailed comparison batches produced **199 m
 
 ## Critical safeguards and remaining work
 
-1. A source-key candidate is not an approved mapping. The source keys were not consistently qualification-specific; 138 candidates have college-label mismatches and need review.
+1. A source-key candidate is not an approved mapping. The source keys were not consistently qualification-specific; **165 candidate relationships have college-label mismatches** and need review.
 2. Qualification code alone is insufficient where a code has multiple streams. The BA 99311 listing has 216 stream rows; selected streams were scraped, but this is not yet a complete stream-by-stream audit.
 3. Some official module pages identify postgraduate, honours, doctoral or short-learning-programme modules. These must not be assigned to undergraduate qualifications. Examples include honours/PGDip/doctoral codes in the HAI/HAPL/HR/TF/SEP480x families, plus short-course code SCIAM01.
 4. Some modules are explicitly replaced or repeat-student-only, including COM1502, COM2601–COM2604 in the relevant qualification transition notices. These need lifecycle labels rather than active curriculum placement.
