@@ -398,7 +398,32 @@
     "98801|AMP": 1,
     "98801|AMS": 1,
     "98801|CAM": 1,
-    "98801|CCS": 1
+    "98801|CCS": 1,
+    "98801|CIS": 1,
+    "98801|CAP": 1,
+    "98801|CAS": 1,
+    "98801|GEN": 1,
+    "98801|MAM": 1,
+    "98801|MAC": 1,
+    "98801|MCS": 1,
+    "98801|MIS": 1,
+    "98801|MAP": 1,
+    "98801|MAS": 1,
+    "98801|STP": 1,
+    "98906|COM": 1,
+    "98907|INF": 1,
+    "90104|ALN": 1,
+    "90104|BLO": 1,
+    "90104|GLO": 1,
+    "90104|GEB": 1,
+    "90104|HSE": 1,
+    "90104|LEC": 1,
+    "90104|LLO": 1,
+    "90104|LAB": 1,
+    "90104|LOB": 1,
+    "90104|LGE": 1,
+    "90104|LLS": 1,
+    "90104|LSG": 1
   },
   "processed": {
     "98201|": {
@@ -2886,17 +2911,171 @@
       "url": "",
       "module_count": 0,
       "attempts": 1
+    },
+    "98801|CIS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|CAP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-Chemistry-and-Physics-(98801-%E2%80%93-CAP)",
+      "module_count": 37,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98801|CAS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|GEN": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|MAM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|MAC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|MCS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-Mathematics-and-Computer-Science-(98801-%E2%80%93-MCS)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98801|MIS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|MAP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-Mathematics-and-Physics-(98801-%E2%80%93-MAP)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98801|MAS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|STP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-Statistics-and-Physics-(98801-%E2%80%93-STP)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98906|COM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98907|INF": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|ALN": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|BLO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|GLO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|GEB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|HSE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LEC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LLO": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LAB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LOB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LGE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LLS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90104|LSG": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 398,
-    "remaining_retryable": 25,
-    "module_evidence_rows": 3857,
+    "completed_or_terminal": 423,
+    "remaining_retryable": 0,
+    "module_evidence_rows": 3984,
     "listing_errors": []
   },
-  "status": "processing",
+  "status": "batch_queue_exhausted_needs_review",
   "listing_errors": [],
   "retry_errors": {
     "99311|CSS": "404 Client Error: Not Found for url: https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-(Majors:-Sociology-&-Communication-Science)-(99311-%E2%80%93-CSS)"
