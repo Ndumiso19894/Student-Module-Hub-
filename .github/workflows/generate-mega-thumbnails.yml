@@ -155,6 +155,10 @@ jobs:
             echo "Configured rclone remote: $remote"
           done
           chmod 600 "$HOME/.config/rclone/rclone.conf"
+          # Fail early if adding MEGA remotes ever removes the configured Drive remote.
+          rclone listremotes | grep -Fxq "${DRIVE_REMOTE}:" || { echo "::error::Google Drive remote $DRIVE_REMOTE was lost while configuring MEGA."; exit 1; }
+          rclone lsd "$DRIVE_REMOTE:" >/dev/null
+          echo "Verified Google Drive remote remains configured: $DRIVE_REMOTE"
           for remote in mega mega2 mega3 mega4 mega5 mega6 mega7; do
             rclone lsd "$remote:" >/dev/null
             rclone mkdir "$remote:student-module-hub"
