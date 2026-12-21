@@ -14,7 +14,7 @@ const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
 const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
 // MEGA 1 and 2 have already been completed; monitor only the remaining accounts.
-const ACCOUNTS = ["mega3","mega4","mega5","mega6","mega7"];
+const ACCOUNTS = (process.env.THUMBNAIL_ACCOUNTS || "mega3,mega4,mega5,mega6,mega7").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
 
 function run(command,args,timeoutMs=180000) {
   return new Promise((resolve,reject)=>{
@@ -40,6 +40,8 @@ async function main(){
   if(!manifest.files||typeof manifest.files!=="object")manifest.files={};
   const existing=new Set((await readFile(EXISTING_FILE_LIST,"utf8").catch(()=>"")).split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
   if(!DRIVE_ROOT_ID)throw new Error("DRIVE_ROOT_ID is missing.");
+  if(!ACCOUNTS.length)throw new Error("THUMBNAIL_ACCOUNTS is empty.");
+  console.log("RESUME MODE: "+ACCOUNTS.join(", ")+"; existing manifest and Drive thumbnails will be reused.");
   const totals={scanned:0,generated:0,unchanged:0,failed:0,accountsUnavailable:[],accounts:{}};
   for(const account of ACCOUNTS){
     const a={status:"connecting",scanned:0,generated:0,unchanged:0,failed:0,error:null}; totals.accounts[account]=a;
@@ -93,7 +95,7 @@ async function main(){
   for(const [name,a] of Object.entries(totals.accounts))console.log("ACCOUNT SUMMARY "+name+": "+JSON.stringify(a));
   if(totals.accountsUnavailable.length)throw new Error("Incomplete account coverage: "+totals.accountsUnavailable.join("; "));
   if(!totals.generated&&!totals.unchanged)throw new Error("No thumbnails generated or verified.");
-  if(totals.failed)console.warn("Some files failed; successful checkpoints remain uploaded.");
+  if(totals.failed)throw new Error("Retry required: "+totals.failed+" files failed. Successful 20-file checkpoints are already saved to Google Drive.");
   console.log(JSON.stringify(totals,null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

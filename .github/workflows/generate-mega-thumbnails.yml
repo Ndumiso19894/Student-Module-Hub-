@@ -22,12 +22,18 @@ permissions:
 
 concurrency:
   group: student-module-hub-thumbnail-generation
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   generate:
+    name: Generate thumbnails (${{ matrix.account }})
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        account: [mega3, mega4, mega5, mega6, mega7]
     steps:
       - name: Check out main branch
         uses: actions/checkout@v4
@@ -190,7 +196,7 @@ jobs:
           rclone "${RCLONE_ARGS[@]}" mkdir "$DEST"
           mkdir -p thumbnail-output
           rclone "${RCLONE_ARGS[@]}" copyto "$DEST/thumbnail-manifest.json" thumbnail-output/thumbnail-manifest.json 2>/dev/null || true
-          rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt || true
+          rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt
 
       - name: Generate thumbnails using rclone
         env:
@@ -210,6 +216,7 @@ jobs:
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
           THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:"
+          THUMBNAIL_ACCOUNTS: ${{ matrix.account }}
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
         run: |
@@ -230,7 +237,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: student-module-hub-thumbnail-generation
+          name: student-module-hub-thumbnail-generation-${{ matrix.account }}
           path: |
             thumbnail-output/thumbnail-manifest.json
             thumbnail-output/thumbnail-run-summary.json
