@@ -24,6 +24,8 @@ const ACCOUNTS = [
   ["mega3", process.env.MEGA3_EMAIL, process.env.MEGA3_PASSWORD],
   ["mega4", process.env.MEGA4_EMAIL, process.env.MEGA4_PASSWORD],
   ["mega5", process.env.MEGA5_EMAIL, process.env.MEGA5_PASSWORD],
+  ["mega6", process.env.MEGA6_EMAIL, process.env.MEGA6_PASSWORD],
+  ["mega7", process.env.MEGA7_EMAIL, process.env.MEGA7_PASSWORD],
 ];
 
 function run(command, args) {
