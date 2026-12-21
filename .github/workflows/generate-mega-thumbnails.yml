@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/generate-mega-thumbnails.yml"
       - "scripts/thumbnails/**"
+  # Recheck the remaining MEGA accounts hourly for newly added files.
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       source_folder:
@@ -19,7 +22,7 @@ permissions:
 
 concurrency:
   group: student-module-hub-thumbnail-generation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
@@ -217,7 +220,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEST="$DRIVE_REMOTE:Student Module Hub Thumbnails"
+          DEST="$DRIVE_REMOTE:"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
           rclone "${RCLONE_ARGS[@]}" copy thumbnail-output "$DEST" --include "*.jpg" --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 --log-level INFO --stats 30s --stats-one-line
           rclone "${RCLONE_ARGS[@]}" copyto thumbnail-output/thumbnail-manifest.json "$DEST/thumbnail-manifest.json"
