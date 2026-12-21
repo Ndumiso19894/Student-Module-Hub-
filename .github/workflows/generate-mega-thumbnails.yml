@@ -16,10 +16,11 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: student-module-hub-thumbnail-generation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
@@ -60,6 +61,7 @@ jobs:
             exit 1
           }
           echo "DRIVE_ROOT_ID=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          echo "source_folder=$SOURCE_FOLDER" >> "$GITHUB_OUTPUT"
           echo "drive_root_id=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
           test -n "${RCLONE_CONFIG_B64:-}" || { echo "::error::Missing RCLONE_CONFIG_B64."; exit 1; }
           mkdir -p "$HOME/.config/rclone"
@@ -209,6 +211,7 @@ jobs:
           THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
+          THUMBNAIL_MAX_RUNTIME_MS: "19800000"
         run: |
           npm install --no-save megajs@1.3.10
           node scripts/thumbnails/generate_mega_thumbnails.mjs
@@ -234,3 +237,30 @@ jobs:
             thumbnail-existing-files.txt
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Continue automatically in the next run when more files remain
+        if: success()
+        uses: actions/github-script@v7
+        env:
+          SOURCE_FOLDER: ${{ steps.drive-config.outputs.source_folder }}
+        with:
+          script: |
+            const fs = require('fs');
+            const summaryPath = 'thumbnail-output/thumbnail-run-summary.json';
+            if (!fs.existsSync(summaryPath)) {
+              core.setFailed('Thumbnail run summary is missing; refusing to claim completion.');
+              return;
+            }
+            const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
+            if (summary.hasMore === true) {
+              await github.rest.actions.createWorkflowDispatch({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: 'generate-mega-thumbnails.yml',
+                ref: 'main',
+                inputs: { source_folder: process.env.SOURCE_FOLDER }
+              });
+              core.notice('More files remain. The next run has been queued and will resume from the saved Drive manifest.');
+            } else {
+              core.notice('All eligible files have been processed; no continuation run is required.');
+            }
