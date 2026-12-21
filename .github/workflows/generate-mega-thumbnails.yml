@@ -1,6 +1,11 @@
 name: Generate MEGA document thumbnails
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/generate-mega-thumbnails.yml"
+      - "scripts/thumbnails/**"
   workflow_dispatch:
     inputs:
       source_folder:
@@ -14,14 +19,14 @@ permissions:
 
 concurrency:
   group: student-module-hub-thumbnail-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Check out PR branch
+      - name: Check out main branch
         uses: actions/checkout@v4
         with:
           ref: main
@@ -46,7 +51,7 @@ jobs:
         id: drive-config
         env:
           RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
-          SOURCE_FOLDER: ${{ inputs.source_folder }}
+          SOURCE_FOLDER: ${{ inputs.source_folder || 'https://drive.google.com/drive/folders/1gV343nbi5ByqKonOWlgVhtZQv72hevgn' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -151,6 +156,7 @@ jobs:
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           for remote in mega mega2 mega3 mega4 mega5 mega6 mega7; do
             rclone lsd "$remote:" >/dev/null
+            rclone mkdir "$remote:student-module-hub"
             rclone lsd "$remote:student-module-hub" >/dev/null
             echo "Verified $remote:student-module-hub"
           done
@@ -178,7 +184,7 @@ jobs:
           rclone "${RCLONE_ARGS[@]}" copyto "$DEST/thumbnail-manifest.json" thumbnail-output/thumbnail-manifest.json 2>/dev/null || true
           rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt || true
 
-      - name: Install MEGAJS and generate thumbnails
+      - name: Generate thumbnails using rclone
         env:
           MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
           MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
