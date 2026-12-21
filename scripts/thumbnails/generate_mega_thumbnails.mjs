@@ -57,7 +57,7 @@ async function main(){
       const files=rows.filter(x=>{
         const rel=String(x.Path||x.Name||"").replace(/^\\/+|\\/+$/g,"");
         const ext=path.extname(rel).toLowerCase();
-        return EXTENSIONS.has(ext)&&!SENSITIVE_FILE.test(rel)&&!SENSITIVE_FOLDER.test("/"+rel+"/")&&Number(x.Size||0)>=0;
+        return EXTENSIONS.has(ext)&&!SENSITIVE_FILE.test(rel)&&!rel.split("/").some(part=>SENSITIVE_DIRS.has(part.toLowerCase()))&&Number(x.Size||0)>=0;
       }).map(x=>({...x,relative:String(x.Path||x.Name||"").replace(/^\\/+|\\/+$/g,"")}));
       a.status="processing";a.scanned=files.length;totals.scanned+=files.length;
       console.log("SCAN COMPLETE "+account+": "+files.length+" supported files found by rclone.");
