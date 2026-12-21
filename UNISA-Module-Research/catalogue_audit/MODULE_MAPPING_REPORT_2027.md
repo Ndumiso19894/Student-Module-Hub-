@@ -27,10 +27,11 @@ Seventy-five official UNISA curriculum pages/stream pages have now been checked.
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 34
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
 - CURRICULUM_VERIFIED — teach-out stream link: 5
-- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 13
+- NO_CURRENT_2027_CURRICULUM_LINK_FOUND — unresolved: 7
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 14
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_ARCHIVE — no current curriculum match: 2
+- EDUCATION_DIDACTICS_CURRICULUM_UNRESOLVED — no exact 2027 link: 6
 - SHORT_LEARNING_PROGRAMME_MODULE — outside qualification mapping: 1
 
 Current curriculum links, teach-out curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
@@ -67,7 +68,7 @@ Current curriculum links, teach-out curriculum links and historical transition e
 
 ## Remaining verification work
 
-Thirteen undergraduate-scope module records still have no exact current 2027 curriculum link in the pages checked. They are retained as unresolved rather than assigned by subject similarity or module prefix. The remaining records include Ancient Near Eastern Culture, Ministry, Environmental Education, subject-didactics and one Physics module. The triage file records each one and the reason it remains open.
+Thirteen undergraduate-scope module records still have no exact current 2027 curriculum link in the 75 official curriculum pages checked. They are retained as unresolved rather than assigned by subject similarity or module prefix: ATC3701, ATC3702, ATC3703, ATC3705, CMM3705, ENE2601, LADNSCC, LADTECX, SDBIOLJ, SDCAT0P, SDCOS04, SDPSC08 and PHY1502. Seven have no current curriculum link found after targeted searches; six are Education subject-didactics modules that still need additional stream-level checks.
 
 - Complete checks of the remaining 99311 streams and remaining BEd 90104 streams.
 - Investigate the 13 unresolved current-scope module records against further official curriculum pages and any official transition notices.
