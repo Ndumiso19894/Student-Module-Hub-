@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "attempts": {
+    "98201|": 1,
+    "90017|": 1,
+    "98200|": 1,
+    "98230|CT1": 1,
+    "98230|FAC": 1,
+    "98230|AUI": 1,
+    "98230|MA1": 1,
+    "98230|TAX": 1,
+    "98302|FA1": 1,
+    "98303|AUI": 1,
+    "98304|MA1": 1,
+    "98318|TAX": 1,
+    "90098|": 1,
+    "98366|": 1,
+    "90097|": 1,
+    "98026|AHE": 1,
+    "98024|NCO": 1,
+    "98025|HOR": 1,
+    "98027|": 1,
+    "90112|": 1,
+    "98028|": 1,
+    "90094|": 1,
+    "98055|": 1,
+    "98005|FAR": 1,
+    "98005|FSB": 1
+  },
+  "processed": {
+    "98201|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90017|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Certificate-in-Accounting-Sciences-(90017)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98200|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Accounting-Sciences-(98200)",
+      "module_count": 32,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98230|CT1": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Accounting-Sciences-Certificate-in-The-Theory-of-Accounting-(Revised-Curriculum-2020)-(98230-%E2%80%93-CT1)",
+      "module_count": 6,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98230|FAC": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Accounting-Sciences-Financial-Accounting-(98230-%E2%80%93-FAC)",
+      "module_count": 9,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98230|AUI": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Accounting-Sciences-Internal-Auditing-(98230-%E2%80%93-AUI)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98230|MA1": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Accounting-Sciences-Management-Accounting-(Revised-Curriculum-2020)-(98230-%E2%80%93-MA1)",
+      "module_count": 12,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98230|TAX": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Accounting-Sciences-Taxation-(98230-%E2%80%93-TAX)",
+      "module_count": 9,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98302|FA1": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98303|AUI": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98304|MA1": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98318|TAX": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90098|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Higher-Certificate-in-Animal-Welfare-(90098)",
+      "module_count": 9,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98366|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90097|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Agricultural-Management-(90097)",
+      "module_count": 32,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98026|AHE": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Animal-Health-(98026-%E2%80%93-AHE)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98024|NCO": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Nature-Conservation-(98024-%E2%80%93-NCO)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98025|HOR": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Ornamental-Horticulture-(98025-%E2%80%93-HOR)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98027|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Agricultural-Management-(98027)",
+      "module_count": 12,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90112|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Animal-Health-(90112)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98028|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90094|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Ornamental-and-Landscape-Horticulture-(90094)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98055|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98005|FAR": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98005|FSB": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    }
+  },
+  "last_batch": {
+    "processed_this_run": 25,
+    "total_catalogue_entries": 423,
+    "completed_or_terminal": 25,
+    "remaining_retryable": 398,
+    "module_evidence_rows": 241,
+    "listing_errors": []
+  },
+  "status": "processing",
+  "listing_errors": []
+}
