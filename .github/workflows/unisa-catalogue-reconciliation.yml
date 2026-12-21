@@ -1,0 +1,75 @@
+name: UNISA catalogue reconciliation (resumable)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: unisa-catalogue-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source research on main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
+
+      - name: Check out persistent checkpoint branch
+        uses: actions/checkout@v4
+        with:
+          ref: automation/unisa-catalogue-reconciliation-state
+          path: catalogue-state
+          token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Process next safe batch
+        id: audit
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python scripts/catalogue_reconciliation/run.py --state-dir ../catalogue-state --batch-size 100
+          cat ../catalogue-state/workflow-output.txt >> "$GITHUB_OUTPUT"
+
+      - name: Save checkpoint and generated reports
+        run: |
+          set -euo pipefail
+          cd catalogue-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add progress.json workflow-output.txt generated/
+          if ! git diff --cached --quiet; then
+            git commit -m "Checkpoint UNISA catalogue reconciliation"
+            git push origin automation/unisa-catalogue-reconciliation-state
+          fi
+
+      - name: Queue the next batch automatically
+        if: steps.audit.outputs.has_more == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "unisa-catalogue-reconciliation.yml",
+              ref: "main"
+            });
+
+      - name: Publish progress summary
+        if: always()
+        run: |
+          echo "Processed batch: \${{ steps.audit.outputs.processed || 'not completed' }} / \${{ steps.audit.outputs.total || 'unknown' }}"
+          echo "More work queued: \${{ steps.audit.outputs.has_more || 'no' }}"
