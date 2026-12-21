@@ -2,7 +2,7 @@
 
 ## Corrected baseline
 
-The new 2027 catalogue contains **448 listing rows and 126 unique qualification codes**. The first mapping pass was too restrictive: it only extracted qualification codes from source URLs and missed codes that were recorded in the source registry's qualification-page names. The corrected pass reads both the source name and URL.
+The corrected 2027 undergraduate catalogue contains **423 rows and 124 unique qualification codes**. The preserved source snapshot contains 460 rows, including 37 postgraduate entries (36 PGCE 90148 streams and one Postgraduate Diploma 90196) that are excluded from undergraduate mapping. The first mapping pass was too restrictive: it only extracted qualification codes from source URLs and missed codes that were recorded in the source registry's qualification-page names. The corrected pass reads both the source name and URL.
 
 - Module master records reviewed: 921
 - Provisional source-key candidate relationships: 690
@@ -14,7 +14,7 @@ The 254-row no-source-key list is **not a final unmatched-module verdict**. Offi
 
 ## Official curriculum verification completed
 
-The verification register records **45 official myUnisa qualification/stream curriculum pages** checked. Two exact page URLs did not resolve in the attempted route (Higher Certificate in Education 90093 and BA 99311 Linguistics and Communication Studies stream LCS); those rows remain explicitly marked NOT_FOUND.
+The coverage inventory now contains one row for each of the 423 undergraduate qualification/stream entries: 82 have official detail-page or exact mapping evidence, while 341 remain pending direct page verification or curriculum extraction. The earlier verification register also records two attempted routes that did not resolve (Higher Certificate in Education 90093 and BA 99311 Linguistics and Communication Studies stream LCS); neither is a row in the corrected 2027 undergraduate snapshot.
 
 The 30 pages processed in the three detailed comparison batches produced **199 module–qualification matches** against the 254-module no-source-key queue before cross-page deduplication. Additional selected BA stream pages were also examined. Examples of newly verified matches include:
 
@@ -30,10 +30,10 @@ The 30 pages processed in the three detailed comparison batches produced **199 m
 ## Critical safeguards and remaining work
 
 1. A source-key candidate is not an approved mapping. The source keys were not consistently qualification-specific; **165 candidate relationships have college-label mismatches** and need review.
-2. Qualification code alone is insufficient where a code has multiple streams. The BA 99311 listing has 216 stream rows; selected streams were scraped, but this is not yet a complete stream-by-stream audit.
+2. Qualification code alone is insufficient where a code has multiple streams. The BA 99311 listing has 216 stream rows; only 12 streams currently have mapped curriculum evidence, so 204 remain pending. The 90104 BEd listing has 39 stream rows; eight have mapped curriculum evidence and 31 remain pending.
 3. Some official module pages identify postgraduate, honours, doctoral or short-learning-programme modules. These must not be assigned to undergraduate qualifications. Examples include honours/PGDip/doctoral codes in the HAI/HAPL/HR/TF/SEP480x families, plus short-course code SCIAM01.
 4. Some modules are explicitly replaced or repeat-student-only, including COM1502, COM2601–COM2604 in the relevant qualification transition notices. These need lifecycle labels rather than active curriculum placement.
-5. The 254 no-source-key modules still require a consolidated, deduplicated mapping table from the curriculum pages. Modules not found in the selected page set remain unresolved, not presumed unrelated.
+5. The consolidated mapping remains incomplete: 1,712 exact qualification–module relationships are currently recorded, but curriculum coverage is not yet complete across all 423 catalogue entries. Modules not found in the selected page set remain unresolved, not presumed unrelated.
 6. The current Firecrawl connected-app credit allowance has been exhausted. No more Firecrawl requests should be made until the allowance resets or the user adds credits. Existing results are retained; this does not affect GitHub access.
 
 No production data, website, module master, or original catalogue was modified. All outputs remain on this audit branch.
