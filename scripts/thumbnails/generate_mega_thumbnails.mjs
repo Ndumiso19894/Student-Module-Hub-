@@ -23,13 +23,6 @@ function run(command,args,timeoutMs=180000) {
     child.once("exit",code=>{clearTimeout(timer);code===0?resolve():reject(new Error(command+" exited with code "+code));});
   });
 }
-async function listFiles(account) {
-  const temp=path.join(tmpdir(),account+"-files.json");
-  console.log("ACCOUNT "+account+": listing "+account+":"+ROOT+" using rclone lsjson");
-  await run("rclone",["lsjson",account+":"+ROOT,"--recursive","--files-only","--no-mimetype"],300000);
-  // Capture structured listing to a file; stdout is redirected by the wrapper below.
-  return temp;
-}
 async function capture(command,args,timeoutMs=300000) {
   return new Promise((resolve,reject)=>{
     const child=spawn(command,args,{stdio:["ignore","pipe","inherit"]});
