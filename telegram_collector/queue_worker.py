@@ -129,8 +129,10 @@ def settle_idle_control_state() -> None:
         summary = "Collection is paused; pending Telegram jobs remain queued."
         stop_requested = False
     elif not queued:
-        status = "completed"
-        summary = "Supabase queue is empty; worker is idle."
+        # An empty worker queue only means this runner has no leased work.
+        # It is not proof that the module catalogue or candidate backlog is done.
+        status = "idle"
+        summary = "Worker is idle; no queued jobs are available. Catalogue coverage has not been certified."
         stop_requested = False
     else:
         return
