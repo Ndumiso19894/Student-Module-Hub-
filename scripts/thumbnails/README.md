@@ -5,7 +5,7 @@ The thumbnail workflow is intentionally manual. Do not run it until the Google D
 ## Design
 
 - Original study files remain on MEGA1–MEGA5 and are never renamed, moved, or deleted by this workflow.
-- Generated JPEG previews are stored in the dedicated Google Drive folder named Student Module Hub Thumbnails, directly under the configured Student Module Hub Drive root.
+- Generated JPEG previews and the manifest are stored directly in the exact Google Drive folder URL supplied when the workflow is started. No extra subfolder is created.
 - Thumbnail filenames use the MEGA node reference, for example mega4_<node-id>.jpg.
 - A manifest records original file size and timestamp. Unchanged originals are skipped on later runs; changed originals are rendered again.
 - The Android app retrieves previews through the authenticated drive-materials function and caches them locally. Supabase Storage is not used for image files.
@@ -27,7 +27,7 @@ Required repository secrets:
 - MEGA2_EMAIL / MEGA2_PASSWORD.
 - MEGA3_EMAIL / MEGA3_PASSWORD.
 - MEGA4_EMAIL / MEGA4_PASSWORD.
-- MEGA5_EMAIL / MEGA5_PASSWORD.
+- MEGA5_EMAIL / MEGA5_PASSWORD.\n- MEGA6_EMAIL / MEGA6_PASSWORD.\n- MEGA7_EMAIL / MEGA7_PASSWORD.
 
 Accounts without credentials are reported as unavailable; they are not silently treated as scanned. The run summary and manifest are uploaded as a GitHub Actions artifact. Re-running the workflow is incremental.
 
