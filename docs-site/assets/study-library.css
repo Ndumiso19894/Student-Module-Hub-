@@ -82,3 +82,73 @@
 .study-breadcrumbs span{color:#9aa3b1}
 .study-breadcrumbs button{color:#536783}
 @media(max-width:600px){.study-folder-button{min-height:64px;padding:16px 18px}.study-folder-button-copy strong{font-size:.98rem}}
+
+
+/* Mobile study-material cards: keep thumbnail, title and actions in a stable grid. */
+@media(max-width:600px){
+  .study-file-card{
+    display:grid;
+    grid-template-columns:64px minmax(0,1fr);
+    align-items:start;
+    gap:12px;
+    padding:14px;
+    min-width:0;
+    overflow:hidden;
+  }
+  .study-thumb-wrap{
+    width:64px;
+    height:76px;
+    flex:0 0 64px;
+    grid-column:1;
+    grid-row:1;
+  }
+  .study-file-main{
+    grid-column:2;
+    grid-row:1;
+    width:auto;
+    min-width:0;
+    max-width:100%;
+    flex:none;
+    overflow-wrap:anywhere;
+  }
+  .study-file-main strong{
+    min-width:0;
+    overflow-wrap:anywhere;
+    word-break:normal;
+    line-height:1.4;
+  }
+  .study-file-main span{overflow-wrap:anywhere}
+  .study-file-actions{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+    padding:0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .study-file-actions .button{max-width:100%;white-space:normal}
+  .study-toolbar{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+    gap:10px;
+  }
+  #folder-count{grid-column:1;grid-row:1;min-width:0}
+  #back-folder{grid-column:2;grid-row:1;justify-self:end}
+  .study-library-filters{
+    grid-column:1/-1;
+    grid-row:2;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:8px;
+    width:100%;
+    min-width:0;
+  }
+  .study-library-filters select{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  #file-type-filter{grid-column:1/-1}
+}
