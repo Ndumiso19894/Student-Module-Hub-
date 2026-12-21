@@ -50,7 +50,32 @@
     "98053|MAZ": 1,
     "98053|PAZ": 1,
     "98053|PPG": 1,
-    "98225|": 1
+    "98225|": 1,
+    "98237|": 1,
+    "98229|": 1,
+    "90014|": 1,
+    "90015|": 1,
+    "98226|": 1,
+    "98216|": 1,
+    "98222|": 1,
+    "98211|": 1,
+    "90083|": 1,
+    "98202|": 1,
+    "90183|": 1,
+    "98203|": 1,
+    "90107|": 1,
+    "90073|": 1,
+    "98223|": 1,
+    "90124|": 1,
+    "90181|": 1,
+    "90118|": 1,
+    "98315|BAD": 1,
+    "90016|HSM": 1,
+    "98316|BBA": 1,
+    "98314|GEN": 1,
+    "98300|BIS": 1,
+    "98310|BSM": 1,
+    "98305|ECS": 1
   },
   "processed": {
     "98201|": {
@@ -372,14 +397,178 @@
       "url": "",
       "module_count": 0,
       "attempts": 1
+    },
+    "98237|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98229|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90014|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90015|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98226|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98216|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Administrative-Management-(98216)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98222|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Explosives-Management-(98222)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98211|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Human-Resource-Management-(98211)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90083|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Local-Government-Finance-(90083)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98202|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Marketing-Management-(98202)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90183|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98203|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Public-Administration-and-Management-(98203)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90107|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90073|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Small-Business-Management-(90073)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98223|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Tourism-Management-(98223)",
+      "module_count": 29,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90124|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Explosives-Management-(90124)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90181|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Safety-Management-(90181)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90118|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Tourism-Management-(90118)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98315|BAD": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90016|HSM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98316|BBA": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Business-Administration-(98316-%E2%80%93-BBA)",
+      "module_count": 223,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98314|GEN": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98300|BIS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98310|BSM": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Commerce-in-Business-Management-(98310-%E2%80%93-BSM)",
+      "module_count": 39,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98305|ECS": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://w2.unisa.ac.za/myUnisa/SITES/MYUNISA/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-267.HTM",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 50,
-    "remaining_retryable": 373,
-    "module_evidence_rows": 401,
+    "completed_or_terminal": 75,
+    "remaining_retryable": 348,
+    "module_evidence_rows": 722,
     "listing_errors": []
   },
   "status": "processing",
