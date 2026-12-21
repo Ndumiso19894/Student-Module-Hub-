@@ -2,22 +2,23 @@
 
 - Snapshot date: 21 December 2026.
 - Source: official UNISA 2027 All Qualifications listing, filtered by each of the seven undergraduate colleges.
-- Raw extracted entries: 448.
-- Scope-reviewed undergraduate entries: 411.
-- Postgraduate entries to retain separately: 37.
+- Full official listing snapshot: 460 rows.
+- Correct undergraduate catalogue: 423 rows.
+- Postgraduate entries retained separately: 37.
+- Distinct undergraduate qualification codes: 124.
 - Duplicate composite rows: 0.
 - Distinct undergraduate qualification codes: 124.
 
 ## Important finding
 
-The official browse listing places 36 Postgraduate Certificate in Education streams (code 90148) under “Advanced Certificates” and one Postgraduate Diploma (code 90196) under “Advanced Diploma”. These are postgraduate qualifications and must not be included in undergraduate module mapping.
-
-The College of Education therefore has 42 undergraduate entries in this snapshot, not 79. The other six college counts are unchanged.
+The official browse listing places 36 Postgraduate Certificate in Education streams (code 90148) under “Advanced Certificates” and one Postgraduate Diploma (code 90196) under “Advanced Diploma”. These 37 entries are postgraduate qualifications and must not be included in undergraduate module mapping. The corrected 2027 undergraduate snapshot contains 423 rows across 124 distinct qualification codes.
 
 ## Files
 
-- [Raw 448-entry extraction](official_undergraduate_qualifications_2027.csv)
-- [Scope-reviewed CSV — 411 undergraduate entries plus 37 postgraduate exclusions](official_qualifications_2027_scope-reviewed.csv)
+- [Full 460-row source listing snapshot](official_2027_all_qualification_listings_snapshot.csv)
+- [Corrected undergraduate catalogue — 423 entries](official_undergraduate_qualifications_2027.csv)
+- [Scope-reviewed 460-row catalogue](official_qualifications_2027_scope-reviewed.csv)
+- [37 postgraduate out-of-scope entries](postgraduate_out_of_scope_register_2027.csv)
 - [Distinct-code lifecycle status register — 124 codes](qualification_lifecycle_status_2027.csv)
 - [Confirmed Education phase-out register](confirmed_phaseout_register_2027.csv)
 - [Initial provisional module mapping candidates](module_qualification_candidates_2027.csv)
@@ -32,7 +33,7 @@ The raw file preserves the section heading shown on UNISA's browse page. The sco
 
 “Open” is an admissions marker, not a lifecycle status. “Not marked Open” does not mean discontinued or phasing out. The detailed lifecycle-status audit is conservative: presence in the 2027 listing is recorded, but this alone does not establish that every historical module in a qualification remains current.
 
-The module mapping work is being checked against official curriculum pages. Subject-page membership, shared module prefixes and college labels are not enough to establish a qualification relationship. Stream-specific modules must be matched to the exact stream curriculum.
+The module mapping work is being checked against official curriculum pages. The [curriculum page coverage inventory](curriculum_page_coverage_2027.csv) tracks every undergraduate qualification/stream entry, including entries whose official detail pages still need verification. Subject-page membership, shared module prefixes and college labels are not enough to establish a qualification relationship. Stream-specific modules must be matched to the exact stream curriculum.
 
 No production data, website, Drive folder or student documents were changed.
 
