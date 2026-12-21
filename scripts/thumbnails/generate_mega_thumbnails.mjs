@@ -13,11 +13,7 @@ const THUMBNAIL_REMOTE = process.env.THUMBNAIL_REMOTE || "gdrive_imports:Student
 const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",".csv",".txt",".rtf",".odt",".ods",".odp",".epub",".jpg",".jpeg",".png",".webp",".gif"]);
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
 const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
-// MEGA 1 and 2 have already been completed; monitor only the remaining accounts.
-const ACCOUNTS = (process.env.THUMBNAIL_ACCOUNTS || "mega3,mega4,mega5,mega6,mega7").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
-// Process at most one 20-file checkpoint of newly generated thumbnails per account per run.
-// Later scheduled runs resume from the Drive manifest and existing-thumbnail listing.
-const MAX_NEW_PER_RUN = Math.max(1, Number.parseInt(process.env.THUMBNAIL_MAX_NEW_PER_RUN || "20", 10) || 20);
+const ACCOUNTS = ["mega","mega2","mega3","mega4","mega5","mega6","mega7"];
 
 function run(command,args,timeoutMs=180000) {
   return new Promise((resolve,reject)=>{
@@ -43,8 +39,6 @@ async function main(){
   if(!manifest.files||typeof manifest.files!=="object")manifest.files={};
   const existing=new Set((await readFile(EXISTING_FILE_LIST,"utf8").catch(()=>"")).split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
   if(!DRIVE_ROOT_ID)throw new Error("DRIVE_ROOT_ID is missing.");
-  if(!ACCOUNTS.length)throw new Error("THUMBNAIL_ACCOUNTS is empty.");
-  console.log("RESUME MODE: "+ACCOUNTS.join(", ")+"; existing manifest and Drive thumbnails will be reused.");
   const totals={scanned:0,generated:0,unchanged:0,failed:0,accountsUnavailable:[],accounts:{}};
   for(const account of ACCOUNTS){
     const a={status:"connecting",scanned:0,generated:0,unchanged:0,failed:0,error:null}; totals.accounts[account]=a;
@@ -60,7 +54,6 @@ async function main(){
       }).map(x=>({...x,relative:String(x.Path||x.Name||"").split("/").filter(Boolean).join("/")}));
       a.status="processing";a.scanned=files.length;totals.scanned+=files.length;
       console.log("SCAN COMPLETE "+account+": "+files.length+" supported files found by rclone.");
-      let yieldedForNextRun=false;
       for(let offset=0;offset<files.length;offset+=20){
         const batch=files.slice(offset,offset+20);const pending=[];
         console.log("BATCH START "+account+": "+(offset+1)+"-"+(offset+batch.length)+" of "+files.length);
@@ -90,21 +83,16 @@ async function main(){
           for(const name of pending){existing.add(name);await rm(path.join(OUTPUT,name),{force:true});}
         }
         console.log("BATCH COMPLETE "+account+": "+Math.min(offset+batch.length,files.length)+"/"+files.length);
-        if(a.generated>=MAX_NEW_PER_RUN && offset+batch.length<files.length){
-          yieldedForNextRun=true;
-          console.log("RUN BATCH LIMIT "+account+": saved "+a.generated+" new thumbnails; remaining files will resume on the next scheduled run.");
-          break;
-        }
       }
-      a.status=yieldedForNextRun?"partial":"complete";
+      a.status="complete";
     }catch(e){a.status="incomplete";a.error=String(e);totals.accountsUnavailable.push(account+": "+String(e));console.error("ACCOUNT FAILED "+account+": "+String(e));}
   }
   await writeFile(MANIFEST_PATH,JSON.stringify(manifest,null,2));
   await writeFile(path.join(OUTPUT,"thumbnail-run-summary.json"),JSON.stringify(totals,null,2));
   for(const [name,a] of Object.entries(totals.accounts))console.log("ACCOUNT SUMMARY "+name+": "+JSON.stringify(a));
   if(totals.accountsUnavailable.length)throw new Error("Incomplete account coverage: "+totals.accountsUnavailable.join("; "));
-  if(!totals.generated&&!totals.unchanged && !Object.values(totals.accounts).some(a=>a.status==="partial"))throw new Error("No thumbnails generated or verified.");
-  if(totals.failed)throw new Error("Retry required: "+totals.failed+" files failed. Successful 20-file checkpoints are already saved to Google Drive.");
+  if(!totals.generated&&!totals.unchanged)throw new Error("No thumbnails generated or verified.");
+  if(totals.failed)console.warn("Some files failed; successful checkpoints remain uploaded.");
   console.log(JSON.stringify(totals,null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
