@@ -10,17 +10,17 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Twenty-eight official UNISA myUnisa curriculum pages have now been checked. Only module links in the actual curriculum table were counted; codes mentioned only in prerequisites, co-requisites or replacement notes were excluded. Extracted curriculum links were compared against the 921-row module master.
+Thirty-seven official UNISA myUnisa curriculum pages have now been checked. Only module links in the actual curriculum table were counted; codes mentioned only in prerequisites, co-requisites or replacement notes were excluded. Extracted curriculum links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1244
-- Unique module codes verified: 635
-- Verified pages cover 28 qualification/stream curricula. Stream-specific pages are kept distinct; a module is not assigned to a stream based only on its shared qualification code.
+- Verified qualification-module relationships in register: 1325
+- Unique module codes verified: 670
+- Verified pages cover 37 qualification/stream curricula. Stream-specific pages are kept distinct; a module is not assigned to a stream based only on its shared qualification code.
 - A module may appear in more than one curriculum. Each qualification relationship is retained separately.
 
 ## Corrected triage of all 365 previously unmatched rows
 
-- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 148
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 202
+- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 120
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 230
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_QUALIFICATION_NOT_IN_2027_SNAPSHOT — lifecycle review: 1
 
@@ -30,7 +30,7 @@ The remaining code-98051 source record is not found in the 2027 snapshot. Its ab
 
 ## Remaining verification work
 
-- The 28 checked curricula are not a complete audit of all 124 undergraduate qualification codes or all streams.
+- The 37 checked curricula are not a complete audit of all 124 undergraduate qualification codes or all streams.
 - Subject/index-only rows still require module-by-module searching across current official qualification curriculum pages. A subject-page listing does not prove a qualification relationship.
 - Master's/doctoral source rows must remain outside undergraduate mapping.
 - Legacy qualification codes need lifecycle/teach-out review.
