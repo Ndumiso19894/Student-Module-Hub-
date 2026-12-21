@@ -337,7 +337,7 @@
     "99311|RSS": 1,
     "99311|SAL": 1,
     "99311|SAN": 1,
-    "99311|CSS": 2,
+    "99311|CSS": 3,
     "99311|SCR": 1,
     "99311|SEC": 1,
     "99311|SGE": 1,
@@ -374,7 +374,31 @@
     "98681|": 1,
     "90002|": 1,
     "98683|": 1,
-    "90123|LAW": 1
+    "90123|LAW": 1,
+    "98680|NEW": 1,
+    "90129|": 1,
+    "90101|": 1,
+    "90130|": 1,
+    "90137|": 1,
+    "90138|": 1,
+    "90136|": 1,
+    "98806|ITE": 1,
+    "90132|": 1,
+    "90140|": 1,
+    "90141|": 1,
+    "90128|": 1,
+    "90126|": 1,
+    "90127|": 1,
+    "90142|": 1,
+    "90134|": 1,
+    "90007|": 1,
+    "90133|": 1,
+    "90131|": 1,
+    "98801|AMC": 1,
+    "98801|AMP": 1,
+    "98801|AMS": 1,
+    "98801|CAM": 1,
+    "98801|CCS": 1
   },
   "processed": {
     "98201|": {
@@ -2694,14 +2718,182 @@
       "url": "",
       "module_count": 0,
       "attempts": 1
+    },
+    "99311|CSS": {
+      "status": "FETCH_FAILED_AFTER_3_ATTEMPTS",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-(Majors:-Sociology-&-Communication-Science)-(99311-%E2%80%93-CSS)",
+      "module_count": 0,
+      "attempts": 3,
+      "error": "404 Client Error: Not Found for url: https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-(Majors:-Sociology-&-Communication-Science)-(99311-%E2%80%93-CSS)"
+    },
+    "98680|NEW": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Laws-(98680-%E2%80%93-NEW)",
+      "module_count": 55,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90129|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Higher-Certificate-in-Mathematics-and-Statistics-(90129)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90101|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Higher-Certificate-in-Physical-Sciences-(90101)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90130|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Chemical-Engineering-(90130)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90137|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Civil-Engineering-(90137)",
+      "module_count": 26,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90138|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90136|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Industrial-Engineering-(90136)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98806|ITE": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90132|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Mechanical-Engineering-(90132)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90140|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Mining-Engineering-(90140)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90141|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Diploma-in-Pulp-and-Paper-Technology-(90141)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90128|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Chemical-Engineering-(90128)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90126|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Electrical-Engineering-in-Power-Engineering-(90126)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90127|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Electrical-Engineering-in-Telecommunications-(90127)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90142|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Engineering-Technology-in-Civil-Engineering-(90142)",
+      "module_count": 12,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90134|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Industrial-Engineering-(90134)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90007|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90133|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Mechanical-Engineering-(90133)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90131|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Mining-Engineering-(90131)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98801|AMC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|AMP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-Applied-Mathematics-and-Physics-(98801-%E2%80%93-AMP)",
+      "module_count": 31,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98801|AMS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|CAM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98801|CCS": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 373,
-    "remaining_retryable": 50,
-    "module_evidence_rows": 3723,
+    "completed_or_terminal": 398,
+    "remaining_retryable": 25,
+    "module_evidence_rows": 3857,
     "listing_errors": []
   },
   "status": "processing",
