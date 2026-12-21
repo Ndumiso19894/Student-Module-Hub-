@@ -1,0 +1,13 @@
+{
+  "status": "audit_complete_needs_relationship_verification",
+  "module_master_rows": 921,
+  "module_rows_processed": 921,
+  "unique_module_codes": 921,
+  "qualification_source_candidates": 31,
+  "module_qualification_candidate_links": 747,
+  "modules_without_qualification_source_key": 236,
+  "modules_without_college": 1,
+  "college_conflict_qualifications": 14,
+  "source_registry_rows": 65,
+  "note": "Candidate mapping from saved research evidence; not a verified final curriculum. No production data or documents changed."
+}

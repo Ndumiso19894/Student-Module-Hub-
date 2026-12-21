@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next_index": 900,
+  "next_index": 921,
   "module_rows": [
     {
       "module_code": "ACC2601",
@@ -9901,6 +9901,237 @@
       "offering_status": "current_catalogue_listed",
       "source_keys": "QUALCIV90137",
       "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Civil-Engineering-(90137)"
+    },
+    {
+      "module_code": "XHO1505",
+      "module_name": "Applied African languages Grammar for Home Language Foundation and Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
+    },
+    {
+      "module_code": "XHO1507",
+      "module_name": "Applied African Language Communicative Competence for Second Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "XHO1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102;QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "XHO1509",
+      "module_name": "Applied African Languages Literature for First Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "XHO2604",
+      "module_name": "Applied African Languages Grammar for Home Language teaching in the Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
+    },
+    {
+      "module_code": "XHO2605",
+      "module_name": "Applied African Languages Literature for Home language teaching in the Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
+    },
+    {
+      "module_code": "ZOL1502",
+      "module_name": "Animal Diversity II",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "unverified_legacy_archive",
+      "source_keys": "ZOO",
+      "official_source_url": "https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/SUBJECTS/ALL_SUBJ/ZOOLOGY.HTM"
+    },
+    {
+      "module_code": "ZOL2601",
+      "module_name": "Comparative Animal Physiology",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "ZOO;QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL2602",
+      "module_name": "Cytogenetics and Embryology",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "ZOO;QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL2603",
+      "module_name": "Theory of Evolution",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL2604",
+      "module_name": "Zoology II (Practical)",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL3701",
+      "module_name": "Ethology and Project",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL3702",
+      "module_name": "Ecology",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL3703",
+      "module_name": "Applied Zoology",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "ZOO;QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZOL3704",
+      "module_name": "Zoology III (Practical)",
+      "college": "College of Science, Engineering and Technology",
+      "college_basis": "official_module_source_field",
+      "department": "School of Life Sciences",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "ZOO;QUALLS98053",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)"
+    },
+    {
+      "module_code": "ZUL1505",
+      "module_name": "Applied African languages Grammar for Home Language Foundation and Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
+    },
+    {
+      "module_code": "ZUL1507",
+      "module_name": "Applied African Language Communicative Competence for Second Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "ZUL1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102;QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "ZUL1509",
+      "module_name": "Applied African Languages Literature for First Additional Language",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90102",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)"
+    },
+    {
+      "module_code": "ZUL2604",
+      "module_name": "Applied African Languages Grammar for Home Language teaching in the Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
+    },
+    {
+      "module_code": "ZUL2605",
+      "module_name": "Applied African Languages Literature for Home language teaching in the Intermediate Phase",
+      "college": "College of Human Sciences",
+      "college_basis": "official_module_source_field",
+      "department": "School of Arts",
+      "qualification_type": "Under Graduate Degree",
+      "offering_status": "current_catalogue_listed",
+      "source_keys": "QUALBED90103",
+      "official_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)"
     }
   ],
   "relationship_rows": [
@@ -17878,6 +18109,248 @@
       "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Civil-Engineering-(90137)",
       "relationship_status": "candidate_from_existing_research_source_key",
       "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO1505",
+      "module_name": "Applied African languages Grammar for Home Language Foundation and Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO1507",
+      "module_name": "Applied African Language Communicative Competence for Second Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO1509",
+      "module_name": "Applied African Languages Literature for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO2604",
+      "module_name": "Applied African Languages Grammar for Home Language teaching in the Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "XHO2605",
+      "module_name": "Applied African Languages Literature for Home language teaching in the Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL2601",
+      "module_name": "Comparative Animal Physiology",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL2602",
+      "module_name": "Cytogenetics and Embryology",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL2603",
+      "module_name": "Theory of Evolution",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL2604",
+      "module_name": "Zoology II (Practical)",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL3701",
+      "module_name": "Ethology and Project",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL3702",
+      "module_name": "Ecology",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL3703",
+      "module_name": "Applied Zoology",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZOL3704",
+      "module_name": "Zoology III (Practical)",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "qualification_source_key": "QUALLS98053",
+      "qualification_source_name": "BSc in Life Sciences (98053) curriculum - GZB stream",
+      "qualification_code_candidate": "98053",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Science-in-Life-Sciences-Genetics-and-Zoology-(or-Botany,-Microbiology,-Physiology-or-Biochemistry)-(98053-%E2%80%93-GZB)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL1505",
+      "module_name": "Applied African languages Grammar for Home Language Foundation and Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL1507",
+      "module_name": "Applied African Language Communicative Competence for Second Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL1508",
+      "module_name": "Applied African Languages Grammar for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL1509",
+      "module_name": "Applied African Languages Literature for First Additional Language",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90102",
+      "qualification_source_name": "Bachelor of Education in Foundation Phase Teaching (90102) curriculum",
+      "qualification_code_candidate": "90102",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL2604",
+      "module_name": "Applied African Languages Grammar for Home Language teaching in the Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
+    },
+    {
+      "module_code": "ZUL2605",
+      "module_name": "Applied African Languages Literature for Home language teaching in the Intermediate Phase",
+      "college_candidate": "College of Human Sciences",
+      "qualification_source_key": "QUALBED90103",
+      "qualification_source_name": "Bachelor of Education in Intermediate Phase Teaching (90103) curricula",
+      "qualification_code_candidate": "90103",
+      "qualification_source_url": "https://www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "relationship_status": "candidate_from_existing_research_source_key",
+      "verification_required": "yes"
     }
   ],
   "unmatched_rows": [
@@ -19995,12 +20468,21 @@
       "source_keys": "SCIED",
       "official_source_url": "https://w2.unisa.ac.za/www.unisa.ac.za/sites/corporate/default/Register-to-study-through-Unisa/Subjects-&-modules/All-subjects/SCIENCE-AND-TECHNOLOGY-EDUCATION.html",
       "reason": "No qualification_page source key in the existing module_subjects record"
+    },
+    {
+      "module_code": "ZOL1502",
+      "module_name": "Animal Diversity II",
+      "college_candidate": "College of Science, Engineering and Technology",
+      "subject_area": "Zoology",
+      "source_keys": "ZOO",
+      "official_source_url": "https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/SUBJECTS/ALL_SUBJ/ZOOLOGY.HTM",
+      "reason": "No qualification_page source key in the existing module_subjects record"
     }
   ],
   "total_modules": 921,
   "updated_batch": {
-    "start": 800,
-    "end": 900
+    "start": 900,
+    "end": 921
   },
-  "status": "processing"
+  "status": "audit_complete_needs_relationship_verification"
 }
