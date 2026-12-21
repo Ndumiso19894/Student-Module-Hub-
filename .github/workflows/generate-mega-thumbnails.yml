@@ -63,7 +63,6 @@ jobs:
           echo "Configured rclone remotes:"
           rclone listremotes
           rclone listremotes | grep -qx 'gdrive_imports:' || { echo "::error::RCLONE_CONFIG_B64 decoded successfully but does not contain a [gdrive_imports] remote. Replace the repository secret with the base64-encoded complete rclone.conf containing [gdrive_imports]."; exit 1; }
-          rclone config show gdrive_imports
 
       - name: Check MEGA account configuration
         env:
