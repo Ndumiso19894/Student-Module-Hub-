@@ -1,9 +1,9 @@
 # Automated UNISA curriculum-page audit — progress
 
 - Catalogue entries: 423
-- Processed or terminal entries: 75
-- Retryable entries remaining: 348
-- Exact official module-link evidence rows captured: 722
+- Processed or terminal entries: 100
+- Retryable entries remaining: 323
+- Exact official module-link evidence rows captured: 1133
 - Last batch: 25 entries
 - Status: processing
 

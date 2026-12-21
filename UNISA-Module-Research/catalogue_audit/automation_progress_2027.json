@@ -75,7 +75,32 @@
     "98314|GEN": 1,
     "98300|BIS": 1,
     "98310|BSM": 1,
-    "98305|ECS": 1
+    "98305|ECS": 1,
+    "98305|QEC": 1,
+    "90106|ENT": 1,
+    "98306|FMN": 1,
+    "98307|HRM": 1,
+    "98308|IOP": 1,
+    "98301|MKT": 1,
+    "98767|PPM": 1,
+    "98311|QMA": 1,
+    "98766|SCM": 1,
+    "98312|TRT": 1,
+    "98313|TRL": 1,
+    "90093|FIP": 1,
+    "90093|SMS": 1,
+    "90093|SPF": 1,
+    "90177|": 1,
+    "90199|": 1,
+    "90189|GET": 1,
+    "90187|": 1,
+    "90190|": 1,
+    "90198|": 1,
+    "90197|": 1,
+    "90184|": 1,
+    "90102|": 1,
+    "90103|MLS": 1,
+    "90103|MNT": 1
   },
   "processed": {
     "98201|": {
@@ -561,14 +586,177 @@
       "module_count": 0,
       "attempts": 1,
       "http_status": 200
+    },
+    "98305|QEC": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90106|ENT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98306|FMN": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98307|HRM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98308|IOP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Commerce-in-Industrial-and-Organisational-Psychology-(98308-%E2%80%93-IOP)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98301|MKT": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Commerce-in-Marketing-Management-(98301-%E2%80%93-MKT)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98767|PPM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98311|QMA": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98766|SCM": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98312|TRT": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98313|TRL": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90093|FIP": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Higher-Certificate-in-Education-Foundation-Phase-and-Intermediate-Phase-(90093-%E2%80%93-FIP)",
+      "module_count": 13,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90093|SMS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Higher-Certificate-in-Education-Senior-Phase-Maths-and-Science-Education-(90093-%E2%80%93-SMS)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90093|SPF": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Higher-Certificate-in-Education-Senior-Phase-and-Further-Education-and-Training-Teaching-(90093-%E2%80%93-SPF)",
+      "module_count": 12,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90177|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Certificate-in-Intermediate-Phase-Mathematics-and-English-First-Additional-Language-Teaching-(90177)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90199|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Certificate-in-Senior-Phase-Mathematics-Teaching-(90199)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90189|GET": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90187|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90190|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90198|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Inclusive-Education-(90198)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90197|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-School-Leadership-and-Management-(90197)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90184|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Advanced-Diploma-in-Teaching-and-Learning-Support-(90184)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90102|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Foundation-Phase-Teaching-(90102)",
+      "module_count": 97,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90103|MLS": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Life-Skills-(90103-%E2%80%93-MLS)",
+      "module_count": 109,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90103|MNT": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Education-in-Intermediate-Phase-Teaching-School-subject-combination:-Mathematics-and-Natural-Sciences-and-Technology-(90103-%E2%80%93-MNT)",
+      "module_count": 110,
+      "attempts": 1,
+      "http_status": 200
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 75,
-    "remaining_retryable": 348,
-    "module_evidence_rows": 722,
+    "completed_or_terminal": 100,
+    "remaining_retryable": 323,
+    "module_evidence_rows": 1133,
     "listing_errors": []
   },
   "status": "processing",
