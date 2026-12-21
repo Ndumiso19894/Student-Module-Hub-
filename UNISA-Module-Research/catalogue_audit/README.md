@@ -1,38 +1,30 @@
 # Official UNISA undergraduate qualifications snapshot
 
-- Snapshot date: 21 December 2026
-- Official source: UNISA undergraduate All Qualifications pages, filtered by each of the seven undergraduate colleges.
-- Scope: undergraduate qualification entries as displayed on the official listing, including distinct streams where UNISA lists them separately.
-- Rows: 448
-- Duplicate composite rows: 0
+- Snapshot date: 21 December 2026.
+- Source: official UNISA 2027 All Qualifications listing, filtered by each of the seven undergraduate colleges.
+- Raw extracted entries: 448.
+- Scope-reviewed undergraduate entries: 411.
+- Postgraduate entries to retain separately: 37.
+- Duplicate composite rows: 0.
 
-## College row counts
+## Important finding
 
-| College | Entries |
-|---|---:|
-| College of Accounting Sciences | 12 |
-| College of Agriculture and Environmental Sciences | 37 |
-| College of Economic and Management Sciences | 37 |
-| College of Education | 79 |
-| College of Human Sciences | 235 |
-| College of Law | 12 |
-| College of Science, Engineering and Technology | 36 |
-| **Total** | **448** |
+The official browse listing places 36 Postgraduate Certificate in Education streams (code 90148) under “Advanced Certificates” and one Postgraduate Diploma (code 90196) under “Advanced Diploma”. These are postgraduate qualifications and must not be included in undergraduate module mapping.
+
+The College of Education therefore has 42 undergraduate entries in this snapshot, not 79. The other six college counts are unchanged.
+
+## Files
+
+- [Raw 448-entry extraction](official_undergraduate_qualifications_2027.csv)
+- [Scope-reviewed CSV — 411 undergraduate entries plus 37 postgraduate exclusions](official_qualifications_2027_scope-reviewed.csv)
+- [Full audit report](AUDIT_REPORT_2027.md)
 
 ## CSV fields
 
-- `college`: official college grouping used for the listing.
-- `qualification_type`: section heading on the official listing.
-- `qualification_name`: displayed qualification or stream title.
-- `qualification_code`: five-digit UNISA qualification code.
-- `stream_code`: stream/specialisation suffix where supplied by UNISA.
-- `admission_open_marker`: whether the listing currently displays an “Open” marker. “Not marked Open” is not a claim that the qualification is discontinued or inactive.
-- `source_url`: official college-filtered listing URL.
+The raw file preserves the section heading shown on UNISA's browse page. The scope-reviewed file corrects the qualification type using the displayed qualification name and adds an explicit scope classification and audit note. Shared qualification codes with distinct stream codes are retained as separate entries.
 
-## Important audit limitation
+“Open” is an admissions marker, not a lifecycle status. “Not marked Open” does not mean discontinued or phasing out. The detailed lifecycle-status audit and historical comparison against the older saved CSV remain outstanding because that previous CSV was not available during this audit.
 
-This is a fresh source extraction, not yet a completed qualification-status audit. The 448 rows represent listing entries, not necessarily 448 unique qualification codes. Stream entries can share one qualification code. The “Open” marker is an admissions-page indicator and must not be used as a substitute for checking current, phasing-out, discontinued, or archived status.
+No production data, website, Drive folder or student documents were changed.
 
-Before module-to-qualification mapping begins, compare this snapshot against the official qualification detail pages and the previous catalogue, resolve ambiguous names/codes/streams, and record any status evidence. No production data has been changed.
-
-Official starting page: https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications
+Official source: https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications
