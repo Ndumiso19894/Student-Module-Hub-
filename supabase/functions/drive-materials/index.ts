@@ -525,15 +525,27 @@ Deno.serve(async (req) => {
 
       if (/^mega(?:2|3|4|5|6|7)?_[A-Za-z0-9_-]{8,30}$/.test(fileId)) {
         await getMegaDocumentForThumbnail(fileId, folderId);
-        const thumbnailFolderId = await getOrCreateThumbnailFolder(rootId, token);
         const thumbnailName = fileId + ".jpg";
-        const matches = await listDriveAll(
-          "'" + thumbnailFolderId + "' in parents and name = '" + thumbnailName + "' and trashed = false",
+        // MEGA 3+ thumbnails are stored directly in the configured Drive root.
+        // MEGA 1/2 thumbnails remain in the legacy subfolder. Check both without
+        // creating folders or moving any existing images.
+        const rootMatches = await listDriveAll(
+          "'" + rootId + "' in parents and name = '" + thumbnailName + "' and trashed = false",
           token,
           "id,name,mimeType",
           10,
         );
-        const thumbnail = matches.find((item: any) => item.mimeType === "image/jpeg");
+        let thumbnail = rootMatches.find((item: any) => item.mimeType === "image/jpeg");
+        if (!thumbnail?.id) {
+          const legacyFolderId = "12o8pUJA8vIOMoLANgElx1ce6KiLNMdRC";
+          const legacyMatches = await listDriveAll(
+            "'" + legacyFolderId + "' in parents and name = '" + thumbnailName + "' and trashed = false",
+            token,
+            "id,name,mimeType",
+            10,
+          );
+          thumbnail = legacyMatches.find((item: any) => item.mimeType === "image/jpeg");
+        }
         if (!thumbnail?.id) return json({ error: "A thumbnail has not been generated for this document yet." }, 404);
         const imageResponse = await fetch(
           "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(String(thumbnail.id)) + "?alt=media",
