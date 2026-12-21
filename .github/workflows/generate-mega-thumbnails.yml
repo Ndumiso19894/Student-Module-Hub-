@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: student-module-hub-thumbnail-generation
+  group: student-module-hub-thumbnail-generation-resumable
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
