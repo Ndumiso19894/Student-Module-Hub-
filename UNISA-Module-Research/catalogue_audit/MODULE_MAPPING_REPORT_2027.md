@@ -10,10 +10,10 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Sixty-three official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Seventy official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1,660
-- Unique module codes verified: 743
+- Verified qualification-module relationships in register: 1,668
+- Unique module codes verified: 745
 - The register retains separate rows for shared modules and stream-specific curricula.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct.
 - For qualification 90104, CAT, HST, TEC, AGM, LAN, MNT, MLS and MSS checked streams are kept distinct.
@@ -24,8 +24,8 @@ Sixty-three official UNISA curriculum pages/stream pages have now been checked. 
 ## Corrected triage of all 365 previously unmatched rows
 
 - EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 263
-- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 20
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 265
+- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 18
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 33
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 13
@@ -47,7 +47,7 @@ Current curriculum links and historical transition equivalences are kept separat
 
 - The current Bachelor of Information Science (90188) curriculum lists replacement modules INS1511–INS1516, INS2611–INS2619 and INS3711–INS3719. Older module codes INS2602, INS3703 and INS3705 appear in transition equivalences, not as current curriculum links.
 - The current Bachelor of Consumer Science Hospitality Management (98005 - HOM) curriculum includes HPM2602, HPM2603, HPM2604, HPS2601 and related hospitality modules. These have now been linked to that qualification despite older module-master status labels.
-- The current Bachelor of Arts in Communication Studies (90186) uses the newer COM1511/COM2611/COM3711 series. Older COM1501/COM2601–COM2604 subject-list records are not automatically interchangeable outside the explicit qualification-specific transition records.
+- The current Bachelor of Arts in Communication Studies (90186) uses the newer COM1511/COM2611/COM3711 series. COM3704 is separately confirmed as an elective in six 99311 BA streams and BA Psychology 90180. Older COM1501/COM2601–COM2604 subject-list records are not automatically interchangeable outside the explicit qualification-specific transition records.
 - The current Bachelor of Arts in Ministry & Communication Studies (99311 - MCS) uses MNY and newer COM module codes; old CMM module codes are not assumed equivalent except where a current qualification page explicitly provides a transition.
 - The current BCom Economics (98305) curriculum has compulsory ECS3708, ECS3709 and ECS3711; the 2027 curriculum also changes module placements and replacements.
 - The BSc Physics streams (98801 MAP, CAP, STP and AMP) include PHY2604 in AMP. PHY1502 is not listed in the physics streams checked and remains unassigned.
