@@ -24,7 +24,7 @@ jobs:
       - name: Check out PR branch
         uses: actions/checkout@v4
         with:
-          ref: feat/global-thumbnails-materials-performance
+          ref: main
 
       - name: Install rclone
         run: |
@@ -107,6 +107,53 @@ jobs:
           done
           test "$configured" -eq 7 || { echo "::error::Expected credentials for all seven MEGA accounts; found $configured. Add missing MEGA*_EMAIL and MEGA*_PASSWORD repository secrets."; exit 1; }
           echo "All seven MEGA accounts are configured."
+
+      - name: Configure seven MEGA rclone remotes
+        env:
+          MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+          MEGA2_EMAIL: ${{ secrets.MEGA2_EMAIL }}
+          MEGA2_PASSWORD: ${{ secrets.MEGA2_PASSWORD }}
+          MEGA3_EMAIL: ${{ secrets.MEGA3_EMAIL }}
+          MEGA3_PASSWORD: ${{ secrets.MEGA3_PASSWORD }}
+          MEGA4_EMAIL: ${{ secrets.MEGA4_EMAIL }}
+          MEGA4_PASSWORD: ${{ secrets.MEGA4_PASSWORD }}
+          MEGA5_EMAIL: ${{ secrets.MEGA5_EMAIL }}
+          MEGA5_PASSWORD: ${{ secrets.MEGA5_PASSWORD }}
+          MEGA6_EMAIL: ${{ secrets.MEGA6_EMAIL }}
+          MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
+          MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
+          MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          : > "$HOME/.config/rclone/rclone.conf"
+          for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7; do
+            email_var="${account}_EMAIL"
+            password_var="${account}_PASSWORD"
+            email="${!email_var:-}"
+            password="${!password_var:-}"
+            [[ -n "$email" && -n "$password" ]] || { echo "::error::Missing credentials for $account"; exit 1; }
+            remote="$(printf '%s' "$account" | tr '[:upper:]' '[:lower:]')"
+            obscured="$(rclone obscure "$password")"
+            {
+              printf '[%s]\\n' "$remote"
+              printf 'type = mega\\n'
+              printf 'user = %s\\n' "$email"
+              printf 'pass = %s\\n\\n' "$obscured"
+            } >> "$HOME/.config/rclone/rclone.conf"
+            unset "$password_var" obscured password
+            echo "Configured rclone remote: $remote"
+          done
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          for remote in mega mega2 mega3 mega4 mega5 mega6 mega7; do
+            rclone lsd "$remote:" >/dev/null
+            rclone lsd "$remote:student-module-hub" >/dev/null
+            echo "Verified $remote:student-module-hub"
+          done
 
       - name: Prepare thumbnail folder and existing manifest
         shell: bash
