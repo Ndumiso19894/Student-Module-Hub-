@@ -10,10 +10,10 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Fifty-nine official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Sixty-one official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1,629
-- Unique module codes verified: 735
+- Verified qualification-module relationships in register: 1,657
+- Unique module codes verified: 743
 - The register retains separate rows for shared modules and stream-specific curricula.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct.
 - For qualification 90104, CAT, HST, TEC, AGM, LAN, MNT, MLS and MSS checked streams are kept distinct.
@@ -24,8 +24,8 @@ Fifty-nine official UNISA curriculum pages/stream pages have now been checked. O
 ## Corrected triage of all 365 previously unmatched rows
 
 - EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 258
-- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 40
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 263
+- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 35
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 28
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
@@ -52,7 +52,7 @@ See [Education phase-out module candidate register](education_phaseout_module_ca
 - The current Bachelor of Arts in Communication Studies (90186) uses the newer COM1511/COM2611/COM3711 series. Older COM1501/COM2601–COM2604 subject-list records are not automatically interchangeable.
 - The current Bachelor of Arts in Ministry & Communication Studies (99311 - MCS) uses MNY and newer COM module codes; old CMM module codes are not assumed equivalent.
 - The current BCom Economics (98305) curriculum has compulsory ECS3708, ECS3709 and ECS3711; the 2027 curriculum also changes module placements and replacements.
-- The BSc Physics streams (98801 MAP, CAP and STP) include PHY1506, PHY1604, PHY2601/2602/2606 and PHY3702/3703/3707/3708/3709. PHY1502 and PHY2604 are not listed in these current curricula and remain unassigned.
+- The BSc Physics streams (98801 MAP, CAP and STP) include PHY1506, PHY1604, PHY2601/2602/2606 and PHY3702/3703/3707/3708/3709. PHY2604 is now verified in the 98801 AMP stream; PHY1502 is not listed in the 98801 physics streams checked and remains unassigned.
 - BEd 90104 CAT, HST and TEC curricula explicitly include TMS3706, TMS3733, TMS3705, TMS3710 and HPS3703 where shown in the respective stream tables. A co-requisite mention alone was not counted as a module assignment.
 - The current BCom in Industrial and Organisational Psychology (98308) curriculum includes IOP3707; it is now mapped to that qualification.
 - CRI2601 is in the current Diploma in Policing (98220) curriculum. The qualification page also lists official phased-out module replacements, now recorded separately.
@@ -60,7 +60,7 @@ See [Education phase-out module candidate register](education_phaseout_module_ca
 
 ## Remaining verification work
 
-The undergraduate/certificate-scope records still awaiting a curriculum match need further official-page searches. The Higher Certificate in Education (90093) FIP, SMS and SPF streams were checked: IED1501 is listed in all three, and TEC1501 is listed in SPF. PHY1509 is not listed in these three current streams and remains unresolved. The 8 Education Advanced Diploma phase-out candidates need their historical qualification links recorded separately. Postgraduate, static-mirror and legacy records must not be forced into the current undergraduate mapping.
+The undergraduate/certificate-scope records still awaiting a curriculum match need further official-page searches. The Diploma in Nature Conservation (98024 - NCO) curriculum verifies ANS1501, ANS2601 and ANS3701; the 90082 Animal Science stream verifies ASA1501. These mappings are now included. The Higher Certificate in Education (90093) FIP, SMS and SPF streams were checked: IED1501 is listed in all three, and TEC1501 is listed in SPF. PHY1509 is not listed in these three current streams and remains unresolved. The 8 Education Advanced Diploma phase-out candidates need their historical qualification links recorded separately. Postgraduate, static-mirror and legacy records must not be forced into the current undergraduate mapping.
 
 - Complete checks of the remaining 99311 streams, including other Ancient History, English, Communication Studies, Ministry and Linguistics combinations.
 - Complete remaining BEd 90104 streams and the 98801 AMP stream.
