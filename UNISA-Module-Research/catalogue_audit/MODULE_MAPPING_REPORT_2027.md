@@ -23,12 +23,27 @@ Fifty-six official UNISA curriculum pages/stream pages have now been checked. On
 
 ## Corrected triage of all 365 previously unmatched rows
 
-- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 93
+- EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
 - CURRICULUM_VERIFIED — exact module code found in official curriculum: 256
+- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 42
+- UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
+- POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 28
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
+- LEGACY_ARCHIVE — no current curriculum match: 2
+- NQF8_UNCLASSIFIED — qualification type needs confirmation: 1
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 2
 
-Current curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
+The 93 rows without an exact current curriculum match are no longer treated as one undifferentiated group. The triage file adds the module master qualification type, NQF level and offering status, then separates postgraduate, static-mirror, legacy, phase-out candidates and remaining undergraduate/certificate review cases.
+
+## Education phase-out modules
+
+The College of Education confirms that Advanced Diploma Computer Integrated Education (90165), Advanced Diploma in Intermediate Phase Natural Science and Technology Education (90162), and Advanced Diploma in Senior Phase Natural Science Education (90166) had their final year of offering in 2026. These are historical/teach-out qualifications, not active 2027 admissions qualifications.
+
+- ADC3701 is explicitly listed in the 90165 curriculum.
+- ADS3701 and ADS3705 are explicitly listed in the 90166 curriculum.
+- ADD3701–ADD3705 are Advanced Diploma modules with matching Intermediate Phase Natural Science and Technology subject descriptions. They are candidates for 90162, but the direct 90162 curriculum page has not been independently verified. They remain candidate-only, not confirmed mappings.
+
+See [Education phase-out module candidate register](education_phaseout_module_candidates_2027.csv).
 
 ## Additional findings from current curriculum pages
 
@@ -45,12 +60,11 @@ Current curriculum links and historical transition equivalences are kept separat
 
 ## Remaining verification work
 
-The 93 remaining rows must not be automatically assigned. Their source is subject/index-only, static mirror or legacy records, or they do not appear in the curriculum pages checked so far. The triage file retains each module's original source and reason for follow-up.
+The 42 undergraduate/certificate-scope records still awaiting a curriculum match need further official-page searches. The 8 Education Advanced Diploma phase-out candidates need their historical qualification links recorded separately. Postgraduate, static-mirror and legacy records must not be forced into the current undergraduate mapping.
 
-- Complete checks of the remaining 99311 streams, including Ancient History, English, Communication Studies, Ministry and Linguistics combinations.
+- Complete checks of the remaining 99311 streams, including other Ancient History, English, Communication Studies, Ministry and Linguistics combinations.
 - Complete remaining BEd 90104 streams and the 98801 AMP stream.
 - Investigate current/legacy Agriculture, Animal Science, Horticulture, Engineering, Classical/Ancient History and Education modules.
-- Verify whether Advanced Diploma Education module records correspond to the phase-out qualifications 90162, 90165 and 90166; do not infer the qualification from the module prefix.
 - Keep Honours, postgraduate diplomas and doctoral modules outside the undergraduate mapping.
 - Keep static mirror and legacy archive rows unassigned until current official evidence is found.
 - No candidate relationship is accepted solely from a module prefix, source key, or subject area.
@@ -60,6 +74,7 @@ The 93 remaining rows must not be automatically assigned. Their source is subjec
 - [Verified curriculum mappings](verified_curriculum_mappings_2027.csv)
 - [Corrected triage of all unmatched modules](module_unmatched_triage_2027.csv)
 - [Official transitional module equivalences](official_module_equivalences_2027.csv)
+- [Education phase-out module candidates](education_phaseout_module_candidates_2027.csv)
 - [Original provisional candidate mappings](module_qualification_candidates_2027.csv)
 - [Original unmatched list](module_qualification_unmatched_2027.csv)
 
