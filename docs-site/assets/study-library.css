@@ -84,50 +84,181 @@
 @media(max-width:600px){.study-folder-button{min-height:64px;padding:16px 18px}.study-folder-button-copy strong{font-size:.98rem}}
 
 
-/* Mobile study-material cards: keep thumbnail, title and actions in a stable grid. */
-@media(max-width:600px){
-  .study-file-card{
-    display:grid;
-    grid-template-columns:64px minmax(0,1fr);
-    align-items:start;
-    gap:12px;
-    padding:14px;
-    min-width:0;
-    overflow:hidden;
+
+/* Unified document-card layout.
+   Thumbnail stays in the left column. Details and actions share the right column;
+   actions are always below the file information. */
+.study-file-card{
+  display:grid;
+  grid-template-columns:112px minmax(0,1fr);
+  grid-template-areas:"thumbnail content";
+  align-items:start;
+  gap:14px;
+  min-width:0;
+  overflow:visible;
+}
+.study-file-card > .study-thumb-wrap{
+  grid-area:thumbnail;
+  display:grid;
+  place-items:center;
+  width:112px;
+  height:136px;
+  min-width:112px;
+  max-width:112px;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  flex:none;
+}
+.study-file-card > .study-thumb-wrap > .study-file-thumb,
+.study-file-card > .study-thumb-wrap > .study-file-icon{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.study-file-card > .study-thumb-wrap > .study-file-icon{
+  display:grid;
+  place-items:center;
+}
+.study-file-card > .study-file-content{
+  grid-area:content;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  margin:0;
+  padding:0;
+  overflow:visible;
+}
+.study-file-card .study-file-main{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  margin:0;
+  padding:0;
+  overflow:visible;
+}
+.study-file-card .study-file-main strong,
+.study-file-card .study-file-main span{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.study-file-card .study-file-main strong{
+  color:#22324b;
+  font-size:.95rem;
+  line-height:1.4;
+}
+.study-file-card .study-file-main span{
+  color:#66758a;
+  font-size:.8rem;
+  line-height:1.45;
+}
+.study-file-card .study-file-actions{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  max-width:none;
+  margin:0;
+  padding:0;
+}
+.study-file-card .study-file-actions > *{
+  display:inline-flex;
+  position:static;
+  float:none;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:center;
+  width:auto;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  white-space:normal;
+  visibility:visible;
+  opacity:1;
+}
+.study-file-card .study-file-actions .button{
+  max-width:100%;
+}
+.study-file-card .study-thumb-wrap .study-file-thumb[hidden],
+.study-file-card .study-thumb-wrap .study-file-icon[hidden]{
+  display:none!important;
+}
+@media(max-width:700px){
+  #folder-grid .study-file-card{
+    display:grid!important;
+    grid-template-columns:104px minmax(0,1fr)!important;
+    grid-template-areas:"thumbnail content"!important;
+    align-items:start!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    padding:14px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
   }
-  .study-thumb-wrap{
-    width:64px;
-    height:76px;
-    flex:0 0 64px;
-    grid-column:1;
-    grid-row:1;
+  #folder-grid .study-file-card > .study-thumb-wrap{
+    grid-area:thumbnail!important;
+    width:104px!important;
+    height:128px!important;
+    min-width:104px!important;
+    max-width:104px!important;
   }
-  .study-file-main{
-    grid-column:2;
-    grid-row:1;
-    width:auto;
-    min-width:0;
-    max-width:100%;
-    flex:none;
-    overflow-wrap:anywhere;
+  #folder-grid .study-file-card > .study-file-content{
+    grid-area:content!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    overflow:visible!important;
   }
-  .study-file-main strong{
-    min-width:0;
-    overflow-wrap:anywhere;
-    word-break:normal;
-    line-height:1.4;
+  #folder-grid .study-file-card .study-file-main,
+  #folder-grid .study-file-card .study-file-actions{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
   }
-  .study-file-main span{overflow-wrap:anywhere}
-  .study-file-actions{
-    grid-column:1/-1;
-    width:100%;
-    min-width:0;
-    padding:0;
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
+  #folder-grid .study-file-card .study-file-actions{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-start!important;
+    align-items:center!important;
+    gap:8px!important;
   }
-  .study-file-actions .button{max-width:100%;white-space:normal}
+  #folder-grid .study-file-card .study-file-actions > *{
+    display:inline-flex!important;
+    position:static!important;
+    float:none!important;
+    flex:0 1 auto!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    align-self:flex-start!important;
+    white-space:normal!important;
+  }
   .study-toolbar{
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
@@ -152,273 +283,7 @@
   }
   #file-type-filter{grid-column:1/-1}
 }
-
-
-/* Final mobile card layout override: reserve a real details column and keep
-   thumbnail content/actions from constraining the filename column. */
-@media screen and (max-width:700px){
-  #folder-grid .study-file-card{
-    display:grid!important;
-    grid-template-columns:88px minmax(0,1fr)!important;
-    grid-template-areas:"thumb details" "actions actions"!important;
-    align-items:start!important;
-    column-gap:14px!important;
-    row-gap:12px!important;
-    width:100%!important;
-    max-width:100%!important;
-    box-sizing:border-box!important;
-    padding:16px!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card > .study-thumb-wrap{
-    grid-area:thumb!important;
-    display:grid!important;
-    width:88px!important;
-    height:96px!important;
-    min-width:88px!important;
-    max-width:88px!important;
-    flex:none!important;
-    overflow:hidden!important;
-  }
-  #folder-grid .study-file-card > .study-file-main{
-    grid-area:details!important;
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    flex:none!important;
-    overflow:visible!important;
-    white-space:normal!important;
-  }
-  #folder-grid .study-file-card > .study-file-main strong,
-  #folder-grid .study-file-card > .study-file-main span{
-    display:block!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-    word-break:normal!important;
-  }
-  #folder-grid .study-file-card > .study-file-actions{
-    grid-area:actions!important;
-    display:flex!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    flex:none!important;
-    padding:0!important;
-    margin:0!important;
-    gap:8px!important;
-    flex-wrap:wrap!important;
-    align-items:center!important;
-  }
-  #folder-grid .study-file-card > .study-file-actions .button{
-    width:auto!important;
-    max-width:100%!important;
-    white-space:normal!important;
-  }
-}
-
-
-/* Mobile document cards use a dedicated content wrapper so actions can never
-   overlap the thumbnail or be clipped by the title column. */
-.study-file-content{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.study-file-content .study-file-main{flex:1;min-width:0}
-.study-file-content .study-file-actions{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
-@media(max-width:700px){
-  #folder-grid .study-file-card{display:grid!important;grid-template-columns:88px minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:14px!important;box-sizing:border-box!important}
-  #folder-grid .study-file-card>.study-thumb-wrap{grid-column:1!important;grid-row:1!important;width:88px!important;height:104px!important;min-width:88px!important;max-width:88px!important;flex:none!important}
-  #folder-grid .study-file-card>.study-file-content{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-width:0!important;max-width:none!important}
-  #folder-grid .study-file-card .study-file-main{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;overflow-wrap:anywhere!important}
-  #folder-grid .study-file-card .study-file-main strong,
-  #folder-grid .study-file-card .study-file-main span{display:block!important;width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
-  #folder-grid .study-file-card .study-file-actions{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-width:0!important;padding:0!important;margin:0!important}
-  #folder-grid .study-file-card .study-file-actions .button{display:inline-flex!important;position:static!important;float:none!important;flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;align-items:center!important;justify-content:center!important}
-}
-
-
-/* Mobile fallback: use a simple flex row instead of nested grid placement.
-   This keeps details/actions visible even with legacy library flex rules. */
-@media screen and (max-width:700px){
-  #folder-grid .study-file-card{
-    display:flex!important;
-    flex-direction:row!important;
-    flex-wrap:nowrap!important;
-    align-items:flex-start!important;
-    justify-content:flex-start!important;
-    gap:14px!important;
-    width:100%!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
-    padding:16px!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card>.study-thumb-wrap{
-    display:block!important;
-    position:relative!important;
-    flex:0 0 96px!important;
-    width:96px!important;
-    min-width:96px!important;
-    max-width:96px!important;
-    height:116px!important;
-    min-height:116px!important;
-    overflow:hidden!important;
-  }
-  #folder-grid .study-file-card>.study-thumb-wrap .study-file-thumb{
-    display:block!important;
-    width:100%!important;
-    height:100%!important;
-    object-fit:contain!important;
-  }
-  #folder-grid .study-file-card>.study-file-content{
-    display:flex!important;
-    flex:1 1 0!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    gap:12px!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:none!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card .study-file-main{
-    display:block!important;
-    flex:1 1 auto!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card .study-file-main strong,
-  #folder-grid .study-file-card .study-file-main span{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-    word-break:normal!important;
-  }
-  #folder-grid .study-file-card .study-file-actions{
-    display:flex!important;
-    flex:0 0 auto!important;
-    flex-direction:row!important;
-    flex-wrap:wrap!important;
-    align-items:center!important;
-    justify-content:flex-start!important;
-    gap:8px!important;
-    width:100%!important;
-    min-width:0!important;
-    padding:0!important;
-    margin:0!important;
-  }
-  #folder-grid .study-file-card .study-file-actions button{
-    display:inline-flex!important;
-    position:static!important;
-    float:none!important;
-    flex:0 1 auto!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:100%!important;
-    white-space:normal!important;
-  }
-}
-
-
-/* Definitive mobile card layout: position the actual direct-child content
-   wrapper, not its nested title/actions. */
-@media screen and (max-width:700px){
-  #folder-grid .study-file-card{
-    display:grid!important;
-    grid-template-columns:112px minmax(0,1fr)!important;
-    grid-template-rows:auto!important;
-    align-items:start!important;
-    gap:14px!important;
-    width:100%!important;
-    min-width:0!important;
-    padding:16px!important;
-    box-sizing:border-box!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card > .study-thumb-wrap{
-    grid-column:1!important;
-    grid-row:1!important;
-    display:grid!important;
-    width:112px!important;
-    height:136px!important;
-    min-width:112px!important;
-    max-width:112px!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:hidden!important;
-  }
-  #folder-grid .study-file-card > .study-thumb-wrap > .study-file-icon{
-    display:grid!important;
-    width:100%!important;
-    height:100%!important;
-    place-items:center!important;
-    font-size:1rem!important;
-  }
-  #folder-grid .study-file-card > .study-file-content{
-    grid-column:2!important;
-    grid-row:1!important;
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    color:#22324b!important;
-  }
-  #folder-grid .study-file-card > .study-file-content > .study-file-main{
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    margin:0 0 12px!important;
-    padding:0!important;
-    overflow:visible!important;
-  }
-  #folder-grid .study-file-card > .study-file-content > .study-file-main strong{
-    display:block!important;
-    color:#22324b!important;
-    font-size:15px!important;
-    line-height:1.4!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  #folder-grid .study-file-card > .study-file-content > .study-file-main span{
-    display:block!important;
-    color:#66758a!important;
-    font-size:12px!important;
-    line-height:1.45!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  #folder-grid .study-file-card > .study-file-content > .study-file-actions{
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    gap:8px!important;
-    width:100%!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:0!important;
-  }
-  #folder-grid .study-file-card > .study-file-content > .study-file-actions > *{
-    display:inline-flex!important;
-    position:static!important;
-    float:none!important;
-    align-self:flex-start!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    white-space:normal!important;
-    visibility:visible!important;
-    opacity:1!important;
-  }
+@media(max-width:380px){
+  #folder-grid .study-file-card{grid-template-columns:88px minmax(0,1fr)!important}
+  #folder-grid .study-file-card > .study-thumb-wrap{width:88px!important;height:112px!important;min-width:88px!important;max-width:88px!important}
 }
