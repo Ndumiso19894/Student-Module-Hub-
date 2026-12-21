@@ -337,7 +337,7 @@
     "99311|RSS": 1,
     "99311|SAL": 1,
     "99311|SAN": 1,
-    "99311|CSS": 1,
+    "99311|CSS": 2,
     "99311|SCR": 1,
     "99311|SEC": 1,
     "99311|SGE": 1,
@@ -350,7 +350,31 @@
     "99311|TMS": 1,
     "99311|TPL": 1,
     "90186|": 1,
-    "98618|": 1
+    "98618|": 1,
+    "99313|": 1,
+    "99312|": 1,
+    "99301|": 1,
+    "99302|": 1,
+    "99303|": 1,
+    "99304|": 1,
+    "90079|": 1,
+    "90180|": 1,
+    "90091|": 1,
+    "90188|": 1,
+    "90089|": 1,
+    "90088|": 1,
+    "90160|": 1,
+    "90006|": 1,
+    "98751|": 1,
+    "98218|": 1,
+    "98750|": 1,
+    "98220|": 1,
+    "98221|": 1,
+    "98235|": 1,
+    "98681|": 1,
+    "90002|": 1,
+    "98683|": 1,
+    "90123|LAW": 1
   },
   "processed": {
     "98201|": {
@@ -2509,14 +2533,175 @@
       "module_count": 30,
       "attempts": 1,
       "http_status": 200
+    },
+    "99313|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-Creative-Writing-(99313)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99312|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-Development-Studies-(99312)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99301|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-Government,-Administration-and-Development-(99301)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99302|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-International-Relations-(99302)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99303|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-Policy-Studies-(99303)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "99304|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-in-Political-Leadership-and-Citizenship-(99304)",
+      "module_count": 74,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90079|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-in-Politics,-Philosophy-and-Economics-(90079)",
+      "module_count": 40,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90180|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-in-Psychology-(90180)",
+      "module_count": 63,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90091|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Arts-in-Visual-Multimedia-Arts-(90091)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90188|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Information-Science-(90188)",
+      "module_count": 36,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90089|": {
+      "status": "PAGE_FETCHED_NO_EXACT_MODULE_LINKS_REVIEW_REQUIRED",
+      "url": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Bachelor-of-Music-(90089)",
+      "module_count": 0,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90088|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Social-Work-(90088)",
+      "module_count": 48,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90160|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Theology-(90160)",
+      "module_count": 39,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90006|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98751|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98218|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98750|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98220|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Policing-(98220)",
+      "module_count": 30,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98221|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Diploma-in-Security-Management-(98221)",
+      "module_count": 38,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98235|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Advanced-Diploma-in-Security-Management-(98235)",
+      "module_count": 10,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "98681|": {
+      "status": "EXACT_OFFICIAL_MODULE_LINKS_EXTRACTED",
+      "url": "https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-&-honours-qualifications/Find-your-qualification-&-choose-your-modules/All-qualifications/Bachelor-of-Arts-in-Criminology-(98681)",
+      "module_count": 56,
+      "attempts": 1,
+      "http_status": 200
+    },
+    "90002|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "98683|": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
+    },
+    "90123|LAW": {
+      "status": "NO_DETAIL_LINK_FOUND_IN_COLLEGE_LISTING",
+      "url": "",
+      "module_count": 0,
+      "attempts": 1
     }
   },
   "last_batch": {
     "processed_this_run": 25,
     "total_catalogue_entries": 423,
-    "completed_or_terminal": 349,
-    "remaining_retryable": 74,
-    "module_evidence_rows": 3289,
+    "completed_or_terminal": 373,
+    "remaining_retryable": 50,
+    "module_evidence_rows": 3723,
     "listing_errors": []
   },
   "status": "processing",
