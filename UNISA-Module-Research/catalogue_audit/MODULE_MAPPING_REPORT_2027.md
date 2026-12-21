@@ -10,10 +10,10 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Seventy-four official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Seventy-five official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1,671
-- Unique module codes verified: 747
+- Verified qualification-module relationships in register: 1,712
+- Unique module codes verified: 748
 - The register retains separate rows for shared modules and stream-specific curricula.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct.
 - For qualification 90104, CAT, HST, TEC, AGM, LAN, MNT, MLS and MSS checked streams are kept distinct.
@@ -23,16 +23,17 @@ Seventy-four official UNISA curriculum pages/stream pages have now been checked.
 ## Corrected triage of all 365 previously unmatched rows
 
 - EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 267
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 262
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 34
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
+- CURRICULUM_VERIFIED — teach-out stream link: 5
 - UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 13
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 14
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_ARCHIVE — no current curriculum match: 2
 - SHORT_LEARNING_PROGRAMME_MODULE — outside qualification mapping: 1
 
-Current curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
+Current curriculum links, teach-out curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
 
 ## Official module transition findings
 
