@@ -155,3 +155,5 @@ def main():
     print(json.dumps(state["last_batch"],ensure_ascii=False))
 if __name__ == "__main__":
     main()
+
+# Workflow activation checkpoint: runner is intentionally isolated from production data.
