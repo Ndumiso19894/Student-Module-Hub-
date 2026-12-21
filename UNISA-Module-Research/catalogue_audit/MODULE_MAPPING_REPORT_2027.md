@@ -10,10 +10,10 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Fifty-six official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Fifty-nine official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1,625
-- Unique module codes verified: 733
+- Verified qualification-module relationships in register: 1,629
+- Unique module codes verified: 735
 - The register retains separate rows for shared modules and stream-specific curricula.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct.
 - For qualification 90104, CAT, HST, TEC, AGM, LAN, MNT, MLS and MSS checked streams are kept distinct.
@@ -24,8 +24,8 @@ Fifty-six official UNISA curriculum pages/stream pages have now been checked. On
 ## Corrected triage of all 365 previously unmatched rows
 
 - EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 256
-- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 42
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 258
+- UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 40
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 28
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
@@ -33,7 +33,7 @@ Fifty-six official UNISA curriculum pages/stream pages have now been checked. On
 - NQF8_UNCLASSIFIED — qualification type needs confirmation: 1
 - TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 2
 
-The 93 rows without an exact current curriculum match are no longer treated as one undifferentiated group. The triage file adds the module master qualification type, NQF level and offering status, then separates postgraduate, static-mirror, legacy, phase-out candidates and remaining undergraduate/certificate review cases.
+The remaining rows without an exact current curriculum match are no longer treated as one undifferentiated group. The triage file adds the module master qualification type, NQF level and offering status, then separates postgraduate, static-mirror, legacy, phase-out candidates and remaining undergraduate/certificate review cases.
 
 ## Education phase-out modules
 
@@ -60,7 +60,7 @@ See [Education phase-out module candidate register](education_phaseout_module_ca
 
 ## Remaining verification work
 
-The 42 undergraduate/certificate-scope records still awaiting a curriculum match need further official-page searches. The 8 Education Advanced Diploma phase-out candidates need their historical qualification links recorded separately. Postgraduate, static-mirror and legacy records must not be forced into the current undergraduate mapping.
+The undergraduate/certificate-scope records still awaiting a curriculum match need further official-page searches. The Higher Certificate in Education (90093) FIP, SMS and SPF streams were checked: IED1501 is listed in all three, and TEC1501 is listed in SPF. PHY1509 is not listed in these three current streams and remains unresolved. The 8 Education Advanced Diploma phase-out candidates need their historical qualification links recorded separately. Postgraduate, static-mirror and legacy records must not be forced into the current undergraduate mapping.
 
 - Complete checks of the remaining 99311 streams, including other Ancient History, English, Communication Studies, Ministry and Linguistics combinations.
 - Complete remaining BEd 90104 streams and the 98801 AMP stream.
