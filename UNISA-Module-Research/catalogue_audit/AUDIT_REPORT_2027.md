@@ -95,3 +95,12 @@ Sources:
 - **Full cross-college phase-out evidence:** the available official transitional PDFs are curriculum/module transition tables for CAES and CSET, not exhaustive qualification-level phase-out lists. Current detail-page and college notices are still required for the other colleges.
 
 Therefore this is a substantial audit update, but **the catalogue is not yet approved for module-to-qualification mapping**. Continue to hold mapping until the historical CSV comparison and full lifecycle-status review are complete.
+
+
+## Newly detected 90104 stream completeness issue
+
+A fresh check of the current UNISA Education college-filtered qualifications listing surfaced 12 additional 90104 streams that were not present in the first 448-row CSV extraction: ALN, BLO, GLO, GEB, HSE, LEC, LLO, LAB, LOB, LGE, LLS and LSG. These have now been added as separate stream rows with a pending detail-page lifecycle flag. This increases the raw listing snapshot from 448 to 460 rows. This is an important correction: the first extraction was incomplete at stream level for qualification 90104, so the 448-row figure must not be treated as final.
+
+The same current listing includes AGL. Earlier detail/curriculum evidence suggested a teach-out-only status for AGL, so its status has been downgraded to unresolved pending direct detail-page reconciliation. Do not treat AGL as confirmed teach-out or current/open until the conflicting sources are resolved.
+
+Source: [UNISA Education college-filtered qualifications listing](https://www.unisa.ac.za/sites/myunisa/default/Register/Undergraduate-%26-honours-qualifications/Find-your-qualification-%26-choose-your-modules/All-qualifications?college=EDUCATION).
