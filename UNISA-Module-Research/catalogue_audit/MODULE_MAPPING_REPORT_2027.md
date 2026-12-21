@@ -110,3 +110,8 @@ The current detail pages explicitly state that 90104 AGL (Agriculture and Langua
 ## Additional 90104 lifecycle checks
 
 Official UNISA detail pages explicitly state that 90104 streams ALN, LEC, LOB and LSG are offered until 2028 only for students previously registered. These four streams are now marked TEACH_OUT_ONLY in the lifecycle register, alongside previously confirmed AGL and LAB. This demonstrates that a stream appearing in the admissions catalogue is not, by itself, proof that new applicants may enter it. Other 90104 streams remain pending individual lifecycle confirmation until their own detail pages provide explicit status evidence. Sources: [ALN](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-295.HTM), [LEC](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-300.HTM), [LOB](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-304.HTM), [LSG](https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/ALL_QUAL/BACH-307.HTM).
+
+
+## Complete 90104 stream lifecycle coverage register
+
+The 2027 catalogue contains 39 distinct 90104 stream codes. The lifecycle register now contains a row for every one of those streams, plus the separately identified AGL teach-out record. Six streams have explicit official teach-out evidence through 2028 for previously registered students only: AGL, ALN, LAB, LEC, LOB and LSG. The other 33 catalogue streams remain explicitly marked lifecycle-unverified; presence in the admissions listing is not treated as proof that new students can enrol. The register now makes the remaining evidence gap visible instead of silently omitting streams.
