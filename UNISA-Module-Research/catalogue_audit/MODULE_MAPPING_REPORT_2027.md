@@ -115,3 +115,8 @@ Official UNISA detail pages explicitly state that 90104 streams ALN, LEC, LOB an
 ## Complete 90104 stream lifecycle coverage register
 
 The 2027 catalogue contains 39 distinct 90104 stream codes. The lifecycle register now contains a row for every one of those streams, plus the separately identified AGL teach-out record. Six streams have explicit official teach-out evidence through 2028 for previously registered students only: AGL, ALN, LAB, LEC, LOB and LSG. The other 33 catalogue streams remain explicitly marked lifecycle-unverified; presence in the admissions listing is not treated as proof that new students can enrol. The register now makes the remaining evidence gap visible instead of silently omitting streams.
+
+
+## Full catalogue-to-curriculum coverage inventory
+
+A separate coverage inventory has been generated from every unique qualification/stream entry in the new official 2027 catalogue. It contains 460 distinct qualification/stream entries. Of these, 82 have a found official curriculum page or an extracted exact module mapping, 0 previously attempted detail-page routes remain unresolved, and 378 have not yet had a direct curriculum page verified. This is a coverage control, not an assertion that the pending entries are absent or discontinued. In particular, BA 99311 contains 216 stream entries in the 2027 catalogue; only a subset has been mapped so far, so the BA stream mapping is not complete. See [curriculum_page_coverage_2027.csv](curriculum_page_coverage_2027.csv).
