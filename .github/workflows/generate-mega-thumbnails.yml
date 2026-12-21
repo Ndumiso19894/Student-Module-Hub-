@@ -145,10 +145,10 @@ jobs:
             remote="$(printf '%s' "$account" | tr '[:upper:]' '[:lower:]')"
             obscured="$(rclone obscure "$password")"
             {
-              printf '[%s]\\n' "$remote"
-              printf 'type = mega\\n'
-              printf 'user = %s\\n' "$email"
-              printf 'pass = %s\\n\\n' "$obscured"
+              printf '[%s]\n' "$remote"
+              printf 'type = mega\n'
+              printf 'user = %s\n' "$email"
+              printf 'pass = %s\n\n' "$obscured"
             } >> "$HOME/.config/rclone/rclone.conf"
             unset "$password_var" obscured password
             echo "Configured rclone remote: $remote"
