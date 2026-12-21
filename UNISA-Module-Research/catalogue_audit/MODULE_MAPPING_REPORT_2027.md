@@ -10,10 +10,10 @@ The initial unmatched file contained 365 rows. All 365 are preserved in the tria
 
 ## Official curriculum pages verified
 
-Seventy-two official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
+Seventy-four official UNISA curriculum pages/stream pages have now been checked. Only exact module links in official curriculum tables are counted; codes appearing only in prerequisite, co-requisite or replacement notes are excluded. Module links were compared against the 921-row module master.
 
-- Verified qualification-module relationships in register: 1,669
-- Unique module codes verified: 746
+- Verified qualification-module relationships in register: 1,671
+- Unique module codes verified: 747
 - The register retains separate rows for shared modules and stream-specific curricula.
 - For qualification 98230, the five separate streams (FAC, AUI, TAX, MA1 and CT1) are kept distinct.
 - For qualification 90104, CAT, HST, TEC, AGM, LAN, MNT, MLS and MSS checked streams are kept distinct.
@@ -23,7 +23,7 @@ Seventy-two official UNISA curriculum pages/stream pages have now been checked. 
 ## Corrected triage of all 365 previously unmatched rows
 
 - EDUCATION_PHASEOUT_MODULE_CANDIDATE — historical mapping review: 8
-- CURRICULUM_VERIFIED — exact module code found in official curriculum: 266
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 267
 - POSTGRADUATE_MODULE_TYPE — outside undergraduate mapping: 34
 - UNVERIFIED_STATIC_MIRROR — no current official curriculum evidence: 12
 - UNDERGRADUATE_OR_CERTIFICATE_CURRICULUM_PENDING — no exact current curriculum match: 13
@@ -31,7 +31,6 @@ Seventy-two official UNISA curriculum pages/stream pages have now been checked. 
 - POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
 - LEGACY_ARCHIVE — no current curriculum match: 2
 - SHORT_LEARNING_PROGRAMME_MODULE — outside qualification mapping: 1
-- PGCE_CO_REQUISITE_ONLY — no undergraduate curriculum link: 1
 
 Current curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
 
@@ -63,7 +62,7 @@ Current curriculum links and historical transition equivalences are kept separat
 - AME1501 is listed in the 90082 Agricultural Business and Management curriculum.
 - AGC4801 is a Post Graduate Diploma module in the current Postgraduate Diploma in Ornamental and Landscape Horticulture (90096), not an undergraduate module.
 - SCIAM01 belongs to Short Course 72621, not an undergraduate qualification; it is recorded in a separate short-learning-programme register.
-- TMS3723 appears as a PGCE co-requisite only in the pages checked; no exact undergraduate curriculum link has been confirmed.
+- TMS3723 is directly listed in the current 90104 BIO and LSM undergraduate curricula; its separate PGCE co-requisite references are not used as the basis for mapping.
 
 ## Remaining verification work
 
