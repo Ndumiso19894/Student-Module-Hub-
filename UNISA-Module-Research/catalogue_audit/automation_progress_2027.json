@@ -3068,7 +3068,7 @@
     }
   },
   "last_batch": {
-    "processed_this_run": 25,
+    "processed_this_run": 0,
     "total_catalogue_entries": 423,
     "completed_or_terminal": 423,
     "remaining_retryable": 0,
