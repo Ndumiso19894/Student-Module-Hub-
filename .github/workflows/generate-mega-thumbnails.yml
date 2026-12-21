@@ -148,7 +148,7 @@ jobs:
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
-          THUMBNAIL_REMOTE: "$DRIVE_REMOTE:Student Module Hub Thumbnails"
+          THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:Student Module Hub Thumbnails"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
         run: |
