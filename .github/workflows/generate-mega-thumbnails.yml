@@ -6,9 +6,6 @@ on:
     paths:
       - ".github/workflows/generate-mega-thumbnails.yml"
       - "scripts/thumbnails/**"
-  # Recheck the remaining MEGA accounts hourly for newly added files.
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       source_folder:
@@ -21,20 +18,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: student-module-hub-thumbnail-generation-resumable
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  group: student-module-hub-thumbnail-generation
+  cancel-in-progress: true
 
 jobs:
   generate:
-    name: Generate thumbnails (${{ matrix.account }})
     runs-on: ubuntu-latest
-    # Each account processes at most one 20-thumbnail checkpoint per run; later scheduled runs resume it.
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        account: [mega3, mega4, mega5, mega6, mega7]
+    timeout-minutes: 360
     steps:
       - name: Check out main branch
         uses: actions/checkout@v4
@@ -197,7 +187,7 @@ jobs:
           rclone "${RCLONE_ARGS[@]}" mkdir "$DEST"
           mkdir -p thumbnail-output
           rclone "${RCLONE_ARGS[@]}" copyto "$DEST/thumbnail-manifest.json" thumbnail-output/thumbnail-manifest.json 2>/dev/null || true
-          rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt
+          rclone "${RCLONE_ARGS[@]}" lsf "$DEST" --files-only > thumbnail-existing-files.txt || true
 
       - name: Generate thumbnails using rclone
         env:
@@ -217,8 +207,6 @@ jobs:
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
           THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:"
-          THUMBNAIL_ACCOUNTS: ${{ matrix.account }}
-          THUMBNAIL_MAX_NEW_PER_RUN: "20"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
         run: |
@@ -229,7 +217,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEST="$DRIVE_REMOTE:"
+          DEST="$DRIVE_REMOTE:Student Module Hub Thumbnails"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
           rclone "${RCLONE_ARGS[@]}" copy thumbnail-output "$DEST" --include "*.jpg" --transfers 4 --checkers 8 --retries 3 --low-level-retries 10 --log-level INFO --stats 30s --stats-one-line
           rclone "${RCLONE_ARGS[@]}" copyto thumbnail-output/thumbnail-manifest.json "$DEST/thumbnail-manifest.json"
@@ -239,7 +227,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: student-module-hub-thumbnail-generation-${{ matrix.account }}
+          name: student-module-hub-thumbnail-generation
           path: |
             thumbnail-output/thumbnail-manifest.json
             thumbnail-output/thumbnail-run-summary.json
