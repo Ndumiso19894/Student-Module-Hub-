@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
-const ROOT = (process.env.MEGA_LIBRARY_ROOT || "student-module-hub").replace(/^\\/+|\\/+$/g, "");
+const ROOT = (process.env.MEGA_LIBRARY_ROOT || "student-module-hub").split("/").filter(Boolean).join("/");
 const OUTPUT = process.env.THUMBNAIL_OUTPUT_DIR || "thumbnail-output";
 const EXISTING_FILE_LIST = process.env.THUMBNAIL_EXISTING_FILES || "thumbnail-existing-files.txt";
 const MANIFEST_PATH = path.join(OUTPUT, "thumbnail-manifest.json");
@@ -12,7 +12,7 @@ const DRIVE_ROOT_ID = process.env.DRIVE_ROOT_ID || "";
 const THUMBNAIL_REMOTE = process.env.THUMBNAIL_REMOTE || "gdrive_imports:Student Module Hub Thumbnails";
 const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",".csv",".txt",".rtf",".odt",".ods",".odp",".epub",".jpg",".jpeg",".png",".webp",".gif"]);
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
-const SENSITIVE_FOLDER = /(^|\\/)(vpn|config|configs|credential|credentials|secret|secrets|token|tokens|session|sessions|auth)(\\/|$)/i;
+const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
 const ACCOUNTS = ["mega","mega2","mega3","mega4","mega5","mega6","mega7"];
 
 function run(command,args,timeoutMs=180000) {
