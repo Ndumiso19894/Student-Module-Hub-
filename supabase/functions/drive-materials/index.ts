@@ -83,10 +83,18 @@ async function listDriveAll(query: string, token: string, fields: string, pageSi
   throw new Error("Google Drive returned too many pages. Narrow the study folder or contact support.");
 }
 
-function getThumbnailParentFolder(rootId: string): string {
-  // The generator stores thumbnails directly in the configured Drive folder.
-  // Keep the app lookup and save path aligned; do not create a nested folder.
-  return rootId;
+async function getOrCreateThumbnailFolder(rootId: string, token: string): Promise<string> {
+  const q = "'" + rootId + "' in parents and name = 'Student Module Hub Thumbnails' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+  const found = await listDriveAll(q, token, "id,name,mimeType", 10);
+  if (found[0]?.id) return String(found[0].id);
+  const r = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Student Module Hub Thumbnails", mimeType: "application/vnd.google-apps.folder", parents: [rootId] }),
+  });
+  if (!r.ok) throw new Error("Cannot create thumbnail folder. Give the Google service account Editor access to the configured Drive root.");
+  const data = await r.json();
+  if (!data.id) throw new Error("Google Drive did not return the thumbnail folder ID.");
+  return String(data.id);
 }
 
 async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64: string, token: string, rootId: string): Promise<void> {
@@ -94,7 +102,7 @@ async function saveDriveThumbnail(fileId: string, folderId: string, imageBase64:
   if (imageBase64.length < 100 || imageBase64.length > 14000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) throw new Error("Invalid thumbnail image.");
   const bytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
   if (bytes.length < 50 || bytes.length > 10000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) throw new Error("Thumbnail must be a JPEG no larger than 10 KB.");
-  const parent = await getThumbnailParentFolder(rootId);
+  const parent = await getOrCreateThumbnailFolder(rootId, token);
   const name = fileId + ".jpg";
   const matches = await listDriveAll("'" + parent + "' in parents and name = '" + name + "' and trashed = false", token, "id,mimeType,size", 10);
   const existing = matches.find((x: any) => x.mimeType === "image/jpeg");
