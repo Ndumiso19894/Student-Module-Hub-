@@ -39,6 +39,28 @@ class QueueWorkerTests(unittest.TestCase):
                 "worker-test-123",
             )
 
+
+    def test_empty_queue_is_idle_not_completed(self):
+        calls = []
+
+        def fake_rest_json(method, path, payload=None, prefer=None):
+            calls.append((method, path, payload))
+            if method == "GET" and "last_run_status" in path:
+                return [{"last_run_status": "running", "enabled": True, "stop_requested": False}]
+            if method == "GET" and "status=eq.queued" in path:
+                return []
+            if method == "GET" and "status=eq.running" in path:
+                return []
+            return None
+
+        with patch.object(queue_worker, "rest_json", side_effect=fake_rest_json):
+            queue_worker.settle_idle_control_state()
+
+        patch_calls = [call for call in calls if call[0] == "PATCH"]
+        self.assertEqual(len(patch_calls), 1)
+        self.assertEqual(patch_calls[0][2]["last_run_status"], "idle")
+        self.assertIn("coverage has not been certified", patch_calls[0][2]["last_run_summary"])
+
     def test_worker_id_uses_action_run_identity(self):
         with patch.dict("os.environ", {"GITHUB_RUN_ID": "12345", "GITHUB_RUN_ATTEMPT": "2"}, clear=True):
             self.assertEqual(queue_worker.worker_id(), "gha-12345-2")
