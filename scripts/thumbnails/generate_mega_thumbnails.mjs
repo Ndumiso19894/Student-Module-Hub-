@@ -13,7 +13,8 @@ const THUMBNAIL_REMOTE = process.env.THUMBNAIL_REMOTE || "gdrive_imports:Student
 const EXTENSIONS = new Set([".pdf",".doc",".docx",".ppt",".pptx",".xls",".xlsx",".csv",".txt",".rtf",".odt",".ods",".odp",".epub",".jpg",".jpeg",".png",".webp",".gif"]);
 const SENSITIVE_FILE = /vpn|credential|secret|token|session|password|private.?key/i;
 const SENSITIVE_DIRS = new Set(["vpn","config","configs","credential","credentials","secret","secrets","token","tokens","session","sessions","auth"]);
-const ACCOUNTS = ["mega","mega2","mega3","mega4","mega5","mega6","mega7"];
+// MEGA 1 and 2 have already been completed; monitor only the remaining accounts.
+const ACCOUNTS = ["mega3","mega4","mega5","mega6","mega7"];
 
 function run(command,args,timeoutMs=180000) {
   return new Promise((resolve,reject)=>{
