@@ -69,13 +69,15 @@ Current curriculum links, historical qualification curriculum evidence, teach-ou
 
 ## Remaining verification work
 
-Thirteen undergraduate-scope module records still have no exact current 2027 curriculum link in the 75 official curriculum pages checked. They are retained as unresolved rather than assigned by subject similarity or module prefix: ATC3701, ATC3702, ATC3703, ATC3705, CMM3705, ENE2601, LADNSCC, LADTECX, SDBIOLJ, SDCAT0P, SDCOS04, SDPSC08 and PHY1502. Seven have no current curriculum link found after targeted searches; six are Education subject-didactics modules that still need additional stream-level checks.
+Eight current-scope module records remain unresolved after the latest checks: ATC3701, ATC3702, ATC3703, ATC3705, CMM3705, ENE2601, LADTECX and PHY1502. They remain unassigned because no exact current 2027 qualification curriculum link or explicit official transition mapping has been verified.
 
+Five other previously unmatched Education modules (LADNSCC, SDBIOLJ, SDCAT0P, SDCOS04 and SDPSC08) are now classified as historical curriculum modules from former BEd qualification 02615. UNISA states that qualification was offered until 2024 only for previously registered students. They are not current 2027 qualification links. The 2019 e-tutor advert also references LADTECX, but it was not located in the former 02615 curriculum PDF or a current qualification curriculum, so it remains unresolved.
+
+- Continue detail-page and lifecycle checks for the additional 90104 streams discovered in the latest Education listing.
 - Complete checks of the remaining 99311 streams and remaining BEd 90104 streams.
-- Investigate the 13 unresolved current-scope module records against further official curriculum pages and any official transition notices.
 - Keep Honours, postgraduate diplomas and doctoral modules outside the undergraduate mapping.
 - Keep static mirror and legacy archive rows unassigned until current official evidence is found.
-- No candidate relationship is accepted solely from a module prefix, source key, or subject area.
+- Do not infer a module assignment solely from a module prefix, source key, subject area or old curriculum.
 
 ## Files
 
