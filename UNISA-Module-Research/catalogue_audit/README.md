@@ -17,6 +17,8 @@ The College of Education therefore has 42 undergraduate entries in this snapshot
 
 - [Raw 448-entry extraction](official_undergraduate_qualifications_2027.csv)
 - [Scope-reviewed CSV — 411 undergraduate entries plus 37 postgraduate exclusions](official_qualifications_2027_scope-reviewed.csv)
+- [Distinct-code lifecycle status register — 124 codes](qualification_lifecycle_status_2027.csv)
+- [Confirmed Education phase-out register](confirmed_phaseout_register_2027.csv)
 - [Full audit report](AUDIT_REPORT_2027.md)
 
 ## CSV fields
