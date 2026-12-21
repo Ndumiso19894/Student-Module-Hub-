@@ -362,10 +362,18 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
             params={"select": "module_code,module_name", "selected_for_search": "eq.true", "is_active_source": "eq.true", "search_status": "neq.searching", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
         )
         if not targets:
-            # Process only the next pending catalogue batch; later runs resume automatically.
+            # Continue through every active CSV module, not only rows manually
+            # selected in the app. Retry interrupted/unclear searches as well;
+            # found and confirmed not_found results remain terminal.
             targets = supabase_request(
                 "GET", "telegram_module_catalogue",
-                params={"select": "module_code,module_name", "is_active_source": "eq.true", "search_status": "eq.pending", "order": "module_code.asc", "limit": str(SEARCH_BATCH_SIZE)},
+                params={
+                    "select": "module_code,module_name",
+                    "is_active_source": "eq.true",
+                    "search_status": "in.(pending,unclear,error,searching)",
+                    "order": "module_code.asc",
+                    "limit": str(SEARCH_BATCH_SIZE),
+                },
             )
     else:
         targets = supabase_request(
