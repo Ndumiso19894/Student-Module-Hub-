@@ -83,6 +83,7 @@ Thirteen undergraduate-scope module records still have no exact current 2027 cur
 - [Official transitional module equivalences](official_module_equivalences_2027.csv)
 - [Education phase-out module candidates](education_phaseout_module_candidates_2027.csv)
 - [Short Learning Programme modules](short_learning_programme_modules_2027.csv)
+- [Qualification stream lifecycle status](qualification_stream_lifecycle_status_2027.csv)
 - [Original provisional candidate mappings](module_qualification_candidates_2027.csv)
 - [Original unmatched list](module_qualification_unmatched_2027.csv)
 
