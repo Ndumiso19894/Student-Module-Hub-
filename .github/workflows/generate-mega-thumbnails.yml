@@ -89,8 +89,8 @@ jobs:
               configured=$((configured + 1))
             fi
           done
-          test "$configured" -ge 1 || { echo "::error::No MEGA account credentials are configured."; exit 1; }
-          echo "Configured MEGA accounts: $configured"
+          test "$configured" -eq 7 || { echo "::error::Expected credentials for all seven MEGA accounts; found $configured. Add missing MEGA*_EMAIL and MEGA*_PASSWORD repository secrets."; exit 1; }
+          echo "All seven MEGA accounts are configured."
 
       - name: Prepare thumbnail folder and existing manifest
         shell: bash
