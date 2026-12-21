@@ -23,16 +23,16 @@ Fifty-six official UNISA curriculum pages/stream pages have now been checked. On
 
 ## Corrected triage of all 365 previously unmatched rows
 
-- Exact current curriculum module links verified: 254
-- Official transition equivalences verified (historical credit, not a current module link): 4
-- Postgraduate/doctoral source records outside undergraduate mapping: 14
-- Still awaiting qualification-level verification: 93
+- SUBJECT_OR_INDEX_SOURCE_ONLY — qualification not established: 93
+- CURRICULUM_VERIFIED — exact module code found in official curriculum: 256
+- POSTGRADUATE_OR_DOCTORAL_SOURCE — outside undergraduate mapping: 14
+- TRANSITION_EQUIVALENCE_VERIFIED — historical credit only: 2
 
-The 4 historical equivalence records are kept separate from current curriculum mappings. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
+Current curriculum links and historical transition equivalences are kept separate. An official transition statement does not make an older module code a current module; it only records the credit relationship within the named qualification.
 
 ## Additional findings from current curriculum pages
 
-- The current Bachelor of Information Science (90188) curriculum lists replacement modules INS1511–INS1516, INS2611–INS2619 and INS3711–INS3719. Older module codes INS3703 and INS3705 appear in transition equivalences, not as current curriculum links. These are recorded separately as historical credit equivalences where the old code exists in the module master.
+- The current Bachelor of Information Science (90188) curriculum lists replacement modules INS1511–INS1516, INS2611–INS2619 and INS3711–INS3719. Older module codes INS2602, INS3703 and INS3705 appear in transition equivalences, not as current curriculum links. These are recorded separately as historical credit equivalences.
 - The current Bachelor of Consumer Science Hospitality Management (98005 - HOM) curriculum includes HPM2602, HPM2603, HPM2604, HPS2601 and related hospitality modules. These have now been linked to that qualification despite older module-master status labels.
 - The current Bachelor of Arts in Communication Studies (90186) uses the newer COM1511/COM2611/COM3711 series. Older COM1501/COM2601–COM2604 subject-list records are not automatically interchangeable.
 - The current Bachelor of Arts in Ministry & Communication Studies (99311 - MCS) uses MNY and newer COM module codes; old CMM module codes are not assumed equivalent.
@@ -53,6 +53,7 @@ The 93 remaining rows must not be automatically assigned. Their source is subjec
 - Verify whether Advanced Diploma Education module records correspond to the phase-out qualifications 90162, 90165 and 90166; do not infer the qualification from the module prefix.
 - Keep Honours, postgraduate diplomas and doctoral modules outside the undergraduate mapping.
 - Keep static mirror and legacy archive rows unassigned until current official evidence is found.
+- No candidate relationship is accepted solely from a module prefix, source key, or subject area.
 
 ## Files
 
