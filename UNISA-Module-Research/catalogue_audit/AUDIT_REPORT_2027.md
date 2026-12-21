@@ -20,7 +20,7 @@ The official UNISA qualification browse page exposes seven undergraduate college
 | College of Science, Engineering and Technology | 36 | 36 |
 | **Total** | **460** | **423** |
 
-The 460 rows contain 126 distinct five-digit qualification codes. After excluding 37 postgraduate entries (90148 streams and 90196), the undergraduate subset contains 423 college/qualification/stream rows and 124 distinct qualification codes. Multiple streams legitimately share one qualification code; the 411 rows must not be collapsed to 124 rows.
+The 460 rows contain 126 distinct five-digit qualification codes. After excluding 37 postgraduate entries (90148 streams and 90196), the undergraduate subset contains 423 college/qualification/stream rows and 124 distinct qualification codes. Multiple streams legitimately share one qualification code; the 423 rows must not be collapsed to 124 rows.
 
 ## Confirmed scope/classification discrepancy
 
@@ -43,7 +43,7 @@ Detail-page evidence:
 3. **Streams:** shared codes are legitimate and must be retained at stream level. The undergraduate subset has 124 distinct qualification codes across 411 entries.
 4. **Qualification naming:** the CSV preserves the names displayed by UNISA. Some names include stream/specialisation text and should not be shortened during the audit.
 5. **Status:** an “Open” marker is an admissions indicator, not proof that a qualification is active/current in the academic catalogue. “Not marked Open” is not equivalent to closed, discontinued or phasing out. Qualification lifecycle status remains unresolved unless supported by the qualification detail page or an official phase-out notice.
-6. **Legacy comparison:** the previously mentioned CSV was not available in the repository or accessible file library during this audit. Therefore no row-by-row comparison against that historical CSV has been claimed. A legacy myUnisa registration listing also shows a different PGCE stream set from the current browse-page extraction; the current 2027 college-filtered listing was retained as the primary source and the discrepancy is flagged for follow-up rather than silently reconciled.
+6. **Scope decision:** the user has directed that this audit proceed using the newly created 2027 catalogue; the older CSV comparison is not part of this audit. The 2027 college-filtered listing is the controlling source for this snapshot.
 7. **Non-undergraduate colleges:** UNISA's 2026 Student Rules identify the Graduate School of Business Leadership and College of Graduate Studies in addition to the seven undergraduate college groupings; the rules state that qualifications are not awarded in the College of Graduate Studies. The current undergraduate browse page itself exposes the seven college groupings audited here.
 
 ## Files
