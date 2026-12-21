@@ -24,6 +24,8 @@ const ACCOUNTS = [
   ["mega3", process.env.MEGA3_EMAIL, process.env.MEGA3_PASSWORD],
   ["mega4", process.env.MEGA4_EMAIL, process.env.MEGA4_PASSWORD],
   ["mega5", process.env.MEGA5_EMAIL, process.env.MEGA5_PASSWORD],
+  ["mega6", process.env.MEGA6_EMAIL, process.env.MEGA6_PASSWORD],
+  ["mega7", process.env.MEGA7_EMAIL, process.env.MEGA7_PASSWORD],
 ];
 
 function run(command, args) {
@@ -61,25 +63,25 @@ async function main() {
   const existing = new Set((await readFile(EXISTING_FILE_LIST, "utf8").catch(() => ""))
     .split(/\r?\n/).map(x => x.trim()).filter(Boolean));
 
-  const configured = ACCOUNTS.filter(([, email, password]) => email && password);
-  if (!configured.length) throw new Error("No MEGA account credentials are configured.");
-  const totals = { scanned: 0, generated: 0, unchanged: 0, failed: 0, accountsUnavailable: [] };
-  for (const [account, email, password] of ACCOUNTS) {
-    if (!email || !password) totals.accountsUnavailable.push(account + ": credentials missing");
-  }
+  const missingCredentials = ACCOUNTS.filter(([, email, password]) => !email || !password).map(([account]) => account);
+  if (missingCredentials.length) throw new Error("Thumbnail run blocked: credentials are missing for " + missingCredentials.join(", ") + ". Configure all seven MEGA accounts before generating a complete library.");
+  const totals = { scanned: 0, generated: 0, unchanged: 0, failed: 0, accountsUnavailable: [], accounts: {} };
 
-  for (const [account, email, password] of configured) {
+  for (const [account, email, password] of ACCOUNTS) {
+    const accountTotals = { status: "connecting", scanned: 0, generated: 0, unchanged: 0, failed: 0, error: null };
+    totals.accounts[account] = accountTotals;
     console.log("Connecting to " + account + "…");
     let storage;
     try {
       storage = await new Storage({ email, password, userAgent: "StudentModuleHubThumbnailWorker/1.0" }).ready;
       const root = storage.navigate(ROOT);
       if (!root?.directory || !Array.isArray(root.children)) {
-        totals.accountsUnavailable.push(account + ": library folder missing");
         try { await storage.close(); } catch { /* close best-effort */ }
-        continue;
+        throw new Error(account + " is missing the configured MEGA library folder: " + ROOT + ". Refusing to report a partial thumbnail run as complete.");
       }
+      accountTotals.status = "processing";
       const files = await collectFiles(root, account);
+      accountTotals.scanned = files.length;
       totals.scanned += files.length;
       console.log(account + ": " + files.length + " supported documents/images found.");
       for (let offset = 0; offset < files.length; offset += 100) {
@@ -99,6 +101,7 @@ async function main() {
             if (previous && Number(previous.size) === size &&
                 Number(previous.timestamp) === timestamp && existing.has(outputName)) {
               totals.unchanged++;
+              accountTotals.unchanged++;
               continue;
             }
             const workDir = await mkdtemp(path.join(tmpdir(), "smh-thumb-"));
@@ -121,8 +124,10 @@ async function main() {
               };
               pendingNames.push(outputName);
               totals.generated++;
+              accountTotals.generated++;
             } catch (error) {
               totals.failed++;
+              accountTotals.failed++;
               console.error("Thumbnail failed for " + id + " (" + item.relative + "): " + String(error));
             } finally {
               await rm(workDir, { recursive: true, force: true });
@@ -153,15 +158,22 @@ async function main() {
         }
         console.log(account + ": scanned batch " + (offset + batch.length) + "/" + files.length);
       }
+      accountTotals.status = "complete";
       try { await storage.close(); } catch { /* close best-effort */ }
     } catch (error) {
+      accountTotals.status = accountTotals.status === "connecting" ? "unavailable" : "incomplete";
+      accountTotals.error = String(error);
       totals.accountsUnavailable.push(account + ": " + String(error));
       console.error("Could not process " + account + ": " + String(error));
     }
   }
 
   await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+  for (const [account, result] of Object.entries(totals.accounts)) {
+    console.log("ACCOUNT SUMMARY " + account + ": " + JSON.stringify(result));
+  }
   await writeFile(path.join(OUTPUT, "thumbnail-run-summary.json"), JSON.stringify(totals, null, 2));
+  if (totals.accountsUnavailable.length) throw new Error("Incomplete thumbnail coverage: " + totals.accountsUnavailable.join("; "));
   console.log(JSON.stringify(totals, null, 2));
   if (totals.generated === 0 && totals.unchanged === 0) {
     throw new Error("No thumbnails were generated or verified. Check account access and library paths.");
