@@ -135,7 +135,7 @@ jobs:
           set +x
           mkdir -p "$HOME/.config/rclone"
           chmod 700 "$HOME/.config/rclone"
-          : > "$HOME/.config/rclone/rclone.conf"
+          touch "$HOME/.config/rclone/rclone.conf"
           for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7; do
             email_var="${account}_EMAIL"
             password_var="${account}_PASSWORD"
@@ -143,6 +143,7 @@ jobs:
             password="${!password_var:-}"
             [[ -n "$email" && -n "$password" ]] || { echo "::error::Missing credentials for $account"; exit 1; }
             remote="$(printf '%s' "$account" | tr '[:upper:]' '[:lower:]')"
+            rclone config delete "$remote" >/dev/null 2>&1 || true
             obscured="$(rclone obscure "$password")"
             {
               printf '[%s]\n' "$remote"
@@ -165,7 +166,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DEST="$DRIVE_REMOTE:Student Module Hub Thumbnails"
+          DEST="$DRIVE_REMOTE:"
           RCLONE_ARGS=(--drive-root-folder-id "$DRIVE_ROOT_ID")
           rclone about "$DRIVE_REMOTE:" --json > thumbnail-drive-quota.json
           python - <<'PY'
@@ -201,7 +202,7 @@ jobs:
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
-          THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:Student Module Hub Thumbnails"
+          THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
           THUMBNAIL_EXISTING_FILES: thumbnail-existing-files.txt
         run: |
