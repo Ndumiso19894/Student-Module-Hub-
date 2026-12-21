@@ -7,30 +7,30 @@
 
 ## Executive result
 
-The official UNISA qualification browse page exposes seven undergraduate college groupings. All seven college-filtered listings were extracted. The per-college entry counts reconcile with the new source snapshot:
+The official UNISA qualification browse page exposes seven undergraduate college groupings. All seven college-filtered listings were extracted. The full source snapshot contains 460 rows. After excluding 37 postgraduate entries, the undergraduate catalogue contains 423 rows across 124 distinct qualification codes. The per-college counts reconcile as follows:
 
 | College | Listed entries | Undergraduate entries after scope review |
 |---|---:|---:|
 | College of Accounting Sciences | 12 | 12 |
 | College of Agriculture and Environmental Sciences | 37 | 37 |
 | College of Economic and Management Sciences | 37 | 37 |
-| College of Education | 79 | 42 |
+| College of Education | 91 | 54 |
 | College of Human Sciences | 235 | 235 |
 | College of Law | 12 | 12 |
 | College of Science, Engineering and Technology | 36 | 36 |
-| **Total** | **448** | **411** |
+| **Total** | **460** | **423** |
 
-The 448 rows contain 126 distinct five-digit qualification codes. After excluding postgraduate entries, the undergraduate subset contains 411 college/qualification/stream rows and 124 distinct qualification codes. Multiple streams legitimately share one qualification code; the 411 rows must not be collapsed to 124 rows.
+The 460 rows contain 126 distinct five-digit qualification codes. After excluding 37 postgraduate entries (90148 streams and 90196), the undergraduate subset contains 423 college/qualification/stream rows and 124 distinct qualification codes. Multiple streams legitimately share one qualification code; the 411 rows must not be collapsed to 124 rows.
 
 ## Confirmed scope/classification discrepancy
 
 The 2027 official All Qualifications page places postgraduate entries inside sections labelled “Advanced Certificates” and “Advanced Diploma”. The displayed title itself reveals that these are postgraduate qualifications. A separate UNISA registration catalogue also explicitly classifies PGCE streams under “Postgraduate Certificates”.
 
-The source snapshot contains:
+The corrected source snapshot contains:
 - 36 streams of Postgraduate Certificate in Education, qualification code 90148.
 - 1 Postgraduate Diploma in Adult and Community Education and Training, qualification code 90196.
 
-These 37 entries must be retained for completeness in a separate postgraduate register, but excluded from undergraduate module-to-qualification mapping. Therefore the College of Education undergraduate count is 42, not 79.
+These 37 entries are retained in a separate postgraduate register and excluded from undergraduate module-to-qualification mapping. The corrected College of Education undergraduate count is 54.
 
 Detail-page evidence:
 - PGCE 90148 / ENS is explicitly marked “Closed”, is NQF level 7, and requires an appropriate accredited bachelor's degree. This confirms its postgraduate status. The status of that one stream must not automatically be generalized to every stream without checking each detail page.
@@ -48,13 +48,16 @@ Detail-page evidence:
 
 ## Files
 
-- `official_undergraduate_qualifications_2027.csv`: raw 448-entry extraction, preserving source section labels.
-- `official_qualifications_2027_scope-reviewed.csv`: corrected type labels and explicit undergraduate/postgraduate scope flags.
-- This report: audit findings and unresolved status/comparison items.
+- `official_2027_all_qualification_listings_snapshot.csv`: complete 460-row source snapshot.
+- `official_undergraduate_qualifications_2027.csv`: corrected 423-row undergraduate-only catalogue.
+- `official_qualifications_2027_scope-reviewed.csv`: all 460 rows with undergraduate/postgraduate scope flags.
+- `postgraduate_out_of_scope_register_2027.csv`: 37 excluded postgraduate entries.
+- `curriculum_page_coverage_2027.csv`: one coverage row for every undergraduate qualification/stream entry.
+- This report: audit findings and unresolved status items.
 
 ## Decision
 
-**Do not begin module-to-qualification mapping from the raw 448-row file.** Use only the 411 entries marked `UNDERGRADUATE — INCLUDE` in the scope-reviewed CSV. Keep the 37 postgraduate entries separately. Before final approval of the catalogue, obtain the prior saved CSV for a true historical diff and complete lifecycle-status checks for every distinct qualification code.
+Use only the 423 entries marked `UNDERGRADUATE — INCLUDE` in the scope-reviewed CSV. Keep the 37 postgraduate entries separately. The user has elected to proceed with this newly created catalogue rather than compare it with the older CSV. The mapping audit is continuing on this isolated branch; it is not approved for production until the remaining curriculum and lifecycle checks are completed.
 
 ## Official sources
 
@@ -90,8 +93,8 @@ Sources:
 
 ## Remaining blockers to full approval
 
-- **Historical diff not completed:** the previous CSV is known to have been saved in the user's Google Drive at `/content/drive/MyDrive/student-module-hub/official_undergraduate_catalogue/unisa_undergraduate_qualifications.csv`. That Colab/Drive file is not mounted or accessible through the connected GitHub and Files sources in this session. No historical additions/removals claim is made.
-- **Detail-page verification not exhaustive:** 124 distinct undergraduate codes are in the status register, but not all 124 qualification detail pages have yet been individually verified for accreditation, admission intake, and teach-out status. The four Education phase-outs above are positively evidenced; other qualifications remain unclassified rather than being assumed current or discontinued.
+- **Detail-page verification not exhaustive:** all 124 undergraduate qualification codes are in the lifecycle register, but not all qualification detail pages have been individually checked for admission intake and teach-out status.
+- **Detail-page verification not exhaustive:** 124 distinct undergraduate codes are in the status register, but not all 124 qualification detail pages have yet been individually verified for accreditation, admission intake, and teach-out status. The three undergraduate Education phase-outs above are positively evidenced; other qualifications remain unclassified rather than being assumed current or discontinued.
 - **Full cross-college phase-out evidence:** the available official transitional PDFs are curriculum/module transition tables for CAES and CSET, not exhaustive qualification-level phase-out lists. Current detail-page and college notices are still required for the other colleges.
 
 Therefore this is a substantial audit update, but **the catalogue is not yet approved for module-to-qualification mapping**. Continue to hold mapping until the historical CSV comparison and full lifecycle-status review are complete.
@@ -99,7 +102,7 @@ Therefore this is a substantial audit update, but **the catalogue is not yet app
 
 ## Newly detected 90104 stream completeness issue
 
-A fresh check of the current UNISA Education college-filtered qualifications listing surfaced 12 additional 90104 streams that were not present in the first 448-row CSV extraction: ALN, BLO, GLO, GEB, HSE, LEC, LLO, LAB, LOB, LGE, LLS and LSG. These have now been added as separate stream rows with a pending detail-page lifecycle flag. This increases the raw listing snapshot from 448 to 460 rows. This is an important correction: the first extraction was incomplete at stream level for qualification 90104, so the 448-row figure must not be treated as final.
+A fresh check of the current UNISA Education college-filtered qualifications listing surfaced 12 additional 90104 streams that were not present in the first 448-row CSV extraction: ALN, BLO, GLO, GEB, HSE, LEC, LLO, LAB, LOB, LGE, LLS and LSG. These have now been added as separate stream rows with a pending detail-page lifecycle flag. This correction is included in the 460-row source snapshot and increases the Education undergraduate stream set. This is an important correction: the first extraction was incomplete at stream level for qualification 90104, so the 448-row figure must not be treated as final.
 
 The same current listing includes AGL. Earlier detail/curriculum evidence suggested a teach-out-only status for AGL, so its status has been downgraded to unresolved pending direct detail-page reconciliation. Do not treat AGL as confirmed teach-out or current/open until the conflicting sources are resolved.
 
