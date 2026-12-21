@@ -46,7 +46,7 @@ def discover_listing_links(session):
                 href = urljoin(r.url, a["href"])
                 decoded = unquote(href)
                 text = " ".join(a.get_text(" ", strip=True).split())
-                context = " ".join([text, unquote(a.parent.get_text(" ", strip=True)) if a.parent else ""])
+                context = text
                 matches = list(QUAL_RE.finditer(context + " " + decoded))
                 if not matches:
                     continue
