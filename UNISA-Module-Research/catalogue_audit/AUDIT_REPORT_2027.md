@@ -64,3 +64,34 @@ Detail-page evidence:
 - PGCE detail example (90148-ENS): https://unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Postgraduate-Certificate-in-Education-in-Senior-Phase-and-Further-Education-and-Training-Teaching-English-and-Social-Sciences-%2890148-%E2%80%93-ENS%29
 - Postgraduate Diploma detail (90196): https://unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications/Postgraduate-Diploma-in-Adult-and-Community-Education-and-Training-%2890196%29
 - UNISA Student Rules 2026: https://www.unisa.ac.za/static/myunisa/Content/Learner%20support%20%26%20regions/Documents/Unisa%20Student%20Rules_2026.pdf
+
+
+## Lifecycle-status checks completed so far
+
+A distinct-code status register has been generated for all 124 undergraduate qualification codes in the 2027 listing. Each is currently recorded as **listed in the 2027 admissions catalogue; lifecycle status not independently confirmed**. This is intentionally conservative: listing presence supports inclusion in the current admissions snapshot, but does not prove that every stream is fully active, accredited for every intake, or free of teach-out restrictions.
+
+Official UNISA College of Education FAQ evidence confirms four qualifications are phasing out:
+| Code | Qualification | Final year of offering | Scope treatment |
+|---|---|---:|---|
+| 90165 | Advanced Diploma Computer Integrated Education | 2026 | Not present in the 2027 undergraduate listing; retain in a phase-out/archive register |
+| 90162 | Advanced Diploma in Intermediate Phase Natural Science and Technology Education | 2026 | Not present in the 2027 undergraduate listing; retain in a phase-out/archive register |
+| 90166 | Advanced Diploma in Senior Phase Natural Science Education | 2026 | Not present in the 2027 undergraduate listing; retain in a phase-out/archive register |
+| 90174 | Postgraduate Diploma Life Orientation | 2027 | Postgraduate; exclude from undergraduate mapping and retain in the postgraduate phase-out register |
+
+The Education FAQ also instructs affected students to complete outstanding prerequisite and qualification modules before the final year of offering. These codes should not be silently added to the current undergraduate catalogue, but they should remain searchable as historical/teach-out qualifications for students who may still have outstanding modules.
+
+The 2026 College of Agriculture and Environmental Sciences and College of Science, Engineering and Technology transitional-arrangement PDFs were checked. They document module-code replacements and curriculum transition rules for listed qualifications; they do **not** by themselves establish that the qualification is being phased out. For example, the CAES document includes transition rows for current listing entries such as 90098, 98366, 90112, 98005, 98053, 98055 and 98052. The CSET document includes curriculum transition information for 90156, 90153, 90136 and 90138. These should be tracked as curriculum-transition flags, not automatically marked as qualification phase-outs.
+
+Sources:
+- Education FAQ: https://www.unisa.ac.za/sites/corporate/default/Colleges/Education/Frequently-asked-questions
+- UNISA transitional-arrangements index: https://w2.unisa.ac.za/CW/SITES/CORPORAT/DEFAULT/REGISTER/UNDERGRA/FIND_YOU/TRANSITI.HTM
+- CAES 2026 transitional arrangements: https://w2.unisa.ac.za/CW/STATIC/CORPORAT/CONTENT/REGISTER/DOCUMENT/UNISA_CA.PDF
+- CSET 2026 transitional arrangements: https://w2.unisa.ac.za/CW/STATIC/CORPORAT/CONTENT/REGISTER/DOCUMENT/UNISA_CS.PDF
+
+## Remaining blockers to full approval
+
+- **Historical diff not completed:** the previous CSV is known to have been saved in the user's Google Drive at `/content/drive/MyDrive/student-module-hub/official_undergraduate_catalogue/unisa_undergraduate_qualifications.csv`. That Colab/Drive file is not mounted or accessible through the connected GitHub and Files sources in this session. No historical additions/removals claim is made.
+- **Detail-page verification not exhaustive:** 124 distinct undergraduate codes are in the status register, but not all 124 qualification detail pages have yet been individually verified for accreditation, admission intake, and teach-out status. The four Education phase-outs above are positively evidenced; other qualifications remain unclassified rather than being assumed current or discontinued.
+- **Full cross-college phase-out evidence:** the available official transitional PDFs are curriculum/module transition tables for CAES and CSET, not exhaustive qualification-level phase-out lists. Current detail-page and college notices are still required for the other colleges.
+
+Therefore this is a substantial audit update, but **the catalogue is not yet approved for module-to-qualification mapping**. Continue to hold mapping until the historical CSV comparison and full lifecycle-status review are complete.
