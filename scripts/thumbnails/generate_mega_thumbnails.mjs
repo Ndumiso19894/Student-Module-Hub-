@@ -28,17 +28,36 @@ const ACCOUNTS = [
   ["mega7", process.env.MEGA7_EMAIL, process.env.MEGA7_PASSWORD],
 ];
 
-function run(command, args) {
+function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label + " timed out after " + Math.round(timeoutMs / 1000) + " seconds")), timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+function run(command, args, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: "inherit" });
-    child.once("error", reject);
-    child.once("exit", code => code === 0 ? resolve() : reject(new Error(command + " exited with code " + code)));
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error(command + " timed out after " + Math.round(timeoutMs / 1000) + " seconds"));
+    }, timeoutMs);
+    child.once("error", error => { clearTimeout(timer); reject(error); });
+    child.once("exit", code => {
+      clearTimeout(timer);
+      code === 0 ? resolve() : reject(new Error(command + " exited with code " + code));
+    });
   });
 }
 
 async function collectFiles(folder, account, prefix = "") {
   const found = [];
-  for (const child of folder.children || []) {
+  const children = folder.children || [];
+  console.log("SCAN " + account + ": " + (prefix || ROOT) + " — " + children.length + " entries");
+  for (const child of children) {
     const name = String(child.name || "");
     const relative = prefix ? prefix + "/" + name : name;
     if (child.directory) {
@@ -70,22 +89,26 @@ async function main() {
   for (const [account, email, password] of ACCOUNTS) {
     const accountTotals = { status: "connecting", scanned: 0, generated: 0, unchanged: 0, failed: 0, error: null };
     totals.accounts[account] = accountTotals;
-    console.log("Connecting to " + account + "…");
+    console.log("ACCOUNT START " + account + ": connecting to MEGA");
     let storage;
     try {
-      storage = await new Storage({ email, password, userAgent: "StudentModuleHubThumbnailWorker/1.0" }).ready;
+      storage = await withTimeout(new Storage({ email, password, userAgent: "StudentModuleHubThumbnailWorker/1.0" }).ready, 120000, account + " MEGA login");
+      console.log("ACCOUNT CONNECTED " + account + ": opening library " + ROOT);
       const root = storage.navigate(ROOT);
       if (!root?.directory || !Array.isArray(root.children)) {
         try { await storage.close(); } catch { /* close best-effort */ }
         throw new Error(account + " is missing the configured MEGA library folder: " + ROOT + ". Refusing to report a partial thumbnail run as complete.");
       }
       accountTotals.status = "processing";
+      console.log("SCAN START " + account + ": recursive library scan");
       const files = await collectFiles(root, account);
+      console.log("SCAN COMPLETE " + account + ": " + files.length + " supported files discovered");
       accountTotals.scanned = files.length;
       totals.scanned += files.length;
       console.log(account + ": " + files.length + " supported documents/images found.");
-      for (let offset = 0; offset < files.length; offset += 100) {
-        const batch = files.slice(offset, offset + 100);
+      for (let offset = 0; offset < files.length; offset += 20) {
+        const batch = files.slice(offset, offset + 20);
+        console.log("BATCH START " + account + ": files " + (offset + 1) + "-" + (offset + batch.length) + " of " + files.length);
         const pendingNames = [];
         let cursor = 0;
         const worker = async () => {
@@ -104,17 +127,26 @@ async function main() {
               accountTotals.unchanged++;
               continue;
             }
+            console.log("FILE START " + account + " " + (offset + index + 1) + "/" + files.length + ": " + item.relative);
             const workDir = await mkdtemp(path.join(tmpdir(), "smh-thumb-"));
             const sourcePath = path.join(workDir, "source" + path.extname(item.file.name || ""));
             const outputPath = path.resolve(OUTPUT, outputName);
             try {
-              await pipeline(item.file.download(), createWriteStream(sourcePath));
+              const downloadStream = item.file.download();
+              const abort = new AbortController();
+              const downloadTimer = setTimeout(() => abort.abort(new Error("MEGA download timed out after 180 seconds")), 180000);
+              try {
+                await pipeline(downloadStream, createWriteStream(sourcePath), { signal: abort.signal });
+              } finally {
+                clearTimeout(downloadTimer);
+              }
+              console.log("DOWNLOAD COMPLETE " + account + ": " + item.relative);
               await run("python3", [
                 "scripts/thumbnails/render_thumbnail.py",
                 sourcePath,
                 outputPath,
                 String(item.file.name || "Study document"),
-              ]);
+              ], 120000);
               manifest.files[id] = {
                 file_name: String(item.file.name || ""),
                 relative_path: item.relative,
@@ -125,10 +157,11 @@ async function main() {
               pendingNames.push(outputName);
               totals.generated++;
               accountTotals.generated++;
+              console.log("FILE COMPLETE " + account + ": " + item.relative + " (generated " + accountTotals.generated + ")");
             } catch (error) {
               totals.failed++;
               accountTotals.failed++;
-              console.error("Thumbnail failed for " + id + " (" + item.relative + "): " + String(error));
+              console.error("FILE FAILED " + account + ": " + item.relative + " — " + String(error));
             } finally {
               await rm(workDir, { recursive: true, force: true });
             }
@@ -137,7 +170,7 @@ async function main() {
         await Promise.all(Array.from({ length: 3 }, () => worker()));
         if (pendingNames.length > 0) {
           await writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
-          console.log("Uploading checkpoint: " + pendingNames.length + " thumbnails.");
+          console.log("CHECKPOINT START " + account + ": " + pendingNames.length + " thumbnails; " + (offset + batch.length) + "/" + files.length + " scanned");
           if (!DRIVE_ROOT_ID) throw new Error("DRIVE_ROOT_ID is missing; cannot checkpoint thumbnails to Google Drive.");
           await run("rclone", [
             "--drive-root-folder-id", DRIVE_ROOT_ID,
@@ -156,7 +189,7 @@ async function main() {
             await rm(path.join(OUTPUT, name), { force: true });
           }
         }
-        console.log(account + ": scanned batch " + (offset + batch.length) + "/" + files.length);
+        console.log("CHECKPOINT COMPLETE " + account + ": " + (offset + batch.length) + "/" + files.length + " scanned; generated=" + accountTotals.generated + ", unchanged=" + accountTotals.unchanged + ", failed=" + accountTotals.failed);
       }
       accountTotals.status = "complete";
       try { await storage.close(); } catch { /* close best-effort */ }
