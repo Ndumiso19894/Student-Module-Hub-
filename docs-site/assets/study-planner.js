@@ -3,27 +3,34 @@ document.addEventListener("DOMContentLoaded",async function(){
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  if(!db){list.textContent="The secure account service is unavailable.";return;}
  const auth=await db.auth.getSession(),session=auth.data?.session;if(!session){location.href="account.html?next=planner";return;}
+ const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
+ async function libraryCall(action,payload){const headers={apikey:apiKey,"Content-Type":"application/json",Authorization:"Bearer "+session.access_token};const response=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...payload})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Study Library request failed ("+response.status+").");return data;}
+ let moduleFolders=null;
+ function localDate(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);}
+ function dayDistance(date){if(!date)return null;const p=date.split("-").map(Number);if(p.length!==3||p.some(x=>!x))return null;return Math.round((new Date(p[0],p[1]-1,p[2],12)-localDate())/86400000);}
+ function reminderState(task){const days=dayDistance(task.due_date);if(days===null)return null;if(days>5)return {days,label:"Due in "+days+" days",urgent:false,notify:false};if(days===5)return {days,label:"Assignment due in 5 days — start preparing now.",urgent:true,notify:true};if(days>=2)return {days,label:"Assignment due in "+days+" days — make time to finish it.",urgent:true,notify:true};if(days===1)return {days,label:"Assignment due tomorrow.",urgent:true,notify:true};if(days===0)return {days,label:"Assignment is due today.",urgent:true,notify:true};return {days,label:"Assignment is overdue by "+Math.abs(days)+" day(s).",urgent:true,notify:true};}
+ function processReminders(tasks){const due=[];for(const task of tasks){if(task.completed)continue;const state=reminderState(task);if(!state)continue;if(state.notify){due.push({task,state});const key="scholentra-planner-reminder:"+task.id+":"+new Date().toLocaleDateString("en-CA");try{if(localStorage.getItem(key)!=="1"){localStorage.setItem(key,"1");if("Notification" in window&&Notification.permission==="granted")new Notification("Scholentra assignment reminder",{body:task.module_code+" · "+task.title+" — "+state.label,tag:key});}}catch(_){}}}const host=document.getElementById("planner-reminders");if(host){host.innerHTML=due.length?'<h3>Deadline reminders</h3>'+due.map(({task,state})=>'<p class="assistant-note '+(state.days<0?"reminder-overdue":"reminder-urgent")+'"><strong>'+esc(task.module_code||"Study task")+'</strong> · '+esc(task.title)+' — '+esc(state.label)+'</p>').join(""):'<p class="assistant-note">No urgent assignment reminders today.</p>';}}
+ async function getModuleFolders(){if(moduleFolders)return moduleFolders;const data=await libraryCall("public_modules",{force_refresh:false});moduleFolders=(data.folders||[]).filter(f=>f&&f.id&&f.name);return moduleFolders;}
+ async function moduleMaterials(code){const folders=await getModuleFolders(),normalized=String(code||"").toUpperCase().replace(/\s/g,"");const folder=folders.find(f=>String(f.name||"").toUpperCase().replace(/\s/g,"").startsWith(normalized));if(!folder)return {folder:null,files:[]};const contents=await libraryCall("folder_contents",{folder_id:folder.id});return {folder,files:contents.files||[]};}
+ async function renderModuleMaterials(code,host){if(!code||!host)return;host.textContent="Checking the Study Library…";try{const result=await moduleMaterials(code);if(result.files.length){host.innerHTML='<strong>Study materials ('+result.files.length+')</strong><ul>'+result.files.map(file=>'<li><a href="materials.html?folder='+encodeURIComponent(result.folder.id)+'&name='+encodeURIComponent(result.folder.name)+'&file='+encodeURIComponent(file.id)+'">'+esc(file.name)+'</a></li>').join("")+'</ul><a href="materials.html?folder='+encodeURIComponent(result.folder.id)+'&name='+encodeURIComponent(result.folder.name)+'">Open module library →</a>';return;}
+   const q=await db.from("student_module_collection_requests").select("status,updated_at").eq("user_id",session.user.id).eq("module_code",code).order("updated_at",{ascending:false}).limit(1);
+   const labels={queued:"The Telegram collector has been queued for this module.",searching:"The Telegram collector is searching for this module's group.",downloading:"The Telegram collector is downloading available documents.",verifying:"Documents were collected and are awaiting verification.",available:"Materials are now available.",not_found:"No matching Telegram group or material has been found yet.",needs_review:"This module needs catalogue review.",failed:"The last collection attempt failed."};
+   if(q.data?.length){host.innerHTML='<strong>Study materials</strong><p>'+esc(labels[q.data[0].status]||"Collection status: "+q.data[0].status)+'</p>'+(q.data[0].updated_at?'<small>Updated '+esc(new Date(q.data[0].updated_at).toLocaleString())+'</small>':"");}
+   else{host.innerHTML='<strong>No saved materials found yet.</strong><p>Requesting the existing Telegram collector…</p>';const queued=await db.rpc("request_student_module_collection",{p_module_code:code});host.innerHTML=queued.error?'<p>Collection could not be queued: '+esc(queued.error.message)+'</p>':'<p>The Telegram collector has been queued. This section will show materials when they are stored.</p>';}
+  }catch(error){host.textContent="Study materials are temporarily unavailable: "+error.message;}}
  async function load(){
   list.textContent="Loading tasks…";
   const r=await db.from("study_planner_tasks").select("id,title,module_code,due_date,notes,completed,created_at").eq("user_id",session.user.id).order("completed").order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false});
   if(r.error){list.textContent="Planner could not load: "+r.error.message;return;}
-  const tasks=r.data||[];
-  list.innerHTML=tasks.length?tasks.map(t=>'<article class="planner-task '+(t.completed?"is-complete":"")+'"><label class="planner-task-check"><input type="checkbox" data-complete="'+t.id+'" '+(t.completed?"checked":"")+'> <span>'+esc(t.title)+'</span></label><div class="planner-task-meta">'+(t.module_code?'<span>'+esc(t.module_code)+'</span>':"")+(t.due_date?'<span>Due '+esc(t.due_date)+'</span>':"")+'</div>'+(t.notes?'<p>'+esc(t.notes)+'</p>':"")+'<button type="button" class="planner-delete" data-delete="'+t.id+'">Delete</button></article>').join(""):'<p class="tool-empty">You have no study tasks yet. Add a task or import a screenshot above.</p>';
+  const tasks=r.data||[];processReminders(tasks);
+  list.innerHTML=tasks.length?tasks.map(t=>{const state=reminderState(t);return '<article class="planner-task '+(t.completed?"is-complete":"")+'"><label class="planner-task-check"><input type="checkbox" data-complete="'+t.id+'" '+(t.completed?"checked":"")+'> <span>'+esc(t.title)+'</span></label><div class="planner-task-meta">'+(t.module_code?'<span>'+esc(t.module_code)+'</span>':"")+(t.due_date?'<span>Due '+esc(t.due_date)+'</span>':"")+(state?'<span>'+esc(state.label)+'</span>':"")+'</div>'+(t.notes?'<p>'+esc(t.notes)+'</p>':"")+(t.module_code?'<div class="planner-module-materials" data-module="'+esc(t.module_code)+'">Checking module materials…</div>':"")+'<button type="button" class="planner-delete" data-delete="'+t.id+'">Delete</button></article>';}).join(""):'<p class="tool-empty">You have no study tasks yet. Add a task or import a screenshot above.</p>';
+  list.querySelectorAll("[data-module]").forEach(host=>renderModuleMaterials(host.dataset.module,host));
   list.querySelectorAll("[data-complete]").forEach(b=>b.addEventListener("change",async()=>{b.disabled=true;const x=await db.from("study_planner_tasks").update({completed:b.checked,updated_at:new Date().toISOString()}).eq("id",b.dataset.complete).eq("user_id",session.user.id);if(x.error){b.checked=!b.checked;status.textContent=x.error.message;}await load();}));
   list.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this study task?"))return;b.disabled=true;const x=await db.from("study_planner_tasks").delete().eq("id",b.dataset.delete).eq("user_id",session.user.id);if(x.error)status.textContent=x.error.message;await load();}));
  }
- form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase(),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added.";if(!r.error){form.reset();await load();}});
- document.getElementById("planner-refresh").addEventListener("click",load);
+ form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase().replace(/\s/g,""),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added. Deadline countdown started.";if(!r.error){form.reset();await load();}});
+ document.getElementById("planner-refresh").addEventListener("click",()=>{moduleFolders=null;load();});
 
- const collectionList=document.getElementById("collection-status");
- async function loadCollections(){
-  if(!collectionList)return;
-  const q=await db.from("student_module_collection_requests").select("id,module_code,status,updated_at").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(20);
-  if(q.error){collectionList.textContent="Collection status is temporarily unavailable.";return;}
-  const labels={queued:"Waiting for the Telegram collector",searching:"Searching Telegram groups",downloading:"Downloading available documents",verifying:"Collection finished; documents are awaiting verification",available:"Materials are available",not_found:"No material found yet",needs_review:"Needs catalogue review",failed:"Collection attempt failed"};
-  collectionList.innerHTML=(q.data||[]).length?q.data.map(x=>'<article class="planner-task"><strong>'+esc(x.module_code)+'</strong><div class="planner-task-meta"><span>'+esc(labels[x.status]||x.status)+'</span><span>Updated '+esc(new Date(x.updated_at).toLocaleString())+'</span></div><a href="modules.html?q='+encodeURIComponent(x.module_code)+'">Check study library →</a></article>').join(""):'<p class="tool-empty">No missing-module collection requests yet.</p>';
- }
- document.getElementById("collection-refresh")?.addEventListener("click",loadCollections);
  const fileInput=document.getElementById("assignment-screenshot"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");
  const modulePattern=/\b[A-Z]{2,5}\s?\d{3,5}\b/g;
  function isoDate(raw){
@@ -66,23 +73,9 @@ document.addEventListener("DOMContentLoaded",async function(){
   button.disabled=true;ocrStatus.textContent="Saving confirmed assignments…";
   const saved=await db.from("study_planner_tasks").insert(rows.map(row=>({...row,user_id:session.user.id})));
   if(saved.error){button.disabled=false;ocrStatus.textContent="Could not save assignments: "+saved.error.message;return;}
-  const unique=[...new Set(rows.map(r=>r.module_code))],collection=[];
-  for(const code of unique){
-   const existing=await db.from("modules").select("id,code").eq("code",code).eq("published",true).limit(1);
-   if(existing.error){collection.push({code,status:"needs_review",message:"Could not check the module catalogue."});continue;}
-   let hasMaterials=false;
-   if(existing.data?.length){
-    const materialCount=await db.from("documents").select("id",{count:"exact",head:true}).eq("module_id",existing.data[0].id).eq("published",true);
-    if(materialCount.error){collection.push({code,status:"needs_review",message:"Could not verify the saved study materials."});continue;}
-    hasMaterials=(materialCount.count||0)>0;
-   }
-   if(hasMaterials){collection.push({module_code:code,status:"catalogue_found",message:"Published study materials are already listed for this module."});continue;}
-   const queued=await db.rpc("request_student_module_collection",{p_module_code:code});
-   collection.push(queued.error?{code,status:"needs_review",message:"Collection request could not be queued: "+queued.error.message}:queued.data);
-  }
-  ocrStatus.textContent="Assignments saved. "+collection.map(x=>x.module_code+": "+(x.message||x.status)).join(" · ");
+  ocrStatus.textContent="Assignments saved. Materials and collection status are shown inside each module below.";
   results.innerHTML='<p class="tool-empty">Your confirmed assignments have been added to the planner. Refresh to see them below.</p>';
-  await Promise.all([load(),loadCollections()]);
+  await load();
  }
  analyse.addEventListener("click",async()=>{
   const file=fileInput.files?.[0];if(!file){ocrStatus.textContent="Choose a screenshot first.";return;}
@@ -94,5 +87,5 @@ document.addEventListener("DOMContentLoaded",async function(){
   catch(error){ocrStatus.textContent="Could not read this image. Try a clearer screenshot or enter the details manually.";}
   finally{analyse.disabled=false;}
  });
- await Promise.all([load(),loadCollections()]);
+ await load();
 });
