@@ -540,6 +540,9 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val stageDone = if (isModuleSearch || isGroupAccess) modulesDone else groupsDone
                     if (phase != "waiting") {
                         Text("LIVE COLLECTION PROGRESS", style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
+                        if (modulesTotal > 0) Text("Modules completed: $modulesDone / $modulesTotal · Remaining: ${liveProgress.optInt("modules_remaining", (modulesTotal - modulesDone).coerceAtLeast(0))}", style=MaterialTheme.typography.labelMedium)
+                        val currentModule = liveProgress.optString("current_module")
+                        if (currentModule.isNotBlank()) Text("Current module: $currentModule", style=MaterialTheme.typography.bodySmall)
                         Text(stageTitle, style=MaterialTheme.typography.titleMedium)
                         Text("Current stage progress", style=MaterialTheme.typography.labelSmall, color=Muted)
                         if (stageTotal > 0) {
