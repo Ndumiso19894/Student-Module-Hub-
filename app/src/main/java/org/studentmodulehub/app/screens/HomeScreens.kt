@@ -210,7 +210,7 @@ fun HomeScreen(
             ServiceTile("Student videos", "Lessons and guidance from PerfectZA", Icons.Filled.OndemandVideo, onClick = onYoutube)
         }
         item {
-            ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
+            ServiceTile("Assignment planner", "Import a myUnisa screenshot and track assignment deadlines", Icons.Filled.PostAdd, onClick = onStudyPlanner)\n        }\n        item {\n            ServiceTile("UNISA Student Guide", "Applications, registration, fees, myUnisa, assignments and exams", Icons.Filled.MenuBook, onClick = onStudentGuide)
         }
         if (profile?.role == "admin") {
             item {
