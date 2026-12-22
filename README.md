@@ -27,11 +27,12 @@ screen. 2.0 has a real back stack (`ui/Nav.kt`, unit-tested):
 - Consistent navy top bar: Back (when it can pop), title, and a single gold
   search action on catalogue screens.
 
-### Design system ("Academic Prestige")
-Deep navy foundation, rich blue primary actions, gold academic accents, teal
-interactive highlights, white/soft neutrals. Tokens, type scale, spacing,
-radii and every component are defined in `ui/Theme.kt` and
-`ui/DesignSystem.kt`; documented in `docs/DESIGN_SYSTEM.md`.
+### Design system ("Scholentra Academic")
+Academic cobalt (#0037B0) primary actions, sage green (#176B4B) secondary
+accents, alabaster surfaces and crisp borders. No gold/yellow brand accents.
+Tokens, type scale, spacing, radii and components are defined in
+`ui/Theme.kt` and `ui/DesignSystem.kt`; documented in
+`docs/DESIGN_SYSTEM.md`.
 
 ### Original AI-generated artwork
 Ten consistent illustrations (hero, onboarding set, empty/error/offline

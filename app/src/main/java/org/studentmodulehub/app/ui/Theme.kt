@@ -14,72 +14,75 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Scholentra visual system aligned with scholentra.co.za.
-// Website palette: pure yellow, white, deep navy and charcoal.
-// Android uses the platform sans-serif family for consistent offline rendering.
+// Scholentra Academic palette from the approved Stitch design system.
+// Compatibility aliases below map former gold tokens to cobalt, never gold.
+val PrimaryCobalt = Color(0xFF0037B0)
+val PrimaryCobaltContainer = Color(0xFFE0E7FF)
+val SecondarySage = Color(0xFF176B4B)
+val SecondarySageContainer = Color(0xFFD1FAE5)
 
-val Navy = Color(0xFF172B40)
-val NavyDeep = Color(0xFF102235)
-val NavySecondary = Color(0xFFF3F6F8)
-val NavyElevated = Color(0xFFEDF1F4)
-val NavyMist = Color(0xFFFFF4B8)
+val Navy = Color(0xFF1A1B23)
+val NavyDeep = Color(0xFF11131B)
+val NavySecondary = Color(0xFFF3F2FE)
+val NavyElevated = Color(0xFFEDEDF9)
+val NavyMist = PrimaryCobaltContainer
 
-val Gold = Color(0xFFFFD400)
-val SoftGold = Color(0xFFFFE766)
-val PaleGold = Color(0xFFFFF9D6)
-val AccentText = Color(0xFF172B40)
+val Gold = PrimaryCobalt
+val SoftGold = Color(0xFFB7C4FF)
+val PaleGold = PrimaryCobaltContainer
+val AccentText = PrimaryCobalt
 
-val Blue = Color(0xFF172B40)
-val BlueBright = Color(0xFF243D57)
-val BlueMist = Color(0xFFFFF4B8)
+val Blue = PrimaryCobalt
+val BlueBright = Color(0xFF1D4ED8)
+val BlueMist = PrimaryCobaltContainer
 
-val Teal = Color(0xFF0F766E)
-val TealMist = Color(0xFFE6F4F1)
+val Teal = SecondarySage
+val TealMist = SecondarySageContainer
 
-val Ink = Color(0xFF252525)
-val Pale = Color(0xFFFFFFFF)
+val Ink = Color(0xFF1A1B23)
+val Pale = Color(0xFFFAF8FF)
 val Surface = Color(0xFFFFFFFF)
-val Muted = Color(0xFF667085)
-val Hairline = Color(0xFFE5E7EB)
+val Muted = Color(0xFF434655)
+val Hairline = Color(0xFFC4C5D7)
 
-val Success = Color(0xFF16803C)
-val SuccessMist = Color(0xFFEAF6ED)
+val Success = Color(0xFF176B4B)
+val SuccessMist = Color(0xFFD1FAE5)
 val Warning = Color(0xFF9A6700)
 val WarningMist = Color(0xFFFFF4D6)
-val Danger = Color(0xFFB42318)
-val DangerMist = Color(0xFFFEECEB)
+val Danger = Color(0xFFBA1A1A)
+val DangerMist = Color(0xFFFFDAD6)
 
 val HubColorScheme = lightColorScheme(
     primary = Blue,
-    onPrimary = Color(0xFF202020),
+    onPrimary = Color.White,
     primaryContainer = PaleGold,
     onPrimaryContainer = Ink,
-    secondary = Navy,
+    secondary = Teal,
     onSecondary = Color.White,
-    secondaryContainer = NavySecondary,
-    onSecondaryContainer = Navy,
-    tertiary = Teal,
+    secondaryContainer = SecondarySageContainer,
+    onSecondaryContainer = Color(0xFF003824),
+    tertiary = Color(0xFF0369A1),
     onTertiary = Color.White,
-    tertiaryContainer = TealMist,
-    onTertiaryContainer = Teal,
+    tertiaryContainer = Color(0xFFE0F2FE),
+    onTertiaryContainer = Color(0xFF0C4A6E),
     background = Pale,
     onBackground = Ink,
     surface = Surface,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFF6F7F9),
+    surfaceVariant = Color(0xFFEDEDF9),
     onSurfaceVariant = Muted,
-    outline = Hairline,
+    outline = Color(0xFF747686),
     outlineVariant = Hairline,
     error = Danger,
     onError = Color.White
 )
 
 val HubShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(11.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(22.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(8.dp)
 )
 
 object Space {
@@ -91,14 +94,14 @@ object Space {
     val xl: Dp = 20.dp
     val xxl: Dp = 24.dp
     val xxxl: Dp = 32.dp
-    val gutter: Dp = 18.dp
+    val gutter: Dp = 16.dp
 }
 
 object Radius {
     val chip: Dp = 999.dp
-    val small: Dp = 8.dp
-    val card: Dp = 11.dp
-    val panel: Dp = 16.dp
+    val small: Dp = 4.dp
+    val card: Dp = 6.dp
+    val panel: Dp = 8.dp
 }
 
 val TouchTarget: Dp = 48.dp
@@ -107,19 +110,19 @@ private val DisplaySans = FontFamily.SansSerif
 private val CleanSans = FontFamily.SansSerif
 
 val HubTypography = Typography(
-    displaySmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
-    headlineLarge = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 33.sp, letterSpacing = (-0.3).sp),
-    headlineMedium = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 29.sp),
-    headlineSmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
-    titleLarge = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp),
-    titleMedium = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp),
-    titleSmall = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 19.sp),
-    bodyLarge = TextStyle(fontFamily = CleanSans, fontSize = 15.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontFamily = CleanSans, fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontFamily = CleanSans, fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp),
+    displaySmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.25).sp),
+    headlineMedium = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
+    headlineSmall = TextStyle(fontFamily = DisplaySans, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp),
+    titleLarge = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
+    titleMedium = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = CleanSans, fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = CleanSans, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = CleanSans, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 15.sp)
+    labelSmall = TextStyle(fontFamily = CleanSans, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp)
 )
 
 @Composable

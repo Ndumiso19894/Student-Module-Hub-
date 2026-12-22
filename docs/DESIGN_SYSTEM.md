@@ -1,102 +1,102 @@
-# Student Module Hub 2.0 — Design System ("Academic Prestige")
+# Scholentra Academic — Design System
 
-One identity, applied to every screen. Deep navy foundation, rich blue
-primary actions, gold academic accents, teal interactive highlights, white
-and soft neutrals for readability.
+Approved direction from the Google Stitch project: https://stitch.google.com/projects/8190515921406346732
 
-## Colour tokens (`ui/Theme.kt`)
+## Principles
+- Crisp, low-data, architectural interface across responsive web and native Android.
+- Cobalt primary actions and sage-green secondary accents.
+- Flat surfaces, 1 px borders, restrained motion, no decorative photography.
+- No gold, yellow or amber brand accents.
+- No AI tutor/chat. Student Assistant remains curated guidance and official links.
+- Preserve all current backend services, user data, permissions and workflows.
+
+## Colour tokens
 
 | Token | Hex | Role |
 |---|---|---|
-| Navy | #0B1F3A | foundation: app bar, hero panels, dark tiles |
-| NavyDeep | #06101F | deepest scrim |
-| NavySecondary | #14304F | secondary navy surfaces, gradients |
-| NavyElevated | #1B3C60 | elevated navy panels |
-| NavyMist | #E8EEF6 | navy-tinted background for icon wells |
-| Gold | #C8A24A | academic identity accent, app-bar actions |
-| SoftGold | #E8CE93 | gold text on navy |
-| PaleGold | #FBF3DE | warm badge background |
-| AccentText | #8A6A1E | gold that stays legible on white (section labels) |
-| Blue | #1E56A0 | primary action colour |
-| BlueBright | #2A6FD6 | interactive highlights |
-| BlueMist | #E7EFFB | primary-tinted background |
-| Teal | #0F7A6C | **selected** interactive state (bottom bar, categories) |
-| TealMist | #E1F2EF | teal-tinted background |
-| Ink | #101828 | primary text on light |
-| Pale | #F6F8FB | page background |
-| Surface | #FFFFFF | cards |
-| Muted | #55657D | secondary text |
-| Hairline | #DCE3EE | card borders, dividers |
-| Success / Warning / Danger + Mists | — | status states (never colour alone: always paired with label + icon) |
+| Primary / cobalt | #0037B0 | Primary actions, active links, focus rings |
+| Primary container | #1D4ED8 | Hover and strong selected states |
+| Primary soft | #E0E7FF | Icon wells and selected surfaces |
+| On primary | #FFFFFF | Text/icons on cobalt |
+| Secondary / sage | #176B4B | Secondary actions and positive states |
+| Secondary container | #D1FAE5 | Sage-tinted surfaces |
+| Background | #FAF8FF | Main page background |
+| Surface | #FFFFFF | Cards, fields and panels |
+| Surface low | #F3F2FE | Subtle grouped areas |
+| Surface container | #EDEDF9 | Nested surfaces |
+| Ink | #1A1B23 | Primary text |
+| Muted | #434655 | Secondary text |
+| Muted light | #747686 | Supporting labels |
+| Outline variant | #C4C5D7 | Card borders and dividers |
+| Dark surface | #11131B | Footer and dark panels |
+| Info | #0369A1 | Informational states |
+| Error | #BA1A1A | Errors only |
 
-Contrast: text on Surface uses Ink/Navy (≥ 12:1), secondary text Muted (≈ 5.4:1),
-gold is never used for body text on white (AccentText instead). Selected states
-pair the teal colour with weight, an indicator pill and a label change.
+Amber may remain only for semantically meaningful warning states; it is not a brand accent.
 
 ## Typography
+- Display/headings: Outfit, 600–700.
+- Body/UI: Geist, 400–600.
+- Module codes, credits, file sizes and dates: Geist Mono, 500, tabular numerals.
+- Web fallback: Plus Jakarta Sans / Inter / system sans-serif.
+- Android currently uses platform sans-serif to avoid runtime font downloads and preserve offline readability.
 
-Serif (display/headlines) + sans (UI) — `HubTypography`:
+## Spacing, radii and interaction
+- 4 px base grid: 4, 8, 12, 16, 24 and 32 px.
+- Web max-width 1280 px; page margin 24 px desktop and 16 px mobile.
+- Android gutter 16 dp.
+- Radii: 4 px small, 6 px default, 8 px large.
+- Minimum touch target: 48 dp Android; 44 px web.
+- State transitions 100 ms; surface transitions 150 ms. Honour reduced-motion preferences.
 
-- `displaySmall/headlineLarge/Medium/Small`: serif bold 32/27/23/20 sp — screen
-  titles and hero statements.
-- `titleLarge/Medium/Small`: sans 18/15/13 sp semibold — card and row titles.
-- `bodyLarge/Medium/Small`: sans 15/14/12 sp, line-height ≥ 1.4 — body text.
-- `labelLarge/Medium/Small`: sans 14/12/11 sp semibold — buttons, badges, tabs.
+## Layout guidance
+### Website
+- Public navigation in one row: Home, Modules, UNISA catalogue, Student guides, Services and Sign in.
+- Signed-in workspace may use a 240 px left navigation rail.
+- Module discovery and search are the first major homepage action.
+- Guides remain available below module discovery and in Student Guides navigation.
+- Preserve Google Drive and every supported MEGA storage filter.
+- Responsive layouts collapse to one column on narrow screens.
 
-## Spacing, radii, targets (`Space`, `Radius`, `TouchTarget`)
+### Android
+- Native Jetpack Compose, not embedded website HTML.
+- Preserve existing tested navigation/back-stack contract and destinations.
+- Keep existing five-destination navigation and central search action where implemented; Stitch's four-tab mock is not permission to remove Downloads or Services.
+- Use low-data surfaces and avoid large decorative image banners.
+- Preserve folders, viewer, download progress, favorites, services, profile and admin routes.
 
-- Scale: 2/4/8/12/16/20/24/32 dp; page gutter 18 dp.
-- Radii: chips 999 (pill), small 12 (buttons/inputs), card 18, panel 24.
-- Touch targets: every interactive element ≥ 48 dp (rows, icon buttons, tab
-  items, star toggles).
+## Stitch screen mapping
 
-## Components (`ui/DesignSystem.kt`)
+| Stitch screen | Existing target |
+|---|---|
+| Web — Public Homepage | docs-site/index.html and homepage CSS/JS |
+| Web — Module Library & Search | docs-site/modules.html, study-library.css and related JS |
+| Web — Sign In | docs-site/account.html and Supabase/Google auth scripts |
+| Web — Student Dashboard | docs-site/dashboard.html, portal.css and portal.js |
+| Android — Home & Library | HomeScreens.kt and ModulesScreens.kt |
+| Android — Student Dashboard | Existing student workspace routes and Compose components |
 
-- **HubButton** — Primary (blue), Secondary (white + hairline border), Quiet
-  (text-level), Danger; loading spinner state, disabled alpha, icon slot.
-- **HubSurface** — card: white, 1 dp hairline border, 18 dp radius, no drop
-  shadow (restrained depth).
-- **HubTextField** — labelled input: 12 dp radius, blue focus ring, inline
-  error/helper, password reveal.
-- **HubDropdown** — selector with popup: opens on tap, closes on selection or
-  outside tap, marks the selected option (blue + semibold), clamped width.
-- **HubSearchField** — pill search input with clear button.
-- **HubChip / HubBadge** — pill selectors and small labels.
-- **SectionHeader** — title + optional subtitle + inline action link.
-- **HubStatePanel** — the four designed states:
-  - Loading: spinner + explanation
-  - Empty: `state_empty` illustration + guidance
-  - Error: `state_error` illustration + human message + retry
-  - Offline: `state_offline` illustration + retry
-- **HubProgressBar / InlineProgress** — download progress (determinate when
-  the server reports size, indeterminate otherwise).
-- **HubButton variants never leave a dead state** — every button in the app
-  has a real action.
+Stitch's example student names, module counts, credits, dates, files and orders are illustrative placeholders. Never hardcode them; bind all displayed data to existing Supabase, Drive, MEGA and local app sources.
 
-## Navigation design
+## Existing functionality to preserve
+- Supabase authentication, sessions, RLS and role-gated administration.
+- Google sign-in.
+- PayFast checkout, ITN verification and paid-order tracking.
+- Telegram module collection and its progress/history.
+- Google Drive and MEGA storage routing and module folder data.
+- Qualification and module catalogue.
+- Module requests, downloads and document preview.
+- Academic progress, exam dates, study planner, focus sessions, bookmarks and reading history.
+- Student community, moderated reviews and curated UNISA Student Assistant.
+- Android navigation stack, state restoration, offline/error/empty states and download progress.
 
-- **Top bar** (`HubTopBar`): navy, 56 dp, back arrow (when the stack can pop),
-  white title (current destination), gold search action on catalogue screens
-  only — no icon clutter.
-- **Bottom bar** (`HubBottomBar`): five destinations — Home, Modules,
-  Downloads, Services, Profile — 60 dp rows, 56×30 dp teal indicator pill,
-  teal icon + navy semibold label when selected; hidden on authentication and
-  immersive screens; sits above the navigation bar inset (never overlaps).
-- **Back contract** (`ui/Nav.kt`, tested by `NavStackTest`):
-  `Viewer → Folder(s) → Modules → Home` unwinds in reverse; repeated
-  destinations are not pushed twice; tab switches replace the tab entry
-  instead of stacking; root exit requires a second back press within 2.2 s
-  (toast explains), authentication roots exit normally; the back gesture
-  closes the document viewer before its parent screen.
-- **State restoration**: each back-stack entry renders inside its own
-  `SaveableStateProvider`, so scroll position, search query, filter and sort
-  selections survive navigate-away and back, including configuration changes.
+## Component rules
+- Buttons: cobalt primary; white outlined secondary; real loading/disabled states.
+- Cards: white surface, 1 px outline-variant border, 6–8 px radius, no heavy shadow.
+- Inputs: white surface, visible labels, cobalt focus ring.
+- Badges: compact, text-labelled and never colour-only.
+- Numeric academic data uses tabular numerals.
+- Every interactive control retains a real action.
 
-## Per-section character
-
-- Home: navy hero + gold brand + quick tiles (navy) — "dashboard".
-- Modules: white cards, navy icon wells, gold stars — "library".
-- Documents: PDF thumbnails, teal category labels, blue progress — "study".
-- Services: teal icon wells — "support".
-- Profile: navy monogram art + gold ring — "identity".
-- Auth: navy gradient with the university arch artwork — "gateway".
+## First implementation pass
+This branch applies the new palette and spacing foundation to website and Android, moves the existing guide carousel below homepage module discovery, updates PWA browser chrome, and replaces the large Android home banner with a lightweight search entry. Detailed layout work for each remaining screen is staged for subsequent commits after full visual comparison and feature-level testing.

@@ -100,28 +100,27 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
-            Box(
-                Modifier.fillMaxWidth().height(132.dp)
-                    .clip(RoundedCornerShape(Radius.card))
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.studymate_community_art),
-                    contentDescription = "University students studying together",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC10243A)))
-                    )
-                )
-                Text(
-                    "Your goals. Your pace. Your future.",
-                    modifier = Modifier.align(Alignment.BottomStart).padding(Space.lg),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+            HubSurface {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(onClickLabel = "Search study materials", onClick = onSearch)
+                        .padding(horizontal = Space.lg, vertical = Space.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Box(
+                        Modifier.size(42.dp)
+                            .clip(RoundedCornerShape(Radius.small))
+                            .background(BlueMist),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = Blue)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+                        Text("Find study materials", color = Ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Search modules, folders and PDFs", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
         item {
