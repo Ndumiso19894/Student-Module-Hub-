@@ -328,7 +328,7 @@ async function buildFolderContents(folderId: string, admin: any): Promise<Respon
           item.directory && sameDirectoryName(item.name, virtualFolder.moduleName)
         );
         for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
-          folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
+          folder = folder?.children?.find((item: any) => item.directory && sameDirectoryName(item.name, segment));
         }
         if (folder?.directory && Array.isArray(folder.children)) {
           return {
