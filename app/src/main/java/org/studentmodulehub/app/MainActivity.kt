@@ -562,7 +562,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openStudyPlanner() {
-        openExternalLink("https://scholentra.co.za/study-planner.html")
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://scholentra.co.za/study-planner.html")))
+        } catch (_: Exception) {
+            message = "No app is available to open the study planner."
+        }
     }
 
     fun openReviews() {
