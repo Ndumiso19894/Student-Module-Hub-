@@ -53,17 +53,14 @@ begin
     return jsonb_build_object('request_id',v_request.id,'status','available','module_code',v_code,'message','This module has already been collected.');
   end if;
 
-  update public.telegram_module_catalogue
-     set selected_for_search = true
-   where upper(module_code) = v_code and is_active_source = true;
-
-  if not found then
-    update public.student_module_collection_requests
-       set status='needs_review', updated_at=now()
-     where id=v_request.id
-     returning * into v_request;
-    return jsonb_build_object('request_id',v_request.id,'status','needs_review','module_code',v_code,'message','This module is not yet in the collector catalogue. It has been recorded for catalogue review.');
-  end if;
+  -- Add a student-requested code to the collector catalogue when it is not
+  -- already present; the existing discovery bot will search the exact code.
+  insert into public.telegram_module_catalogue(module_code,module_name,selected_for_search,is_active_source)
+  values(v_code,'',true,true)
+  on conflict (module_code) do update
+    set selected_for_search=true,
+        is_active_source=true,
+        updated_at=now();
 
   select * into v_job
     from public.telegram_worker_jobs
