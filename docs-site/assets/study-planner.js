@@ -52,20 +52,22 @@ document.addEventListener("DOMContentLoaded",async function(){
   return "";
  }
  function extractRows(text){
-  const lines=text.split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean),found=[];let currentModule="";
+  const lines=text.split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+  const codeHits=[];
+  lines.forEach((line,index)=>{for(const match of line.matchAll(modulePattern)){codeHits.push({code:match[0].replace(/\s/g,"").toUpperCase(),line:index});}});
+  const found=[];
   for(let i=0;i<lines.length;i++){
-   const line=lines[i],codes=line.match(modulePattern);
-   if(codes?.length)currentModule=codes[0].replace(/\s/g,"").toUpperCase();
-   const date=isoDate(line)||((i+1<lines.length)?isoDate(lines[i+1]):"");
+   const line=lines[i],date=isoDate(line)||isoDate(lines[i+1]||"")||isoDate(lines[i+2]||"");
    if(!date)continue;
-   const context=(line+" "+(lines[i+1]||"")).trim();
+   const context=lines.slice(Math.max(0,i-1),Math.min(lines.length,i+3)).join(" ");
    const relevant=/assign|assessment|submission|due|closing|deadline|task/i.test(context);
-   if(!relevant&&!codes?.length)continue;
-   const moduleCode=(codes?.[0]||currentModule).replace(/\s/g,"").toUpperCase();
+   if(!relevant)continue;
+   const nearby=codeHits.filter(hit=>Math.abs(hit.line-i)<=3).sort((a,b)=>Math.abs(a.line-i)-Math.abs(b.line-i)||b.line-a.line);
+   const moduleCode=nearby[0]?.code;
    if(!moduleCode)continue;
    const titleMatch=context.match(/(?:assignment|assessment|task)\s*(?:no\.?|number)?\s*([0-9]{1,2})?/i);
    const title=titleMatch?("Assignment "+(titleMatch[1]||"deadline")):"Assignment deadline (please verify)";
-   if(!found.some(x=>x.module_code===moduleCode&&x.due_date===date))found.push({module_code:moduleCode,title,due_date:date,notes:"Imported from a screenshot. Verify this date against the official myUnisa module site."});
+   if(!found.some(x=>x.module_code===moduleCode&&x.due_date===date&&x.title===title))found.push({module_code:moduleCode,title,due_date:date,notes:"Imported from a screenshot. Verify this date against the official myUnisa module site."});
   }
   return found;
  }
