@@ -103,6 +103,10 @@ function decodeVirtualFolderId(value: string): { moduleName: string; relativePat
 function encodeModuleId(name: string): string {
   return encodeVirtualFolderId(name, "");
 }
+function sameDirectoryName(actual: unknown, expected: unknown): boolean {
+  const normalize = (value: unknown) => String(value || "").trim().normalize("NFKC").toLocaleUpperCase();
+  return normalize(actual) === normalize(expected);
+}
 async function getLibraryRoot(account: MegaAccount): Promise<any> {
   const storage = await getStorage(account);
   const root = storage.navigate(MEGA_LIBRARY_ROOT);
@@ -174,10 +178,10 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
     const virtualFolder = decodeVirtualFolderId(folderId);
     if (virtualFolder) {
       let folder = root.children.find((item: any) =>
-        item.directory && String(item.name) === virtualFolder.moduleName
+        item.directory && sameDirectoryName(item.name, virtualFolder.moduleName)
       );
       for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
-        folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
+        folder = folder?.children?.find((item: any) => item.directory && sameDirectoryName(item.name, segment));
       }
       if (!folder || !folder.directory ||
           !Array.isArray(folder.children) ||
@@ -321,7 +325,7 @@ async function buildFolderContents(folderId: string, admin: any): Promise<Respon
       ACCOUNTS.filter(accountConfigured).map(async (account) => {
         const { root } = await getLibraryRoot(account);
         let folder = root.children.find((item: any) =>
-          item.directory && String(item.name) === virtualFolder.moduleName
+          item.directory && sameDirectoryName(item.name, virtualFolder.moduleName)
         );
         for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
           folder = folder?.children?.find((item: any) => item.directory && String(item.name) === segment);
