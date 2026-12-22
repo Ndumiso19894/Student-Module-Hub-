@@ -31,3 +31,7 @@
 .planner-image-pickers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .planner-selected-image{margin:4px 0 12px;color:#657180;font-size:.84rem}
 @media(max-width:650px){.planner-module-heading{padding:13px 14px}.planner-table{min-width:600px}.planner-image-pickers>*{flex:1}.planner-module-materials{min-width:140px}}
+
+.planner-materials-panel{padding:14px 16px;border-top:1px solid #e8e4da;background:#fcfbf8}
+.planner-materials-panel h4{margin:0 0 8px;color:#14283f;font-size:.86rem}
+.planner-materials-panel .planner-module-materials{max-width:none}
