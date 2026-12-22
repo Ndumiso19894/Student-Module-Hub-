@@ -791,6 +791,38 @@ async def main():
                     return [], result, refreshed_groups, refreshed_control, refreshed_ids
                 print("This batch produced no active group dialogs; continuing to the next selected batch.")
 
+        async def refresh_module_progress_for_batch(batch_groups):
+            """Publish unique module counts for the currently selected Telegram batch."""
+            batch_chat_ids = {str(dialog.id) for dialog in batch_groups}
+            rows = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "module_code,telegram_chat_id,group_title",
+                    "is_selected": "eq.true",
+                    "link_status": "eq.found",
+                    "user_confirmed_join_at": "not.is.null",
+                },
+            )
+            module_group_map = {}
+            for row in rows:
+                code = str(row.get("module_code") or "").strip().upper()
+                chat_id = str(row.get("telegram_chat_id") or "").strip()
+                exact_match = re.search(
+                    r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]",
+                    str(row.get("group_title") or ""), re.IGNORECASE,
+                )
+                if code and chat_id in batch_chat_ids and exact_match:
+                    module_group_map.setdefault(code, set()).add(chat_id)
+            totals["module_group_map"] = module_group_map
+            totals["modules_total_planned"] = len(module_group_map)
+            completed_ids = totals.setdefault("module_completed_group_ids", set())
+            totals["modules_processed"] = sum(
+                1 for ids in module_group_map.values() if ids and ids.issubset(completed_ids)
+            )
+            totals["modules_remaining"] = max(
+                0, totals["modules_total_planned"] - totals["modules_processed"]
+            )
+
         if CANDIDATE_MODE:
             selected_candidates = supabase_request(
                 "GET", "telegram_group_candidates",
@@ -825,6 +857,7 @@ async def main():
                 )
                 return
             selected_groups, prepare_result, active_groups, control, selected_ids = await prepare_candidate_batch()
+            await refresh_module_progress_for_batch(selected_groups)
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
             if not selected_groups:
                 if prepare_result.get("paused"):
@@ -1422,6 +1455,7 @@ async def main():
                 break
 
             selected_groups, next_batch, active_groups, control, selected_ids = await prepare_candidate_batch()
+            await refresh_module_progress_for_batch(selected_groups)
             totals["groups_discovered"] = len(active_groups)
             if not selected_groups:
                 print("All selected Telegram module groups have been processed.")
