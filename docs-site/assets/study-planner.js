@@ -25,7 +25,10 @@ document.addEventListener("DOMContentLoaded",async function(){
   const r=await db.from("study_planner_tasks").select("id,title,module_code,due_date,notes,completed,created_at").eq("user_id",session.user.id).order("completed").order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false});
   if(r.error){list.textContent="Planner could not load: "+r.error.message;return;}
   const tasks=r.data||[];processReminders(tasks);
-  list.innerHTML=tasks.length?tasks.map(t=>{const state=reminderState(t);return '<article class="planner-task '+(t.completed?"is-complete":"")+'"><label class="planner-task-check"><input type="checkbox" data-complete="'+t.id+'" '+(t.completed?"checked":"")+'> <span>'+esc(t.title)+'</span></label><div class="planner-task-meta">'+(t.module_code?'<span>'+esc(t.module_code)+'</span>':"")+(t.due_date?'<span>Due '+esc(t.due_date)+'</span>':"")+(state?'<span>'+esc(state.label)+'</span>':"")+'</div>'+(t.notes?'<p>'+esc(t.notes)+'</p>':"")+(t.module_code?'<div class="planner-module-materials" data-module="'+esc(t.module_code)+'">Checking module materials…</div>':"")+'<button type="button" class="planner-delete" data-delete="'+t.id+'">Delete</button></article>';}).join(""):'<p class="tool-empty">You have no study tasks yet. Add a task or import a screenshot above.</p>';
+  if(!tasks.length){list.innerHTML='<p class="tool-empty">You have no study tasks yet. Add a task or import a screenshot above.</p>';}else{
+   const groups=new Map();for(const task of tasks){const key=task.module_code||"__general__";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(task);}
+   list.innerHTML=[...groups.entries()].map(([code,items])=>'<section class="planner-module-section"><div class="planner-module-heading"><h3>'+esc(code==="__general__"?"General study tasks":code)+'</h3><span>'+items.length+' task'+(items.length===1?"":"s")+'</span></div><div class="planner-table-wrap"><table class="planner-table"><thead><tr><th>Task</th><th>Due date</th><th>Countdown</th>'+(code!=="__general__"?'<th>Study materials</th>':"")+'<th>Actions</th></tr></thead><tbody>'+items.map(t=>{const state=reminderState(t);return '<tr class="'+(t.completed?"is-complete":"")+'"><td><label class="planner-task-check"><input type="checkbox" data-complete="'+t.id+'" '+(t.completed?"checked":"")+'> <span>'+esc(t.title)+'</span></label>'+(t.notes?'<small class="planner-task-notes">'+esc(t.notes)+'</small>':"")+'</td><td>'+(t.due_date?esc(t.due_date):"—")+'</td><td>'+(state?'<span class="planner-countdown '+(state.urgent?"is-urgent":"")+'">'+esc(state.label)+'</span>':"—")+'</td>'+(code!=="__general__"?'<td><div class="planner-module-materials" data-module="'+esc(t.module_code)+'">Checking materials…</div></td>':"")+'<td><button type="button" class="planner-delete" data-delete="'+t.id+'">Delete</button></td></tr>';}).join("")+'</tbody></table></div></section>').join("");
+  }
   list.querySelectorAll("[data-module]").forEach(host=>renderModuleMaterials(host.dataset.module,host));
   list.querySelectorAll("[data-complete]").forEach(b=>b.addEventListener("change",async()=>{b.disabled=true;const x=await db.from("study_planner_tasks").update({completed:b.checked,updated_at:new Date().toISOString()}).eq("id",b.dataset.complete).eq("user_id",session.user.id);if(x.error){b.checked=!b.checked;status.textContent=x.error.message;}await load();}));
   list.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this study task?"))return;b.disabled=true;const x=await db.from("study_planner_tasks").delete().eq("id",b.dataset.delete).eq("user_id",session.user.id);if(x.error)status.textContent=x.error.message;await load();}));
@@ -33,7 +36,10 @@ document.addEventListener("DOMContentLoaded",async function(){
  form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase().replace(/\s/g,""),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added. Deadline countdown started.";if(!r.error){form.reset();await load();}});
  document.getElementById("planner-refresh").addEventListener("click",()=>{moduleFolders=null;load();});
 
- const fileInput=document.getElementById("assignment-screenshot"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");
+ const fileInput=document.getElementById("assignment-screenshot"),cameraInput=document.getElementById("assignment-camera"),galleryButton=document.getElementById("choose-gallery"),cameraButton=document.getElementById("capture-camera"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");let selectedImage=null;
+ function chooseImage(input){input.value="";input.click();}
+ galleryButton.addEventListener("click",()=>chooseImage(fileInput));cameraButton.addEventListener("click",()=>chooseImage(cameraInput));
+ [fileInput,cameraInput].forEach(input=>input.addEventListener("change",()=>{if(input.files?.[0]){selectedImage=input.files[0];ocrStatus.textContent="Selected "+selectedImage.name+". Ready to read.";}}));
  const modulePattern=/\b[A-Z]{2,5}\s?\d{3,5}\b/g;
  function isoDate(raw){
   const s=raw.trim();let m=s.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
@@ -80,7 +86,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   await load();
  }
  analyse.addEventListener("click",async()=>{
-  const file=fileInput.files?.[0];if(!file){ocrStatus.textContent="Choose a screenshot first.";return;}
+  const file=selectedImage||fileInput.files?.[0]||cameraInput.files?.[0];if(!file){ocrStatus.textContent="Choose a screenshot from your gallery or take a photo first.";return;}
   if(!file.type.startsWith("image/")){ocrStatus.textContent="Please choose an image file.";return;}
   if(file.size>12*1024*1024){ocrStatus.textContent="Choose an image smaller than 12 MB.";return;}
   if(!window.Tesseract){ocrStatus.textContent="The free OCR library did not load. Refresh and try again.";return;}
