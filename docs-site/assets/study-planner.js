@@ -15,6 +15,15 @@ document.addEventListener("DOMContentLoaded",async function(){
  form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase(),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added.";if(!r.error){form.reset();await load();}});
  document.getElementById("planner-refresh").addEventListener("click",load);
 
+ const collectionList=document.getElementById("collection-status");
+ async function loadCollections(){
+  if(!collectionList)return;
+  const q=await db.from("student_module_collection_requests").select("id,module_code,status,updated_at").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(20);
+  if(q.error){collectionList.textContent="Collection status is temporarily unavailable.";return;}
+  const labels={queued:"Waiting for the Telegram collector",searching:"Searching Telegram groups",downloading:"Downloading available documents",verifying:"Collection finished; documents are awaiting verification",available:"Materials are available",not_found:"No material found yet",needs_review:"Needs catalogue review",failed:"Collection attempt failed"};
+  collectionList.innerHTML=(q.data||[]).length?q.data.map(x=>'<article class="planner-task"><strong>'+esc(x.module_code)+'</strong><div class="planner-task-meta"><span>'+esc(labels[x.status]||x.status)+'</span><span>Updated '+esc(new Date(x.updated_at).toLocaleString())+'</span></div><a href="modules.html?q='+encodeURIComponent(x.module_code)+'">Check study library →</a></article>').join(""):'<p class="tool-empty">No missing-module collection requests yet.</p>';
+ }
+ document.getElementById("collection-refresh")?.addEventListener("click",loadCollections);
  const fileInput=document.getElementById("assignment-screenshot"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");
  const modulePattern=/\b[A-Z]{2,5}\s?\d{3,5}\b/g;
  function isoDate(raw){
