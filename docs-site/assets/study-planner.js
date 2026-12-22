@@ -82,20 +82,6 @@ document.addEventListener("DOMContentLoaded",async function(){
   button.disabled=true;ocrStatus.textContent="Saving confirmed assignments…";
   const saved=await db.from("study_planner_tasks").insert(rows.map(row=>({...row,user_id:session.user.id})));
   if(saved.error){button.disabled=false;ocrStatus.textContent="Could not save assignments: "+saved.error.message;return;}
-  const unique=[...new Set(rows.map(r=>r.module_code))],collection=[];
-  for(const code of unique){
-   const existing=await db.from("modules").select("id,code").eq("code",code).eq("published",true).limit(1);
-   if(existing.error){collection.push({code,status:"needs_review",message:"Could not check the module catalogue."});continue;}
-   let hasMaterials=false;
-   if(existing.data?.length){
-    const materialCount=await db.from("documents").select("id",{count:"exact",head:true}).eq("module_id",existing.data[0].id).eq("published",true);
-    if(materialCount.error){collection.push({code,status:"needs_review",message:"Could not verify the saved study materials."});continue;}
-    hasMaterials=(materialCount.count||0)>0;
-   }
-   if(hasMaterials){collection.push({module_code:code,status:"catalogue_found",message:"Study Library lookup will display existing files."});continue;}
-   const queued=await db.rpc("request_student_module_collection",{p_module_code:code});
-   collection.push(queued.error?{code,status:"needs_review",message:"Collection request could not be queued: "+queued.error.message}:queued.data);
-  }
   ocrStatus.textContent="Assignments saved. Materials and collection status are shown inside each module below.";
   results.innerHTML='<p class="tool-empty">Your confirmed assignments have been added to the planner. Refresh to see them below.</p>';
   await load();
