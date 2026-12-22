@@ -70,7 +70,13 @@ document.addEventListener("DOMContentLoaded",async function(){
   for(const code of unique){
    const existing=await db.from("modules").select("id,code").eq("code",code).eq("published",true).limit(1);
    if(existing.error){collection.push({code,status:"needs_review",message:"Could not check the module catalogue."});continue;}
-   if(existing.data?.length){collection.push({code,status:"catalogue_found",message:"Module exists in the Scholentra catalogue. Check the study library for its materials."});continue;}
+   let hasMaterials=false;
+   if(existing.data?.length){
+    const materialCount=await db.from("documents").select("id",{count:"exact",head:true}).eq("module_id",existing.data[0].id).eq("published",true);
+    if(materialCount.error){collection.push({code,status:"needs_review",message:"Could not verify the saved study materials."});continue;}
+    hasMaterials=(materialCount.count||0)>0;
+   }
+   if(hasMaterials){collection.push({module_code:code,status:"catalogue_found",message:"Published study materials are already listed for this module."});continue;}
    const queued=await db.rpc("request_student_module_collection",{p_module_code:code});
    collection.push(queued.error?{code,status:"needs_review",message:"Collection request could not be queued: "+queued.error.message}:queued.data);
   }
