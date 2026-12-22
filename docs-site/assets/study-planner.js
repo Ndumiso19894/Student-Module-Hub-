@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  const auth=await db.auth.getSession(),session=auth.data?.session;if(!session){location.href="account.html?next=planner";return;}
  const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
  async function libraryCall(action,payload){const headers={apikey:apiKey,"Content-Type":"application/json",Authorization:"Bearer "+session.access_token};const response=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...payload})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Study Library request failed ("+response.status+").");return data;}
- let moduleFolders=null,collectionCache={};
+ let moduleFolders=null;
  function localDate(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);}
  function dayDistance(date){if(!date)return null;const p=date.split("-").map(Number);if(p.length!==3||p.some(x=>!x))return null;return Math.round((new Date(p[0],p[1]-1,p[2],12)-localDate())/86400000);}
  function reminderState(task){const days=dayDistance(task.due_date);if(days===null)return null;if(days>5)return {days,label:"Due in "+days+" days",urgent:false,notify:false};if(days===5)return {days,label:"Assignment due in 5 days — start preparing now.",urgent:true,notify:true};if(days>=2)return {days,label:"Assignment due in "+days+" days — make time to finish it.",urgent:true,notify:true};if(days===1)return {days,label:"Assignment due tomorrow.",urgent:true,notify:true};if(days===0)return {days,label:"Assignment is due today.",urgent:true,notify:true};return {days,label:"Assignment is overdue by "+Math.abs(days)+" day(s).",urgent:true,notify:true};}
@@ -29,17 +29,8 @@ document.addEventListener("DOMContentLoaded",async function(){
   list.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this study task?"))return;b.disabled=true;const x=await db.from("study_planner_tasks").delete().eq("id",b.dataset.delete).eq("user_id",session.user.id);if(x.error)status.textContent=x.error.message;await load();}));
  }
  form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase().replace(/\s/g,""),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added. Deadline countdown started.";if(!r.error){form.reset();await load();}});
- document.getElementById("planner-refresh").addEventListener("click",load);
+ document.getElementById("planner-refresh").addEventListener("click",()=>{moduleFolders=null;load();});
 
- const collectionList=document.getElementById("collection-status");
- async function loadCollections(){
-  if(!collectionList)return;
-  const q=await db.from("student_module_collection_requests").select("id,module_code,status,updated_at").eq("user_id",session.user.id).order("updated_at",{ascending:false}).limit(20);
-  if(q.error){collectionList.textContent="Collection status is temporarily unavailable.";return;}
-  const labels={queued:"Waiting for the Telegram collector",searching:"Searching Telegram groups",downloading:"Downloading available documents",verifying:"Collection finished; documents are awaiting verification",available:"Materials are available",not_found:"No material found yet",needs_review:"Needs catalogue review",failed:"Collection attempt failed"};
-  collectionList.innerHTML=(q.data||[]).length?q.data.map(x=>'<article class="planner-task"><strong>'+esc(x.module_code)+'</strong><div class="planner-task-meta"><span>'+esc(labels[x.status]||x.status)+'</span><span>Updated '+esc(new Date(x.updated_at).toLocaleString())+'</span></div><a href="modules.html?q='+encodeURIComponent(x.module_code)+'">Check study library →</a></article>').join(""):'<p class="tool-empty">No missing-module collection requests yet.</p>';
- }
- document.getElementById("enable-browser-reminders")?.addEventListener("click",async()=>{if(!("Notification" in window)){status.textContent="This browser does not support notifications.";return;}const permission=await Notification.requestPermission();status.textContent=permission==="granted"?"Browser reminders enabled.":"Browser notifications were not enabled; in-app reminders will continue.";});
  const fileInput=document.getElementById("assignment-screenshot"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");
  const modulePattern=/\b[A-Z]{2,5}\s?\d{3,5}\b/g;
  function isoDate(raw){
