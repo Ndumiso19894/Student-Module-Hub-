@@ -65,18 +65,22 @@ begin
     return jsonb_build_object('request_id',v_request.id,'status','needs_review','module_code',v_code,'message','This module is not yet in the collector catalogue. It has been recorded for catalogue review.');
   end if;
 
-  insert into public.telegram_worker_jobs(job_type,status,priority,payload,idempotency_key,requested_by)
-  values(
-    'auto_pipeline','queued',20,
-    jsonb_build_object('scope','selected','requested_module_code',v_code,'source','student_dashboard'),
-    'student-module:'||v_code,
-    auth.uid()
-  )
-  on conflict (idempotency_key) where idempotency_key is not null do nothing
-  returning * into v_job;
+  select * into v_job
+    from public.telegram_worker_jobs
+   where status in ('queued','running')
+     and payload->>'requested_module_code'=v_code
+   order by created_at desc
+   limit 1;
 
   if v_job.id is null then
-    select * into v_job from public.telegram_worker_jobs where idempotency_key='student-module:'||v_code;
+    insert into public.telegram_worker_jobs(job_type,status,priority,payload,idempotency_key,requested_by)
+    values(
+      'auto_pipeline','queued',20,
+      jsonb_build_object('scope','selected','requested_module_code',v_code,'source','student_dashboard'),
+      'student-module:'||v_code||':'||v_request.id::text,
+      auth.uid()
+    )
+    returning * into v_job;
   end if;
 
   update public.student_module_collection_requests
