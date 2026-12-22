@@ -31,5 +31,5 @@ $$;
 
 drop trigger if exists sync_student_module_collection_request_status on public.telegram_worker_jobs;
 create trigger sync_student_module_collection_request_status
-after insert or update of status on public.telegram_worker_jobs
+after insert or update on public.telegram_worker_jobs
 for each row execute function public.sync_student_module_collection_request_status();
