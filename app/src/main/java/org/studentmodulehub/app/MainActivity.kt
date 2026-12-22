@@ -561,6 +561,10 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         push(Screen(Routes.STUDENT_GUIDE, label = "UNISA Student Guide"))
     }
 
+    fun openStudyPlanner() {
+        openExternalLink("https://scholentra.co.za/study-planner.html")
+    }
+
     fun openReviews() {
         push(Screen(Routes.REVIEWS, label = "Student reviews"))
     }
@@ -1142,6 +1146,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                             onContact = { openContact() },
                             onYoutube = { openYoutube() },
                             onStudentGuide = { openStudentGuide() },
+                            onStudyPlanner = { openStudyPlanner() },
                             onAdmin = { openAdmin() }
                         )
 
