@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   }
   ocrStatus.textContent="Assignments saved. "+collection.map(x=>x.module_code+": "+(x.message||x.status)).join(" · ");
   results.innerHTML='<p class="tool-empty">Your confirmed assignments have been added to the planner. Refresh to see them below.</p>';
-  await load();
+  await Promise.all([load(),loadCollections()]);
  }
  analyse.addEventListener("click",async()=>{
   const file=fileInput.files?.[0];if(!file){ocrStatus.textContent="Choose a screenshot first.";return;}
@@ -88,5 +88,5 @@ document.addEventListener("DOMContentLoaded",async function(){
   catch(error){ocrStatus.textContent="Could not read this image. Try a clearer screenshot or enter the details manually.";}
   finally{analyse.disabled=false;}
  });
- await load();
+ await Promise.all([load(),loadCollections()]);
 });
