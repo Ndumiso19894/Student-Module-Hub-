@@ -60,6 +60,7 @@ fun StudyPlannerScreen(
     backend: Backend,
     profile: Profile?,
     onMessage: (String) -> Unit,
+    onSignIn: () -> Unit,
     onOpenFolder: (DriveModuleFolder) -> Unit,
     remindersEnabled: Boolean,
     onToggleReminders: (Boolean) -> Unit
@@ -67,6 +68,7 @@ fun StudyPlannerScreen(
     if (profile == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text("Sign in to use your study planner.", style = MaterialTheme.typography.titleMedium)
+            HubButton(label = "Sign in", onClick = onSignIn, fullWidth = false)
         }
         return
     }
@@ -293,6 +295,7 @@ fun StudyPlannerScreen(
                                 try {
                                     backend.deletePlannerTask(profile.id, task.id)
                                     tasks = backend.plannerTasks(profile.id)
+                                    refreshModuleMaterials(tasks)
                                 } catch (error: Exception) {
                                     onMessage(error.message ?: "The task could not be deleted.")
                                 }
