@@ -185,7 +185,7 @@ fun SettingsScreen(
 
         Text("PREFERENCES", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-            ServiceTile("Clear saved files", "Remove Studymate's offline copies from this device", Icons.Filled.Folder, onClick = onClearDownloads)
+            ServiceTile("Clear saved files", "Remove Scholentra's offline copies from this device", Icons.Filled.Folder, onClick = onClearDownloads)
             ServiceTile("Privacy Policy", "How the app handles your information", Icons.Filled.Settings, onClick = onPrivacyPolicy)
             ServiceTile("Terms of Service", "Rules and conditions for using the app", Icons.Filled.MenuBook, onClick = onTermsOfService)
             ServiceTile("UNISA Student Guide", "Applications, registration, fees and student support", Icons.Filled.MenuBook, onClick = onStudentGuide)
@@ -197,7 +197,7 @@ fun SettingsScreen(
         Text("ABOUT", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
         HubSurface {
             Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                SettingRow("Application", "Studymate")
+                SettingRow("Application", "Scholentra"
                 SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
                 SettingRow("Account", profile?.email ?: "Not signed in")
                 Text(
@@ -205,7 +205,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted
                 )
-                ServiceTile("About the creator", "Learn who is behind Studymate", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
+                ServiceTile("About the creator", "Learn who is behind Scholentra", Icons.Filled.AdminPanelSettings, onClick = onAboutCreator)
                 ServiceTile("Check for new updates", "Check whether a newer version is available", Icons.Filled.Refresh, onClick = onCheckForUpdates)
             }
         }
