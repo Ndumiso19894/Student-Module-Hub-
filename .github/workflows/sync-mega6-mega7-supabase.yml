@@ -1,4 +1,4 @@
-name: Sync MEGA6–MEGA9 credentials to Supabase
+name: Sync and activate MEGA6–MEGA9 storage accounts
 
 on:
   push:
