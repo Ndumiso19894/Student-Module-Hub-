@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
 
  form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase().replace(/\s/g,""),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]"),restore=buttonBusy(b,"Adding task…");const r=await db.from("study_planner_tasks").insert(payload);restore();status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added. Deadline countdown started.";if(!r.error){form.reset();await load(true);}});
- document.getElementById("planner-refresh").addEventListener("click",e=>{moduleFolders=null;load(true);const b=e.currentTarget,restore=buttonBusy(b,"Refreshing…");load(true).finally(restore);});
+ document.getElementById("planner-refresh").addEventListener("click",e=>{moduleFolders=null;const b=e.currentTarget,restore=buttonBusy(b,"Refreshing…");load(true).finally(restore);});
  renderSavedLibrary();
 
  const fileInput=document.getElementById("assignment-screenshot"),cameraInput=document.getElementById("assignment-camera"),galleryButton=document.getElementById("choose-gallery"),cameraButton=document.getElementById("capture-camera"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");let selectedImage=null;
