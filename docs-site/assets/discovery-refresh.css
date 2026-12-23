@@ -93,3 +93,6 @@ h1,h2,h3,.section-title,.study-heading h1,.portal-head h1{color:var(--sch-navy)}
 .menu-toggle[aria-expanded=true] span:last-child{top:20px;transform:rotate(-45deg)}
 .profile-avatar{width:28px;height:28px;border:1.5px solid #e8edf3!important;background:transparent!important}
 .profile-avatar:before,.profile-avatar:after{background:#fff!important}
+
+.home-section-heading .section-title,.home-quick .section-title,.study-heading h1,.study-empty strong,.seo-section h2,.seo-panel h2,.guide-book-heading h1,.guide-manuscript h2,.guide-manuscript h3{color:#12243a!important}
+.site-footer .independence-footer{color:#f0f3f6!important}
