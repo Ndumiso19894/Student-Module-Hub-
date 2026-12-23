@@ -208,7 +208,15 @@ async function buildModuleList(admin: any): Promise<Response> {
   const recentUploadsPromise = admin.rpc("get_module_recent_uploads");
   const accountResultsPromise = Promise.allSettled(
     ACCOUNTS.filter(accountConfigured).map(async (account) => {
-      const { root } = await getLibraryRoot(account);
+      const storage = await getStorage(account);
+      // MEGAJS keeps an in-memory filesystem snapshot for the lifetime of this
+      // Edge Function isolate. Refresh it before rebuilding the module list so
+      // folders added after the initial login become visible without re-login.
+      await storage.reload();
+      const root = storage.navigate(MEGA_LIBRARY_ROOT);
+      if (!root || !root.directory || !Array.isArray(root.children)) {
+        throw new Error("The MEGA study library folder is unavailable.");
+      }
       return {
         account,
         folders: root.children
