@@ -7,7 +7,7 @@
   const count=root.querySelector("[data-sg-count]");
   const prev=root.querySelector("[data-sg-prev]");
   const next=root.querySelector("[data-sg-next]");
-  if(!track||slides.length!==8||dots.length!==slides.length)return;
+  if(!track||slides.length<2||dots.length!==slides.length)return;
   const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let active=0,scrollFrame=0;
   function paint(index){
