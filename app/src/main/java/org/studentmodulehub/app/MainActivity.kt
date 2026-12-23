@@ -562,11 +562,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     }
 
     fun openStudyPlanner() {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://scholentra.co.za/study-planner.html")))
-        } catch (_: Exception) {
-            message = "No app is available to open the study planner."
-        }
+        push(Screen(Routes.STUDY_PLANNER, label = "Study planner"))
     }
 
     fun openReviews() {
@@ -1378,6 +1374,12 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 }
                             }
                         }
+
+                        Routes.STUDY_PLANNER -> StudyPlannerScreen(
+                            backend = backend,
+                            profile = profile,
+                            onMessage = { message = it }
+                        )
 
                         Routes.SEARCH -> SearchScreen(
                             colleges = colleges,
