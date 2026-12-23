@@ -68,9 +68,9 @@ val HubColorScheme = lightColorScheme(
     onBackground = Ink,
     surface = Surface,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFEDEDF9),
+    surfaceVariant = PaleGold,
     onSurfaceVariant = Muted,
-    outline = Color(0xFF747686),
+    outline = Muted,
     outlineVariant = Hairline,
     error = Danger,
     onError = Color.White
@@ -105,7 +105,7 @@ object Radius {
 
 val TouchTarget: Dp = 48.dp
 
-private val DisplaySans = FontFamily.SansSerif
+private val DisplaySans = FontFamily.Serif
 private val CleanSans = FontFamily.SansSerif
 
 val HubTypography = Typography(
