@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  async function load(forceRefresh=false){
   let cached=null;try{cached=await cache?.getEntry(cacheKey)}catch(_){}
   const hasCached=!!(cached&&Array.isArray(cached.value));
-  if(hasCached)renderRows(cached.value);else{list.innerHTML=loading("Loading your academic progress");countdowns.innerHTML=loading("Preparing examination countdowns");}
+  if(hasCached){renderRows(cached.value);if(cached.age<60000&&!forceRefresh)return;}else{list.innerHTML=loading("Loading your academic progress");countdowns.innerHTML=loading("Preparing examination countdowns");}
   const r=await db.from("student_module_progress").select("id,module_code,module_title,qualification,status,credits,exam_date,notes,updated_at").eq("user_id",session.user.id).order("module_code");
   if(r.error){if(!hasCached){list.textContent="Your academic progress could not load: "+r.error.message;countdowns.textContent="Examination dates are unavailable.";}else status.textContent="Showing saved academic progress. Update check failed.";return;}
   const rows=r.data||[];await saveCache(rows);renderRows(rows);status.textContent="Academic progress is up to date.";
