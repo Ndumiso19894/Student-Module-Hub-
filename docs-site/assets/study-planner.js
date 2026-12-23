@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   const [savedCache,historyCache]=await Promise.all([cached(cacheKey("saved-modules")),cached(cacheKey("preview-history"))]);
   if(savedCache||historyCache)drawSavedLibrary(savedCache?.value||[],historyCache?.value||[]);
   else {savedHost.innerHTML=loadingMarkup("Loading saved modules");historyHost.innerHTML=loadingMarkup("Loading preview history");}
+  if(savedCache&&historyCache&&savedCache.age<60000&&historyCache.age<60000)return;
   const [saved,history]=await Promise.all([
    db.from("student_saved_modules").select("folder_id,module_code,module_name,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(30),
    db.from("student_preview_history").select("external_file_id,file_name,module_code,folder_id,viewed_at").eq("user_id",session.user.id).order("viewed_at",{ascending:false}).limit(12)
