@@ -51,7 +51,7 @@ class StorageRouterTests(unittest.TestCase):
         router._accounts_cache = rows
         return router, calls
 
-    def test_only_mega4_and_mega5_are_eligible(self):
+    def test_mega4_to_mega9_are_eligible(self):
         rows = [
             account("mega", "m1", 1),
             account("mega2", "m2", 2),
@@ -60,6 +60,8 @@ class StorageRouterTests(unittest.TestCase):
             account("mega5", "m5", 8),
             account("mega6", "m6", 9),
             account("mega7", "m7", 10),
+            account("mega8", "m8", 11),
+            account("mega9", "m9", 12),
             {
                 "id": "drive", "provider": "google_drive",
                 "rclone_remote_name": "gdrive_imports:", "priority": 1,
@@ -70,7 +72,8 @@ class StorageRouterTests(unittest.TestCase):
         self.assertEqual(
             [x["root"] for x in router._accounts()],
             ["mega4:student-module-hub", "mega5:student-module-hub",
-             "mega6:student-module-hub", "mega7:student-module-hub"],
+             "mega6:student-module-hub", "mega7:student-module-hub", "mega8:student-module-hub",
+             "mega9:student-module-hub"],
         )
 
     def test_mega4_is_selected_first(self):
@@ -96,6 +99,18 @@ class StorageRouterTests(unittest.TestCase):
         router, _ = self.make_router(rows, {"mega4": 50, "mega5": 50,
                                             "mega6": 50, "mega7": 10000})
         self.assertEqual(router._choose_account(1000)["id"], "m7")
+
+    def test_mega8_is_used_when_mega4_to_mega7_are_full(self):
+        rows = [account(f"mega{n}", f"m{n}", n + 3) for n in range(4, 9)]
+        free = {f"mega{n}": (10000 if n == 8 else 50) for n in range(4, 9)}
+        router, _ = self.make_router(rows, free)
+        self.assertEqual(router._choose_account(1000)["id"], "m8")
+
+    def test_mega9_is_used_when_mega4_to_mega8_are_full(self):
+        rows = [account(f"mega{n}", f"m{n}", n + 3) for n in range(4, 10)]
+        free = {f"mega{n}": (10000 if n == 9 else 50) for n in range(4, 10)}
+        router, _ = self.make_router(rows, free)
+        self.assertEqual(router._choose_account(1000)["id"], "m9")
 
     def test_no_google_drive_or_mega1_to_mega3_fallback(self):
         rows = [
@@ -126,7 +141,7 @@ class StorageRouterTests(unittest.TestCase):
             return []
 
         router = StorageRouter(request, lambda *a, **k: FakeResult(), "gdrive_imports:")
-        with self.assertRaisesRegex(RuntimeError, "outside MEGA4-MEGA7"):
+        with self.assertRaisesRegex(RuntimeError, "outside MEGA4-MEGA9"):
             router.upload("local.pdf", "BCH2601/a.pdf", "a.pdf", 10, "md5", "a" * 64)
 
     def test_stored_hash_is_not_uploaded_again(self):

@@ -1,4 +1,4 @@
-name: Sync MEGA6 and MEGA7 credentials to Supabase
+name: Sync MEGA6–MEGA9 credentials to Supabase
 
 on:
   push:
@@ -12,14 +12,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: sync-mega6-mega7-supabase-secrets
+  group: sync-mega6-mega9-supabase-secrets
   cancel-in-progress: false
 
 jobs:
-  sync-mega6-mega7:
-    name: Update only MEGA6 and MEGA7 Edge Function secrets
+  sync-mega6-mega9:
+    name: Update MEGA6–MEGA9 Edge Function secrets
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
@@ -33,12 +33,16 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
           set +x
 
-          for name in SUPABASE_ACCESS_TOKEN MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD; do
+          for name in SUPABASE_ACCESS_TOKEN MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD MEGA8_EMAIL MEGA8_PASSWORD MEGA9_EMAIL MEGA9_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Required GitHub Actions secret is missing: $name"
               exit 1
@@ -51,8 +55,107 @@ jobs:
             "MEGA6_EMAIL=$MEGA6_EMAIL" \
             "MEGA6_PASSWORD=$MEGA6_PASSWORD" \
             "MEGA7_EMAIL=$MEGA7_EMAIL" \
-            "MEGA7_PASSWORD=$MEGA7_PASSWORD"
+            "MEGA7_PASSWORD=$MEGA7_PASSWORD" \
+            "MEGA8_EMAIL=$MEGA8_EMAIL" \
+            "MEGA8_PASSWORD=$MEGA8_PASSWORD" \
+            "MEGA9_EMAIL=$MEGA9_EMAIL" \
+            "MEGA9_PASSWORD=$MEGA9_PASSWORD"
 
-          unset MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD SUPABASE_ACCESS_TOKEN
-          echo "MEGA6 and MEGA7 credentials synchronized to Supabase Edge Function secrets."
+          unset MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD MEGA8_EMAIL MEGA8_PASSWORD MEGA9_EMAIL MEGA9_PASSWORD SUPABASE_ACCESS_TOKEN
+          echo "MEGA6–MEGA9 credentials synchronized to Supabase Edge Function secrets."
           echo "No MEGA login, account scan, file operation, or Edge Function deployment was performed."
+
+      - name: Install rclone for MEGA8 and MEGA9 verification
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
+          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+
+      - name: Verify quotas and register MEGA8 and MEGA9 in admin storage
+        env:
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
+          SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "${SUPABASE_SERVICE_ROLE_KEY:-}" || { echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          mkdir -p "$HOME/.config/rclone"
+          chmod 700 "$HOME/.config/rclone"
+          config="$HOME/.config/rclone/rclone.conf"
+          touch "$config"
+          chmod 600 "$config"
+
+          for number in 8 9; do
+            email_var="MEGA${number}_EMAIL"
+            password_var="MEGA${number}_PASSWORD"
+            email="${!email_var:-}"
+            password="${!password_var:-}"
+            remote="mega${number}"
+            test -n "$email" && test -n "$password" || { echo "::error::Missing credentials for $remote"; exit 1; }
+            obscured="$(rclone obscure "$password")"
+            {
+              printf '\n[%s]\n' "$remote"
+              printf 'type = mega\nuser = %s\npass = %s\n' "$email" "$obscured"
+            } >> "$config"
+            chmod 600 "$config"
+            unset password obscured
+
+            rclone lsd "$remote:" >/dev/null
+            quota="$RUNNER_TEMP/$remote-quota.json"
+            rclone about "$remote:" --json > "$quota"
+            python - "$quota" "$remote" <<'PY'
+          import json,sys
+          q=json.load(open(sys.argv[1]))
+          total,used,free=(int(q.get(k) or 0) for k in ("total","used","free"))
+          if total <= 0 or min(used,free) < 0 or used > total or free > total:
+              raise SystemExit("Invalid quota response for "+sys.argv[2])
+          print(sys.argv[2]+" quota verified: "+str(free)+" bytes free of "+str(total))
+          PY
+            rclone mkdir "$remote:student-module-hub"
+            rclone lsd "$remote:student-module-hub" >/dev/null
+
+            export ACCOUNT_NUMBER="$number" ACCOUNT_EMAIL="$email" QUOTA_FILE="$quota"
+            python - <<'PY'
+          import datetime,json,os,urllib.parse,urllib.request
+          base=os.environ["SUPABASE_URL"].rstrip("/")+"/rest/v1/storage_accounts"
+          key=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+          headers={"apikey":key,"Authorization":"Bearer "+key}
+          number=int(os.environ["ACCOUNT_NUMBER"])
+          remote=f"mega{number}:"
+          q=json.load(open(os.environ["QUOTA_FILE"]))
+          total,used,free=(int(q.get(k) or 0) for k in ("total","used","free"))
+          now=datetime.datetime.now(datetime.timezone.utc).isoformat()
+          payload={
+            "provider":"mega","account_label":f"MEGA Account {number}",
+            "mega_email":os.environ["ACCOUNT_EMAIL"],"rclone_remote_name":remote,
+            "priority":number+3,"reserve_bytes":1073741824,"quota_bytes":total,
+            "total_bytes":total,"used_bytes":used,"free_bytes":free,
+            "enabled":True,"is_primary":False,"connection_status":"connected",
+            "last_verified_at":now,"last_error":""
+          }
+          def request(url,method="GET",body=None,extra=None):
+            h=dict(headers); h.update(extra or {})
+            data=json.dumps(body).encode() if body is not None else None
+            req=urllib.request.Request(url,data=data,headers=h,method=method)
+            with urllib.request.urlopen(req,timeout=30) as response:
+              raw=response.read()
+              return json.loads(raw) if raw else None
+          filt="?provider=eq.mega&rclone_remote_name=eq."+urllib.parse.quote(remote,safe="")+"&select=id"
+          rows=request(base+filt)
+          if rows:
+            request(base+"?id=eq."+rows[0]["id"],"PATCH",payload,{"Content-Type":"application/json","Prefer":"return=minimal"})
+            print(remote+" refreshed in admin storage.")
+          else:
+            parents=request(base+"?provider=eq.mega&rclone_remote_name=eq.mega%3A&select=created_by&limit=1")
+            if not parents: raise SystemExit("Could not find the primary MEGA owner for "+remote)
+            payload["created_by"]=parents[0]["created_by"]
+            request(base,"POST",payload,{"Content-Type":"application/json","Prefer":"return=minimal"})
+            print(remote+" registered in admin storage.")
+          PY
+            unset email
+          done

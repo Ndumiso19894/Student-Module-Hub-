@@ -99,11 +99,15 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
           configured=0
-          for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7; do
+          for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7 MEGA8 MEGA9; do
             email_var="${account}_EMAIL"
             password_var="${account}_PASSWORD"
             email="${!email_var:-}"
@@ -112,10 +116,10 @@ jobs:
               configured=$((configured + 1))
             fi
           done
-          test "$configured" -eq 7 || { echo "::error::Expected credentials for all seven MEGA accounts; found $configured. Add missing MEGA*_EMAIL and MEGA*_PASSWORD repository secrets."; exit 1; }
-          echo "All seven MEGA accounts are configured."
+          test "$configured" -eq 9 || { echo "::error::Expected credentials for all nine MEGA accounts; found $configured. Add missing MEGA*_EMAIL and MEGA*_PASSWORD repository secrets."; exit 1; }
+          echo "All nine MEGA accounts are configured."
 
-      - name: Configure seven MEGA rclone remotes
+      - name: Configure nine MEGA rclone remotes
         env:
           MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
           MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
@@ -131,6 +135,10 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -138,7 +146,7 @@ jobs:
           mkdir -p "$HOME/.config/rclone"
           chmod 700 "$HOME/.config/rclone"
           touch "$HOME/.config/rclone/rclone.conf"
-          for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7; do
+          for account in MEGA MEGA2 MEGA3 MEGA4 MEGA5 MEGA6 MEGA7 MEGA8 MEGA9; do
             email_var="${account}_EMAIL"
             password_var="${account}_PASSWORD"
             email="${!email_var:-}"
@@ -161,7 +169,7 @@ jobs:
           rclone listremotes | grep -Fxq "${DRIVE_REMOTE}:" || { echo "::error::Google Drive remote $DRIVE_REMOTE was lost while configuring MEGA."; exit 1; }
           rclone lsd "$DRIVE_REMOTE:" >/dev/null
           echo "Verified Google Drive remote remains configured: $DRIVE_REMOTE"
-          for remote in mega mega2 mega3 mega4 mega5 mega6 mega7; do
+          for remote in mega mega2 mega3 mega4 mega5 mega6 mega7 mega8 mega9; do
             rclone lsd "$remote:" >/dev/null
             rclone mkdir "$remote:student-module-hub"
             rclone lsd "$remote:student-module-hub" >/dev/null
@@ -207,6 +215,10 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
           DRIVE_ROOT_ID: ${{ steps.drive-config.outputs.drive_root_id }}
           THUMBNAIL_REMOTE: "${{ steps.drive-config.outputs.drive_remote }}:"
           THUMBNAIL_OUTPUT_DIR: thumbnail-output
