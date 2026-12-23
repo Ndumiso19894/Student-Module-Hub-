@@ -24,6 +24,8 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
     val context = LocalContext.current
     val featuredId = Regex("(?:v=|youtu\\.be/|embed/)([A-Za-z0-9_-]{11})")
         .find(featuredVideoUrl)?.groupValues?.get(1)
+    var featuredLoading by remember(featuredId) { mutableStateOf(featuredId != null) }
+    var latestLoading by remember { mutableStateOf(true) }
 
     PageHeader("PerfectZA · UNISA Student Videos", "Watch study guidance, assignment support and exam preparation from the PerfectZA channel.")
 
