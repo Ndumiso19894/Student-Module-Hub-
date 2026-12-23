@@ -32,6 +32,9 @@ jobs:
             docs-site/assets/portal.js \
             docs-site/assets/modules.js \
             docs-site/assets/materials.js \
+            docs-site/assets/services.js \
+            docs-site/assets/discovery-enhancements.js \
+            docs-site/assets/student-guide-carousel.js \
             docs-site/assets/admin-panel.js \
             docs-site/assets/global-search.js \
             docs-site/sw.js \

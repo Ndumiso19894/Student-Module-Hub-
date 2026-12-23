@@ -21,13 +21,15 @@
   <link rel="stylesheet" href="assets/student-guide-carousel.css?v=3">
   <link rel="stylesheet" href="assets/unisa-important-dates.css?v=3">
   <link rel="stylesheet" href="assets/visual-refresh.css?v=3">
+  <link rel="stylesheet" href="assets/discovery-refresh.css?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=9"></script>
   <script defer src="assets/global-search.js"></script>
   <script defer src="assets/homepage.js?v=12"></script>
-  <script defer src="assets/student-guide-carousel.js?v=3"></script>
-  <script defer src="assets/unisa-important-dates.js?v=3"></script>
+  <script defer src="assets/student-guide-carousel.js?v=4"></script>
+  <script defer src="assets/unisa-important-dates.js?v=4"></script>
+  <script defer src="assets/discovery-enhancements.js?v=1"></script>
 </head>
 <body>
 <header class="site-header">
@@ -48,7 +50,7 @@
 </header>
 <main>
   <section class="sg-carousel" id="top" data-sg-carousel aria-label="UNISA Student Guide topics">
-    <div class="sg-track" data-sg-track tabindex="0" aria-label="Swipe or scroll to explore eight UNISA student guide topics">
+    <div class="sg-track" data-sg-track tabindex="0" aria-label="Swipe or scroll to explore four student journeys">
       <article class="sg-slide">
         <img class="sg-photo" src="./assets/guide-images/guide-applications.jpg" alt="A prospective university student preparing an application" fetchpriority="high" decoding="async">
         <div class="sg-copy">
@@ -85,42 +87,10 @@
           <a class="sg-cta" href="/guide#chapter-4">Read the Guide <span aria-hidden="true">→</span></a>
         </div>
       </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-online-portals.jpg" alt="A student using a laptop to access online study portals" loading="lazy" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">05 · myUNISA AND myLIFE · UNISA STUDENT GUIDE</span>
-          <h2>How to Use myUNISA and myLife</h2>
-          <p>Find out how to access your student portal, university email, module sites and important online services.</p>
-          <a class="sg-cta" href="/guide#chapter-5">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-assignments.jpg" alt="A student working on a written university assignment" loading="lazy" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">06 · ASSIGNMENTS · UNISA STUDENT GUIDE</span>
-          <h2>How to Complete and Submit UNISA Assignments</h2>
-          <p>Understand assignment instructions, prepare your work, submit online before the deadline and check your submission status.</p>
-          <a class="sg-cta" href="/guide#chapter-6">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-examinations.jpg" alt="A student preparing study materials for examinations" loading="lazy" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">07 · EXAMINATIONS AND RESULTS · UNISA STUDENT GUIDE</span>
-          <h2>How to Prepare for UNISA Exams and Check Results</h2>
-          <p>Get ready for assessments, understand the examination process and learn where to find your results.</p>
-          <a class="sg-cta" href="/guide#chapter-7">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
-      <article class="sg-slide">
-        <img class="sg-photo" src="./assets/guide-images/guide-rpl.jpg" alt="An adult learner reviewing prior learning and qualifications" loading="lazy" decoding="async">
-        <div class="sg-copy">
-          <span class="sg-eyebrow">08 · RECOGNITION OF PRIOR LEARNING · UNISA STUDENT GUIDE</span>
-          <h2>How to Apply for RPL or Credit</h2>
-          <p>Learn the difference between recognition of prior learning and credit transfer, and how to explore the relevant application process.</p>
-          <a class="sg-cta" href="/guide#chapter-8">Read the Guide <span aria-hidden="true">→</span></a>
-        </div>
-      </article>
+      
+      
+      
+      
     </div>
     <div class="sg-controls" aria-label="Student Guide carousel controls">
       
@@ -129,24 +99,11 @@
         <button type="button" aria-label="Show slide 2: Admission decisions" aria-pressed="false"></button>
         <button type="button" aria-label="Show slide 3: Registration" aria-pressed="false"></button>
         <button type="button" aria-label="Show slide 4: Module planning" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 5: Student portals" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 6: Assignments" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 7: Examinations" aria-pressed="false"></button>
-        <button type="button" aria-label="Show slide 8: Recognition of prior learning" aria-pressed="false"></button>
       </div>
       <div class="sg-arrows">
         <button type="button" data-sg-prev aria-label="Previous guide topic">‹</button>
         <button type="button" data-sg-next aria-label="Next guide topic">›</button>
       </div>
-    </div>
-  </section>
-
-  <section class="unisa-dates-section" aria-labelledby="unisa-dates-heading">
-    <div class="container">
-      <div class="unisa-dates-head">
-        <div><span class="unisa-dates-kicker">Stay ahead of deadlines</span><h2 id="unisa-dates-heading">UNISA Announcements</h2></div>
-      </div>
-      <div class="unisa-dates-grid" data-unisa-important-dates aria-live="polite"><div class="uid-empty">Checking confirmed UNISA dates…</div></div>
     </div>
   </section>
 
@@ -160,6 +117,16 @@
     </div>
   </section>
 
+  <section class="unisa-dates-section" aria-labelledby="unisa-dates-heading">
+    <div class="container">
+      <div class="unisa-dates-head">
+        <div><span class="unisa-dates-kicker">Stay ahead of deadlines</span><h2 id="unisa-dates-heading">UNISA Announcements</h2></div>
+      </div>
+      <div class="unisa-dates-grid" data-unisa-important-dates aria-live="polite"><div class="uid-empty">Checking confirmed UNISA dates…</div></div>
+    </div>
+  </section>
+
+
   <section class="home-modules section" aria-labelledby="modules-heading">
     <div class="container">
       <div class="home-section-heading">
@@ -167,6 +134,7 @@
           <span class="section-label">Explore your library</span>
           <h2 class="section-title" id="modules-heading">Study modules</h2>
           <p class="section-desc">Open a module to see the study materials available for it.</p>
+          <p class="independence-notice"><span aria-hidden="true">ⓘ</span><span><strong>Independent platform.</strong> Scholentra is not affiliated with or endorsed by UNISA. Official university decisions and dates must be confirmed with UNISA.</span></p>
         </div>
         <a class="home-view-all" href="modules.html">View all modules <span aria-hidden="true">→</span></a>
       </div>
@@ -234,7 +202,7 @@
       <div class="footer-col"><h3>Information</h3><a href="/guide">Student guide</a><a href="/unisa-how-to">How-To Centre</a><a href="student-assistant.html">Student assistant</a><a href="study-planner.html">Study planner</a><a href="community.html">Student community</a><a href="privacy-policy.html">Privacy policy</a><a href="terms-of-service.html">Terms of service</a></div>
       <div class="footer-col footer-contact"><h3>Contact Scholentra</h3><a href="mailto:info@scholentra.co.za">info@scholentra.co.za</a><a href="https://wa.me/27738222664" target="_blank" rel="noopener noreferrer">WhatsApp support</a><a href="https://t.me/ndumisomsani" target="_blank" rel="noopener noreferrer">Telegram support</a></div>
     </div>
-    <div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span>Independent student-support platform</span></div>
+    <div class="footer-bottom"><span>© <span data-year>2026</span> Scholentra. All rights reserved.</span><span class="independence-footer">Scholentra is independent and is not affiliated with or endorsed by UNISA.</span></div>
   </div>
 </footer>
 </body>

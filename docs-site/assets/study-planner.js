@@ -5,6 +5,21 @@ document.addEventListener("DOMContentLoaded",async function(){
  const auth=await db.auth.getSession(),session=auth.data?.session;if(!session){location.href="account.html?next=planner";return;}
  const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
  async function libraryCall(action,payload){const headers={apikey:apiKey,"Content-Type":"application/json",Authorization:"Bearer "+session.access_token};const response=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...payload})});const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"Study Library request failed ("+response.status+").");error.status=response.status;throw error;}return data;}
+
+ async function renderSavedLibrary(){
+  const savedHost=document.getElementById("saved-module-list"),historyHost=document.getElementById("preview-history-list");
+  if(!savedHost||!historyHost)return;
+  const [saved,history]=await Promise.all([
+   db.from("student_saved_modules").select("folder_id,module_code,module_name,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(30),
+   db.from("student_preview_history").select("external_file_id,file_name,module_code,folder_id,viewed_at").eq("user_id",session.user.id).order("viewed_at",{ascending:false}).limit(12)
+  ]);
+  if(saved.error)savedHost.innerHTML='<p class="assistant-note">Saved modules are unavailable until the account library migration is applied.</p>';
+  else if(!saved.data?.length)savedHost.innerHTML='<p class="assistant-note">No bookmarked modules yet. Use the star on any module card to save it here.</p>';
+  else savedHost.innerHTML='<h3>Bookmarked modules</h3><ul>'+saved.data.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_name||x.module_code)+'">'+esc(x.module_name||x.module_code||"Saved module")+'</a></li>').join("")+'</ul>';
+  if(history.error)historyHost.innerHTML='<p class="assistant-note">Preview history is unavailable until the account library migration is applied.</p>';
+  else if(!history.data?.length)historyHost.innerHTML='<h3>Recent PDF previews</h3><p class="assistant-note">PDFs you preview will appear here.</p>';
+  else historyHost.innerHTML='<h3>Recent PDF previews</h3><ul>'+history.data.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_code)+'&file='+encodeURIComponent(x.external_file_id)+'">'+esc(x.file_name||"PDF document")+'</a><small> · '+esc(x.module_code||"Module")+' · '+esc(new Date(x.viewed_at).toLocaleDateString())+'</small></li>').join("")+'</ul>';
+ }
  let moduleFolders=null;
  function localDate(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);}
  function dayDistance(date){if(!date)return null;const p=date.split("-").map(Number);if(p.length!==3||p.some(x=>!x))return null;return Math.round((new Date(p[0],p[1]-1,p[2],12)-localDate())/86400000);}
@@ -35,6 +50,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  form.addEventListener("submit",async e=>{e.preventDefault();const title=document.getElementById("task-title").value.trim();if(!title)return;const payload={user_id:session.user.id,title,module_code:document.getElementById("task-module").value.trim().toUpperCase().replace(/\s/g,""),due_date:document.getElementById("task-date").value||null,notes:document.getElementById("task-notes").value.trim()};const b=form.querySelector("button[type=submit]");b.disabled=true;const r=await db.from("study_planner_tasks").insert(payload);b.disabled=false;status.textContent=r.error?"Task could not be saved: "+r.error.message:"Task added. Deadline countdown started.";if(!r.error){form.reset();await load();}});
  document.getElementById("planner-refresh").addEventListener("click",()=>{moduleFolders=null;load();});
+ renderSavedLibrary();
 
  const fileInput=document.getElementById("assignment-screenshot"),cameraInput=document.getElementById("assignment-camera"),galleryButton=document.getElementById("choose-gallery"),cameraButton=document.getElementById("capture-camera"),analyse=document.getElementById("analyse-screenshot"),ocrStatus=document.getElementById("ocr-status"),results=document.getElementById("ocr-results");let selectedImage=null;
  function chooseImage(input){input.value="";input.click();}

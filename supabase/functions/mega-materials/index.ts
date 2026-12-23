@@ -609,7 +609,7 @@ async function publicPdfPreview(fileId: string, folderId: string): Promise<Respo
   const size = Number(file.size || 0);
   const maxPreviewSourceBytes = 60 * 1024 * 1024;
   if (!Number.isSafeInteger(size) || size < 1) return json({ error: "The PDF size is unavailable." }, 422);
-  if (size > maxPreviewSourceBytes) return json({ error: "This PDF is too large to prepare a safe three-page preview. Please contact support." }, 413);
+  if (size > maxPreviewSourceBytes) return json({ error: "This PDF is too large to prepare a safe five-page preview. Please contact support." }, 413);
   const chunks: Uint8Array[] = [];
   let received = 0;
   for await (const value of file.download({ start: 0, end: size - 1 })) {
@@ -629,7 +629,7 @@ async function publicPdfPreview(fileId: string, folderId: string): Promise<Respo
   const pageCount = sourcePdf.getPageCount();
   if (pageCount < 1) return json({ error: "This PDF does not contain any pages." }, 422);
   const previewPdf = await PDFDocument.create();
-  const pageIndexes = Array.from({ length: Math.min(3, pageCount) }, (_, index) => index);
+  const pageIndexes = Array.from({ length: Math.min(5, pageCount) }, (_, index) => index);
   const pages = await previewPdf.copyPages(sourcePdf, pageIndexes);
   for (const page of pages) previewPdf.addPage(page);
   const previewBytes = await previewPdf.save({ useObjectStreams: true });
@@ -660,7 +660,7 @@ Deno.serve(async (req) => {
     });
 
     // These three read-only actions expose only module metadata, folder listings,
-    // or a server-trimmed PDF containing at most the first three pages.
+    // or a server-trimmed PDF containing at most the first five pages.
     if (action === "public_modules") {
       const response = await listModules(admin, body.force_refresh === true);
       if (!response.ok) return response;
