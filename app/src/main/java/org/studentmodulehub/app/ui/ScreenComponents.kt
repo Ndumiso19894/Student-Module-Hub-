@@ -852,17 +852,16 @@ internal fun Brand(onDark: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         Image(
             painter = painterResource(R.drawable.ic_studymate),
-            contentDescription = "Studymate graduation cap logo",
+            contentDescription = "Scholentra brand mark",
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(16.dp)),
-            contentScale = ContentScale.Crop
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, Gold.copy(alpha = 0.75f), RoundedCornerShape(14.dp)),
+            contentScale = ContentScale.Fit
         )
         Column {
-            Text("STUDY", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Ink, style = MaterialTheme.typography.labelLarge)
-            Text("MATE", fontWeight = FontWeight.ExtraBold, color = Gold, style = MaterialTheme.typography.titleMedium)
-            Text("Learn • Access • Succeed", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
+            Text("SCHOLENTRA", fontWeight = FontWeight.Bold, color = if (onDark) Color.White else Ink, style = MaterialTheme.typography.titleMedium)
+            Text("Study materials and student support", style = MaterialTheme.typography.bodySmall, color = if (onDark) SoftGold else Muted)
         }
     }
 }
