@@ -1388,6 +1388,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         Routes.STUDY_PLANNER -> StudyPlannerScreen(
                             backend = backend,
                             profile = profile,
+                            onOpenFolder = { openFolder(it) },
                             remindersEnabled = plannerRemindersEnabled,
                             onToggleReminders = { enabled ->
                                 if (enabled) {
