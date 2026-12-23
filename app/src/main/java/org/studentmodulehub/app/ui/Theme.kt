@@ -16,34 +16,34 @@ import androidx.compose.ui.unit.sp
 
 // Scholentra Academic palette from the approved Stitch design system.
 // Compatibility aliases below map former gold tokens to cobalt, never gold.
-val PrimaryCobalt = Color(0xFF0037B0)
-val PrimaryCobaltContainer = Color(0xFFE0E7FF)
-val SecondarySage = Color(0xFF176B4B)
-val SecondarySageContainer = Color(0xFFD1FAE5)
+val PrimaryCobalt = Color(0xFFC7A65A)
+val PrimaryCobaltContainer = Color(0xFFF5F0E3)
+val SecondarySage = Color(0xFF38694F)
+val SecondarySageContainer = Color(0xFFE8F1EA)
 
-val Navy = Color(0xFF1A1B23)
-val NavyDeep = Color(0xFF11131B)
-val NavySecondary = Color(0xFFF3F2FE)
-val NavyElevated = Color(0xFFEDEDF9)
+val Navy = Color(0xFF0D1B31)
+val NavyDeep = Color(0xFF0C1520)
+val NavySecondary = Color(0xFF172B49)
+val NavyElevated = Color(0xFF243D5D)
 val NavyMist = PrimaryCobaltContainer
 
 val Gold = PrimaryCobalt
-val SoftGold = Color(0xFFB7C4FF)
+val SoftGold = Color(0xFFE8D59F)
 val PaleGold = PrimaryCobaltContainer
 val AccentText = PrimaryCobalt
 
 val Blue = PrimaryCobalt
-val BlueBright = Color(0xFF1D4ED8)
+val BlueBright = Color(0xFF8A692F)
 val BlueMist = PrimaryCobaltContainer
 
 val Teal = SecondarySage
 val TealMist = SecondarySageContainer
 
-val Ink = Color(0xFF1A1B23)
-val Pale = Color(0xFFFAF8FF)
+val Ink = Color(0xFF202C3C)
+val Pale = Color(0xFFF8F7F3)
 val Surface = Color(0xFFFFFFFF)
-val Muted = Color(0xFF434655)
-val Hairline = Color(0xFFC4C5D7)
+val Muted = Color(0xFF687486)
+val Hairline = Color(0xFFE8E5DC)
 
 val Success = Color(0xFF176B4B)
 val SuccessMist = Color(0xFFD1FAE5)
@@ -79,10 +79,10 @@ val HubColorScheme = lightColorScheme(
 
 val HubShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(8.dp)
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 object Space {
@@ -99,9 +99,9 @@ object Space {
 
 object Radius {
     val chip: Dp = 999.dp
-    val small: Dp = 4.dp
-    val card: Dp = 6.dp
-    val panel: Dp = 8.dp
+    val small: Dp = 8.dp
+    val card: Dp = 12.dp
+    val panel: Dp = 16.dp
 }
 
 val TouchTarget: Dp = 48.dp
