@@ -243,6 +243,16 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) availableUpdate?.let { StudymateUpdater.notifyIfNeeded(context, it) }
     }
+    var plannerRemindersEnabled by remember { mutableStateOf(PlannerReminderScheduler.isEnabled(context)) }
+    val plannerNotificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            PlannerReminderScheduler.enable(context)
+            plannerRemindersEnabled = true
+            message = "Study planner sound reminders enabled."
+        } else {
+            message = "Notification permission is disabled. Enable it in Android settings to receive deadline reminders."
+        }
+    }
 
     var featuredYoutubeUrl by remember { mutableStateOf("") }
     var exitArmedAt by remember { mutableStateOf(0L) }
@@ -1378,6 +1388,22 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                         Routes.STUDY_PLANNER -> StudyPlannerScreen(
                             backend = backend,
                             profile = profile,
+                            remindersEnabled = plannerRemindersEnabled,
+                            onToggleReminders = { enabled ->
+                                if (enabled) {
+                                    if (Build.VERSION.SDK_INT >= 33 &&
+                                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        plannerNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        PlannerReminderScheduler.enable(context)
+                                        plannerRemindersEnabled = true
+                                    }
+                                } else {
+                                    PlannerReminderScheduler.disable(context)
+                                    plannerRemindersEnabled = false
+                                }
+                            },
                             onMessage = { message = it }
                         )
 
