@@ -606,7 +606,7 @@ Deno.serve(async (req) => {
         headers.set("Content-Length", String(storedPdf.size));
         return new Response(storedPdf.stream(), { status: 200, headers });
       }
-      if (source.provider === "mega" || source.provider === "mega2" || source.provider === "mega3" || source.provider === "mega4" || source.provider === "mega5" || source.provider === "mega6" || source.provider === "mega7" || /^mega(?:[2-9])?_/.test(String(source.external_file_id || ""))) {
+      if (source.provider === "mega" || source.provider === "mega2" || source.provider === "mega3" || source.provider === "mega4" || source.provider === "mega5" || source.provider === "mega6" || source.provider === "mega7" || source.provider === "mega8" || source.provider === "mega9" || /^mega(?:[2-9])?_/.test(String(source.external_file_id || ""))) {
         const megaFile = await getMegaFile(String(source.external_file_id || ""));
         return await megaPdfResponse(megaFile, true);
       }
