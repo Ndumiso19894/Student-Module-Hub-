@@ -207,23 +207,42 @@ async function buildModuleList(admin: any): Promise<Response> {
   // login/ready latency to the student's first module-list request.
   const recentUploadsPromise = admin.rpc("get_module_recent_uploads");
   const accountResultsPromise = Promise.allSettled(
-    ACCOUNTS.filter(accountConfigured).map(async (account) => {
-      const storage = await getStorage(account);
-      // MEGAJS keeps an in-memory filesystem snapshot for the lifetime of this
-      // Edge Function isolate. Refresh it before rebuilding the module list so
-      // folders added after the initial login become visible without re-login.
-      await storage.reload();
-      const root = storage.navigate(MEGA_LIBRARY_ROOT);
-      if (!root || !root.directory || !Array.isArray(root.children)) {
-        throw new Error("The MEGA study library folder is unavailable.");
+    ACCOUNTS.map(async (account) => {
+      if (!accountConfigured(account)) {
+        console.warn("MEGA module diagnostic", { account, configured: false });
+        throw new Error(accountPrefix(account) + " credentials are not configured in this function.");
       }
-      return {
-        account,
-        folders: root.children
+      console.info("MEGA module diagnostic", { account, configured: true, stage: "connecting" });
+      try {
+        const storage = await getStorage(account);
+        console.info("MEGA module diagnostic", { account, stage: "authenticated" });
+        // Refresh the MEGAJS filesystem snapshot before rebuilding the module list.
+        await storage.reload();
+        console.info("MEGA module diagnostic", { account, stage: "reloaded" });
+        const root = storage.navigate(MEGA_LIBRARY_ROOT);
+        if (!root || !root.directory || !Array.isArray(root.children)) {
+          throw new Error("The MEGA study library folder is unavailable.");
+        }
+        const folders = root.children
           .filter((entry: any) => entry.directory)
           .map((item: any) => String(item.name || "").trim())
-          .filter(Boolean),
-      };
+          .filter(Boolean);
+        console.info("MEGA module diagnostic", {
+          account,
+          stage: "complete",
+          libraryRootFound: true,
+          immediateFolderCount: folders.length,
+        });
+        return { account, folders };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("MEGA module diagnostic failed", {
+          account,
+          stage: "login_reload_or_root",
+          error: message.slice(0, 240),
+        });
+        throw error;
+      }
     }),
   );
   const [recentResult, accountResults] = await Promise.all([
