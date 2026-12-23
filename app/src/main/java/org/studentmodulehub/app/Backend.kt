@@ -230,6 +230,82 @@ class Backend(private val context: Context) {
 
     suspend fun driveFolderPdfs(folderId: String): List<DriveFolderPdf> = driveFolderContents(folderId).pdfs
 
+
+    private suspend fun plannerRequest(method: String, query: String, payload: org.json.JSONObject? = null): String {
+        val token = currentAccessToken()
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/rest/v1/study_planner_tasks$query")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = method
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Prefer", "return=representation")
+                if (payload != null) {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = try { org.json.JSONObject(body).optString("message") } catch (_: Exception) { "" }
+                    throw java.io.IOException(detail.ifBlank { "Planner request failed ($status)." })
+                }
+                body
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    suspend fun plannerTasks(userId: String): List<PlannerTask> {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")))
+        val query = "?user_id=eq.$userId&select=id,title,module_code,due_date,notes,completed,created_at&order=due_date.asc.nullslast,created_at.desc"
+        val rows = JSONArray(plannerRequest("GET", query))
+        return (0 until rows.length()).map { i ->
+            val row = rows.getJSONObject(i)
+            PlannerTask(
+                id = row.getString("id"),
+                title = row.optString("title"),
+                moduleCode = row.optString("module_code"),
+                dueDate = if (row.isNull("due_date")) null else row.optString("due_date"),
+                notes = row.optString("notes"),
+                completed = row.optBoolean("completed"),
+                createdAt = row.optString("created_at")
+            )
+        }
+    }
+
+    suspend fun addPlannerTask(userId: String, title: String, moduleCode: String, dueDate: String?, notes: String) {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")))
+        require(title.trim().length in 1..180 && moduleCode.length <= 40 && notes.length <= 1500)
+        if (!dueDate.isNullOrBlank()) java.time.LocalDate.parse(dueDate)
+        val payload = org.json.JSONObject()
+            .put("user_id", userId)
+            .put("title", title.trim())
+            .put("module_code", moduleCode.trim().uppercase(java.util.Locale.ROOT))
+            .put("due_date", dueDate?.takeIf { it.isNotBlank() } ?: org.json.JSONObject.NULL)
+            .put("notes", notes.trim())
+        plannerRequest("POST", "", payload)
+    }
+
+    suspend fun setPlannerTaskCompleted(userId: String, taskId: String, completed: Boolean) {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")) && taskId.matches(Regex("[0-9a-fA-F-]{36}")))
+        val payload = org.json.JSONObject()
+            .put("completed", completed)
+            .put("updated_at", java.time.Instant.now().toString())
+        plannerRequest("PATCH", "?id=eq.$taskId&user_id=eq.$userId", payload)
+    }
+
+    suspend fun deletePlannerTask(userId: String, taskId: String) {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")) && taskId.matches(Regex("[0-9a-fA-F-]{36}")))
+        plannerRequest("DELETE", "?id=eq.$taskId&user_id=eq.$userId")
+    }
+
     suspend fun studentReviews(): List<StudentReview> {
         val rows = JSONArray(client.from("student_reviews").select().data)
         return (0 until rows.length()).map { i ->
