@@ -306,6 +306,60 @@ class Backend(private val context: Context) {
         plannerRequest("DELETE", "?id=eq.$taskId&user_id=eq.$userId")
     }
 
+
+    suspend fun studentModuleCollectionStatus(userId: String, moduleCode: String): String? {
+        require(userId.matches(Regex("[0-9a-fA-F-]{36}")))
+        val code = moduleCode.trim().uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
+        require(code.matches(Regex("[A-Z]{2,5}[0-9]{3,5}")))
+        val token = currentAccessToken()
+        return withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val query = "?user_id=eq.$userId&module_code=eq.$code&select=status&order=updated_at.desc&limit=1"
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/rest/v1/student_module_collection_requests$query")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) throw java.io.IOException("Collection status could not be checked (HTTP $status).")
+                val rows = JSONArray(body)
+                if (rows.length() == 0) null else rows.getJSONObject(0).optString("status").takeIf { it.isNotBlank() }
+            } finally { connection.disconnect() }
+        }
+    }
+
+    suspend fun requestStudentModuleCollection(moduleCode: String) {
+        val code = moduleCode.trim().uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
+        require(code.matches(Regex("[A-Z]{2,5}[0-9]{3,5}")))
+        val token = currentAccessToken()
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val connection = java.net.URL("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/request_student_module_collection")
+                .openConnection() as java.net.HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.setRequestProperty("Content-Type", "application/json")
+                val payload = org.json.JSONObject().put("p_module_code", code).toString().toByteArray(Charsets.UTF_8)
+                connection.outputStream.use { it.write(payload) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = try { org.json.JSONObject(body).optString("message") } catch (_: Exception) { "" }
+                    throw java.io.IOException(detail.ifBlank { "The module collector could not be contacted (HTTP $status)." })
+                }
+            } finally { connection.disconnect() }
+        }
+    }
+
     suspend fun studentReviews(): List<StudentReview> {
         val rows = JSONArray(client.from("student_reviews").select().data)
         return (0 until rows.length()).map { i ->
