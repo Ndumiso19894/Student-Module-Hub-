@@ -200,10 +200,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var busy by remember { mutableStateOf(false) }
     var refreshingData by remember { mutableStateOf(false) }
 
-    var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
-    var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
-    var allModules by remember { mutableStateOf<List<Module>>(emptyList()) }
-    var catalogueLoaded by remember { mutableStateOf(false) }
+    val cachedCatalogue = remember { loadCachedCatalogue(prefs) }
+    var colleges by remember { mutableStateOf(cachedCatalogue?.colleges ?: emptyList()) }
+    var qualifications by remember { mutableStateOf(cachedCatalogue?.qualifications ?: emptyList()) }
+    var allModules by remember { mutableStateOf(cachedCatalogue?.modules ?: emptyList()) }
+    var catalogueLoaded by remember { mutableStateOf(cachedCatalogue != null) }
 
     var driveModules by remember { mutableStateOf(loadCachedDriveModules(prefs)) }
     var driveModulesLoaded by remember { mutableStateOf(driveModules.isNotEmpty()) }
@@ -216,6 +217,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val loadingFolders = remember { mutableStateMapOf<String, Boolean>() }
 
     val documentsByModule = remember { mutableStateMapOf<String, List<Document>>() }
+    val loadingDocuments = remember { mutableStateMapOf<String, Boolean>() }
 
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
@@ -301,6 +303,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 qualifications = freshQualifications
                 allModules = freshModules
                 catalogueLoaded = true
+                saveCachedCatalogue(prefs, freshColleges, freshQualifications, freshModules)
                 driveModules = freshFolders
                 driveModulesLoaded = true
                 saveCachedDriveModules(prefs, freshFolders)
@@ -312,7 +315,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     saveCachedFolderContents(prefs, folderId, freshContents)
                 } else if (current.route == Routes.MODULE_RECORD) {
                     val module = freshModules.firstOrNull { it.id == current.arg }
-                    if (module != null) documentsByModule[module.id] = backend.documents(module.id)
+                    if (module != null) { val freshDocuments = backend.documents(module.id); documentsByModule[module.id] = freshDocuments; saveCachedDocuments(prefs, module.id, freshDocuments) }
                 }
                 if (showResult) snackbarHostState.showSnackbar("Study data refreshed.")
             } catch (error: Exception) {
@@ -328,12 +331,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     fun ensureCatalogue(force: Boolean = false) {
         if (demo) return
         if (!backend.configured) return
-        if (catalogueLoaded && !force) return
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("catalogue_cache_time", 0L)
+        if (catalogueLoaded && !force && cacheAge < 6L * 60L * 60L * 1000L) return
         run {
-            colleges = backend.colleges()
-            qualifications = backend.qualifications()
-            allModules = backend.allModules()
+            val freshColleges = backend.colleges()
+            val freshQualifications = backend.qualifications()
+            val freshModules = backend.allModules()
+            colleges = freshColleges
+            qualifications = freshQualifications
+            allModules = freshModules
             catalogueLoaded = true
+            saveCachedCatalogue(prefs, freshColleges, freshQualifications, freshModules)
         }
     }
 
@@ -389,12 +397,23 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             )
             return
         }
-        if (documentsByModule.containsKey(module.id)) return
+        val cachedAt = prefs.getLong("documents_cache_time_" + module.id, 0L)
+        val cacheIsFresh = cachedAt > 0L && System.currentTimeMillis() - cachedAt < 12L * 60L * 60L * 1000L
+        if (documentsByModule.containsKey(module.id) && cacheIsFresh) return
+        if (!documentsByModule.containsKey(module.id)) {
+            loadCachedDocuments(prefs, module.id)?.let { documentsByModule[module.id] = it }
+        }
+        if (loadingDocuments[module.id] == true) return
+        loadingDocuments[module.id] = true
         scope.launch {
             try {
-                documentsByModule[module.id] = backend.documents(module.id)
+                val fresh = backend.documents(module.id)
+                documentsByModule[module.id] = fresh
+                saveCachedDocuments(prefs, module.id, fresh)
             } catch (e: Exception) {
-                message = errorMessage(e)
+                if (!documentsByModule.containsKey(module.id)) message = errorMessage(e)
+            } finally {
+                loadingDocuments.remove(module.id)
             }
         }
     }
@@ -1362,7 +1381,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 ModuleRecordScreen(
                                     module = module,
                                     documents = documentsByModule[module.id],
-                                    busy = busy,
+                                    busy = loadingDocuments[module.id] == true && documentsByModule[module.id] == null,
                                     online = online,
                                     downloadProgress = downloadProgress.toMap(),
                                     activeDownloads = activeDownloadIds.toSet(),
