@@ -96,3 +96,11 @@ h1,h2,h3,.section-title,.study-heading h1,.portal-head h1{color:var(--sch-navy)}
 
 .home-section-heading .section-title,.home-quick .section-title,.study-heading h1,.study-empty strong,.seo-section h2,.seo-panel h2,.guide-book-heading h1,.guide-manuscript h2,.guide-manuscript h3{color:#12243a!important}
 .site-footer .independence-footer{color:#f0f3f6!important}
+
+/* Carousel dots retain a visible dot while providing 44px touch targets. */
+.sg-dots button{position:relative;display:grid;place-items:center;width:44px!important;height:44px!important;min-width:44px;min-height:44px;padding:0;background:transparent!important;border:0!important}
+.sg-dots button:before{content:"";display:block;width:9px;height:9px;border:1px solid #12243a;border-radius:99px;background:#fff}
+.sg-dots button[aria-pressed=true]:before{width:24px;background:#ffd400}
+.uid-dots button{position:relative;display:grid;place-items:center;width:44px!important;height:44px!important;min-width:44px;min-height:44px;padding:0;background:transparent!important;border:0!important}
+.uid-dots button:before{content:"";display:block;width:8px;height:8px;border-radius:99px;background:#fff;border:1px solid #102338}
+.uid-dots button[aria-current=true]:before{width:20px;background:#ffd400}
