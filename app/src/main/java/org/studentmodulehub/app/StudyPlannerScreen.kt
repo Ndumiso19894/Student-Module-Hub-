@@ -38,6 +38,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
+data class PlannerModuleMaterials(
+    val folder: DriveModuleFolder? = null,
+    val documentCount: Int = 0,
+    val folderCount: Int = 0,
+    val status: String = "Checking the Study Library…"
+)
+
 data class PlannerTask(
     val id: String,
     val title: String,
@@ -53,6 +60,7 @@ fun StudyPlannerScreen(
     backend: Backend,
     profile: Profile?,
     onMessage: (String) -> Unit,
+    onOpenFolder: (DriveModuleFolder) -> Unit,
     remindersEnabled: Boolean,
     onToggleReminders: (Boolean) -> Unit
 ) {
@@ -65,6 +73,7 @@ fun StudyPlannerScreen(
 
     val scope = rememberCoroutineScope()
     var tasks by remember { mutableStateOf<List<PlannerTask>>(emptyList()) }
+    var moduleMaterials by remember { mutableStateOf<Map<String, PlannerModuleMaterials>>(emptyMap()) }
     var title by remember { mutableStateOf("") }
     var moduleCode by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
@@ -73,11 +82,70 @@ fun StudyPlannerScreen(
     var saving by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
 
+    suspend fun refreshModuleMaterials(currentTasks: List<PlannerTask>) {
+        val codes = currentTasks.map { it.moduleCode.trim().uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "") }
+            .filter { it.matches(Regex("[A-Z]{2,5}[0-9]{3,5}")) }.distinct()
+        if (codes.isEmpty()) {
+            moduleMaterials = emptyMap()
+            return
+        }
+        val folders = try {
+            backend.driveModuleFolders()
+        } catch (_: Exception) {
+            moduleMaterials = codes.associateWith { PlannerModuleMaterials(status = "Study materials are temporarily unavailable. Refresh to try again.") }
+            return
+        }
+        val result = linkedMapOf<String, PlannerModuleMaterials>()
+        for (code in codes) {
+            val folder = folders.filter {
+                it.name.uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "").startsWith(code)
+            }.sortedWith(compareBy<DriveModuleFolder> {
+                if (it.name.uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "") == code) 0 else 1
+            }.thenBy { it.name }).firstOrNull()
+            var hasMaterials = false
+            if (folder != null) {
+                try {
+                    val contents = backend.driveFolderContents(folder.id)
+                    if (contents.pdfs.isNotEmpty() || contents.folders.isNotEmpty()) {
+                        result[code] = PlannerModuleMaterials(folder, contents.pdfs.size, contents.folders.size, "Available")
+                        hasMaterials = true
+                    }
+                } catch (_: Exception) { }
+            }
+            if (!hasMaterials) {
+                try {
+                    val existing = backend.studentModuleCollectionStatus(profile.id, code)
+                    if (existing == null) {
+                        backend.requestStudentModuleCollection(code)
+                        result[code] = PlannerModuleMaterials(folder, status = "The module collector has been quietly queued. Materials will appear here when available.")
+                    } else {
+                        val label = when (existing) {
+                            "queued" -> "The module collector has been queued for this module."
+                            "searching" -> "The collector is searching for this module's group."
+                            "downloading" -> "The collector is downloading available documents."
+                            "verifying" -> "Collected documents are being verified."
+                            "available" -> "Materials are being indexed."
+                            "not_found" -> "No matching group or material has been found yet."
+                            "needs_review" -> "This module needs catalogue review."
+                            "failed" -> "The last collection attempt failed."
+                            else -> "Collection status: $existing"
+                        }
+                        result[code] = PlannerModuleMaterials(folder, status = label)
+                    }
+                } catch (_: Exception) {
+                    result[code] = PlannerModuleMaterials(folder, status = "The Study Library could not be checked. Refresh to try again.")
+                }
+            }
+        }
+        moduleMaterials = result
+    }
+
     fun refresh() {
         scope.launch {
             loading = true
             try {
                 tasks = backend.plannerTasks(profile.id)
+                refreshModuleMaterials(tasks)
                 status = ""
             } catch (error: Exception) {
                 status = error.message ?: "Your planner could not be loaded."
@@ -131,6 +199,7 @@ fun StudyPlannerScreen(
                                     title = ""; moduleCode = ""; dueDate = ""; notes = ""
                                     status = "Task saved. Its deadline countdown has started."
                                     tasks = backend.plannerTasks(profile.id)
+                                    refreshModuleMaterials(tasks)
                                 } catch (error: Exception) {
                                     status = error.message ?: "The task could not be saved."
                                 } finally { saving = false }
@@ -151,6 +220,31 @@ fun StudyPlannerScreen(
             Text("Your tasks", style = MaterialTheme.typography.titleLarge, color = Ink, modifier = Modifier.weight(1f))
             TextButton(onClick = { refresh() }) { Text("Refresh") }
         }
+        val plannerModuleCodes = tasks.map { it.moduleCode.trim().uppercase(java.util.Locale.ROOT).replace(Regex("[^A-Z0-9]"), "") }
+            .filter { it.matches(Regex("[A-Z]{2,5}[0-9]{3,5}")) }.distinct()
+        if (plannerModuleCodes.isNotEmpty()) {
+            Text("Module materials", style = MaterialTheme.typography.titleMedium, color = Ink)
+            plannerModuleCodes.forEach { code ->
+                val materials = moduleMaterials[code]
+                HubSurface {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(code, style = MaterialTheme.typography.titleSmall, color = Ink)
+                        if (materials == null) {
+                            Text("Checking the Study Library…", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        } else if (materials.folder != null && materials.status == "Available") {
+                            Text("${materials.documentCount} documents · ${materials.folderCount} folders", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            TextButton(onClick = { onOpenFolder(materials.folder) }) { Text("Open module materials") }
+                        } else {
+                            Text(materials.status, style = MaterialTheme.typography.bodySmall, color = Muted)
+                            if (materials.folder != null) {
+                                TextButton(onClick = { onOpenFolder(materials.folder) }) { Text("Open module folder") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         } else if (tasks.isEmpty()) {
