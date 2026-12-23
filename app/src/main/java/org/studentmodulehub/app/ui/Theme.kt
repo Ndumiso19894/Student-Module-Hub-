@@ -14,8 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Scholentra Academic palette from the approved Stitch design system.
-// Compatibility aliases below map former gold tokens to cobalt, never gold.
+// Scholentra website palette: deep navy, muted gold, warm paper and clean white.
 val PrimaryCobalt = Color(0xFFC7A65A)
 val PrimaryCobaltContainer = Color(0xFFF5F0E3)
 val SecondarySage = Color(0xFF38694F)
@@ -61,10 +60,10 @@ val HubColorScheme = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = SecondarySageContainer,
     onSecondaryContainer = Color(0xFF003824),
-    tertiary = Color(0xFF0369A1),
+    tertiary = NavySecondary,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE0F2FE),
-    onTertiaryContainer = Color(0xFF0C4A6E),
+    tertiaryContainer = PaleGold,
+    onTertiaryContainer = Ink,
     background = Pale,
     onBackground = Ink,
     surface = Surface,
