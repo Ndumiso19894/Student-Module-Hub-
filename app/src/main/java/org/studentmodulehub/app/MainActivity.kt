@@ -1545,7 +1545,8 @@ private data class CachedCatalogue(
     val modules: List<Module>
 )
 
-private fun loadCachedCatalogue(prefs: android.content.SharedPreferences): CachedCatalogue? = try {
+private fun loadCachedCatalogue(prefs: android.content.SharedPreferences): CachedCatalogue? {
+    return try {
     val raw = prefs.getString("catalogue_cache_v1", null) ?: return null
     val root = org.json.JSONObject(raw)
     val collegesJson = root.optJSONArray("colleges") ?: return null
@@ -1575,7 +1576,8 @@ private fun loadCachedCatalogue(prefs: android.content.SharedPreferences): Cache
         )
     }
     CachedCatalogue(colleges, qualifications, modules)
-} catch (_: Exception) { null }
+    } catch (_: Exception) { null }
+}
 
 private fun saveCachedCatalogue(
     prefs: android.content.SharedPreferences,
@@ -1611,7 +1613,8 @@ private fun saveCachedCatalogue(
 private fun loadCachedDocuments(
     prefs: android.content.SharedPreferences,
     moduleId: String
-): List<Document>? = try {
+): List<Document>? {
+    return try {
     val raw = prefs.getString("documents_cache_" + moduleId, null) ?: return null
     val rows = org.json.JSONArray(raw)
     (0 until rows.length()).map { i ->
@@ -1622,7 +1625,8 @@ private fun loadCachedDocuments(
             if (row.isNull("academicYear")) null else row.optInt("academicYear"), row.optString("semester")
         )
     }
-} catch (_: Exception) { null }
+    } catch (_: Exception) { null }
+}
 
 private fun saveCachedDocuments(
     prefs: android.content.SharedPreferences,
