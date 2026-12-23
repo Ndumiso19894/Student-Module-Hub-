@@ -100,6 +100,35 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         item {
+            HubSurface(color = Navy, border = null, radius = Radius.panel) {
+                Column(
+                    Modifier.fillMaxWidth().padding(Space.lg),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("SCHOLENTRA  ·  YOUR STUDY SPACE", color = SoftGold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        HomeProfileAvatar(profile?.name, avatarUri, onOpenProfile)
+                    }
+                    Text(
+                        "Your studies,\nall in one place.",
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Find study modules, learning materials and practical student support in one place.",
+                        color = SoftGold,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        HubButton(label = "Browse modules", onClick = onOpenModules, fullWidth = false)
+                        HubButton(label = "Study planner", onClick = onStudyPlanner, variant = HubButtonVariant.Secondary, fullWidth = false)
+                    }
+                }
+            }
+        }
+        item {
             HubSurface {
                 Row(
                     modifier = Modifier.fillMaxWidth()
@@ -121,19 +150,6 @@ fun HomeScreen(
                         Text("Search modules, folders and PDFs", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-            }
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
-                    Text("Welcome back,", color = Muted, style = MaterialTheme.typography.titleMedium)
-                    Text(firstName, color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Your study space is ready.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                }
-                HomeProfileAvatar(profile?.name, avatarUri, onOpenProfile)
             }
         }
         item {
@@ -192,6 +208,7 @@ fun HomeScreen(
             }
         }
         item {
+            SectionHeader("Explore Scholentra", subtitle = "Your learning tools and student support")
             Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
                 QuickTile("Student services", "Support and guidance", Icons.Filled.SupportAgent, Modifier.weight(1f), onOpenServices)
                 QuickTile("Search materials", "Find a module or PDF", Icons.Filled.Search, Modifier.weight(1f), onSearch)
