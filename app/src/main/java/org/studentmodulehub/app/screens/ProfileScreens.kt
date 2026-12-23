@@ -197,7 +197,7 @@ fun SettingsScreen(
         Text("ABOUT", style = MaterialTheme.typography.labelMedium, color = AccentText, fontWeight = FontWeight.ExtraBold)
         HubSurface {
             Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                SettingRow("Application", "Scholentra"
+                SettingRow("Application", "Scholentra")
                 SettingRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
                 SettingRow("Account", profile?.email ?: "Not signed in")
                 Text(
