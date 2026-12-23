@@ -91,7 +91,6 @@ fun HomeScreen(
     onStudyPlanner: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    val firstName = profile?.name?.trim()?.substringBefore(' ')?.ifBlank { "Student" } ?: "Student"
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
