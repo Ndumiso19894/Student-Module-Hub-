@@ -81,3 +81,15 @@ h1,h2,h3,.section-title,.study-heading h1,.portal-head h1{color:var(--sch-navy)}
 .seo-card-meta{display:block;margin-top:12px;padding-top:9px;border-top:1px solid #d8dee6;color:#4a5b6d;font-size:.76rem;line-height:1.45}
 .guide-meta span{display:inline-flex;align-items:center;min-height:32px;margin:4px 6px 4px 0;padding:5px 9px;border:1px solid #d3dbe4;border-radius:999px;background:#f5f7f9;color:#34465b;font-size:.78rem}
 @media(max-width:680px){.uid-add-reminder{width:100%;margin-top:12px}.uid-card{flex-wrap:wrap}}
+
+/* Consistent 1.8px icon stroke across menu, brand mark and profile control. */
+.menu-toggle{position:relative}
+.menu-toggle span{left:12px;width:18px;height:1.8px!important;border-radius:2px}
+.menu-toggle span:first-child{top:14px}
+.menu-toggle span:last-child{top:27px}
+.menu-toggle:after{position:absolute;content:"";left:12px;top:20.5px;width:18px;height:1.8px;border-radius:2px;background:#fff;transition:opacity .2s}
+.menu-toggle[aria-expanded=true]:after{opacity:0}
+.menu-toggle[aria-expanded=true] span:first-child{top:20px;transform:rotate(45deg)}
+.menu-toggle[aria-expanded=true] span:last-child{top:20px;transform:rotate(-45deg)}
+.profile-avatar{width:28px;height:28px;border:1.5px solid #e8edf3!important;background:transparent!important}
+.profile-avatar:before,.profile-avatar:after{background:#fff!important}
