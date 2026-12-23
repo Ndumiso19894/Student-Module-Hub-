@@ -1539,6 +1539,107 @@ private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, f
         .putLong("folder_cache_time_" + folderId, System.currentTimeMillis()).apply()
 }
 
+private data class CachedCatalogue(
+    val colleges: List<College>,
+    val qualifications: List<Qualification>,
+    val modules: List<Module>
+)
+
+private fun loadCachedCatalogue(prefs: android.content.SharedPreferences): CachedCatalogue? = try {
+    val raw = prefs.getString("catalogue_cache_v1", null) ?: return null
+    val root = org.json.JSONObject(raw)
+    val collegesJson = root.optJSONArray("colleges") ?: return null
+    val qualificationsJson = root.optJSONArray("qualifications") ?: return null
+    val modulesJson = root.optJSONArray("modules") ?: return null
+    val colleges = (0 until collegesJson.length()).map { i ->
+        val row = collegesJson.getJSONObject(i)
+        College(row.getString("id"), row.getString("name"))
+    }
+    val qualifications = (0 until qualificationsJson.length()).map { i ->
+        val row = qualificationsJson.getJSONObject(i)
+        Qualification(
+            row.getString("id"), row.getString("title"), row.optString("description"),
+            row.optBoolean("published"), row.optString("collegeId"), row.optString("qualificationCode"),
+            row.optString("level"), if (row.isNull("academicYear")) null else row.optInt("academicYear"),
+            row.optString("officialUrl")
+        )
+    }
+    val modules = (0 until modulesJson.length()).map { i ->
+        val row = modulesJson.getJSONObject(i)
+        Module(
+            row.getString("id"), row.getString("title"), row.optString("code"), row.optString("description"),
+            row.optBoolean("published"), if (row.isNull("credits")) null else row.optInt("credits"),
+            if (row.isNull("nqfLevel")) null else row.optInt("nqfLevel"), row.optString("semester"),
+            if (row.isNull("academicYear")) null else row.optInt("academicYear"),
+            row.optString("officialUrl"), row.optString("qualificationId")
+        )
+    }
+    CachedCatalogue(colleges, qualifications, modules)
+} catch (_: Exception) { null }
+
+private fun saveCachedCatalogue(
+    prefs: android.content.SharedPreferences,
+    colleges: List<College>,
+    qualifications: List<Qualification>,
+    modules: List<Module>
+) {
+    val collegeRows = org.json.JSONArray()
+    colleges.forEach { collegeRows.put(org.json.JSONObject().put("id", it.id).put("name", it.name)) }
+    val qualificationRows = org.json.JSONArray()
+    qualifications.forEach { item ->
+        qualificationRows.put(org.json.JSONObject()
+            .put("id", item.id).put("title", item.title).put("description", item.description)
+            .put("published", item.published).put("collegeId", item.collegeId)
+            .put("qualificationCode", item.qualificationCode).put("level", item.level)
+            .put("academicYear", item.academicYear ?: org.json.JSONObject.NULL).put("officialUrl", item.officialUrl))
+    }
+    val moduleRows = org.json.JSONArray()
+    modules.forEach { item ->
+        moduleRows.put(org.json.JSONObject()
+            .put("id", item.id).put("title", item.title).put("code", item.code)
+            .put("description", item.description).put("published", item.published)
+            .put("credits", item.credits ?: org.json.JSONObject.NULL).put("nqfLevel", item.nqfLevel ?: org.json.JSONObject.NULL)
+            .put("semester", item.semester).put("academicYear", item.academicYear ?: org.json.JSONObject.NULL)
+            .put("officialUrl", item.officialUrl).put("qualificationId", item.qualificationId))
+    }
+    val payload = org.json.JSONObject().put("colleges", collegeRows)
+        .put("qualifications", qualificationRows).put("modules", moduleRows)
+    prefs.edit().putString("catalogue_cache_v1", payload.toString())
+        .putLong("catalogue_cache_time", System.currentTimeMillis()).apply()
+}
+
+private fun loadCachedDocuments(
+    prefs: android.content.SharedPreferences,
+    moduleId: String
+): List<Document>? = try {
+    val raw = prefs.getString("documents_cache_" + moduleId, null) ?: return null
+    val rows = org.json.JSONArray(raw)
+    (0 until rows.length()).map { i ->
+        val row = rows.getJSONObject(i)
+        Document(
+            row.getString("id"), row.getString("title"), row.optString("description"),
+            row.optBoolean("published"), row.optString("category", "Other Study Materials"),
+            if (row.isNull("academicYear")) null else row.optInt("academicYear"), row.optString("semester")
+        )
+    }
+} catch (_: Exception) { null }
+
+private fun saveCachedDocuments(
+    prefs: android.content.SharedPreferences,
+    moduleId: String,
+    documents: List<Document>
+) {
+    val rows = org.json.JSONArray()
+    documents.forEach { item ->
+        rows.put(org.json.JSONObject().put("id", item.id).put("title", item.title)
+            .put("description", item.description).put("published", item.published)
+            .put("category", item.category).put("academicYear", item.academicYear ?: org.json.JSONObject.NULL)
+            .put("semester", item.semester))
+    }
+    prefs.edit().putString("documents_cache_" + moduleId, rows.toString())
+        .putLong("documents_cache_time_" + moduleId, System.currentTimeMillis()).apply()
+}
+
 private fun sampleDriveModules(): List<DriveModuleFolder> = listOf(
     DriveModuleFolder("sample-for3701", "FOR3701", "2026-01-10T10:00:00Z"),
     DriveModuleFolder("sample-cmp3701", "CMP3701", "2026-01-11T10:00:00Z"),
