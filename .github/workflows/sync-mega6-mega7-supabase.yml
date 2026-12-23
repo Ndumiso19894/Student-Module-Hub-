@@ -19,7 +19,7 @@ jobs:
   sync-mega6-mega9:
     name: Update MEGA6–MEGA9 Edge Function secrets
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
