@@ -1,4 +1,4 @@
-name: Sync MEGA6 and MEGA7 credentials to Supabase
+name: Sync MEGA6–MEGA9 credentials to Supabase
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: sync-mega6-mega7-supabase-secrets
+  group: sync-mega6-mega9-supabase-secrets
   cancel-in-progress: false
 
 jobs:
-  sync-mega6-mega7:
-    name: Update only MEGA6 and MEGA7 Edge Function secrets
+  sync-mega6-mega9:
+    name: Update MEGA6–MEGA9 Edge Function secrets
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -33,12 +33,16 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
           set +x
 
-          for name in SUPABASE_ACCESS_TOKEN MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD; do
+          for name in SUPABASE_ACCESS_TOKEN MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD MEGA8_EMAIL MEGA8_PASSWORD MEGA9_EMAIL MEGA9_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Required GitHub Actions secret is missing: $name"
               exit 1
@@ -51,8 +55,12 @@ jobs:
             "MEGA6_EMAIL=$MEGA6_EMAIL" \
             "MEGA6_PASSWORD=$MEGA6_PASSWORD" \
             "MEGA7_EMAIL=$MEGA7_EMAIL" \
-            "MEGA7_PASSWORD=$MEGA7_PASSWORD"
+            "MEGA7_PASSWORD=$MEGA7_PASSWORD" \
+            "MEGA8_EMAIL=$MEGA8_EMAIL" \
+            "MEGA8_PASSWORD=$MEGA8_PASSWORD" \
+            "MEGA9_EMAIL=$MEGA9_EMAIL" \
+            "MEGA9_PASSWORD=$MEGA9_PASSWORD"
 
-          unset MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD SUPABASE_ACCESS_TOKEN
-          echo "MEGA6 and MEGA7 credentials synchronized to Supabase Edge Function secrets."
+          unset MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD MEGA8_EMAIL MEGA8_PASSWORD MEGA9_EMAIL MEGA9_PASSWORD SUPABASE_ACCESS_TOKEN
+          echo "MEGA6–MEGA9 credentials synchronized to Supabase Edge Function secrets."
           echo "No MEGA login, account scan, file operation, or Edge Function deployment was performed."
