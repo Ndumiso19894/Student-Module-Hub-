@@ -18,6 +18,7 @@ on:
       - feature/studymate-branding-updates-cache-downloads
       - feature/studymate-ui-refresh-search-preview
       - arena/df35d770-student-module-hub
+      - feature/scholentra-native-planner-branding-notifications
     paths-ignore:
       - '.github/workflows/generate-phone-walkthrough.yml'
       - '.github/scripts/record-phone-walkthrough.py'
