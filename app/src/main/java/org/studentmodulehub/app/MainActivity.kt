@@ -999,7 +999,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         topBar = {
             if (!authScreen && !isImmersive(current.route)) {
                 HubTopBar(
-                    title = current.label.ifBlank { defaultTitle(current.route) },
+                    title = if (current.route == Routes.HOME) "Scholentra" else current.label.ifBlank { defaultTitle(current.route) },
                     canBack = stack.canGoBack(),
                     onBack = { pop() },
                     onTitleClick = { switchTab(HubTab.Home) },
