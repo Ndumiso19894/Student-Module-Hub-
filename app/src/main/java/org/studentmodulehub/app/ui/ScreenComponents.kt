@@ -737,16 +737,20 @@ internal fun DrivePdfPreviewThumbnail(
         studymateCacheDirectory(context, "thumbnails"),
         drivePdfPreviewCacheKey(pdf.id, folderId, pdf.sizeBytes + ":" + pdf.modifiedAt) + ".jpg"
     )
-    val thumbnail by produceState<Bitmap?>(initialValue = null, pdf.id, folderId, pdf.sizeBytes, pdf.modifiedAt) {
+    val thumbnailState by produceState<Pair<Bitmap?, Boolean>>(
+        initialValue = null to true, pdf.id, folderId, pdf.sizeBytes, pdf.modifiedAt
+    ) {
         value = withContext(Dispatchers.IO) {
             try {
                 backend.downloadDrivePdfThumbnail(pdf.id, folderId, thumbnailFile)
-                decodeDrivePdfThumbnail(thumbnailFile)
+                decodeDrivePdfThumbnail(thumbnailFile) to false
             } catch (_: Exception) {
-                null
+                null to false
             }
         }
     }
+    val thumbnail = thumbnailState.first
+    val thumbnailLoading = thumbnailState.second
 
     Box(
         modifier
@@ -761,6 +765,12 @@ internal fun DrivePdfPreviewThumbnail(
                 contentDescription = "$fileType document preview",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
+            )
+        } else if (thumbnailLoading) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = Blue,
+                strokeWidth = 2.dp
             )
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
