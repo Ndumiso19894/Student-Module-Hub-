@@ -51,7 +51,7 @@ class StorageRouterTests(unittest.TestCase):
         router._accounts_cache = rows
         return router, calls
 
-    def test_only_mega4_and_mega5_are_eligible(self):
+    def test_mega4_to_mega9_are_eligible(self):
         rows = [
             account("mega", "m1", 1),
             account("mega2", "m2", 2),
