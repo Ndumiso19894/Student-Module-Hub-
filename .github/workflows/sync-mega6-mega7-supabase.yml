@@ -1,0 +1,58 @@
+name: Sync MEGA6 and MEGA7 credentials to Supabase
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/sync-mega6-mega7-supabase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-mega6-mega7-supabase-secrets
+  cancel-in-progress: false
+
+jobs:
+  sync-mega6-mega7:
+    name: Update only MEGA6 and MEGA7 Edge Function secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+
+      - name: Validate and synchronize credentials
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MEGA6_EMAIL: ${{ secrets.MEGA6_EMAIL }}
+          MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
+          MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
+          MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          for name in SUPABASE_ACCESS_TOKEN MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required GitHub Actions secret is missing: $name"
+              exit 1
+            fi
+          done
+
+          supabase secrets set \
+            --project-ref kcejjvrbuuynwxobafzg \
+            --yes \
+            "MEGA6_EMAIL=$MEGA6_EMAIL" \
+            "MEGA6_PASSWORD=$MEGA6_PASSWORD" \
+            "MEGA7_EMAIL=$MEGA7_EMAIL" \
+            "MEGA7_PASSWORD=$MEGA7_PASSWORD"
+
+          unset MEGA6_EMAIL MEGA6_PASSWORD MEGA7_EMAIL MEGA7_PASSWORD SUPABASE_ACCESS_TOKEN
+          echo "MEGA6 and MEGA7 credentials synchronized to Supabase Edge Function secrets."
+          echo "No MEGA login, account scan, file operation, or Edge Function deployment was performed."
