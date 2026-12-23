@@ -52,7 +52,9 @@ data class PlannerTask(
 fun StudyPlannerScreen(
     backend: Backend,
     profile: Profile?,
-    onMessage: (String) -> Unit
+    onMessage: (String) -> Unit,
+    remindersEnabled: Boolean,
+    onToggleReminders: (Boolean) -> Unit
 ) {
     if (profile == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
@@ -92,6 +94,20 @@ fun StudyPlannerScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         ScreenLead("Study planner", "Keep assignments, revision goals and important study dates together. Your tasks are private to your Scholentra account.")
+        HubSurface {
+            Row(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Deadline sound reminders", style = MaterialTheme.typography.titleSmall, color = Ink)
+                    Text("Daily alerts from five days before a deadline, including overdue tasks.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                TextButton(onClick = { onToggleReminders(!remindersEnabled) }) {
+                    Text(if (remindersEnabled) "Turn off" else "Enable")
+                }
+            }
+        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Surface),
