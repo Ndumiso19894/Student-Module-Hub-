@@ -201,7 +201,7 @@ internal fun HubTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Surface)
+            .background(Navy)
             .statusBarsPadding()
             .height(56.dp)
             .padding(horizontal = Space.xs),
@@ -209,17 +209,18 @@ internal fun HubTopBar(
     ) {
         if (canBack) {
             IconButton(onClick = onBack, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Ink)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Navigate up", tint = Color.White)
             }
         } else {
             Image(
                 painter = painterResource(R.drawable.ic_studymate),
-                contentDescription = "Studymate home",
+                contentDescription = "Scholentra home",
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(11.dp))
+                    .border(1.dp, Gold, RoundedCornerShape(11.dp))
                     .clickable(onClickLabel = "Go to home", onClick = onTitleClick),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Fit
             )
             Spacer(Modifier.width(Space.sm))
         }
@@ -227,7 +228,7 @@ internal fun HubTopBar(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Ink,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).clickable(
@@ -236,11 +237,11 @@ internal fun HubTopBar(
             )
         )
         IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(TouchTarget)) {
-            Icon(Icons.Filled.Refresh, contentDescription = if (refreshing) "Refreshing study data" else "Refresh study data", tint = if (refreshing) Muted else Teal)
+            Icon(Icons.Filled.Refresh, contentDescription = if (refreshing) "Refreshing study data" else "Refresh study data", tint = if (refreshing) SoftGold else SoftGold)
         }
         if (showSearch) {
             IconButton(onClick = onSearch, modifier = Modifier.size(TouchTarget)) {
-                Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = Teal)
+                Icon(Icons.Filled.Search, contentDescription = "Search the catalogue", tint = SoftGold)
             }
         }
         Box {
