@@ -119,7 +119,7 @@ jobs:
           test "$configured" -eq 9 || { echo "::error::Expected credentials for all nine MEGA accounts; found $configured. Add missing MEGA*_EMAIL and MEGA*_PASSWORD repository secrets."; exit 1; }
           echo "All nine MEGA accounts are configured."
 
-      - name: Configure seven MEGA rclone remotes
+      - name: Configure nine MEGA rclone remotes
         env:
           MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
           MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
