@@ -682,7 +682,10 @@ Deno.serve(async (req) => {
     if (profileError || !profile) return json({ error: "Account profile unavailable." }, 403);
     const isAdmin = profile.role === "admin";
 
-    if (action === "modules") return await listModules(admin, body.force_refresh === true);
+    // The Android client sends only { action: "modules" }. Always bypass both
+    // the in-isolate and persistent metadata caches for authenticated module
+    // list requests, otherwise newly added MEGA folders remain invisible.
+    if (action === "modules") return await listModules(admin, true);
     if (action === "folder_contents") {
       const folderId = String(body.folder_id || "");
       if (!/^(module_[A-Za-z0-9_-]{4,240}|dir_[A-Za-z0-9_-]{4,240}|mega(?:2|3|4|5)?_[A-Za-z0-9_-]{8,30})$/.test(folderId)) {
