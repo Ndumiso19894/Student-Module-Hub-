@@ -374,6 +374,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (!folderContents.containsKey(folder.id)) {
             loadCachedFolderContents(prefs, folder.id)?.let { folderContents[folder.id] = it }
         }
+        if (folderContents.containsKey(folder.id) && cacheIsFresh) return
         if (loadingFolders[folder.id] == true) return
         loadingFolders[folder.id] = true
         folderErrors.remove(folder.id)
@@ -403,6 +404,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (!documentsByModule.containsKey(module.id)) {
             loadCachedDocuments(prefs, module.id)?.let { documentsByModule[module.id] = it }
         }
+        if (documentsByModule.containsKey(module.id) && cacheIsFresh) return
         if (loadingDocuments[module.id] == true) return
         loadingDocuments[module.id] = true
         scope.launch {
