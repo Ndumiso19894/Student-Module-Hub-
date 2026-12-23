@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  }
  async function load(forceRefresh=false){
   let entry=null;try{entry=await cache?.getEntry(cacheKey)}catch(_){}const hasCached=!!(entry&&entry.value&&Array.isArray(entry.value.posts));
-  if(hasCached)renderFeed(entry.value.posts,entry.value.replies||[]);else feed.innerHTML=loading;
+  if(hasCached){renderFeed(entry.value.posts,entry.value.replies||[]);if(entry.age<60000&&!forceRefresh)return;}else feed.innerHTML=loading;
   const r=await db.from("community_posts").select("id,user_id,display_name,title,body,status,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(40);
   if(r.error){if(!hasCached)feed.textContent="Community feed unavailable: "+r.error.message;else status.textContent="Showing saved discussions. Update check failed.";return;}
   const posts=r.data||[];let all=[];
