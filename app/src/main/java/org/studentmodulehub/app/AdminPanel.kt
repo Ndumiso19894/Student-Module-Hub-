@@ -499,6 +499,11 @@ fun AdminPanel(backend: Backend, onExit: () -> Unit) {
                     val chatsDeleted = liveProgress.optInt("chats_deleted", 0)
                     val currentGroup = liveProgress.optString("current_group")
                     val currentFile = liveProgress.optString("current_file")
+                    val progressUpdatedAt = liveProgress.optString("updated_at")
+                    Text("Live progress: $found found · $saved downloaded · $skipped skipped · $failed failed", style = MaterialTheme.typography.bodyMedium)
+                    Text("Groups: $groupsDone / $groupsTotal · Phase: ${phase.replace("_", " ")}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    if (currentGroup.isNotBlank()) Text("Now processing: $currentGroup", style = MaterialTheme.typography.bodySmall)
+                    if (progressUpdatedAt.isNotBlank()) Text("Updated: ${progressUpdatedAt.take(19).replace("T", " ")}", style = MaterialTheme.typography.labelSmall, color = Muted)
                     OutlinedButton(enabled = !busy, onClick = { showTelegramDiagnostics = !showTelegramDiagnostics }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (showTelegramDiagnostics) "Hide statistics & diagnostics" else "Statistics & diagnostics")
                     }
