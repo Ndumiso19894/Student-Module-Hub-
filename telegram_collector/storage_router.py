@@ -1,4 +1,4 @@
-"""Strict MEGA4 -> MEGA7 routing for newly collected Telegram documents.
+"""Strict MEGA4 -> MEGA9 routing for newly collected Telegram documents.
 
 Google Drive remains available for separate assets such as thumbnails, but is
 never a document-upload destination. MEGA1-3 are intentionally excluded.
@@ -37,12 +37,12 @@ class StorageRouter:
                 self.enabled = False
                 return False
             raise
-        eligible = [row for row in self._accounts_cache if row.get("provider") == "mega" and str(row.get("rclone_remote_name") or "").strip().rstrip("/") in {"mega4:", "mega5:", "mega6:", "mega7:"}]
+        eligible = [row for row in self._accounts_cache if row.get("provider") == "mega" and str(row.get("rclone_remote_name") or "").strip().rstrip("/") in {"mega4:", "mega5:", "mega6:", "mega7:", "mega8:", "mega9:"}]
         if not eligible:
             self.enabled = False
-            raise RuntimeError("Strict document routing requires at least one connected MEGA4-MEGA7 account; Google Drive fallback is disabled.")
+            raise RuntimeError("Strict document routing requires at least one connected MEGA4-MEGA9 account; Google Drive fallback is disabled.")
         self.enabled = True
-        print("Strict document routing active: MEGA4, MEGA5, MEGA6, then MEGA7. Google Drive and MEGA1-3 are excluded.")
+        print("Strict document routing active: MEGA4 through MEGA9 in priority order. Google Drive and MEGA1-3 are excluded.")
         return True
 
     def _load_account_rows(self):
@@ -65,7 +65,7 @@ class StorageRouter:
         by_remote = {}
         for row in rows:
             remote = str(row.get("rclone_remote_name") or "").strip().rstrip("/")
-            if row.get("provider") != "mega" or remote not in {"mega4:", "mega5:", "mega6:", "mega7:"}:
+            if row.get("provider") != "mega" or remote not in {"mega4:", "mega5:", "mega6:", "mega7:", "mega8:", "mega9:"}:
                 continue
             by_remote[remote] = {
                 "id": row.get("id"),
@@ -215,9 +215,9 @@ class StorageRouter:
             account_id = existing.get("storage_account_id")
             remote_path = str(existing.get("remote_path") or "")
             remote_name = remote_path.split(":", 1)[0] + ":" if ":" in remote_path else ""
-            if remote_name not in {"mega4:", "mega5:", "mega6:", "mega7:"}:
+            if remote_name not in {"mega4:", "mega5:", "mega6:", "mega7:", "mega8:", "mega9:"}:
                 raise RuntimeError(
-                    "This document has an unfinished upload record outside MEGA4-MEGA7. "
+                    "This document has an unfinished upload record outside MEGA4-MEGA9. "
                     "It was not retried to Google Drive; review or migrate that record separately."
                 )
             if not remote_path:
