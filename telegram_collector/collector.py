@@ -627,6 +627,10 @@ async def main():
                 "select": "id,module_code,group_title,membership_status,user_confirmed_join_at,link_status,last_error",
                 "link_status": "eq.found",
                 "membership_status": "in.(not_checked,error,not_member)",
+                # PostgREST applies a server-side row cap (often 1,000). Filter
+                # exact-match titles before that cap so older unrelated candidates
+                # cannot hide valid 100% matches beyond the first page.
+                "group_title": "ilike.*100% match*",
                 "order": "discovered_at.asc",
                 "limit": "5000",
             }
