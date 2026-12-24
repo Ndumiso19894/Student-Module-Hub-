@@ -111,13 +111,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://rclone.org/install.sh -o "$RUNNER_TEMP/rclone-install.sh"
-          sudo bash "$RUNNER_TEMP/rclone-install.sh"
+          # Pin the last verified release with the MEGA backend. The current
+          # latest installer (v1.76.1) produced a binary without that backend.
+          RCLONE_VERSION="1.75.2"
+          RCLONE_ARCHIVE="$RUNNER_TEMP/rclone-v${RCLONE_VERSION}-linux-amd64.zip"
+          RCLONE_DIR="$RUNNER_TEMP/rclone-v${RCLONE_VERSION}-linux-amd64"
+          curl --fail --silent --show-error --location \
+            "https://downloads.rclone.org/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-amd64.zip" \
+            --output "$RCLONE_ARCHIVE"
+          unzip -q "$RCLONE_ARCHIVE" -d "$RUNNER_TEMP"
+          sudo install -m 0755 "$RCLONE_DIR/rclone" /usr/local/bin/rclone
           rclone version
           rclone help backends | grep -qi mega || {
-            echo "::error::Installed rclone build does not include the MEGA backend."
+            echo "::error::Pinned rclone v${RCLONE_VERSION} does not include the MEGA backend."
             exit 1
           }
+          echo "Verified rclone v${RCLONE_VERSION} with MEGA backend."
 
       - name: Configure Google Drive
         env:
