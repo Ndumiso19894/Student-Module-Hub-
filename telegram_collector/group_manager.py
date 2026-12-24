@@ -42,7 +42,7 @@ def download_module_catalogue_csv(drive_download, drive_root: str, destination: 
             if not content or b"module_code,module_name" not in content[:500]:
                 raise RuntimeError("The GitHub module CSV is empty or has an unexpected header.")
             destination.write_bytes(content)
-            return "mega_deduplicated_github_csv"
+            return "mega_deduplicated_github_csv_2026_12_24_missing_from_mega"
         except Exception as error:
             raise RuntimeError(f"Could not load the configured GitHub module list: {error}") from error
     module_csv_file_id = configured_module_csv_file_id(None)
