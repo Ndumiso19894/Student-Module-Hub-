@@ -202,23 +202,52 @@ def _progress(supabase_request, phase: str, total: int, done: int, current: str 
 
 
 def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str):
+    # Read existing rows before deactivating the previous source. Re-running
+    # discovery must not reset completed searches to pending: doing so makes
+    # the alphabetical first modules repeat forever and starves the rest.
+    codes = [str(row["module_code"]).strip().upper() for row in rows]
+    existing_rows = []
+    for offset in range(0, len(codes), 80):
+        batch = codes[offset:offset + 80]
+        if not batch:
+            continue
+        existing_rows.extend(supabase_request(
+            "GET", "telegram_module_catalogue",
+            params={
+                "select": "module_code,source_name,is_active_source",
+                "module_code": "in.(" + ",".join(batch) + ")",
+            },
+        ))
+    existing_by_code = {
+        str(item.get("module_code", "")).upper(): item
+        for item in existing_rows
+    }
+
     supabase_request(
         "PATCH", "telegram_module_catalogue",
         {"is_active_source": False},
         {"is_active_source": "eq.true", "source_name": "not.eq.app_request_csv"},
     )
-    payload = [
-        {
-            "module_code": row["module_code"],
+
+    payload = []
+    for row in rows:
+        code = str(row["module_code"]).strip().upper()
+        item = {
+            "module_code": code,
             "module_name": row.get("module_name", ""),
             "source_name": source,
             "is_active_source": True,
-            "search_status": "pending",
-            "last_error": "",
             "updated_at": now_iso(),
         }
-        for row in rows
-    ]
+        previous = existing_by_code.get(code)
+        # Only initialise a genuinely new or newly activated source row.
+        # Omitting these fields for an already-active row preserves its
+        # found/not_found/searching status and its accumulated error history.
+        if not previous or previous.get("source_name") != source or not previous.get("is_active_source"):
+            item["search_status"] = "pending"
+            item["last_error"] = ""
+        payload.append(item)
+
     supabase_request(
         "POST", "telegram_module_catalogue", payload,
         {"on_conflict": "module_code"},
@@ -397,8 +426,7 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
                     "is_active_source": "eq.true",
                     "search_status": "in.(pending,unclear,error,searching)",
                     "order": "module_code.asc",
-                    "limit": str(SEARCH_BATCH_SIZE),
-                },
+                    "limit": str(SEARCH_BATCH_SIZE),                },
             )
     else:
         targets = supabase_request(
@@ -797,7 +825,6 @@ async def finish_download_group(client, supabase_request, chat_id: str):
             entity = await client.get_entity(int(chat_id))
         except Exception:
             entity = None
-
     if entity is None:
         # The authenticated session's full dialog list is authoritative here.
         # If the chat is absent and Telegram cannot resolve its private peer,
