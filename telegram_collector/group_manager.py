@@ -213,6 +213,8 @@ def _catalogue_upsert(supabase_request, rows: list[dict[str, str]], source: str)
             "module_name": row.get("module_name", ""),
             "source_name": source,
             "is_active_source": True,
+            "search_status": "pending",
+            "last_error": "",
             "updated_at": now_iso(),
         }
         for row in rows
