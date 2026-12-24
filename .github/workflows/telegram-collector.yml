@@ -1,4 +1,5 @@
 name: Student Module Hub - Telegram document collector
+# Queue restart after excluding invalid MAT module candidates.
 
 on:
   push:
