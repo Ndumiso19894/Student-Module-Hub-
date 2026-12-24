@@ -626,7 +626,7 @@ async def main():
             params = {
                 "select": "id,module_code,group_title,membership_status,user_confirmed_join_at,link_status,last_error",
                 "link_status": "eq.found",
-                "membership_status": "in.(not_checked,not_member)",
+                "membership_status": "in.(not_checked,error,not_member)",
                 "order": "discovered_at.asc",
                 "limit": "5000",
             }
@@ -637,7 +637,7 @@ async def main():
             candidate_params = params
             selected_pending = supabase_request(
                 "GET", "telegram_group_candidates",
-                params={**candidate_params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
+                params={**candidate_params, "membership_status": "in.(not_checked,not_member)", "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
             )
             if selected_pending:
                 return {
