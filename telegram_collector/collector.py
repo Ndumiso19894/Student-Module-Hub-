@@ -624,9 +624,9 @@ async def main():
             nonlocal pipeline_continue
             from group_manager import run_group_manager
             params = {
-                "select": "id,module_code,group_title,membership_status,user_confirmed_join_at,link_status",
+                "select": "id,module_code,group_title,membership_status,user_confirmed_join_at,link_status,last_error",
                 "link_status": "eq.found",
-                "membership_status": "in.(not_checked,error,not_member)",
+                "membership_status": "in.(not_checked,not_member)",
                 "order": "discovered_at.asc",
                 "limit": "5000",
             }
@@ -647,11 +647,32 @@ async def main():
                     "continue_pipeline": False,
                 }
             rows = supabase_request("GET", "telegram_group_candidates", params=candidate_params)
+            invalid_invites = [
+                row for row in rows
+                if row.get("membership_status") == "error"
+                and re.search(r"expired|invalid", str(row.get("last_error") or ""), re.IGNORECASE)
+            ]
+            if invalid_invites:
+                invalid_ids = [str(row["id"]) for row in invalid_invites]
+                invalid_codes = sorted({str(row.get("module_code") or "").upper() for row in invalid_invites if row.get("module_code")})
+                supabase_request(
+                    "PATCH", "telegram_group_candidates",
+                    {"link_status": "invalid", "is_selected": False},
+                    {"id": "in.(" + ",".join(invalid_ids) + ")"},
+                )
+                for invalid_code in invalid_codes:
+                    supabase_request(
+                        "PATCH", "telegram_module_catalogue",
+                        {"search_status": "pending", "selected_for_search": False, "last_error": "Previous Telegram invite expired or was invalid; queued for fresh discovery.", "updated_at": datetime.now(timezone.utc).isoformat()},
+                        {"module_code": f"eq.{invalid_code}"},
+                    )
+                print(f"Invalidated {len(invalid_invites)} expired/invalid invite candidate(s); module codes returned to discovery.")
             eligible = [
                 row for row in rows
                 if str(row.get("id")) not in auto_pipeline_attempted
                 and row.get("link_status") == "found"
-                    and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                and row.get("membership_status") in {"not_checked", "not_member"}
+                and re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
             ]
             discovery = {"total": 0, "processed": 0, "errors": 0}
             if not eligible:
@@ -663,6 +684,7 @@ async def main():
                     row for row in rows
                     if str(row.get("id")) not in auto_pipeline_attempted
                     and row.get("link_status") == "found"
+                    and row.get("membership_status") in {"not_checked", "not_member"}
                     and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
                 ]
             if not eligible:
