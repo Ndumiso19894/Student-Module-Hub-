@@ -60,7 +60,7 @@ on:
 
 concurrency:
   group: student-module-hub-telegram-collector
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
