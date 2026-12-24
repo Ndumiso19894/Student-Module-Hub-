@@ -1,5 +1,5 @@
 name: Student Module Hub - Telegram document collector
-# Queue restart after excluding invalid MAT module candidates.
+# Queue safety cleanup: process selected Telegram group exits without restarting discovery.
 
 on:
   push:
