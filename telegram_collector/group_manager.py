@@ -10,6 +10,7 @@ import csv
 import os
 import re
 import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,6 +23,32 @@ from telethon.tl.types import ChatInviteAlready
 BOT_USERNAME = "unisagroupsbot"
 MODULE_CSV_RELATIVE = "official_undergraduate_catalogue/unisa_undergraduate_modules.csv"
 MODULE_CSV_FILE_ID = os.getenv("MODULE_CSV_FILE_ID", "").strip()
+MODULE_CSV_RAW_URL = os.getenv(
+    "MODULE_CSV_RAW_URL",
+    "https://raw.githubusercontent.com/Ndumiso19894/Student-Module-Hub-/main/UNISA-Module-Research/exports/mega_deduplicated_next_module_list_2026-12-24.csv",
+).strip()
+
+
+def download_module_catalogue_csv(drive_download, drive_root: str, destination: Path) -> str:
+    """Load the current MEGA-deduplicated collector input from its versioned GitHub CSV."""
+    if MODULE_CSV_RAW_URL:
+        request = urllib.request.Request(
+            MODULE_CSV_RAW_URL,
+            headers={"User-Agent": "Student-Module-Hub-Collector/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                content = response.read()
+            if not content or b"module_code,module_name" not in content[:500]:
+                raise RuntimeError("The GitHub module CSV is empty or has an unexpected header.")
+            destination.write_bytes(content)
+            return "mega_deduplicated_github_csv"
+        except Exception as error:
+            raise RuntimeError(f"Could not load the configured GitHub module list: {error}") from error
+    module_csv_file_id = configured_module_csv_file_id(None)
+    remote_csv = f"gdriveid:{module_csv_file_id}" if module_csv_file_id else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
+    drive_download(remote_csv, destination, required=True)
+    return "google_drive_csv"
 SEARCH_DELAY_SECONDS = 8
 BOT_REPLY_TIMEOUT_SECONDS = 45
 SEARCH_BATCH_SIZE = 10
@@ -343,15 +370,11 @@ async def discover_modules(client, supabase_request, drive_download, drive_root:
     # The authenticated workflow trigger resets stop_requested before dispatch.
     # Do not clear it here: the administrator may cancel while setup is running.
     catalogue_file = Path("/tmp/unisa_undergraduate_modules.csv")
-    module_csv_file_id = configured_module_csv_file_id(supabase_request)
-    remote_csv = f"gdriveid:{module_csv_file_id}" if module_csv_file_id else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
     if scope == "all":
-        # Always refresh from the administrator-supplied Drive file ID. Upserts
-        # preserve search history for existing module codes; removed codes are
-        # simply marked inactive by _catalogue_upsert rather than deleted.
-        drive_download(remote_csv, catalogue_file, required=True)
+        # The GitHub CSV is the active, MEGA-deduplicated collector input.
+        source = download_module_catalogue_csv(drive_download, drive_root, catalogue_file)
         modules = read_module_csv(catalogue_file)
-        _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+        _catalogue_upsert(supabase_request, modules, source)
         active_modules = supabase_request(
             "GET", "telegram_module_catalogue",
             params={"select": "module_code,module_name", "is_active_source": "eq.true", "order": "module_code.asc"},
@@ -1012,11 +1035,9 @@ async def run_group_manager(client, mode: str, supabase_request, drive_download,
     if mode in {"catalogue", "discover_all", "discover_selected"}:
         if mode == "catalogue":
             path = Path("/tmp/unisa_undergraduate_modules.csv")
-            module_csv_file_id = configured_module_csv_file_id(supabase_request)
-            remote_csv = f"gdriveid:{module_csv_file_id}" if module_csv_file_id else f"{drive_root.rstrip('/')}/{MODULE_CSV_RELATIVE}"
-            drive_download(remote_csv, path, required=True)
+            source = download_module_catalogue_csv(drive_download, drive_root, path)
             modules = read_module_csv(path)
-            _catalogue_upsert(supabase_request, modules, "google_drive_csv")
+            _catalogue_upsert(supabase_request, modules, source)
             return {"catalogue_modules": len(modules)}
         return await discover_modules(
             client, supabase_request, drive_download, drive_root,
