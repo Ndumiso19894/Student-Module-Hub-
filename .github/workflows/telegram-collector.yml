@@ -67,7 +67,8 @@ on:
 
 concurrency:
   group: student-module-hub-telegram-collector
-  cancel-in-progress: true
+  # Queue scheduled/push runs behind the active collector; never kill a live Telegram session.
+  cancel-in-progress: false
 
 permissions:
   contents: read
