@@ -672,7 +672,7 @@ async def main():
                 if str(row.get("id")) not in auto_pipeline_attempted
                 and row.get("link_status") == "found"
                 and row.get("membership_status") in {"not_checked", "not_member"}
-                and re.search(r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]", str(row.get("group_title") or ""), re.IGNORECASE)
+                and re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
             ]
             discovery = {"total": 0, "processed": 0, "errors": 0}
             if not eligible:
