@@ -7,6 +7,7 @@ on:
     paths:
       - 'telegram_collector/collector.py'
       - 'telegram_collector/group_manager.py'
+      - 'telegram_collector/queue_worker.py'
       - '.github/workflows/telegram-collector.yml'
   schedule:
     - cron: '*/5 * * * *'
