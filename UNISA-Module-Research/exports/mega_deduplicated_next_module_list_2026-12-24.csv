@@ -1,0 +1,194 @@
+module_code,module_name,qualification_rows,max_nqf_level,collection_status
+"ADL2601","Administrative Law",4,6,not_found_in_MEGA_storage_index
+"AED3701","Assessment in Education",1,8,not_found_in_MEGA_storage_index
+"AFL1501","Language Through an African Lens",1,5,not_found_in_MEGA_storage_index
+"AFL1503","Language and Communication Skills Acquisition in an African Language I",1,5,not_found_in_MEGA_storage_index
+"AUE2602","Corporate Governance in Accountancy",1,6,not_found_in_MEGA_storage_index
+"AUI2601","Internal Auditing: Theory and Principles",1,6,not_found_in_MEGA_storage_index
+"AUI3701","The Internal Audit Process: Planning the Engagement",1,7,not_found_in_MEGA_storage_index
+"AUI3703","The Internal Audit Process: Specific Engagements and Reporting",1,7,not_found_in_MEGA_storage_index
+"AUI4861","Advanced Internal Audit Practice",1,8,not_found_in_MEGA_storage_index
+"AUI4862","Advanced Internal Audit Responsibilities in Risk, Control and Governance",1,8,not_found_in_MEGA_storage_index
+"CIV3701","Civil Procedure",2,7,not_found_in_MEGA_storage_index
+"CMY1501","Introduction to Criminology: Crime, Offenders and Criminal Behaviour",7,5,not_found_in_MEGA_storage_index
+"CMY1502","Introduction to Criminology: Victims and Reduction of Crime",4,5,not_found_in_MEGA_storage_index
+"CMY3704","Formal Reaction to Crime",2,7,not_found_in_MEGA_storage_index
+"CMY3705","Victimology",2,7,not_found_in_MEGA_storage_index
+"CPR3701","Criminal Procedure",4,7,not_found_in_MEGA_storage_index
+"CRI3701","Crime Information Systems for Policing",1,7,not_found_in_MEGA_storage_index
+"CRW2602","Criminal Law: Specific Crimes",1,6,not_found_in_MEGA_storage_index
+"CSL2601","Constitutional Law",3,6,not_found_in_MEGA_storage_index
+"DSC1520","Quantitative Modelling I",2,5,not_found_in_MEGA_storage_index
+"DSC2608","Applied Quantitative Modelling",1,6,not_found_in_MEGA_storage_index
+"ECS2601","Intermediate Microeconomics",2,6,not_found_in_MEGA_storage_index
+"ECS3701","Monetary Economics",1,7,not_found_in_MEGA_storage_index
+"ECS3706","Econometrics",1,7,not_found_in_MEGA_storage_index
+"ECS3708","Applied Microeconomics",1,7,not_found_in_MEGA_storage_index
+"ECS3709","Applied Macroeconomics",1,7,not_found_in_MEGA_storage_index
+"ENG1503","Academic Language and Literacy in English",4,5,not_found_in_MEGA_storage_index
+"EPP2601","Applied Communication in Policing Module I",3,6,not_found_in_MEGA_storage_index
+"EPP2602","Applied Communication in Policing Module 2",1,6,not_found_in_MEGA_storage_index
+"FAC1503","Financial Accounting Principles for Law Practitioners",1,5,not_found_in_MEGA_storage_index
+"FAC1602","Elementary Financial Accounting and Reporting",1,5,not_found_in_MEGA_storage_index
+"FIN2601","Financial Management",1,6,not_found_in_MEGA_storage_index
+"FIN4801","Advanced Financial Management",1,8,not_found_in_MEGA_storage_index
+"FIN4802","International Financial Management",1,8,not_found_in_MEGA_storage_index
+"FOR1501","Forensic Methods and Techniques",2,5,not_found_in_MEGA_storage_index
+"FOR1502","Investigation of Selected Crimes and Transgressions",1,5,not_found_in_MEGA_storage_index
+"FOR2601","Forensic Methods and Techniques II (Module A)",1,6,not_found_in_MEGA_storage_index
+"FOR2602","Forensic Methods and Techniques II (Module B)",1,6,not_found_in_MEGA_storage_index
+"FOR2603","Investigation of Selected Crimes and Transgressions (Module A)",1,6,not_found_in_MEGA_storage_index
+"FOR2605","Scene of Incident",1,6,not_found_in_MEGA_storage_index
+"FOR2607","Forensic Crime Intelligence",1,6,not_found_in_MEGA_storage_index
+"FOR2608","Information Gathering",1,6,not_found_in_MEGA_storage_index
+"FOR2609","Principles of Evidence in Forensic Investigation",1,6,not_found_in_MEGA_storage_index
+"FOR3701","Forensic Methods and Techniques: Module A",1,7,not_found_in_MEGA_storage_index
+"FOR3702","Forensic Methods and Techniques: Module B",1,7,not_found_in_MEGA_storage_index
+"FOR3703","Investigation of Selected Crimes and Transgressions: Module A",1,7,not_found_in_MEGA_storage_index
+"FOR3704","Investigation of Selected Crimes and Transgressions: Module B",1,7,not_found_in_MEGA_storage_index
+"FOR3705","Advanced Forensic Crime Intelligence",1,7,not_found_in_MEGA_storage_index
+"FOR3706","Forensic Investigative Resources",1,7,not_found_in_MEGA_storage_index
+"FUR2601","Fundamental Rights",5,6,not_found_in_MEGA_storage_index
+"HFL1501","Historical Foundations of South African Law",3,5,not_found_in_MEGA_storage_index
+"HMPEN80","Applied Research Methodology in Corrections Management",1,8,not_found_in_MEGA_storage_index
+"HPCOS81","Research Methods and Proposal",1,8,not_found_in_MEGA_storage_index
+"HRCOS82","Honours Research Report",1,8,not_found_in_MEGA_storage_index
+"HRM1501","Introduction to Human Resource Management",1,5,not_found_in_MEGA_storage_index
+"HRM2604","Performance Management Practices",1,6,not_found_in_MEGA_storage_index
+"HRPEN81","Research Report in Corrections Management",1,8,not_found_in_MEGA_storage_index
+"ILW1501","Introduction to Law",7,5,not_found_in_MEGA_storage_index
+"INC3701","Inclusive Education",1,7,not_found_in_MEGA_storage_index
+"IND2601","African Customary Law",1,6,not_found_in_MEGA_storage_index
+"INF4817","Software Engineering",1,8,not_found_in_MEGA_storage_index
+"INF4820","Human-Computer Interaction",1,8,not_found_in_MEGA_storage_index
+"INF4825","Software Project Management",1,8,not_found_in_MEGA_storage_index
+"INF4831","Information Security",1,8,not_found_in_MEGA_storage_index
+"INF4883","Enterprise Architecture",1,8,not_found_in_MEGA_storage_index
+"INV4801","Investments: Portfolio Management",1,8,not_found_in_MEGA_storage_index
+"IOP2604","Psychological Adjustment in the Work Context",1,6,not_found_in_MEGA_storage_index
+"IOP2605","Human Capacity Development",1,6,not_found_in_MEGA_storage_index
+"IOP4862","Managerial and Organisational Psychology",1,8,not_found_in_MEGA_storage_index
+"IRM1501","Introduction to Research Methodology for Law and Criminal Justice",1,5,not_found_in_MEGA_storage_index
+"IRM4720","Principle Concepts of ITSM",1,7,not_found_in_MEGA_storage_index
+"IRM4721","Networks IV",1,7,not_found_in_MEGA_storage_index
+"IRM4722","Information Technology Ethics",1,7,not_found_in_MEGA_storage_index
+"IRM4723","Database Systems IV",1,7,not_found_in_MEGA_storage_index
+"IRM4724","Development Software IV",1,7,not_found_in_MEGA_storage_index
+"IRM4725","ICT Project Management",1,7,not_found_in_MEGA_storage_index
+"IRM4726","Service Management Functions (Service Desk)",1,7,not_found_in_MEGA_storage_index
+"IRM4727","Service Operation Processes",1,7,not_found_in_MEGA_storage_index
+"IRM4728","Incident and Problem Management",1,7,not_found_in_MEGA_storage_index
+"IRM4729","Research Script",1,7,not_found_in_MEGA_storage_index
+"LCP4801","International Law",1,8,not_found_in_MEGA_storage_index
+"LCP4804","Advanced Indigenous Law",1,8,not_found_in_MEGA_storage_index
+"LCP4805","Environmental Law",1,8,not_found_in_MEGA_storage_index
+"LCP4807","International Human Rights Law",1,8,not_found_in_MEGA_storage_index
+"LCP4809","Education Law",1,8,not_found_in_MEGA_storage_index
+"LCR4802","Medical Law",1,8,not_found_in_MEGA_storage_index
+"LCR4803","Media Law",1,8,not_found_in_MEGA_storage_index
+"LCR4805","Selected Private and Criminal Law Principles of the Internet",1,8,not_found_in_MEGA_storage_index
+"LEV3701","Law of Evidence",5,7,not_found_in_MEGA_storage_index
+"LIN1502","Multilingualism: the Role of Language in the South African Context",1,5,not_found_in_MEGA_storage_index
+"LJU4801","Legal Philosophy",1,8,not_found_in_MEGA_storage_index
+"LJU4802","Professional Ethics",1,8,not_found_in_MEGA_storage_index
+"LJU4804","Private International Law",1,8,not_found_in_MEGA_storage_index
+"LME3701","Legal Research Methodology",1,7,not_found_in_MEGA_storage_index
+"LML4801","Patent and Copyright Law",1,8,not_found_in_MEGA_storage_index
+"LML4802","The Law of Competition and Trademarks",1,8,not_found_in_MEGA_storage_index
+"LML4804","Tax Law",1,8,not_found_in_MEGA_storage_index
+"LML4805","Insurance Law",1,8,not_found_in_MEGA_storage_index
+"LML4806","Company Law",1,8,not_found_in_MEGA_storage_index
+"LML4807","Banking Law and Usage",1,8,not_found_in_MEGA_storage_index
+"LML4810","Legal Aspects of Electronic Commerce",1,8,not_found_in_MEGA_storage_index
+"LPL4801","Law of Sale and Lease",1,8,not_found_in_MEGA_storage_index
+"LPL4802","Law of Damages",1,8,not_found_in_MEGA_storage_index
+"LPL4804","Conveyancing",1,8,not_found_in_MEGA_storage_index
+"LPL4805","Notarial Practice",1,8,not_found_in_MEGA_storage_index
+"LRM1501","Introduction to Labour Relations Management",1,5,not_found_in_MEGA_storage_index
+"LRM2601","Labour Relations Management: Macro",1,6,not_found_in_MEGA_storage_index
+"LRM3702","Labour Relations Management: Micro",1,7,not_found_in_MEGA_storage_index
+"MAT1512","Calculus A",1,5,not_found_in_MEGA_storage_index
+"MAT2611","Linear Algebra 2",1,6,not_found_in_MEGA_storage_index
+"MNB3702","Global Business Management IB",1,7,not_found_in_MEGA_storage_index
+"MNG4801","Strategic Management",1,8,not_found_in_MEGA_storage_index
+"MRL2601","Entrepreneurial Law",1,6,not_found_in_MEGA_storage_index
+"MRL3701","Insolvency Law",2,7,not_found_in_MEGA_storage_index
+"MRL3702","Labour Law",4,7,not_found_in_MEGA_storage_index
+"NDE1507","Applied African Language Communicative Competence for Second Additional Language - isiNdebele",1,5,not_found_in_MEGA_storage_index
+"NSO1507","Applied African Language Communicative Competence for Second Additional Language - Sepedi",1,5,not_found_in_MEGA_storage_index
+"OVM1501","Investigative Principles for Policing IA",2,5,not_found_in_MEGA_storage_index
+"OVM1502","Investigative Principles for Policing IB",2,5,not_found_in_MEGA_storage_index
+"OVM2601","Investigative Principles for Policing IIA",2,6,not_found_in_MEGA_storage_index
+"OVM2602","Investigative Principles for Policing IIB",2,6,not_found_in_MEGA_storage_index
+"OVM3701","Investigative Principles for Policing IIIA",2,7,not_found_in_MEGA_storage_index
+"OVM3702","Investigative Principles for Policing IIIB",2,7,not_found_in_MEGA_storage_index
+"PED3701","Psychology of Education",1,7,not_found_in_MEGA_storage_index
+"PEN1501","Introduction to Fundamental Penology",2,5,not_found_in_MEGA_storage_index
+"PEN1502","Introduction to Corrections Science",3,5,not_found_in_MEGA_storage_index
+"PEN1503","Correctional Skills",2,5,not_found_in_MEGA_storage_index
+"PEN2607","Administration of the Correctional Services Act",1,6,not_found_in_MEGA_storage_index
+"PEN3701","Restorative Justice in Corrections",2,7,not_found_in_MEGA_storage_index
+"PEN3703","Special Needs Offenders",1,7,not_found_in_MEGA_storage_index
+"PEN3704","Unit and Case Management in Correctional Services",1,7,not_found_in_MEGA_storage_index
+"PEN3705","Youth Corrections",2,7,not_found_in_MEGA_storage_index
+"PEN3706","Correctional Services Administration III: Module II: Offender Development",1,7,not_found_in_MEGA_storage_index
+"PEN3707","Correctional Management Principles",1,7,not_found_in_MEGA_storage_index
+"PEN3708","Correctional Management Control Mechanisms",1,7,not_found_in_MEGA_storage_index
+"PEN4801","Fundamental Penology",1,8,not_found_in_MEGA_storage_index
+"PEN4804","Strategic Corrections Management",1,8,not_found_in_MEGA_storage_index
+"POL1501","Crime Prevention Principles for Policing IA",3,5,not_found_in_MEGA_storage_index
+"POL1502","Crime Prevention Principles for Policing IB",2,5,not_found_in_MEGA_storage_index
+"POL2601","Crime Prevention Principles for Policing IIA",2,6,not_found_in_MEGA_storage_index
+"POL2602","Crime Prevention Principles for Policing IIB",2,6,not_found_in_MEGA_storage_index
+"POL3701","Crime Prevention Principles for Policing IIIA",2,7,not_found_in_MEGA_storage_index
+"POL3702","Crime Prevention Principles for Policing IIIB",2,7,not_found_in_MEGA_storage_index
+"PRF2601","Introduction to Professionalism for Policing IIA",1,6,not_found_in_MEGA_storage_index
+"PRF2602","Introduction to Professionalism for Policing IIB",1,6,not_found_in_MEGA_storage_index
+"PRF3701","Professionalism for Policing IIIA",1,7,not_found_in_MEGA_storage_index
+"PRF3702","Professionalism for Policing IIIB",1,7,not_found_in_MEGA_storage_index
+"PRM3701","Project Management",1,7,not_found_in_MEGA_storage_index
+"PUB1501","The Nature, Content and Scope of Public Administration",2,5,not_found_in_MEGA_storage_index
+"PUB1601","The Structuring and Functioning of Public Services",2,6,not_found_in_MEGA_storage_index
+"PUB2601","Foundations of Public Administration",1,6,not_found_in_MEGA_storage_index
+"PUB2602","Protection Services",2,6,not_found_in_MEGA_storage_index
+"PUB2604","Welfare and Social Services",1,6,not_found_in_MEGA_storage_index
+"PUB3701","Public Management Skills",2,7,not_found_in_MEGA_storage_index
+"PUB3702","Public Human Resource Management",1,7,not_found_in_MEGA_storage_index
+"PUB3703","Public Policy",2,7,not_found_in_MEGA_storage_index
+"PUB3704","Organisational Studies in the Public Sector",1,7,not_found_in_MEGA_storage_index
+"PUB3705","Public Financial Administration and Management",1,7,not_found_in_MEGA_storage_index
+"PUB3707","Ethics in Public Administration and Administrative Justice",1,7,not_found_in_MEGA_storage_index
+"PUB3711","Approaches to Programme Management III",1,7,not_found_in_MEGA_storage_index
+"PVL1501","Law of Persons",1,5,not_found_in_MEGA_storage_index
+"PVL2601","Family Law",2,6,not_found_in_MEGA_storage_index
+"PVL2602","Law of Succession",1,6,not_found_in_MEGA_storage_index
+"PVL3701","Law of Property",1,7,not_found_in_MEGA_storage_index
+"PVL3702","Law of Contract",1,7,not_found_in_MEGA_storage_index
+"PVL3703","Law of Delict",1,7,not_found_in_MEGA_storage_index
+"PVL3704","Enrichment Liability and Estoppel",1,7,not_found_in_MEGA_storage_index
+"PYC3712","Abnormal Behaviour and Mental Health",1,7,not_found_in_MEGA_storage_index
+"PYC3716","Community Psychology: Working for Change",1,7,not_found_in_MEGA_storage_index
+"RCE2601","Research and Critical reason",1,8,not_found_in_MEGA_storage_index
+"RRLLB81","LLB Research Report",1,8,not_found_in_MEGA_storage_index
+"RSC2601","Research in Social Sciences",1,6,not_found_in_MEGA_storage_index
+"RSK4801","Operational Risk Management",1,8,not_found_in_MEGA_storage_index
+"SAE3701","South African Education System",1,8,not_found_in_MEGA_storage_index
+"SCL1501","Skills Course for Law Students",3,5,not_found_in_MEGA_storage_index
+"SDENG3J","FET Subject Didactics English",1,7,not_found_in_MEGA_storage_index
+"SED2601","Sociology of Education",1,8,not_found_in_MEGA_storage_index
+"SJD1501","Social Dimensions of Justice",8,5,not_found_in_MEGA_storage_index
+"SSO1507","Applied African Language Communicative Competence for Second Additional Language - Sesotho",1,5,not_found_in_MEGA_storage_index
+"SUS1501","Sustainability and Greed",2,5,not_found_in_MEGA_storage_index
+"SWA1507","Applied African Language Communicative Competence for Second Additional Language - SiSwati",1,5,not_found_in_MEGA_storage_index
+"TAM2601","Teacher as Manager",1,6,not_found_in_MEGA_storage_index
+"TAX1501","Taxation of Salaried Persons",1,5,not_found_in_MEGA_storage_index
+"TLI4801","Techniques in Trial and Litigation",1,8,not_found_in_MEGA_storage_index
+"TMS3725","Teaching Mathematics in Further Education and Training",1,8,not_found_in_MEGA_storage_index
+"TMS3726","Teaching Mathematics in the Senior Phase",1,6,not_found_in_MEGA_storage_index
+"TPS2601","Teaching Practice for Senior Phase I",1,5,not_found_in_MEGA_storage_index
+"TPS2602","Teaching Practice for Senior Phase II",1,6,not_found_in_MEGA_storage_index
+"TPS3703","Teaching Practice for Senior Phase III",1,7,not_found_in_MEGA_storage_index
+"TPS3704","Teaching Practice for Senior Phase IV",1,8,not_found_in_MEGA_storage_index
+"TSO1507","Applied African Language Communicative Competence for Second Additional Language - Xitsonga",1,5,not_found_in_MEGA_storage_index
+"TSW1507","Applied African Language Communicative Competence for Second Additional Language - Setswana",1,5,not_found_in_MEGA_storage_index
+"VEN1507","Applied African Language Communicative Competence for Second Additional Language - Tshivenda",1,5,not_found_in_MEGA_storage_index
