@@ -728,7 +728,6 @@ async def main():
                     params={
                         "select": "telegram_chat_id",
                         "is_selected": "eq.true",
-                        "membership_origin": "eq.joined_by_app",
                         "last_scan_status": "in.(scanning,paused)",
                     },
                 )
