@@ -630,23 +630,11 @@ async def main():
                 "order": "discovered_at.asc",
                 "limit": "5000",
             }
-            requested_rows = supabase_request(
-                "GET", "telegram_module_catalogue",
-                params={
-                    "select": "module_code",
-                    "selected_for_search": "eq.true",
-                    "is_active_source": "eq.true",
-                },
-            )
-            requested_codes = [
-                str(row.get("module_code") or "").strip().upper()
-                for row in requested_rows
-                if re.fullmatch(r"[A-Z0-9]{4,12}", str(row.get("module_code") or "").strip().upper())
-            ]
-            candidate_params = (
-                {**params, "module_code": "in.(" + ",".join(requested_codes) + ")"}
-                if requested_codes else params
-            )
+            # Candidate processing must cover the entire active MEGA-deduplicated
+            # catalogue, not only modules currently flagged for manual search.
+            # Restricting this query to selected_for_search can hide exact matches
+            # just discovered by the automatic search batch and stall downloads.
+            candidate_params = params
             selected_pending = supabase_request(
                 "GET", "telegram_group_candidates",
                 params={**candidate_params, "is_selected": "eq.true", "user_confirmed_join_at": "not.is.null"},
