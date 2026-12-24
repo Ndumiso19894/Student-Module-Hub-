@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'telegram_collector/collector.py'
+      - 'telegram_collector/group_manager.py'
       - '.github/workflows/telegram-collector.yml'
   schedule:
     - cron: '*/5 * * * *'
