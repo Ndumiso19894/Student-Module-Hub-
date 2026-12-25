@@ -20,7 +20,6 @@ const json = (data: unknown, status = 200) =>
 const MEGA_LIBRARY_ROOT = (Deno.env.get("MEGA_LIBRARY_ROOT") || "student-module-hub").replace(/^\/+|\/+$/g, "");
 const ACCOUNTS = ["mega", "mega2", "mega3", "mega4", "mega5", "mega6", "mega7", "mega8", "mega9"] as const;
 type MegaAccount = typeof ACCOUNTS[number];
-const storagePromises = new Map<string, Promise<any>>();
 const MAX_RANGE_BYTES = 1024 * 1024;
 
 function accountPrefix(account: MegaAccount): string {
@@ -32,23 +31,13 @@ function accountConfigured(account: MegaAccount): boolean {
 }
 async function getStorage(account: MegaAccount): Promise<any> {
   if (!accountConfigured(account)) throw new Error(accountPrefix(account) + " is not configured.");
-  let pending = storagePromises.get(account);
-  if (!pending) {
-    const prefix = accountPrefix(account);
-    pending = (async () => {
-      const storage = new Storage({
-        email: Deno.env.get(prefix + "_EMAIL")!,
-        password: Deno.env.get(prefix + "_PASSWORD")!,
-        userAgent: "StudentModuleHub/2.0",
-      });
-      return await storage.ready;
-    })().catch((error) => {
-      storagePromises.delete(account);
-      throw error;
-    });
-    storagePromises.set(account, pending);
-  }
-  return await pending;
+  const prefix = accountPrefix(account);
+  const storage = new Storage({
+    email: Deno.env.get(prefix + "_EMAIL")!,
+    password: Deno.env.get(prefix + "_PASSWORD")!,
+    userAgent: "StudentModuleHub/2.0",
+  });
+  return await storage.ready;
 }
 function megaId(nodeId: string, account: MegaAccount): string {
   return (account === "mega" ? "mega_" : account + "_") + nodeId;
@@ -202,54 +191,50 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   return { file, account: reference.account };
 }
 async function buildModuleList(admin: any): Promise<Response> {
-  // Start the recent-upload lookup and all configured MEGA logins together.
-  // Sequential account initialization made every extra account add its full
-  // login/ready latency to the student's first module-list request.
-  const recentUploadsPromise = admin.rpc("get_module_recent_uploads");
-  const accountResultsPromise = Promise.allSettled(
-    ACCOUNTS.map(async (account) => {
-      if (!accountConfigured(account)) {
-        console.warn("MEGA module diagnostic", { account, configured: false });
-        throw new Error(accountPrefix(account) + " credentials are not configured in this function.");
-      }
-      console.info("MEGA module diagnostic", { account, configured: true, stage: "connecting" });
-      try {
+  // Read the recent-upload index independently; MEGA scans are deliberately
+  // sequential so only one account's MEGAJS filesystem snapshot is live at a time.
+  const recentResultPromise = admin.rpc("get_module_recent_uploads");
+  const merged = new Map<string, Set<MegaAccount>>();
+  const accountScan: Array<{ account: MegaAccount; status: string; folderCount: number; error?: string }> = [];
+
+  for (const account of ACCOUNTS) {
+    if (!accountConfigured(account)) {
+      accountScan.push({ account, status: "not_configured", folderCount: 0 });
+      console.warn("MEGA module diagnostic", { account, configured: false });
+      continue;
+    }
+    console.info("MEGA module diagnostic", { account, configured: true, stage: "connecting" });
+    try {
+      // Keep the large MEGAJS tree inside this scope. Return only folder names,
+      // never the storage object or its full node tree.
+      const folders = await (async () => {
         const storage = await getStorage(account);
         console.info("MEGA module diagnostic", { account, stage: "authenticated" });
-        // Refresh the MEGAJS filesystem snapshot before rebuilding the module list.
         await storage.reload();
         console.info("MEGA module diagnostic", { account, stage: "reloaded" });
         const root = storage.navigate(MEGA_LIBRARY_ROOT);
         if (!root || !root.directory || !Array.isArray(root.children)) {
           throw new Error("The MEGA study library folder is unavailable.");
         }
-        const folders = root.children
+        return root.children
           .filter((entry: any) => entry.directory)
           .map((item: any) => String(item.name || "").trim())
           .filter(Boolean);
-        console.info("MEGA module diagnostic", {
-          account,
-          stage: "complete",
-          libraryRootFound: true,
-          immediateFolderCount: folders.length,
-        });
-        return { account, folders };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error("MEGA module diagnostic failed", {
-          account,
-          stage: "login_reload_or_root",
-          error: message.slice(0, 240),
-        });
-        throw error;
+      })();
+      for (const name of folders) {
+        if (!merged.has(name)) merged.set(name, new Set<MegaAccount>());
+        merged.get(name)!.add(account);
       }
-    }),
-  );
-  const [recentResult, accountResults] = await Promise.all([
-    recentUploadsPromise,
-    accountResultsPromise,
-  ]);
+      accountScan.push({ account, status: "scanned", folderCount: folders.length });
+      console.info("MEGA module diagnostic", { account, stage: "complete", immediateFolderCount: folders.length });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      accountScan.push({ account, status: "failed", folderCount: 0, error: message.slice(0, 240) });
+      console.error("MEGA module diagnostic failed", { account, stage: "login_reload_or_root", error: message.slice(0, 240) });
+    }
+  }
 
+  const recentResult = await recentResultPromise;
   const latestByName = new Map<string, string>();
   if (recentResult.error) console.error("MEGA recent-upload lookup failed", recentResult.error);
   else if (Array.isArray(recentResult.data)) {
@@ -260,18 +245,7 @@ async function buildModuleList(admin: any): Promise<Response> {
     }
   }
 
-  const merged = new Map<string, Set<MegaAccount>>();
-  for (const result of accountResults) {
-    if (result.status === "rejected") {
-      console.error("MEGA module scan failed", result.reason);
-      continue;
-    }
-    for (const name of result.value.folders) {
-      if (!merged.has(name)) merged.set(name, new Set<MegaAccount>());
-      merged.get(name)!.add(result.value.account);
-    }
-  }
-  if (merged.size === 0) return json({ error: "No connected MEGA account could list the study library." }, 503);
+  if (merged.size === 0) return json({ error: "No connected MEGA account could list the study library.", account_scan: accountScan }, 503);
   const folders = [...merged.entries()].map(([name, accounts]) => ({
     id: encodeModuleId(name),
     name,
@@ -282,7 +256,7 @@ async function buildModuleList(admin: any): Promise<Response> {
   })).sort((a, b) =>
     String(b.modifiedTime).localeCompare(String(a.modifiedTime)) || a.name.localeCompare(b.name)
   );
-  return json({ folders, nextPageToken: null, providers: ["mega"] });
+  return json({ folders, nextPageToken: null, providers: ["mega"], account_scan: accountScan });
 }
 const METADATA_CACHE_MS = 60 * 1000;
 async function readMetadataCache(admin: any, key: string): Promise<any | null> {
@@ -348,29 +322,36 @@ async function buildFolderContents(folderId: string, admin: any): Promise<Respon
   const sources: Array<{ account: MegaAccount; folder: any; moduleName: string; relativePath: string }> = [];
 
   if (virtualFolder) {
-    const accountResults = await Promise.allSettled(
-      ACCOUNTS.filter(accountConfigured).map(async (account) => {
-        const { root } = await getLibraryRoot(account);
-        let folder = root.children.find((item: any) =>
-          item.directory && sameDirectoryName(item.name, virtualFolder.moduleName)
-        );
-        for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
-          folder = folder?.children?.find((item: any) => item.directory && sameDirectoryName(item.name, segment));
-        }
-        if (folder?.directory && Array.isArray(folder.children)) {
+    // Scan one account at a time and retain only the selected folder's shallow
+    // child metadata. Do not keep nine complete MEGAJS trees alive together.
+    for (const account of ACCOUNTS) {
+      if (!accountConfigured(account)) continue;
+      try {
+        const snapshot = await (async () => {
+          const { root } = await getLibraryRoot(account);
+          let folder = root.children.find((item: any) =>
+            item.directory && sameDirectoryName(item.name, virtualFolder.moduleName)
+          );
+          for (const segment of virtualFolder.relativePath ? virtualFolder.relativePath.split("/") : []) {
+            folder = folder?.children?.find((item: any) => item.directory && sameDirectoryName(item.name, segment));
+          }
+          if (!folder?.directory || !Array.isArray(folder.children)) return null;
           return {
-            account,
-            folder,
-            moduleName: virtualFolder.moduleName,
-            relativePath: virtualFolder.relativePath,
+            name: String(folder.name || ""),
+            children: folder.children.map((item: any) => ({
+              nodeId: String(item.nodeId || ""), name: String(item.name || ""),
+              directory: Boolean(item.directory), size: Number(item.size || 0),
+              timestamp: item.timestamp, mime: item.mime, type: item.type,
+            })),
           };
-        }
-        return null;
-      }),
-    );
-    for (const result of accountResults) {
-      if (result.status === "fulfilled" && result.value) sources.push(result.value);
-      else if (result.status === "rejected") console.error("MEGA folder read failed", result.reason);
+        })();
+        if (snapshot) sources.push({
+          account, folder: snapshot, moduleName: virtualFolder.moduleName,
+          relativePath: virtualFolder.relativePath,
+        });
+      } catch (error) {
+        console.error("MEGA folder read failed", { account, error: error instanceof Error ? error.message : String(error) });
+      }
     }
   } else {
     const ref = decodeMegaId(folderId);
@@ -380,9 +361,19 @@ async function buildFolderContents(folderId: string, admin: any): Promise<Respon
     if (!folder || !folder.directory || !Array.isArray(folder.children)) {
       return json({ error: "MEGA folder not found." }, 404);
     }
-    sources.push({ account: ref.account, folder, moduleName: "", relativePath: "" });
+    sources.push({
+      account: ref.account,
+      folder: {
+        name: String(folder.name || ""),
+        children: folder.children.map((item: any) => ({
+          nodeId: String(item.nodeId || ""), name: String(item.name || ""),
+          directory: Boolean(item.directory), size: Number(item.size || 0),
+          timestamp: item.timestamp, mime: item.mime, type: item.type,
+        })),
+      },
+      moduleName: "", relativePath: "",
+    });
   }
-
   if (sources.length === 0) return json({ error: "MEGA folder not found." }, 404);
 
   const folderMap = new Map<string, any>();
