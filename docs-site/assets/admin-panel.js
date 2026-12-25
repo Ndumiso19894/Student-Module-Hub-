@@ -49,8 +49,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Expanded administration centre: these controls mirror the existing Android admin backend.
   async function dashboard(){
-    const specs=[["profiles","Student accounts"],["qualifications","Qualifications"],["modules","Modules"],["documents","Study documents"],["storage_accounts","Storage destinations"],["telegram_worker_jobs","Telegram jobs"],["study_planner_tasks","Planner tasks"],["community_posts","Community discussions"]];
+    const specs=[["profiles","Student accounts"],["qualifications","Qualifications"],["modules","UNISA catalogue modules"],["documents","Catalogue-linked documents"],["telegram_document_storage","Stored MEGA files"],["storage_accounts","Storage destinations"],["telegram_worker_jobs","Telegram jobs"],["study_planner_tasks","Planner tasks"],["community_posts","Community discussions"]];
     const metrics=await Promise.all(specs.map(async ([table,label])=>{try{const r=await db.from(table).select("id",{count:"exact",head:true});return {label,count:r.count,error:r.error?.message};}catch(e){return {label,error:e.message};}}));
+    try{const {data,error}=await db.functions.invoke("mega-materials",{body:{action:"modules"}});if(error)throw error;metrics.push({label:"MEGA module folders",count:(data?.folders||[]).length});}catch(e){metrics.push({label:"MEGA module folders",error:e.message||"Unavailable"});}
     let control=null,worker=null;
     try{const r=await db.from("telegram_collection_control").select("*").eq("id",1).maybeSingle();control=r.data;}catch(e){}
     try{const r=await db.from("telegram_worker_instances").select("*").order("heartbeat_at",{ascending:false}).limit(1).maybeSingle();worker=r.data;}catch(e){}
