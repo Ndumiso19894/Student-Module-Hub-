@@ -190,6 +190,32 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   }
   return { file, account: reference.account };
 }
+async function buildRecentModuleList(admin: any): Promise<Response> {
+  // Homepage recents are sourced from the collector's indexed upload metadata.
+  // Do not perform live MEGA logins here: nine-account scans exceed the Edge
+  // Function CPU budget and prevent the homepage from receiving its feed.
+  const { data, error } = await admin.rpc("get_module_recent_uploads");
+  if (error) {
+    console.error("MEGA recent-upload lookup failed", error);
+    return json({ error: "Recent module updates are temporarily unavailable." }, 503);
+  }
+  const folders = (Array.isArray(data) ? data : [])
+    .map((row: any) => {
+      const name = String(row.module_folder || "").trim();
+      const modifiedTime = row.latest_upload ? new Date(row.latest_upload).toISOString() : "";
+      return name ? {
+        id: encodeModuleId(name),
+        name,
+        mimeType: "application/vnd.google-apps.folder",
+        modifiedTime,
+        provider: "mega",
+      } : null;
+    })
+    .filter(Boolean)
+    .sort((a: any, b: any) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+  return json({ folders, nextPageToken: null, providers: ["mega"], source: "collector_upload_index" });
+}
+
 async function buildModuleList(admin: any): Promise<Response> {
   // Read the recent-upload index independently; MEGA scans are deliberately
   // sequential so only one account's MEGAJS filesystem snapshot is live at a time.
@@ -657,10 +683,7 @@ Deno.serve(async (req) => {
     // These three read-only actions expose only module metadata, folder listings,
     // or a server-trimmed PDF containing at most the first five pages.
     if (action === "public_modules") {
-      const response = await listModules(admin, body.force_refresh === true);
-      if (!response.ok) return response;
-      const payload = await response.json();
-      return json(payload);
+      return await buildRecentModuleList(admin);
     }
     if (action === "public_folder_contents" || action === "public_pdf_preview") {
       const folderId = String(body.folder_id || "");
