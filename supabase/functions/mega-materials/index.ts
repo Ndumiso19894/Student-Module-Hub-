@@ -689,11 +689,12 @@ Deno.serve(async (req) => {
       const folderId = String(body.folder_id || "");
       const virtualFolder = decodeVirtualFolderId(folderId);
       if (!virtualFolder) return json({ error: "Public access is limited to recently updated modules." }, 403);
-      const moduleResponse = await listModules(admin);
-      if (!moduleResponse.ok) return moduleResponse;
-      const modulePayload = await moduleResponse.json();
-      const allowed = (modulePayload.folders || [])
-        .some((folder: any) => String(folder.name || "") === virtualFolder.moduleName);
+      // Public previews are restricted to modules present in the collector's
+      // stored-upload index. Do not invoke a full nine-account MEGA scan here.
+      const { data: recentModules, error: recentError } = await admin.rpc("get_module_recent_uploads");
+      if (recentError) return json({ error: "Recent module access could not be verified." }, 503);
+      const allowed = (Array.isArray(recentModules) ? recentModules : [])
+        .some((row: any) => String(row.module_folder || "") === virtualFolder.moduleName);
       if (!allowed) return json({ error: "This module requires a student account. Sign in to browse the full module library." }, 403);
       if (action === "public_folder_contents") {
         return await folderContents(folderId, admin, body.force_refresh === true);
