@@ -35,3 +35,18 @@
 .planner-materials-panel{padding:14px 16px;border-top:1px solid #e8e4da;background:#fcfbf8}
 .planner-materials-panel h4{margin:0 0 8px;color:#14283f;font-size:.86rem}
 .planner-materials-panel .planner-module-materials{max-width:none}
+
+
+/* Consistent loading feedback for student tools */
+.scholentra-loading-state{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:7px 12px;padding:17px 18px;margin:8px 0;border:1px solid #e8edf2;border-radius:13px;background:#fff;color:#25344a}
+.scholentra-loading-state strong{font-size:.91rem;font-weight:700}
+.scholentra-loading-subtitle{grid-column:2;color:#7a8798;font-size:.78rem}
+.scholentra-spinner{grid-row:1/3;width:25px;height:25px;border:3px solid #e9edf2;border-top-color:#c8a900;border-right-color:#c8a900;border-radius:50%;animation:scholentra-spin .8s linear infinite}
+.scholentra-skeleton-lines{grid-column:1/-1;display:grid;gap:7px;margin-top:8px}
+.scholentra-skeleton-lines i{height:8px;border-radius:99px;background:linear-gradient(90deg,#eef1f5 25%,#fafbfc 48%,#eef1f5 72%);background-size:220% 100%;animation:scholentra-shimmer 1.5s ease-in-out infinite}
+.scholentra-skeleton-lines i:nth-child(2){width:82%}.scholentra-skeleton-lines i:nth-child(3){width:64%}
+.scholentra-button-spinner{display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:scholentra-spin .7s linear infinite}
+button.is-loading{cursor:progress;opacity:.82}
+@keyframes scholentra-spin{to{transform:rotate(360deg)}}
+@keyframes scholentra-shimmer{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.scholentra-spinner,.scholentra-skeleton-lines i,.scholentra-button-spinner{animation:none!important}.scholentra-spinner{border-top-color:#c8a900}}

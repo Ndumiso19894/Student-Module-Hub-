@@ -200,10 +200,11 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     var busy by remember { mutableStateOf(false) }
     var refreshingData by remember { mutableStateOf(false) }
 
-    var colleges by remember { mutableStateOf<List<College>>(emptyList()) }
-    var qualifications by remember { mutableStateOf<List<Qualification>>(emptyList()) }
-    var allModules by remember { mutableStateOf<List<Module>>(emptyList()) }
-    var catalogueLoaded by remember { mutableStateOf(false) }
+    val cachedCatalogue = remember { loadCachedCatalogue(prefs) }
+    var colleges by remember { mutableStateOf(cachedCatalogue?.colleges ?: emptyList()) }
+    var qualifications by remember { mutableStateOf(cachedCatalogue?.qualifications ?: emptyList()) }
+    var allModules by remember { mutableStateOf(cachedCatalogue?.modules ?: emptyList()) }
+    var catalogueLoaded by remember { mutableStateOf(cachedCatalogue != null) }
 
     var driveModules by remember { mutableStateOf(loadCachedDriveModules(prefs)) }
     var driveModulesLoaded by remember { mutableStateOf(driveModules.isNotEmpty()) }
@@ -216,6 +217,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     val loadingFolders = remember { mutableStateMapOf<String, Boolean>() }
 
     val documentsByModule = remember { mutableStateMapOf<String, List<Document>>() }
+    val loadingDocuments = remember { mutableStateMapOf<String, Boolean>() }
 
     var localDownloads by remember { mutableStateOf<List<File>>(emptyList()) }
     val downloadProgress = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
@@ -301,6 +303,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                 qualifications = freshQualifications
                 allModules = freshModules
                 catalogueLoaded = true
+                saveCachedCatalogue(prefs, freshColleges, freshQualifications, freshModules)
                 driveModules = freshFolders
                 driveModulesLoaded = true
                 saveCachedDriveModules(prefs, freshFolders)
@@ -312,7 +315,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                     saveCachedFolderContents(prefs, folderId, freshContents)
                 } else if (current.route == Routes.MODULE_RECORD) {
                     val module = freshModules.firstOrNull { it.id == current.arg }
-                    if (module != null) documentsByModule[module.id] = backend.documents(module.id)
+                    if (module != null) { val freshDocuments = backend.documents(module.id); documentsByModule[module.id] = freshDocuments; saveCachedDocuments(prefs, module.id, freshDocuments) }
                 }
                 if (showResult) snackbarHostState.showSnackbar("Study data refreshed.")
             } catch (error: Exception) {
@@ -328,12 +331,17 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
     fun ensureCatalogue(force: Boolean = false) {
         if (demo) return
         if (!backend.configured) return
-        if (catalogueLoaded && !force) return
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("catalogue_cache_time", 0L)
+        if (catalogueLoaded && !force && cacheAge < 6L * 60L * 60L * 1000L) return
         run {
-            colleges = backend.colleges()
-            qualifications = backend.qualifications()
-            allModules = backend.allModules()
+            val freshColleges = backend.colleges()
+            val freshQualifications = backend.qualifications()
+            val freshModules = backend.allModules()
+            colleges = freshColleges
+            qualifications = freshQualifications
+            allModules = freshModules
             catalogueLoaded = true
+            saveCachedCatalogue(prefs, freshColleges, freshQualifications, freshModules)
         }
     }
 
@@ -366,6 +374,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
         if (!folderContents.containsKey(folder.id)) {
             loadCachedFolderContents(prefs, folder.id)?.let { folderContents[folder.id] = it }
         }
+        if (folderContents.containsKey(folder.id) && cacheIsFresh) return
         if (loadingFolders[folder.id] == true) return
         loadingFolders[folder.id] = true
         folderErrors.remove(folder.id)
@@ -389,12 +398,24 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
             )
             return
         }
-        if (documentsByModule.containsKey(module.id)) return
+        val cachedAt = prefs.getLong("documents_cache_time_" + module.id, 0L)
+        val cacheIsFresh = cachedAt > 0L && System.currentTimeMillis() - cachedAt < 12L * 60L * 60L * 1000L
+        if (documentsByModule.containsKey(module.id) && cacheIsFresh) return
+        if (!documentsByModule.containsKey(module.id)) {
+            loadCachedDocuments(prefs, module.id)?.let { documentsByModule[module.id] = it }
+        }
+        if (documentsByModule.containsKey(module.id) && cacheIsFresh) return
+        if (loadingDocuments[module.id] == true) return
+        loadingDocuments[module.id] = true
         scope.launch {
             try {
-                documentsByModule[module.id] = backend.documents(module.id)
+                val fresh = backend.documents(module.id)
+                documentsByModule[module.id] = fresh
+                saveCachedDocuments(prefs, module.id, fresh)
             } catch (e: Exception) {
-                message = errorMessage(e)
+                if (!documentsByModule.containsKey(module.id)) message = errorMessage(e)
+            } finally {
+                loadingDocuments.remove(module.id)
             }
         }
     }
@@ -1362,7 +1383,7 @@ fun HubApp(backend: Backend, callback: Pair<String, String>?, updateCheckRequest
                                 ModuleRecordScreen(
                                     module = module,
                                     documents = documentsByModule[module.id],
-                                    busy = busy,
+                                    busy = loadingDocuments[module.id] == true && documentsByModule[module.id] == null,
                                     online = online,
                                     downloadProgress = downloadProgress.toMap(),
                                     activeDownloads = activeDownloadIds.toSet(),
@@ -1518,6 +1539,111 @@ private fun saveCachedFolderContents(prefs: android.content.SharedPreferences, f
     contents.pdfs.forEach { pdfs.put(org.json.JSONObject().put("id", it.id).put("name", it.name).put("sizeBytes", it.sizeBytes).put("modifiedAt", it.modifiedAt)) }
     prefs.edit().putString("mega_folder_cache_" + folderId, org.json.JSONObject().put("folders", folders).put("pdfs", pdfs).toString())
         .putLong("folder_cache_time_" + folderId, System.currentTimeMillis()).apply()
+}
+
+private data class CachedCatalogue(
+    val colleges: List<College>,
+    val qualifications: List<Qualification>,
+    val modules: List<Module>
+)
+
+private fun loadCachedCatalogue(prefs: android.content.SharedPreferences): CachedCatalogue? {
+    return try {
+    val raw = prefs.getString("catalogue_cache_v1", null) ?: return null
+    val root = org.json.JSONObject(raw)
+    val collegesJson = root.optJSONArray("colleges") ?: return null
+    val qualificationsJson = root.optJSONArray("qualifications") ?: return null
+    val modulesJson = root.optJSONArray("modules") ?: return null
+    val colleges = (0 until collegesJson.length()).map { i ->
+        val row = collegesJson.getJSONObject(i)
+        College(row.getString("id"), row.getString("name"))
+    }
+    val qualifications = (0 until qualificationsJson.length()).map { i ->
+        val row = qualificationsJson.getJSONObject(i)
+        Qualification(
+            row.getString("id"), row.getString("title"), row.optString("description"),
+            row.optBoolean("published"), row.optString("collegeId"), row.optString("qualificationCode"),
+            row.optString("level"), if (row.isNull("academicYear")) null else row.optInt("academicYear"),
+            row.optString("officialUrl")
+        )
+    }
+    val modules = (0 until modulesJson.length()).map { i ->
+        val row = modulesJson.getJSONObject(i)
+        Module(
+            row.getString("id"), row.getString("title"), row.optString("code"), row.optString("description"),
+            row.optBoolean("published"), if (row.isNull("credits")) null else row.optInt("credits"),
+            if (row.isNull("nqfLevel")) null else row.optInt("nqfLevel"), row.optString("semester"),
+            if (row.isNull("academicYear")) null else row.optInt("academicYear"),
+            row.optString("officialUrl"), row.optString("qualificationId")
+        )
+    }
+    CachedCatalogue(colleges, qualifications, modules)
+    } catch (_: Exception) { null }
+}
+
+private fun saveCachedCatalogue(
+    prefs: android.content.SharedPreferences,
+    colleges: List<College>,
+    qualifications: List<Qualification>,
+    modules: List<Module>
+) {
+    val collegeRows = org.json.JSONArray()
+    colleges.forEach { collegeRows.put(org.json.JSONObject().put("id", it.id).put("name", it.name)) }
+    val qualificationRows = org.json.JSONArray()
+    qualifications.forEach { item ->
+        qualificationRows.put(org.json.JSONObject()
+            .put("id", item.id).put("title", item.title).put("description", item.description)
+            .put("published", item.published).put("collegeId", item.collegeId)
+            .put("qualificationCode", item.qualificationCode).put("level", item.level)
+            .put("academicYear", item.academicYear ?: org.json.JSONObject.NULL).put("officialUrl", item.officialUrl))
+    }
+    val moduleRows = org.json.JSONArray()
+    modules.forEach { item ->
+        moduleRows.put(org.json.JSONObject()
+            .put("id", item.id).put("title", item.title).put("code", item.code)
+            .put("description", item.description).put("published", item.published)
+            .put("credits", item.credits ?: org.json.JSONObject.NULL).put("nqfLevel", item.nqfLevel ?: org.json.JSONObject.NULL)
+            .put("semester", item.semester).put("academicYear", item.academicYear ?: org.json.JSONObject.NULL)
+            .put("officialUrl", item.officialUrl).put("qualificationId", item.qualificationId))
+    }
+    val payload = org.json.JSONObject().put("colleges", collegeRows)
+        .put("qualifications", qualificationRows).put("modules", moduleRows)
+    prefs.edit().putString("catalogue_cache_v1", payload.toString())
+        .putLong("catalogue_cache_time", System.currentTimeMillis()).apply()
+}
+
+private fun loadCachedDocuments(
+    prefs: android.content.SharedPreferences,
+    moduleId: String
+): List<Document>? {
+    return try {
+    val raw = prefs.getString("documents_cache_" + moduleId, null) ?: return null
+    val rows = org.json.JSONArray(raw)
+    (0 until rows.length()).map { i ->
+        val row = rows.getJSONObject(i)
+        Document(
+            row.getString("id"), row.getString("title"), row.optString("description"),
+            row.optBoolean("published"), row.optString("category", "Other Study Materials"),
+            if (row.isNull("academicYear")) null else row.optInt("academicYear"), row.optString("semester")
+        )
+    }
+    } catch (_: Exception) { null }
+}
+
+private fun saveCachedDocuments(
+    prefs: android.content.SharedPreferences,
+    moduleId: String,
+    documents: List<Document>
+) {
+    val rows = org.json.JSONArray()
+    documents.forEach { item ->
+        rows.put(org.json.JSONObject().put("id", item.id).put("title", item.title)
+            .put("description", item.description).put("published", item.published)
+            .put("category", item.category).put("academicYear", item.academicYear ?: org.json.JSONObject.NULL)
+            .put("semester", item.semester))
+    }
+    prefs.edit().putString("documents_cache_" + moduleId, rows.toString())
+        .putLong("documents_cache_time_" + moduleId, System.currentTimeMillis()).apply()
 }
 
 private fun sampleDriveModules(): List<DriveModuleFolder> = listOf(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -23,13 +24,16 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
     val context = LocalContext.current
     val featuredId = Regex("(?:v=|youtu\\.be/|embed/)([A-Za-z0-9_-]{11})")
         .find(featuredVideoUrl)?.groupValues?.get(1)
+    var featuredLoading by remember(featuredId) { mutableStateOf(featuredId != null) }
+    var latestLoading by remember { mutableStateOf(true) }
 
     PageHeader("PerfectZA · UNISA Student Videos", "Watch study guidance, assignment support and exam preparation from the PerfectZA channel.")
 
     if (featuredId != null) {
         Text("FEATURED VIDEO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Box(Modifier.fillMaxWidth().height(230.dp)) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(230.dp),
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
@@ -38,7 +42,14 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
                     settings.allowContentAccess = false
                     settings.allowFileAccess = false
                     webChromeClient = WebChromeClient()
-                    webViewClient = WebViewClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                            featuredLoading = true
+                        }
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            featuredLoading = false
+                        }
+                    }
                     val html = """
                         <!doctype html><html><head>
                         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -55,6 +66,8 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
                 }
             }
         )
+        if (featuredLoading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
         OutlinedButton(onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$featuredId")))
         }, modifier = Modifier.fillMaxWidth()) { Text("Open featured video on YouTube") }
@@ -62,15 +75,23 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
 
     Text("LATEST UPLOADS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Text("Browse the newest videos from the PerfectZA channel.", style = MaterialTheme.typography.bodySmall)
+    Box(Modifier.fillMaxWidth().height(560.dp)) {
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(560.dp),
+        modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = true
                 webChromeClient = WebChromeClient()
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                        latestLoading = true
+                    }
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        latestLoading = false
+                    }
+                }
                 loadUrl(PERFECTZA_VIDEOS, mapOf("Referer" to "https://www.youtube.com/"))
             }
         },
@@ -78,5 +99,7 @@ fun YoutubeHubScreen(featuredVideoUrl: String, onOpenChannel: () -> Unit) {
             if (view.url != PERFECTZA_VIDEOS) view.loadUrl(PERFECTZA_VIDEOS, mapOf("Referer" to "https://www.youtube.com/"))
         }
     )
+    if (latestLoading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+    }
     OutlinedButton(onClick = onOpenChannel, modifier = Modifier.fillMaxWidth()) { Text("Open PerfectZA on YouTube") }
 }
