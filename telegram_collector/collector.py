@@ -194,6 +194,10 @@ def publish_progress(totals, phase, groups_total=0, groups_processed=0, current_
         "review_queued": totals["review_queued"],
         "skipped": totals["duplicate_content_skipped"] + totals["irrelevant_skipped"] + totals["unsupported"] + totals["too_large"],
         "groups_left": totals.get("groups_left", 0),
+        "modules_total": totals.get("modules_total_planned", 0),
+        "modules_processed": totals.get("modules_processed", 0),
+        "modules_remaining": max(0, totals.get("modules_total_planned", 0) - totals.get("modules_processed", 0)),
+        "current_module": totals.get("current_module", ""),
         "chats_deleted": totals.get("chats_deleted", 0),
         "failed": totals["failed"],
         "auto_continue": bool(auto_continue),
@@ -552,6 +556,12 @@ async def main():
         "groups_completed": 0,
         "groups_join_failed": 0,
         "groups_total_planned": 0,
+        "modules_total_planned": 0,
+        "modules_processed": 0,
+        "modules_remaining": 0,
+        "current_module": "",
+        "module_group_map": {},
+        "module_completed_group_ids": set(),
         "groups_left": 0,
         "chats_deleted": 0,
         "documents_found": 0,
@@ -794,20 +804,63 @@ async def main():
                     return [], result, refreshed_groups, refreshed_control, refreshed_ids
                 print("This batch produced no active group dialogs; continuing to the next selected batch.")
 
-        if CANDIDATE_MODE:
-            selected_candidates = supabase_request(
+        async def refresh_module_progress_for_batch(batch_groups):
+            """Publish unique module counts for the currently selected Telegram batch."""
+            batch_chat_ids = {str(dialog.id) for dialog in batch_groups}
+            rows = supabase_request(
                 "GET", "telegram_group_candidates",
                 params={
-                    "select": "group_title",
+                    "select": "module_code,telegram_chat_id,group_title",
                     "is_selected": "eq.true",
                     "link_status": "eq.found",
                     "user_confirmed_join_at": "not.is.null",
                 },
             )
-            totals["groups_total_planned"] = sum(
-                1 for row in selected_candidates
-                if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+            module_group_map = {}
+            for row in rows:
+                code = str(row.get("module_code") or "").strip().upper()
+                chat_id = str(row.get("telegram_chat_id") or "").strip()
+                exact_match = re.search(
+                    r"\\[\\s*100(?:\\.0+)?\\s*%\\s*match\\s*\\]",
+                    str(row.get("group_title") or ""), re.IGNORECASE,
+                )
+                if code and chat_id in batch_chat_ids and exact_match:
+                    module_group_map.setdefault(code, set()).add(chat_id)
+            totals["module_group_map"] = module_group_map
+            totals["modules_total_planned"] = len(module_group_map)
+            completed_ids = totals.setdefault("module_completed_group_ids", set())
+            totals["modules_processed"] = sum(
+                1 for ids in module_group_map.values() if ids and ids.issubset(completed_ids)
             )
+            totals["modules_remaining"] = max(
+                0, totals["modules_total_planned"] - totals["modules_processed"]
+            )
+
+        if CANDIDATE_MODE:
+            selected_candidates = supabase_request(
+                "GET", "telegram_group_candidates",
+                params={
+                    "select": "module_code,telegram_chat_id,group_title",
+                    "is_selected": "eq.true",
+                    "link_status": "eq.found",
+                    "user_confirmed_join_at": "not.is.null",
+                },
+            )
+            exact_selected = [
+                row for row in selected_candidates
+                if re.search(r"\[\s*100(?:\.0+)?\s*%\s*match\s*\]", str(row.get("group_title") or ""), re.IGNORECASE)
+            ]
+            totals["groups_total_planned"] = len(exact_selected)
+            module_group_map = {}
+            for row in exact_selected:
+                code = str(row.get("module_code") or "").strip().upper()
+                chat_id = str(row.get("telegram_chat_id") or "").strip()
+                if code and chat_id:
+                    module_group_map.setdefault(code, set()).add(chat_id)
+            totals["module_group_map"] = module_group_map
+            totals["modules_total_planned"] = len(module_group_map)
+            totals["modules_processed"] = 0
+            totals["modules_remaining"] = len(module_group_map)
             if not control.get("enabled", True):
                 update_collection_control(
                     run_requested=False,
@@ -817,6 +870,7 @@ async def main():
                 )
                 return
             selected_groups, prepare_result, active_groups, control, selected_ids = await prepare_candidate_batch()
+            await refresh_module_progress_for_batch(selected_groups)
             print("Selected module groups prepared for temporary document access: " + str(prepare_result))
             if not selected_groups:
                 if prepare_result.get("paused"):
@@ -1025,6 +1079,9 @@ async def main():
             group_access_denied = False
             group_downloaded_count = 0
             update_telegram_group(group_id, "scanning", 0)
+            totals["current_module"] = next(
+                (code for code, ids in totals.get("module_group_map", {}).items() if group_id in ids), ""
+            )
             publish_progress(totals, "scanning_group", len(selected_groups), totals["groups_completed"], title)
 
             state_checkpointed = False
@@ -1340,7 +1397,18 @@ async def main():
                 print(f"Telegram group cleanup: {lifecycle}")
             if not module_paused:
                 totals["groups_completed"] += 1
+            if CANDIDATE_MODE and not module_paused and not module_cancelled and (not scan_interrupted or group_access_denied):
+                totals.setdefault("module_completed_group_ids", set()).add(group_id)
+                completed_ids = totals["module_completed_group_ids"]
+                totals["modules_processed"] = sum(
+                    1 for code, ids in totals.get("module_group_map", {}).items()
+                    if ids and ids.issubset(completed_ids)
+                )
+                totals["modules_remaining"] = max(0, totals.get("modules_total_planned", 0) - totals["modules_processed"])
             phase = "group_cancelled" if module_cancelled else ("group_paused" if module_paused else ("group_completed" if not scan_interrupted else "group_error"))
+            totals["current_module"] = next(
+                (code for code, ids in totals.get("module_group_map", {}).items() if group_id in ids), ""
+            )
             publish_progress(totals, phase, len(selected_groups), totals["groups_scanned"], title)
             clear_group_cancel_request(group_id)
             ACTIVE_GROUPS.discard(title)
@@ -1400,6 +1468,7 @@ async def main():
                 break
 
             selected_groups, next_batch, active_groups, control, selected_ids = await prepare_candidate_batch()
+            await refresh_module_progress_for_batch(selected_groups)
             totals["groups_discovered"] = len(active_groups)
             if not selected_groups:
                 print("All selected Telegram module groups have been processed.")
