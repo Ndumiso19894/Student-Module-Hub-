@@ -1,5 +1,6 @@
 name: Student Module Hub - Telegram document collector
 # Queue safety cleanup: process selected Telegram group exits without restarting discovery.
+# Resume queued catalogue work after verifying MEGA1-MEGA9 connectivity (2026-12-29).
 
 on:
   push:
