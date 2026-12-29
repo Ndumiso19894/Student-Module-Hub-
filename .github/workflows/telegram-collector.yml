@@ -185,6 +185,10 @@ jobs:
           MEGA6_PASSWORD: ${{ secrets.MEGA6_PASSWORD }}
           MEGA7_EMAIL: ${{ secrets.MEGA7_EMAIL }}
           MEGA7_PASSWORD: ${{ secrets.MEGA7_PASSWORD }}
+          MEGA8_EMAIL: ${{ secrets.MEGA8_EMAIL }}
+          MEGA8_PASSWORD: ${{ secrets.MEGA8_PASSWORD }}
+          MEGA9_EMAIL: ${{ secrets.MEGA9_EMAIL }}
+          MEGA9_PASSWORD: ${{ secrets.MEGA9_PASSWORD }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         shell: bash
@@ -281,6 +285,8 @@ jobs:
           configure_mega_remote "mega5" "MEGA5_EMAIL" "MEGA5_PASSWORD" || echo "::warning::MEGA5 is unavailable; continuing with the remaining verified storage accounts."
           configure_mega_remote "mega6" "MEGA6_EMAIL" "MEGA6_PASSWORD" || echo "::warning::MEGA6 is unavailable; continuing with the remaining verified storage accounts."
           configure_mega_remote "mega7" "MEGA7_EMAIL" "MEGA7_PASSWORD" || echo "::warning::MEGA7 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega8" "MEGA8_EMAIL" "MEGA8_PASSWORD" || echo "::warning::MEGA8 is unavailable; continuing with the remaining verified storage accounts."
+          configure_mega_remote "mega9" "MEGA9_EMAIL" "MEGA9_PASSWORD" || echo "::warning::MEGA9 is unavailable; continuing with the remaining verified storage accounts."
           rclone listremotes
           
       - name: Install Python dependencies
