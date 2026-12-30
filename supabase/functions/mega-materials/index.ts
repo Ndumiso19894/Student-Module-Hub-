@@ -54,7 +54,7 @@ function encodeMegaFilePath(path: string, account: MegaAccount): string {
   return account + "_path_" + btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function decodeMegaFilePath(value: string): { path: string; account: MegaAccount } | null {
-  const match = /^(mega(?:[2-9])?)_path_([A-Za-z0-9_-]{8,240})$/.exec(value);
+  const match = /^(mega(?:[2-9])?)_path_([A-Za-z0-9_-]{8,2048})$/.exec(value);
   if (!match) return null;
   try {
     const encoded = match[2].replace(/-/g, "+").replace(/_/g, "/");
