@@ -162,10 +162,10 @@ async function getMegaFile(fileId: string, folderId?: string): Promise<{ file: a
   const pathRef = decodeMegaFilePath(fileId);
   const reference = nodeRef || pathRef;
   if (!reference) throw new Error("Invalid MEGA document reference.");
-  const { root } = await getLibraryRoot(reference.account);
+  const { root, storage } = await getLibraryRoot(reference.account);
   const file = "nodeId" in reference
     ? findNode(root, reference.nodeId)
-    : root && (await getStorage(reference.account)).navigate(MEGA_LIBRARY_ROOT + "/" + reference.path);
+    : storage.navigate(MEGA_LIBRARY_ROOT + "/" + reference.path);
   if (!file || file.directory) {
     throw new Error("File not found in the selected MEGA library.");
   }
