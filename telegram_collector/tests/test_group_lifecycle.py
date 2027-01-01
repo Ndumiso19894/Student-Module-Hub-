@@ -273,6 +273,42 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(join.await_args.kwargs["batch_size"], 2)
         self.assertFalse(join.await_args.kwargs["leave_after"])
 
+    async def test_deleted_chat_candidate_is_invalidated_without_join_attempt(self):
+        class JoinMustNotRunClient(FakeClient):
+            async def get_entity(self, _chat_id):
+                raise AssertionError("deleted chat candidate must not be joined")
+
+        db = FakeSupabase()
+        db.group["lifecycle_status"] = "chat_deleted"
+        db.group["chat_deleted_at"] = "2026-01-01T00:00:00+00:00"
+        db.candidate.update({
+            "id": "candidate-deleted",
+            "telegram_chat_id": "123",
+            "group_title": "TMS3731: Teaching Social Sciences [100% match]",
+            "invite_link": "https://t.me/+ExpiredInvite",
+            "membership_status": "not_member",
+            "is_selected": True,
+            "user_confirmed_join_at": "2026-01-01T00:00:00+00:00",
+        })
+
+        result = await join_selected(JoinMustNotRunClient(), db, leave_after=False)
+
+        self.assertEqual(result["selected"], 0)
+        self.assertEqual(result["errors"], 0)
+        self.assertTrue(any(
+            table == "telegram_group_candidates"
+            and payload.get("link_status") == "invalid"
+            and payload.get("membership_status") == "left"
+            and payload.get("is_selected") is False
+            for table, payload, _ in db.patches
+        ))
+        self.assertTrue(any(
+            table == "telegram_groups"
+            and payload.get("is_active") is False
+            and payload.get("is_selected") is False
+            for table, payload, _ in db.patches
+        ))
+
     async def test_join_selection_is_limited_to_ten_candidates(self):
         class EmptyClient:
             pass
