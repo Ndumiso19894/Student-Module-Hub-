@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const path=location.pathname.replace(/\/+$/,"").split("/").pop();
   if(path!=="admin" && path!=="admin.html") return;
   const db=window.scholentraDb;
+  const cache=window.ScholentraStudyCache;
+  let verifiedAdminId="";
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const el=(id)=>document.getElementById(id);
   const state={section:"menu",query:"",busy:false,qualifications:[],colleges:[],modules:[],telegramTab:"search"};
@@ -48,12 +50,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function navigate(actionName){if(actionName==="insights"){location.href="admin-insights.html";return;}if(actionName==="menu"){await dashboard();return;}if(actionName==="exit"){location.href="index.html";return;}if(actionName==="telegram"){state.telegramTab="search";}try{await adminAction(actionName);}catch(e){note(e.message||"Action failed.",true);}}
 
   // Expanded administration centre: these controls mirror the existing Android admin backend.
+  function showMetrics(metrics,target){
+    if(!target)return;
+    target.innerHTML=(metrics||[]).map(x=>'<div>'+esc(x.label)+'<strong>'+esc(x.error?'—':x.count??0)+'</strong></div>').join("");
+  }
+  function offlineDashboard(metrics){
+    root.innerHTML='<div class="smh-admin"><header class="smh-admin-head"><div><span class="smh-admin-kicker">SCHOLENTRA · ADMINISTRATION</span><h1>Administrator overview</h1><p>Offline copy · last saved on this device. Reconnect to refresh live information.</p></div></header><section class="smh-admin-panel"><h2>Last saved system overview</h2><div class="smh-admin-stats">'+(metrics||[]).map(x=>'<div>'+esc(x.label)+'<strong>'+esc(x.error?'—':x.count??0)+'</strong></div>').join("")+'</div><p class="smh-muted">Management actions are unavailable while offline. No changes have been sent to the server.</p></section></div>';
+  }
   async function dashboard(){
-    frame("Administration overview","Your control centre is ready. Live figures are loading in the background.",'<section class="smh-admin-panel"><h2>System overview</h2><p id="smh-admin-loading">Opening administration tools…</p><div id="smh-admin-metrics" class="smh-admin-stats"></div></section><section class="smh-admin-panel"><h2>Management areas</h2><div class="smh-admin-menu">'+menu.map(x=>'<button class="smh-admin-card" data-action="'+x[3]+'"><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></button>').join("")+'</div></section>');
+    const cached=verifiedAdminId&&cache?await cache.get("admin-overview:"+verifiedAdminId):null;
+    frame("Administration overview",cached?"Showing saved figures while live figures refresh.":"Your control centre is ready. Live figures are loading in the background.",'<section class="smh-admin-panel"><h2>System overview</h2><p id="smh-admin-loading">'+(cached?"Last saved figures · refreshing…":"Opening administration tools…")+'</p><div id="smh-admin-metrics" class="smh-admin-stats"></div></section><section class="smh-admin-panel"><h2>Management areas</h2><div class="smh-admin-menu">'+menu.map(x=>'<button class="smh-admin-card" data-action="'+x[3]+'"><strong>'+esc(x[1])+'</strong><span>'+esc(x[2])+'</span></button>').join("")+'</div></section>');
+    if(cached)showMetrics(cached,el("smh-admin-metrics"));
     const specs=[["profiles","Student accounts"],["qualifications","Qualifications"],["modules","UNISA catalogue modules"],["documents","Catalogue-linked documents"],["storage_accounts","Storage destinations"],["telegram_worker_jobs","Telegram jobs"],["study_planner_tasks","Planner tasks"],["community_posts","Community discussions"]];
     const jobs=specs.map(async ([table,label])=>{try{const r=await db.from(table).select("id",{count:"exact",head:true});return {label,count:r.count,error:r.error?.message};}catch(e){return {label,error:e.message};}});
     jobs.push((async()=>{try{const r=await db.from("telegram_collection_control").select("last_run_status,last_run_summary").eq("id",1).maybeSingle();return {label:"Telegram collector",count:r.data?.last_run_status||"Unknown",detail:r.data?.last_run_summary||"",error:r.error?.message};}catch(e){return {label:"Telegram collector",error:e.message};}})());
-    Promise.all(jobs).then(metrics=>{const target=el("smh-admin-metrics"),loading=el("smh-admin-loading");if(!target||!root.contains(target))return;if(loading)loading.textContent="Overview updated.";target.innerHTML=metrics.map(x=>'<div>'+esc(x.label)+'<strong>'+(x.error?'—':esc(x.count??0))+'</strong>'+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+'</div>').join("");}).catch(()=>{const loading=el("smh-admin-loading");if(loading)loading.textContent="Live figures are temporarily unavailable. Management tools remain available.";});
+    Promise.all(jobs).then(async metrics=>{const target=el("smh-admin-metrics"),loading=el("smh-admin-loading");if(!target||!root.contains(target))return;if(loading)loading.textContent="Overview updated.";showMetrics(metrics,target);if(verifiedAdminId&&cache)await cache.set("admin-overview:"+verifiedAdminId,metrics.map(x=>({label:x.label,count:x.count,error:x.error})));}).catch(()=>{const loading=el("smh-admin-loading");if(loading)loading.textContent="Live figures are temporarily unavailable. Showing the last saved figures where available.";});
   }
   async function importer(){
     try{
@@ -168,6 +179,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     await action(actionName);
   }
 
-  async function init(){if(!db){root.textContent="Secure account service unavailable.";return;}const {data,error}=await db.auth.getSession();if(error||!data.session){location.href="account.html?next=admin";return;}const role=await db.from("profiles").select("role").eq("id",data.session.user.id).maybeSingle();if(role.error||role.data?.role!=="admin"){root.innerHTML='<div class="smh-admin"><h1>Administrator access required</h1><p>Your account does not have the administrator role.</p></div>';return;}dashboard();}
+  async function init(){
+    const lastAdminId=localStorage.getItem("scholentra-last-admin-id")||"";
+    let session=null;
+    try{if(db?.auth){const auth=await db.auth.getSession();session=auth.data?.session||null;}}catch(_){}
+    if(!session){
+      const cached=lastAdminId&&cache?await cache.get("admin-overview:"+lastAdminId):null;
+      if(cached){offlineDashboard(cached);return;}
+      if(!navigator.onLine){root.innerHTML='<div class="smh-admin"><h1>Administrator view unavailable offline</h1><p>Open the admin panel while connected once to save an offline overview on this device.</p></div>';return;}
+      location.href="account.html?next=admin";return;
+    }
+    const role=await db.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+    if(role.error){
+      const cached=cache?await cache.get("admin-overview:"+session.user.id):null;
+      if(cached){offlineDashboard(cached);return;}
+      root.innerHTML='<div class="smh-admin"><h1>Administrator verification unavailable</h1><p>Reconnect to verify administrator access. No cached overview is available yet.</p></div>';return;
+    }
+    if(role.data?.role!=="admin"){root.innerHTML='<div class="smh-admin"><h1>Administrator access required</h1><p>Your account does not have the administrator role.</p></div>';return;}
+    verifiedAdminId=session.user.id;localStorage.setItem("scholentra-last-admin-id",verifiedAdminId);dashboard();
+  }
+  window.addEventListener("online",()=>{if(verifiedAdminId&&root.querySelector("#smh-admin-metrics"))dashboard();});
   init();
 });
