@@ -12,16 +12,18 @@ document.addEventListener("DOMContentLoaded",async function(){
  async function renderSavedLibrary(){
   const savedHost=document.getElementById("saved-module-list"),historyHost=document.getElementById("preview-history-list");
   if(!savedHost||!historyHost)return;
+  const savedKey="planner-saved-modules:"+session.user.id,historyKey="planner-preview-history:"+session.user.id;
+  const drawSaved=rows=>{if(!rows?.length)savedHost.innerHTML='<p class="assistant-note">No bookmarked modules yet. Use the star on any module card to save it here.</p>';else savedHost.innerHTML='<h3>Bookmarked modules</h3><ul>'+rows.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_name||x.module_code)+'">'+esc(x.module_name||x.module_code||"Saved module")+'</a></li>').join("")+'</ul>';};
+  const drawHistory=rows=>{if(!rows?.length)historyHost.innerHTML='<h3>Recent PDF previews</h3><p class="assistant-note">PDFs you preview will appear here.</p>';else historyHost.innerHTML='<h3>Recent PDF previews</h3><ul>'+rows.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_code)+'&file='+encodeURIComponent(x.external_file_id)+'">'+esc(x.file_name||"PDF document")+'</a><small> · '+esc(x.module_code||"Module")+' · '+esc(new Date(x.viewed_at).toLocaleDateString())+'</small></li>').join("")+'</ul>';};
+  const cachedSaved=readLocal(savedKey),cachedHistory=readLocal(historyKey);
+  if(cachedSaved)drawSaved(cachedSaved);if(cachedHistory)drawHistory(cachedHistory);
+  if(!navigator.onLine){if(!cachedSaved)savedHost.innerHTML='<p class="assistant-note">Connect once to load your bookmarks.</p>';if(!cachedHistory)historyHost.innerHTML='<p class="assistant-note">Connect once to load preview history.</p>';return;}
   const [saved,history]=await Promise.all([
    db.from("student_saved_modules").select("folder_id,module_code,module_name,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(30),
    db.from("student_preview_history").select("external_file_id,file_name,module_code,folder_id,viewed_at").eq("user_id",session.user.id).order("viewed_at",{ascending:false}).limit(12)
   ]);
-  if(saved.error)savedHost.innerHTML='<p class="assistant-note">Saved modules are unavailable until the account library migration is applied.</p>';
-  else if(!saved.data?.length)savedHost.innerHTML='<p class="assistant-note">No bookmarked modules yet. Use the star on any module card to save it here.</p>';
-  else savedHost.innerHTML='<h3>Bookmarked modules</h3><ul>'+saved.data.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_name||x.module_code)+'">'+esc(x.module_name||x.module_code||"Saved module")+'</a></li>').join("")+'</ul>';
-  if(history.error)historyHost.innerHTML='<p class="assistant-note">Preview history is unavailable until the account library migration is applied.</p>';
-  else if(!history.data?.length)historyHost.innerHTML='<h3>Recent PDF previews</h3><p class="assistant-note">PDFs you preview will appear here.</p>';
-  else historyHost.innerHTML='<h3>Recent PDF previews</h3><ul>'+history.data.map(x=>'<li><a href="materials.html?folder='+encodeURIComponent(x.folder_id)+'&name='+encodeURIComponent(x.module_code)+'&file='+encodeURIComponent(x.external_file_id)+'">'+esc(x.file_name||"PDF document")+'</a><small> · '+esc(x.module_code||"Module")+' · '+esc(new Date(x.viewed_at).toLocaleDateString())+'</small></li>').join("")+'</ul>';
+  if(!saved.error){const rows=saved.data||[];writeLocal(savedKey,rows);drawSaved(rows);}else if(!cachedSaved)savedHost.innerHTML='<p class="assistant-note">Saved modules are temporarily unavailable.</p>';
+  if(!history.error){const rows=history.data||[];writeLocal(historyKey,rows);drawHistory(rows);}else if(!cachedHistory)historyHost.innerHTML='<p class="assistant-note">Preview history is temporarily unavailable.</p>';
  }
  let moduleFolders=null;
  function localDate(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);}
