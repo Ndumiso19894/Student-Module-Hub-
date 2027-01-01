@@ -20,6 +20,6 @@ self.addEventListener("fetch",event=>{
   return;
  }
  if(request.mode==="navigate"&&PUBLIC_PAGES.has(url.pathname)){
-  event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}return response;}).catch(()=>caches.match(request).then(hit=>hit||caches.match("./index.html"))));
+  event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}return response;}).catch(()=>caches.match(request).then(hit=>hit||(url.pathname==="/admin"?caches.match("./admin.html"):url.pathname==="/dashboard"?caches.match("./dashboard.html"):caches.match("./index.html")))));
  }
 });
