@@ -646,11 +646,21 @@ Deno.serve(async (req) => {
       const folderId = String(body.folder_id || "");
       const fileId = String(body.file_id || "");
       // Search results carry path-based references from the public MEGA index.
-      // Resolve the exact PDF within its parent folder; never load the module folder.
-      if (!decodeVirtualFolderId(folderId) ||
-          !/^mega(?:[2-9])?_path_[A-Za-z0-9_-]{8,2048}$/.test(fileId)) {
-        return json({ error: "Invalid PDF preview reference." }, 400);
-      }
+      // Verify the exact indexed path and parent folder before previewing one PDF.
+      const virtualFolder = decodeVirtualFolderId(folderId);
+      const fileRef = decodeMegaFilePath(fileId);
+      if (!virtualFolder || !fileRef) return json({ error: "Invalid PDF preview reference." }, 400);
+      const prefix = virtualFolder.moduleName +
+        (virtualFolder.relativePath ? "/" + virtualFolder.relativePath : "") + "/";
+      const { data: indexedFiles, error: indexError } = await admin.rpc("get_mega_folder_upload_index", {
+        p_relative_prefix: prefix,
+      });
+      if (indexError) return json({ error: "The selected study document could not be verified." }, 503);
+      const indexed = (Array.isArray(indexedFiles) ? indexedFiles : []).some((row: any) =>
+        String(row.relative_path || "") === fileRef.path &&
+        String(row.remote_path || "").startsWith(fileRef.account + ":")
+      );
+      if (!indexed) return json({ error: "This PDF is no longer available in the study library." }, 404);
       return await publicPdfPreview(fileId, folderId);
     }
 
