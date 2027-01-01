@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded",async function(){
  const db=window.scholentraDb,grid=document.getElementById("folder-grid"),status=document.getElementById("folder-status"),search=document.getElementById("folder-search"),crumbs=document.getElementById("folder-breadcrumbs"),title=document.getElementById("module-title"),subtitle=document.getElementById("module-subtitle"),count=document.getElementById("folder-count");
- const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",thumbnailEndpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E",params=new URLSearchParams(location.search);let session=null,stack=[],rootId=params.get("folder")||"",rootName=params.get("name")||"Module",activeUrl=null,activePreview=null,previewCanvas=null,renderStatus=null,visibleFileLimit=50,loadSequence=0;
+ const endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",thumbnailEndpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/drive-materials",apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E",params=new URLSearchParams(location.search);let session=null,stack=[],rootId=params.get("folder")||"",rootName=params.get("name")||"Module",activeUrl=null,activePreview=null,renderStatus=null,visibleFileLimit=50,loadSequence=0;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function size(n){n=Number(n||0);if(!n)return"Size unavailable";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]}
  async function call(action,payload){const headers={apikey:apiKey,"Content-Type":"application/json"};if(session)headers.Authorization="Bearer "+session.access_token;const r=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...(payload||{})})});if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||"The study library could not complete this request ("+r.status+").")}return r.json()}
@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded",async function(){
  await Promise.all(Array.from({length:Math.min(4,ranges.length)},()=>worker()));
  return new Blob(parts,{type:"application/pdf"});
 }
-function closePreview(){if(activePreview){activePreview.remove();activePreview=null;}if(previewCanvas){const stage=previewCanvas.parentElement;stage?.querySelectorAll(".pdf-preview-extra-page,.pdf-preview-page-label").forEach(node=>node.remove());const context=previewCanvas.getContext("2d");context&&context.clearRect(0,0,previewCanvas.width,previewCanvas.height);previewCanvas.width=0;previewCanvas.height=0;previewCanvas=null;}if(renderStatus)renderStatus.textContent="";renderStatus=null;if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=null;}
+function closePreview(){if(activePreview){activePreview.remove();activePreview=null;}if(renderStatus)renderStatus.textContent="";renderStatus=null;if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=null;}
 let pdfJsLoadPromise=null;
  function ensurePdfJs(){
   if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
@@ -56,25 +56,28 @@ let pdfJsLoadPromise=null;
   async function previewFile(id,name,fileSize,button){
  const folder=current(),card=button.closest(".study-file-card");
  closePreview();
- const panel=document.createElement("section");panel.className="document-preview document-preview-inline";panel.setAttribute("aria-label","Preview of "+name);
- panel.innerHTML='<div class="preview-head"><div><strong class="inline-preview-name"></strong><span></span></div><button class="button secondary small" type="button" data-close-inline-preview>Close preview</button></div><div class="pdf-render-stage"><p class="pdf-render-status" role="status">Preparing PDF preview…</p><canvas class="pdf-first-page" aria-label="Rendered first page of the PDF"></canvas></div>';
+ const panel=document.createElement("section");panel.className="document-preview document-preview-inline";panel.setAttribute("aria-label","Five-page preview of "+name);
+ panel.innerHTML='<div class="preview-head"><div><strong class="inline-preview-name"></strong><span>First five pages</span></div><button class="button secondary small" type="button" data-close-inline-preview>Close preview</button></div><div class="pdf-render-stage"><p class="pdf-render-status" role="status">Preparing PDF preview…</p><div class="pdf-preview-pages"></div></div>';
  panel.querySelector(".inline-preview-name").textContent=name;
- card.appendChild(panel);activePreview=panel;previewCanvas=panel.querySelector("canvas");renderStatus=panel.querySelector(".pdf-render-status");
- button.disabled=true;button.textContent="Loading…";status.textContent="Preparing the public preview…";
+ card.appendChild(panel);activePreview=panel;renderStatus=panel.querySelector(".pdf-render-status");
+ button.disabled=true;button.textContent="Loading…";status.textContent="Preparing the first five pages…";
  panel.querySelector("[data-close-inline-preview]").addEventListener("click",closePreview);
  try{
   await ensurePdfJs();
   const response=await fetch(endpoint,{method:"POST",headers:{apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify({action:"public_pdf_preview",file_id:id,folder_id:folder.id})});
   if(!response.ok){const detail=await response.json().catch(()=>({}));throw new Error(detail.error||"The preview could not be prepared ("+response.status+").");}
-  const blob=await response.blob(),data=await blob.arrayBuffer(),pdf=await window.pdfjsLib.getDocument({data}).promise,pageCount=Math.min(3,pdf.numPages),stage=previewCanvas.parentElement;
+  const data=await response.arrayBuffer(),pdf=await window.pdfjsLib.getDocument({data}).promise,pageCount=Math.min(5,pdf.numPages),pages=panel.querySelector(".pdf-preview-pages");
   for(let pageNumber=1;pageNumber<=pageCount;pageNumber++){
-   const page=await pdf.getPage(pageNumber),base=page.getViewport({scale:1}),maxWidth=Math.max(280,Math.min(1000,panel.clientWidth-36)),scale=Math.min(1.6,maxWidth/base.width),viewport=page.getViewport({scale}),outputScale=Math.min(window.devicePixelRatio||1,2);
-   let target=previewCanvas;
-   if(pageNumber>1){const label=document.createElement("p");label.className="pdf-preview-page-label";label.textContent="";label.hidden=true;stage.appendChild(label);target=document.createElement("canvas");target.className="pdf-preview-extra-page";target.setAttribute("aria-label","Rendered page "+pageNumber+" of PDF");stage.appendChild(target);}
-   target.dataset.pdfPage=String(pageNumber);target.width=Math.floor(viewport.width*outputScale);target.height=Math.floor(viewport.height*outputScale);target.style.width=Math.floor(viewport.width)+"px";target.style.height=Math.floor(viewport.height)+"px";
-   const context=target.getContext("2d",{alpha:false});context.setTransform(outputScale,0,0,outputScale,0,0);renderStatus.textContent="Preparing preview…";await page.render({canvasContext:context,viewport}).promise;
+   renderStatus.textContent="Rendering page "+pageNumber+" of "+pageCount+"…";
+   const page=await pdf.getPage(pageNumber),base=page.getViewport({scale:1}),maxWidth=Math.max(240,Math.min(1000,pages.clientWidth||panel.clientWidth-36)),scale=Math.min(1.6,maxWidth/base.width),viewport=page.getViewport({scale}),outputScale=Math.min(window.devicePixelRatio||1,2);
+   const sheet=document.createElement("section");sheet.className="pdf-preview-page";
+   const label=document.createElement("p");label.className="pdf-preview-page-label";label.textContent="Page "+pageNumber+" of "+pageCount;
+   const canvas=document.createElement("canvas");canvas.className="pdf-preview-canvas";canvas.setAttribute("aria-label","Page "+pageNumber+" of "+pageCount);
+   canvas.width=Math.floor(viewport.width*outputScale);canvas.height=Math.floor(viewport.height*outputScale);canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
+   sheet.append(label,canvas);pages.appendChild(sheet);
+   const context=canvas.getContext("2d",{alpha:false});context.setTransform(outputScale,0,0,outputScale,0,0);await page.render({canvasContext:context,viewport}).promise;
   }
-  renderStatus.textContent="Preview ready. Register or sign in to open the full document or download it.";
+  renderStatus.textContent="All "+pageCount+" preview page"+(pageCount===1?"":"s")+" are ready. Sign in to open or download the full document.";
   panel.scrollIntoView({behavior:"smooth",block:"nearest"});status.textContent="PDF preview ready.";
   if(db&&session){const tracked=await db.from("student_preview_history").insert({user_id:session.user.id,external_file_id:id,file_name:name,module_code:rootName,folder_id:folder.id});if(tracked.error)console.warn("PDF preview history could not be saved",tracked.error.message);}
   pdf.destroy();
