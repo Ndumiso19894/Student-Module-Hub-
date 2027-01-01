@@ -297,7 +297,7 @@ class TelegramLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["errors"], 0)
         self.assertTrue(any(
             table == "telegram_group_candidates"
-            and payload.get("link_status") == "invalid"
+            and payload.get("link_status") == "expired"
             and payload.get("membership_status") == "left"
             and payload.get("is_selected") is False
             for table, payload, _ in db.patches
