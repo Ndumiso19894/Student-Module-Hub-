@@ -18,12 +18,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/scholentra-home.css?v=4">
+  <link rel="stylesheet" href="assets/scholentra-home.css?v=5">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
   <script defer src="assets/supabase-client.js"></script>
   <script defer src="assets/site.js?v=9"></script>
   <script defer src="assets/global-search.js"></script>
-  <script defer src="assets/homepage.js?v=12"></script>
+  <script defer src="assets/homepage.js?v=13"></script>
   <script defer src="assets/unisa-important-dates.js?v=4"></script>
 </head>
 <body>
@@ -85,6 +85,59 @@
       </div>
       <p class="home-library-status" id="home-library-status" role="status">Loading recent module updates…</p>
       <div class="home-module-grid" id="home-module-grid" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="section feature-carousel-section" aria-labelledby="explore-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="kicker">Find what you need</span>
+          <h2 class="section-title" id="explore-heading">Explore Scholentra</h2>
+          <p class="section-desc">Browse student guides, practical how-to help and student services.</p>
+        </div>
+      </div>
+      <div class="feature-carousel" data-carousel="features" aria-label="Scholentra student resources" aria-roledescription="carousel">
+        <div class="feature-carousel-stage">
+          <article class="feature-slide is-active" data-slide aria-label="1 of 3">
+            <a class="feature-slide-image" href="/guide"><img src="assets/guide-images/guide-module-planning.jpg" alt="Study notes and a module plan" loading="lazy"></a>
+            <div class="feature-slide-copy">
+              <span class="feature-slide-tag">STUDENT GUIDE</span>
+              <h3>UNISA Student Guides</h3>
+              <p>Understand applications, registration, assignments and more with clear step-by-step guidance.</p>
+              <a class="feature-slide-link" href="/guide">Explore student guides <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="feature-slide" data-slide aria-label="2 of 3" aria-hidden="true" inert>
+            <a class="feature-slide-image" href="/unisa-how-to"><img src="assets/guide-images/guide-online-portals.jpg" alt="A student using an online study portal" loading="lazy"></a>
+            <div class="feature-slide-copy">
+              <span class="feature-slide-tag">STEP-BY-STEP HELP</span>
+              <h3>How-To Centre</h3>
+              <p>Find practical answers to common UNISA student questions and online study tasks.</p>
+              <a class="feature-slide-link" href="/unisa-how-to">Visit the How-To Centre <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="feature-slide" data-slide aria-label="3 of 3" aria-hidden="true" inert>
+            <a class="feature-slide-image" href="/student-services"><img src="assets/guide-images/guide-assignments.jpg" alt="Study materials prepared for an assignment" loading="lazy"></a>
+            <div class="feature-slide-copy">
+              <span class="feature-slide-tag">STUDENT SUPPORT</span>
+              <h3>Student Services</h3>
+              <p>Find academic guidance, assignment feedback and help with your study platform.</p>
+              <a class="feature-slide-link" href="/student-services">View student services <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+        <div class="feature-carousel-controls">
+          <div class="feature-carousel-dots" aria-label="Choose a resource">
+            <button type="button" data-slide-to aria-label="Show student guides" aria-pressed="true"></button>
+            <button type="button" data-slide-to aria-label="Show How-To Centre" aria-pressed="false"></button>
+            <button type="button" data-slide-to aria-label="Show student services" aria-pressed="false"></button>
+          </div>
+          <span class="feature-carousel-count" data-slide-count aria-live="polite">01 / 03</span>
+          <button type="button" class="feature-carousel-prev" data-carousel-prev aria-label="Previous resource">‹</button>
+          <button type="button" class="feature-carousel-next" data-carousel-next aria-label="Next resource">›</button>
+        </div>
+      </div>
     </div>
   </section>
 
