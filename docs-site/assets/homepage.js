@@ -40,17 +40,19 @@ document.addEventListener("DOMContentLoaded",async function(){
  function isAdminStorageFolder(folder){const name=String(folder?.name||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");return /^(?:telegram(?: imports?)?|gdrive(?: imports?)?|google drive(?: imports?)?|backup(?:s)?(?: .*)?|\.telegram collector private)$/.test(name)||name.startsWith(".telegram collector private ")||name.startsWith("student module hub");}
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function renderRecent(){let items=[];try{items=JSON.parse(localStorage.getItem("scholentra-recent-modules")||"[]")}catch(_){}if(!Array.isArray(items)||!items.length)return;const section=document.getElementById("recently-viewed"),list=document.getElementById("home-recent-list");if(!section||!list)return;list.innerHTML=items.slice(0,6).map(x=>'<a class="home-recent-item" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong><span>Open →</span></a>').join("");section.hidden=false}
+ var homeSearch=document.querySelector(".home-search");
+ if(homeSearch)homeSearch.addEventListener("submit",function(event){event.preventDefault();var query=document.getElementById("home-module-search").value.trim();if(!query)return;if(window.ScholentraGlobalSearch)window.ScholentraGlobalSearch.openWithQuery(query);});
  initGuideCarousel();
  renderRecent();
  if(!grid)return;
  try{
-  status.textContent="Loading the latest module updates…";
+  status.textContent="Loading study modules…";
   const response=await fetch("https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials",{method:"POST",headers:{apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify({action:"public_modules"})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Your module list could not be loaded.");
-  const folders=(data.folders||[]).filter(x=>x&&x.id&&x.name&&!isAdminStorageFolder(x)).sort((a,b)=>String(b.modifiedTime||"").localeCompare(String(a.modifiedTime||""))||a.name.localeCompare(b.name)).slice(0,6);
-  if(!folders.length){grid.innerHTML='<div class="home-library-empty"><strong>No modules are available yet.</strong><span>Open the full study library or contact support if you think something is missing.</span><a href="modules.html">Open study modules →</a></div>';status.textContent="Your account is connected.";return}
-  grid.innerHTML=folders.map(x=>'<a class="home-module-card" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong><span>'+(x.modifiedTime?'Updated '+esc(String(x.modifiedTime).slice(0,10)):'Recently added')+'</span><span class="home-module-link">Open module →</span></a>').join("");
-  status.textContent="Showing the latest updated modules. Preview up to five pages of each PDF without signing in.";
+  const folders=(data.folders||[]).filter(x=>x&&x.id&&x.name&&!isAdminStorageFolder(x)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,6);
+  if(!folders.length){grid.innerHTML='<div class="home-library-empty"><strong>No modules are available yet.</strong><span>Open the full study library or contact support if you think something is missing.</span><a href="modules.html">Open study modules →</a></div>';status.textContent="Study modules";return}
+  grid.innerHTML=folders.map(x=>'<a class="home-module-card" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong></a>').join("");
+  status.textContent="Explore available study modules.";
  }catch(e){status.textContent="The latest module updates could not be refreshed. "+e.message;grid.innerHTML='<div class="home-library-empty"><strong>Your study library is still available.</strong><span>Open the full module list to try again.</span><a href="modules.html">Browse all modules →</a></div>'}
 });
