@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  const session=await needAuth("downloads");if(!session)return;
  let items=[];try{items=JSON.parse(localStorage.getItem("scholentra-download-history")||"[]")}catch(_){}
  shell("YOUR STUDY SPACE","My downloads","Download history recorded on this browser.",'<div id="download-list" class="portal-list"></div><p class="portal-note">For privacy and compatibility, this list is stored on this device only. It does not represent a cloud backup of downloaded PDF files.</p>');
- document.getElementById("download-list").innerHTML=items.length?items.map(x=>'<div class="portal-row"><div><strong>'+esc(x.title)+'</strong></div><a href="'+esc(x.url||"modules.html")+">View</a></div>').join(""):"<p>No downloads have been recorded by this browser yet. Open a module and download a document to begin building your history.</p>";return;
+ document.getElementById("download-list").innerHTML=items.length?items.map(x=>'<div class="portal-row"><div><strong>'+esc(x.title)+'</strong></div><a href="'+esc(x.url||"modules.html")+'">View</a></div>').join(""):"<p>No downloads have been recorded by this browser yet. Open a module and download a document to begin building your history.</p>";return;
  }
  if(page==="dashboard.html"){
  const cache=window.ScholentraStudyCache;
