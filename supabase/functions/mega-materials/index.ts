@@ -630,22 +630,25 @@ Deno.serve(async (req) => {
     if (action === "public_search_documents") {
       return await searchPublicStudyDocuments(admin, String(body.query || ""), String(body.document_type || ""));
     }
-    if (action === "public_folder_contents" || action === "public_pdf_preview") {
+    if (action === "public_folder_contents") {
       const folderId = String(body.folder_id || "");
       const virtualFolder = decodeVirtualFolderId(folderId);
       if (!virtualFolder) return json({ error: "Public access is limited to recently updated modules." }, 403);
-      // Public previews are restricted to modules present in the collector's
-      // stored-upload index. Do not invoke a full nine-account MEGA scan here.
+      // Public folder browsing remains limited to the curated recent-module feed.
       const { data: recentModules, error: recentError } = await admin.rpc("get_module_recent_uploads");
       if (recentError) return json({ error: "Recent module access could not be verified." }, 503);
       const allowed = (Array.isArray(recentModules) ? recentModules : [])
         .some((row: any) => String(row.module_folder || "") === virtualFolder.moduleName);
       if (!allowed) return json({ error: "This module requires a student account. Sign in to browse the full module library." }, 403);
-      if (action === "public_folder_contents") {
-        return await folderContents(folderId, admin, body.force_refresh === true);
-      }
+      return await folderContents(folderId, admin, body.force_refresh === true);
+    }
+    if (action === "public_pdf_preview") {
+      const folderId = String(body.folder_id || "");
       const fileId = String(body.file_id || "");
-      if (!/^(mega(?:[2-9])?_[A-Za-z0-9_-]{8,30}|mega(?:[2-9])?_path_[A-Za-z0-9_-]{8,2048})$/.test(fileId)) {
+      // Search results carry path-based references from the public MEGA index.
+      // Resolve the exact PDF within its parent folder; never load the module folder.
+      if (!decodeVirtualFolderId(folderId) ||
+          !/^mega(?:[2-9])?_path_[A-Za-z0-9_-]{8,2048}$/.test(fileId)) {
         return json({ error: "Invalid PDF preview reference." }, 400);
       }
       return await publicPdfPreview(fileId, folderId);
