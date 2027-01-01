@@ -184,7 +184,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     let session=null;
     try{if(db?.auth){const auth=await db.auth.getSession();session=auth.data?.session||null;}}catch(_){}
     if(!session){
-      if(!navigator.onLine){root.innerHTML='<div class="smh-admin"><h1>Sign in required</h1><p>Reconnect and sign in to access the administrator area. Saved figures are only shown after your administrator session is recognised on this device.</p></div>';return;}
+      if(!navigator.onLine&&lastAdminId&&cache){
+        const cached=await cache.get("admin-overview:"+lastAdminId);
+        if(cached){offlineDashboard(cached);return;}
+      }
+      if(!navigator.onLine){root.innerHTML='<div class="smh-admin"><h1>Administrator view unavailable offline</h1><p>Sign in to the administrator area while connected once so this device can save a read-only offline overview.</p></div>';return;}
       location.href="account.html?next=admin";return;
     }
     const role=await db.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
