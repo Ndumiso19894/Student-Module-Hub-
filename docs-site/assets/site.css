@@ -463,3 +463,9 @@ input,select,textarea{border-color:#e8d9ad!important}
 .visual-feature-card>b,.home-feature-card b{color:#8b5700!important}
 .smh-admin-group,.smh-admin-head{border-color:#eee4c9!important}
 @media(max-width:860px){.nav-links{background:#fff!important;border-color:#eee4c9!important}.nav-links a{color:#59400b!important;border-color:#f3ead4!important}}
+
+/* Search PDF preview is rendered immediately below its selected result. */
+.search-inline-preview{display:grid;gap:8px;grid-column:1/-1;width:100%;margin:12px 0 0;padding:10px;border:1px solid #dfe6ee;border-radius:12px;background:#f8fafc;}
+.search-inline-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#203653;font-size:.88rem;}
+.search-inline-preview-head button{border:1px solid #d7e0e9;border-radius:7px;background:#fff;padding:6px 10px;color:#344b65;}
+.search-inline-preview iframe{display:block;width:100%;height:min(70vh,680px);border:0;border-radius:8px;background:#fff;}
