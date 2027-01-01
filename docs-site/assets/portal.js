@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded",async()=>{
  const root=document.getElementById("portal-content");if(!root)return;
- const rawPage=location.pathname.replace(/\/+$/,"").split("/").pop();const page=rawPage==="admin"?"admin.html":rawPage;const db=window.scholentraDb;
+ const rawPage=location.pathname.replace(/\/+$/,"").split("/").pop()||"index.html";const page=({dashboard:"dashboard.html",admin:"admin.html"})[rawPage]||rawPage;const db=window.scholentraDb;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const shell=(eyebrow,title,lead,body)=>{root.innerHTML='<div class="portal-head"><span class="kicker">'+eyebrow+'</span><h1>'+title+'</h1><p>'+lead+'</p></div>'+body};
  const card=(title,desc,href,label="Open")=>'<a class="portal-card" href="'+href+'"><span class="portal-card-arrow">↗</span><h3>'+title+'</h3><p>'+desc+'</p><strong>'+label+' →</strong></a>';
@@ -142,7 +142,6 @@ document.addEventListener("DOMContentLoaded",async()=>{
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshDashboard();});
  return;
  }
- if(page==="admin.html") return;
  if(page==="admin.html"){
  const session=await needAuth("admin");if(!session)return;const p=await db.from("profiles").select("role,display_name").eq("id",session.user.id).maybeSingle();if(p.error||p.data?.role!=="admin"){shell("RESTRICTED AREA","Administrator access required","Your account does not have the administrator role.","<p>Contact the platform administrator if you believe this is incorrect.</p>");return}
  shell("ADMINISTRATION","Website control centre","Read-only operational overview of existing Scholentra records.",'<div id="admin-status">Loading administration data…</div><div id="admin-grid" class="portal-grid"></div><section class="portal-section"><h2>Recent module requests</h2><div id="admin-requests" class="portal-list"></div></section><p class="portal-note">Administrative data is read using your authenticated Supabase account and existing row-level security. Sensitive storage credentials and Telegram sessions are never displayed here.</p>');
