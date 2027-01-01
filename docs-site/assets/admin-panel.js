@@ -184,9 +184,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     let session=null;
     try{if(db?.auth){const auth=await db.auth.getSession();session=auth.data?.session||null;}}catch(_){}
     if(!session){
-      const cached=lastAdminId&&cache?await cache.get("admin-overview:"+lastAdminId):null;
-      if(cached){offlineDashboard(cached);return;}
-      if(!navigator.onLine){root.innerHTML='<div class="smh-admin"><h1>Administrator view unavailable offline</h1><p>Open the admin panel while connected once to save an offline overview on this device.</p></div>';return;}
+      if(!navigator.onLine){root.innerHTML='<div class="smh-admin"><h1>Sign in required</h1><p>Reconnect and sign in to access the administrator area. Saved figures are only shown after your administrator session is recognised on this device.</p></div>';return;}
       location.href="account.html?next=admin";return;
     }
     const role=await db.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
@@ -198,6 +196,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(role.data?.role!=="admin"){root.innerHTML='<div class="smh-admin"><h1>Administrator access required</h1><p>Your account does not have the administrator role.</p></div>';return;}
     verifiedAdminId=session.user.id;localStorage.setItem("scholentra-last-admin-id",verifiedAdminId);dashboard();
   }
-  window.addEventListener("online",()=>{if(verifiedAdminId&&root.querySelector("#smh-admin-metrics"))dashboard();});
+  window.addEventListener("online",()=>init());
   init();
 });
