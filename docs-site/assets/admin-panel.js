@@ -197,5 +197,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     verifiedAdminId=session.user.id;localStorage.setItem("scholentra-last-admin-id",verifiedAdminId);dashboard();
   }
   window.addEventListener("online",()=>init());
+  window.setInterval(()=>{if(navigator.onLine&&root.querySelector("#smh-admin-metrics"))dashboard();},300000);
   init();
 });
