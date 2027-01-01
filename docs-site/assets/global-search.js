@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded",function(){
+function initGlobalSearch(){
   var endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials";
   var apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
   var db=window.scholentraDb,overlay=document.getElementById("global-search-overlay");
@@ -35,4 +35,5 @@ document.addEventListener("DOMContentLoaded",function(){
   if(new URLSearchParams(location.search).get("openSearch")==="1")open();
   var params=new URLSearchParams(location.search),autoFile=params.get("download_file");
   if(autoFile){var item={id:autoFile,folder_id:params.get("download_folder")||"",name:params.get("download_name")||"study-material.pdf",size:Number(params.get("download_size")||0)};params.delete("download_file");params.delete("download_folder");params.delete("download_name");params.delete("download_size");history.replaceState(history.state||{},"",location.pathname+(params.toString()?"?"+params.toString():"")+location.hash);open();downloadFile(item,null);}
-});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initGlobalSearch);else initGlobalSearch();
