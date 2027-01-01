@@ -550,24 +550,24 @@ async function publicPdfPreview(fileId: string, folderId: string): Promise<Respo
 
 function classifyPublicStudyFile(name: string): string {
   const value = String(name || "").toLowerCase().replace(/[_-]+/g, " ");
-  if (/study\\s*guide|learning\\s*guide/.test(value)) return "Study Guide";
-  if (/tutorial\\s*letter/.test(value)) return "Tutorial Letter";
-  if (/memorandum|\\bmemo\\b|marking\\s*guide|solutions?/.test(value)) return "Memorandum";
-  if (/assignment|\\bassmt\\b|\\btma\\b/.test(value)) return "Assignment";
-  if (/examination|\\bexam\\b|question\\s*paper|past\\s*paper|\\beqp\\b/.test(value)) return "Examination";
-  if (/textbook|prescribed\\s*book|\\bbook\\b/.test(value)) return "Textbook";
+  if (/study\s*guide|learning\s*guide/.test(value)) return "Study Guide";
+  if (/tutorial\s*letter/.test(value)) return "Tutorial Letter";
+  if (/memorandum|\bmemo\b|marking\s*guide|solutions?/.test(value)) return "Memorandum";
+  if (/assignment|\bassmt\b|\btma\b/.test(value)) return "Assignment";
+  if (/examination|\bexam\b|question\s*paper|past\s*paper|\beqp\b/.test(value)) return "Examination";
+  if (/textbook|prescribed\s*book|\bbook\b/.test(value)) return "Textbook";
   return "Other";
 }
 
 async function searchPublicStudyDocuments(admin: any, rawQuery: string, rawType: string): Promise<Response> {
-  const query = String(rawQuery || "").trim().toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").slice(0, 100);
+  const query = String(rawQuery || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").slice(0, 100);
   if (query.length < 2) return json({ error: "Enter a module code, module name or document keyword." }, 400);
   const allowedTypes = new Set(["", "Study Guide", "Tutorial Letter", "Assignment", "Examination", "Memorandum", "Textbook", "Other"]);
   const type = allowedTypes.has(rawType) ? rawType : "";
   const aliases: Record<string, string> = {
     previous: "exam", past: "exam", old: "exam", papers: "exam", paper: "exam",
     question: "exam", questions: "exam", examination: "exam", examinations: "exam", eqp: "exam",
-    guides: "guide", textbooks: "textbook", books: "book", memos: "memo", memorandums: "memorandum",
+    guides: "guide", textbooks: "book", textbook: "book", books: "book", memos: "memo", memorandums: "memorandum",
     assignments: "assignment", tutorials: "tutorial", letters: "letter",
   };
   const tokens = [...new Set(query.split(" ").filter((part) => part.length >= 2).map((part) => aliases[part] || part))].slice(0, 5);
@@ -583,9 +583,9 @@ async function searchPublicStudyDocuments(admin: any, rawQuery: string, rawType:
   }
   const unique = new Map<string, any>();
   for (const row of Array.isArray(data) ? data : []) {
-    const path = String(row.relative_path || "").replace(/^\\/+|\\/+$/g, "");
+    const path = String(row.relative_path || "").replace(/^\/+|\/+$/g, "");
     const parts = path.split("/").filter(Boolean);
-    if (parts.length < 2 || !/\\.pdf$/i.test(parts[parts.length - 1])) continue;
+    if (parts.length < 2 || !/\.pdf$/i.test(parts[parts.length - 1])) continue;
     const moduleName = parts[0];
     const fileName = parts[parts.length - 1];
     const category = classifyPublicStudyFile(fileName);
@@ -614,7 +614,6 @@ async function searchPublicStudyDocuments(admin: any, rawQuery: string, rawType:
   ).slice(0, 100);
   return json({ results, count: results.length, query, type, source: "public_study_library_index" });
 }
-
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
