@@ -134,6 +134,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }catch(_){if(saved)render(saved.profile||{},saved.requests||[],true);}
  }
  window.addEventListener("online",refreshDashboard);
+ window.setInterval(()=>{if(document.visibilityState==="visible")refreshDashboard();},300000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshDashboard();});
  return;
  }
