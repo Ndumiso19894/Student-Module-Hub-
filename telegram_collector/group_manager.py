@@ -626,6 +626,49 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
             "last_error": "Skipped automatically: only exact 100% module matches may be joined.",
         }, {"id": f"eq.{row['id']}"})
     rows = exact_matches
+
+    # A previous scan may have deleted/removed a Telegram chat while leaving
+    # an old selected candidate row behind. Never attempt to rejoin a tombstoned
+    # chat: invalidate that stale invite and let catalogue discovery find a
+    # current group instead.
+    candidate_chat_ids = sorted({
+        str(row.get("telegram_chat_id"))
+        for row in rows
+        if row.get("telegram_chat_id")
+    })
+    deleted_chat_ids = set()
+    if candidate_chat_ids:
+        group_rows = supabase_request(
+            "GET", "telegram_groups",
+            params={
+                "select": "telegram_chat_id,is_active,lifecycle_status,chat_deleted_at",
+                "telegram_chat_id": "in.(" + ",".join(candidate_chat_ids) + ")",
+            },
+        )
+        deleted_chat_ids = {
+            str(group.get("telegram_chat_id"))
+            for group in group_rows
+            if group.get("lifecycle_status") == "chat_deleted" or group.get("chat_deleted_at")
+        }
+    if deleted_chat_ids:
+        stale_rows = [row for row in rows if str(row.get("telegram_chat_id") or "") in deleted_chat_ids]
+        stale_ids = [str(row["id"]) for row in stale_rows]
+        if stale_ids:
+            detail = "This Telegram chat was previously confirmed deleted; stale invite excluded. Fresh catalogue discovery is required."
+            supabase_request("PATCH", "telegram_group_candidates", {
+                "link_status": "invalid",
+                "membership_status": "left",
+                "is_selected": False,
+                "last_error": detail,
+                "last_checked_at": now_iso(),
+            }, {"id": "in.(" + ",".join(stale_ids) + ")"})
+        supabase_request("PATCH", "telegram_groups", {
+            "is_active": False,
+            "is_selected": False,
+        }, {"telegram_chat_id": "in.(" + ",".join(sorted(deleted_chat_ids)) + ")"})
+        rows = [row for row in rows if str(row.get("telegram_chat_id") or "") not in deleted_chat_ids]
+        print(f"Excluded {len(stale_rows)} selected candidate(s) linked to deleted Telegram chats; fresh discovery will replace them.")
+
     if not rows:
         return {
             "selected": len(lower_matches),
