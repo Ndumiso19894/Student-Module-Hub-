@@ -320,3 +320,10 @@
 .document-preview-inline canvas{display:block;max-width:100%;height:auto!important;background:#fff;box-shadow:0 2px 12px rgba(20,35,61,.12);}
 .document-preview-inline .pdf-preview-extra-page{margin-top:8px;}
 @media(max-width:600px){.document-preview-inline{margin-top:12px}.document-preview-inline .preview-head{align-items:flex-start;padding:10px}.document-preview-inline .pdf-render-stage{padding:8px;}}
+
+/* Render every preview page in order inside the selected document card. */
+.document-preview-inline .pdf-render-stage{display:block;max-height:78vh;overflow:auto;padding:12px;}
+.document-preview-inline .pdf-preview-pages{display:grid;justify-items:center;gap:18px;width:100%;}
+.document-preview-inline .pdf-preview-page{display:grid;justify-items:center;gap:7px;width:100%;}
+.document-preview-inline .pdf-preview-page-label{margin:0;color:#64748b;font-size:.72rem;font-weight:700;}
+.document-preview-inline .pdf-preview-canvas{display:block;max-width:100%;height:auto!important;background:#fff;box-shadow:0 2px 12px rgba(20,35,61,.12);}
