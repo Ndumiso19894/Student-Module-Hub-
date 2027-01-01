@@ -1,7 +1,7 @@
-const CACHE="scholentra-static-v53";
+const CACHE="scholentra-static-v54";
 const CORE=[
  "./","./index.html","./guide.html","./student-services.html","./unisa-how-to.html",
- "./student-assistant.html","./dashboard.html","./admin.html","./assets/site.css?v=5","./assets/interior-redesign.css?v=1","./assets/study-library.css?v=16","./assets/study-cache.js?v=1","./assets/materials.js?v=30","./assets/modules.js?v=17","./assets/site-redesign.css?v=22","./assets/visual-refresh.css?v=3",
+ "./student-assistant.html","./dashboard.html","./admin.html","./assets/site.css?v=5","./assets/interior-redesign.css?v=1","./assets/study-library.css?v=16","./assets/study-cache.js?v=1","./assets/materials.js?v=30","./assets/modules.js?v=18","./assets/site-redesign.css?v=22","./assets/visual-refresh.css?v=3",
  "./assets/student-tools.css?v=1","./assets/site.js?v=10","./assets/portal.js?v=10","./assets/admin-panel.js?v=7","./assets/study-cache.js?v=3","./assets/study-planner.js?v=10","./study-planner.html","./assets/portal.css","./assets/admin-panel.css?v=3","./assets/supabase-client.js","./assets/global-search.js","./assets/student-assistant.js?v=1","./assets/study-space.js?v=1","./assets/admin-insights.js?v=2","./assets/unisa-important-dates.css?v=3","./assets/unisa-important-dates.js?v=3","./assets/library-actions.js?v=1","./assets/related-materials.js?v=1","./assets/student-tools.css?v=4",
  "./assets/unisa-important-dates.css?v=1","./assets/unisa-important-dates.js?v=1","./assets/brand-mark.svg","./assets/guide-images/guide-applications.jpg",
  "./assets/guide-images/guide-admission.jpg","./assets/guide-images/guide-registration.jpg",
