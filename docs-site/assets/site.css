@@ -471,3 +471,15 @@ input,select,textarea{border-color:#e8d9ad!important}
 .search-inline-preview iframe{display:block;width:100%;height:min(70vh,680px);border:0;border-radius:8px;background:#fff;}
 
 .search-result{flex-wrap:wrap;}.search-inline-preview{flex:0 0 100%;min-width:0;box-sizing:border-box;}
+
+/* Five-page PDF previews rendered directly below their search result. */
+.search-result{flex-wrap:wrap;}
+.search-inline-preview{flex:0 0 100%;min-width:0;box-sizing:border-box;display:grid;gap:10px;margin:12px 0 0;padding:10px;border:1px solid #dfe6ee;border-radius:12px;background:#f8fafc;}
+.search-inline-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#203653;font-size:.88rem;}
+.search-inline-preview-head>div{display:grid;gap:3px;}
+.search-inline-preview-head span,.search-inline-preview-status{color:#64748b;font-size:.72rem;}
+.search-inline-preview-head button{border:1px solid #d7e0e9;border-radius:7px;background:#fff;padding:6px 10px;color:#344b65;}
+.search-inline-preview-pages{display:grid;justify-items:center;gap:18px;max-height:72vh;overflow:auto;padding:4px;}
+.search-inline-preview-page{display:grid;justify-items:center;gap:7px;width:100%;}
+.search-inline-preview-page-label{margin:0;color:#64748b;font-size:.72rem;font-weight:700;}
+.search-inline-preview-canvas{display:block;max-width:100%;height:auto!important;background:#fff;box-shadow:0 2px 12px rgba(20,35,61,.12);}
