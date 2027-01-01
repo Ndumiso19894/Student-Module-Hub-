@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const form=document.getElementById("profile-form");
   form.addEventListener("submit",async e=>{e.preventDefault();const display_name=document.getElementById("profile-name").value.trim();const status=document.getElementById("profile-status");if(!navigator.onLine||!db||!userId){status.textContent="Reconnect to the internet to save profile changes.";return;}const savedResult=await db.from("profiles").update({display_name}).eq("id",userId);status.textContent=savedResult.error?savedResult.error.message:"Profile updated.";if(!savedResult.error){saved={...(saved||{}),profile:{...(saved?.profile||{}),display_name},requests:saved?.requests||[]};if(cache)await cache.set("student-dashboard:"+userId,saved);}});
  };
- if(saved)render(saved.profile||{},saved.requests||[],true);
+ if(saved)render(saved.profile||{},saved.requests||[],!navigator.onLine);
  try{if(db?.auth){const auth=await db.auth.getSession();session=auth.data?.session||null;}}catch(_){}
  if(session?.user){userId=session.user.id;localStorage.setItem("scholentra-last-student-id",userId);if(!saved)render({},[],false);refreshDashboard();}
  else if(!saved){location.href="account.html?next=dashboard";return;}
