@@ -1117,7 +1117,7 @@ async def main():
                     try:
                         md5_value, sha256_value = await asyncio.to_thread(file_hashes, local_file)
                         async with state_lock:
-                            already_known = md5_value in known_md5 or sha256_value in known_sha256
+                            already_known = (md5_value in known_md5 or sha256_value in known_sha256) and not STORAGE_ROUTER.enabled
                         if already_known:
                             outcomes[message_id] = ("duplicate", None)
                             continue
