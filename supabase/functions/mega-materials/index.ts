@@ -560,25 +560,17 @@ function classifyPublicStudyFile(name: string): string {
 }
 
 async function searchPublicStudyDocuments(admin: any, rawQuery: string, rawType: string): Promise<Response> {
-  const query = String(rawQuery || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").slice(0, 100);
+  const query = String(rawQuery || "").trim().slice(0, 100);
   if (query.length < 2) return json({ error: "Enter a module code, module name or document keyword." }, 400);
   const allowedTypes = new Set(["", "Study Guide", "Tutorial Letter", "Assignment", "Examination", "Memorandum", "Textbook", "Other"]);
   const type = allowedTypes.has(rawType) ? rawType : "";
-  const aliases: Record<string, string> = {
-    previous: "exam", past: "exam", old: "exam", papers: "exam", paper: "exam",
-    question: "exam", questions: "exam", examination: "exam", examinations: "exam", eqp: "exam",
-    guides: "guide", textbooks: "book", textbook: "book", books: "book", memos: "memo", memorandums: "memorandum",
-    assignments: "assignment", tutorials: "tutorial", letters: "letter",
-  };
-  const tokens = [...new Set(query.split(" ").filter((part) => part.length >= 2).map((part) => aliases[part] || part))].slice(0, 5);
-  if (!tokens.length) return json({ error: "Enter a more specific search term." }, 400);
-  let request = admin.from("telegram_document_storage")
-    .select("relative_path,remote_path,file_size_bytes,uploaded_at,created_at")
-    .eq("upload_status", "stored");
-  for (const token of tokens) request = request.ilike("relative_path", "%" + token + "%");
-  const { data, error } = await request.order("uploaded_at", { ascending: false }).limit(600);
+  const { data, error } = await admin.rpc("search_public_mega_documents", {
+    search_text: query,
+    document_type: type,
+    result_limit: 100,
+  });
   if (error) {
-    console.error("Public study-material search failed", error);
+    console.error("Smart public study-material search failed", error);
     return json({ error: "Study-material search is temporarily unavailable." }, 503);
   }
   const unique = new Map<string, any>();
@@ -586,33 +578,33 @@ async function searchPublicStudyDocuments(admin: any, rawQuery: string, rawType:
     const path = String(row.relative_path || "").replace(/^\/+|\/+$/g, "");
     const parts = path.split("/").filter(Boolean);
     if (parts.length < 2 || !/\.pdf$/i.test(parts[parts.length - 1])) continue;
-    const moduleName = parts[0];
-    const fileName = parts[parts.length - 1];
-    const category = classifyPublicStudyFile(fileName);
-    if (type && category !== type) continue;
     const accountMatch = /^(mega(?:[2-9])?):/.exec(String(row.remote_path || ""));
     if (!accountMatch) continue;
     const account = accountMatch[1] as MegaAccount;
     const key = path.toLowerCase();
     const previous = unique.get(key);
     const stamp = row.uploaded_at || row.created_at || "";
-    if (!previous || String(stamp) > String(previous.modifiedTime || "")) {
+    if (!previous || Number(row.relevance || 0) > Number(previous.relevance || 0)) {
+      const moduleName = parts[0];
       const parentPath = parts.slice(1, -1).join("/");
       unique.set(key, {
         id: encodeMegaFilePath(path, account),
         folder_id: encodeVirtualFolderId(moduleName, parentPath),
-        name: fileName,
+        name: parts[parts.length - 1],
         module_name: moduleName,
-        category,
+        category: String(row.document_category || "Other"),
         size: Number(row.file_size_bytes || 0),
         modifiedTime: stamp ? new Date(stamp).toISOString() : "",
+        relevance: Number(row.relevance || 0),
       });
     }
   }
   const results = [...unique.values()].sort((a, b) =>
-    String(b.modifiedTime).localeCompare(String(a.modifiedTime)) || a.name.localeCompare(b.name)
+    Number(b.relevance || 0) - Number(a.relevance || 0) ||
+    String(b.modifiedTime).localeCompare(String(a.modifiedTime)) ||
+    a.name.localeCompare(b.name)
   ).slice(0, 100);
-  return json({ results, count: results.length, query, type, source: "public_study_library_index" });
+  return json({ results, count: results.length, query, type, smart: true, source: "public_study_library_index" });
 }
 
 Deno.serve(async (req) => {
