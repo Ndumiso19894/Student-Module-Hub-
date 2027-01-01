@@ -149,6 +149,9 @@ class StorageRouterTests(unittest.TestCase):
             "id": "record",
             "storage_account_id": "m4",
             "remote_path": "mega4:student-module-hub/a.pdf",
+            "relative_path": "a.pdf",
+            "file_name": "a.pdf",
+            "file_size_bytes": 10,
             "upload_status": "stored",
         }
         calls = []
