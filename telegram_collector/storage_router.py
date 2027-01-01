@@ -189,7 +189,7 @@ class StorageRouter:
             "GET",
             "telegram_document_storage",
             params={
-                "select": "id,storage_account_id,remote_path,upload_status",
+                "select": "id,storage_account_id,remote_path,relative_path,file_name,file_size_bytes,md5,upload_status",
                 "sha256": f"eq.{sha256}",
                 "limit": "1",
             },
@@ -209,7 +209,41 @@ class StorageRouter:
         """Upload once to a stable destination; retries reuse the original destination."""
         existing = self._existing_record(sha256)
         if existing and existing.get("upload_status") == "stored":
-            return {"stored": False, "duplicate": True, "remote_path": existing.get("remote_path")}
+            if str(existing.get("relative_path") or "") == str(relative_path):
+                return {"stored": False, "duplicate": True, "remote_path": existing.get("remote_path")}
+            mapped = self.supabase_request(
+                "GET", "telegram_document_locations",
+                params={"select": "remote_path", "sha256": f"eq.{sha256}",
+                        "relative_path": f"eq.{relative_path}", "limit": "1"},
+            )
+            if mapped:
+                return {"stored": False, "duplicate": True, "remote_path": mapped[0].get("remote_path")}
+            source_path = str(existing.get("remote_path") or "")
+            source_remote = source_path.split(":", 1)[0] + ":" if ":" in source_path else ""
+            if source_remote not in {"mega4:", "mega5:", "mega6:", "mega7:", "mega8:", "mega9:"}:
+                raise RuntimeError("Existing duplicate is not stored on an approved MEGA account; refusing an unsafe copy.")
+            account = self._choose_account(file_size)
+            requested = PurePosixPath(relative_path)
+            remote_folder = str(PurePosixPath(account["root"]) / requested.parent)
+            self.run_rclone("mkdir", remote_folder)
+            destination = str(PurePosixPath(account["root"]) / requested)
+            probe = self.run_rclone("lsjson", destination, check=False)
+            if probe.returncode == 0 and (probe.stdout or "").strip() not in {"", "[]"}:
+                raise RuntimeError("The destination filename already exists but has no matching module-location record; refusing to overwrite it.")
+            self.run_rclone("copyto", source_path, destination)
+            location_payload = {
+                "sha256": sha256, "relative_path": str(relative_path),
+                "remote_path": destination, "storage_account_id": account["id"],
+                "file_name": str(PurePosixPath(relative_path).name),
+                "file_size_bytes": int(file_size), "md5": md5,
+            }
+            self.supabase_request(
+                "POST", "telegram_document_locations", location_payload,
+                {"on_conflict": "sha256,relative_path"},
+                "resolution=ignore-duplicates,return=minimal",
+            )
+            print(f"Reused existing MEGA object for additional module folder: {relative_path}")
+            return {"stored": True, "duplicate": False, "reused": True, "remote_path": destination}
 
         if existing:
             account_id = existing.get("storage_account_id")
