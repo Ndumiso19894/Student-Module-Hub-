@@ -9,6 +9,14 @@ document.addEventListener("DOMContentLoaded",function(){
   if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(error){console.warn("Scholentra offline support could not start.",error);});}
   var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
   var home=page===""||page==="index.html";
+  // Apply the shared interior design to every page except the intentionally preserved homepage.
+  if(!home&&!document.querySelector('link[data-interior-redesign]')){
+    var interiorStyle=document.createElement("link");
+    interiorStyle.rel="stylesheet";
+    interiorStyle.href="assets/interior-redesign.css?v=1";
+    interiorStyle.setAttribute("data-interior-redesign","");
+    document.head.appendChild(interiorStyle);
+  }
   var nav=document.querySelector(".nav-links");
   var toggle=document.querySelector(".menu-toggle");
   if(nav){
