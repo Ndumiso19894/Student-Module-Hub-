@@ -469,3 +469,5 @@ input,select,textarea{border-color:#e8d9ad!important}
 .search-inline-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#203653;font-size:.88rem;}
 .search-inline-preview-head button{border:1px solid #d7e0e9;border-radius:7px;background:#fff;padding:6px 10px;color:#344b65;}
 .search-inline-preview iframe{display:block;width:100%;height:min(70vh,680px);border:0;border-radius:8px;background:#fff;}
+
+.search-result{flex-wrap:wrap;}.search-inline-preview{flex:0 0 100%;min-width:0;box-sizing:border-box;}
