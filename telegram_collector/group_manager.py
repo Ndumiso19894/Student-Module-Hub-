@@ -656,7 +656,7 @@ async def join_selected(client, supabase_request, leave_after: bool = True, batc
         if stale_ids:
             detail = "This Telegram chat was previously confirmed deleted; stale invite excluded. Fresh catalogue discovery is required."
             supabase_request("PATCH", "telegram_group_candidates", {
-                "link_status": "invalid",
+                "link_status": "expired",
                 "membership_status": "left",
                 "is_selected": False,
                 "last_error": detail,
