@@ -308,3 +308,5 @@
 .material-search-result>a:hover,.material-request-link:hover{text-decoration:underline}
 #module-status[hidden]{display:none!important}
 @media(max-width:650px){.advanced-material-search{padding:16px;margin:18px 0 22px}.material-search-form{grid-template-columns:minmax(0,1fr);gap:9px}.material-search-form input,.material-search-form select,.material-search-form button{height:46px;min-height:46px}.material-search-result{align-items:flex-start;flex-wrap:wrap}.material-search-result-copy{flex:1 1 calc(100% - 58px)}.material-search-result>a{margin-left:55px}.material-search-result-copy span{line-height:1.45}}
+
+.study-search-submit{border:0!important;border-radius:8px!important;background:#203653!important;color:#fff!important;padding:10px 17px!important;font-size:.88rem!important;font-weight:650;white-space:nowrap}.study-search-submit:hover{background:#304d70!important}@media(max-width:480px){.study-search-row{padding:0 9px;gap:7px}.study-search-submit{padding:9px 11px!important}}
