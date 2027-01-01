@@ -1,5 +1,10 @@
 name: Publish Scholentra Android download
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-scholentra-android.yml
   workflow_run:
     workflows:
       - Build Scholentra Android APK and verify package integrity
@@ -12,15 +17,19 @@ permissions:
   actions: read
 jobs:
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      SOURCE_RUN_ID: ${{ github.event_name == 'push' && '53158776092' || github.event.workflow_run.id }}
+      SOURCE_RUN_NUMBER: ${{ github.event_name == 'push' && '53158776092' || github.event.workflow_run.run_number }}
+      SOURCE_COMMIT: ${{ github.event_name == 'push' && '3d0938605c8daf334659436ca4200562f5fafad6' || github.event.workflow_run.head_sha }}
     steps:
       - name: Download signed APK artifact
         uses: actions/download-artifact@v4
         with:
           name: Student-Module-Hub-release-apk
           path: apk
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Confirm APK exists
         id: apk
@@ -35,9 +44,9 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: scholentra-android-${{ github.event.workflow_run.run_number }}
-          name: Scholentra Android build ${{ github.event.workflow_run.run_number }}
-          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          tag_name: scholentra-android-${{ env.SOURCE_RUN_NUMBER }}
+          name: Scholentra Android build ${{ env.SOURCE_RUN_NUMBER }}
+          target_commitish: ${{ env.SOURCE_COMMIT }}
           generate_release_notes: true
           files: ${{ steps.apk.outputs.path }}
         env:
