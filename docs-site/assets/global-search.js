@@ -1,7 +1,7 @@
 function initGlobalSearch(){
   var endpoint="https://kcejjvrbuuynwxobafzg.supabase.co/functions/v1/mega-materials";
   var apiKey="sb_publishable_TdjOedpSvAJMas-yNuateA_SdqpIf7E";
-  var db=window.scholentraDb,overlay=document.getElementById("global-search-overlay");
+  var db=window.scholentraDb,overlay=document.getElementById("global-search-overlay"),pdfJsLoadPromise=null;
   if(!overlay)return;
   var form=document.getElementById("global-search-form"),status=document.getElementById("global-search-status"),results=document.getElementById("global-search-results"),previewUrl=null,activePreview=null,activeController=null;
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -15,12 +15,33 @@ function initGlobalSearch(){
   overlay.addEventListener("click",function(e){if(e.target===overlay)close();});
 
   async function publicCall(action,payload,signal){var response=await fetch(endpoint,{method:"POST",signal:signal,headers:{apikey:apiKey,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action},payload||{}))});if(!response.ok){var err=await response.json().catch(function(){return {};});throw new Error(err.error||"The study library could not complete this request ("+response.status+").");}return response;}
+  function ensurePdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(pdfJsLoadPromise)return pdfJsLoadPromise;pdfJsLoadPromise=new Promise(function(resolve,reject){var script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";script.async=true;script.onload=function(){if(!window.pdfjsLib){reject(new Error("PDF rendering library could not be initialised."));return;}window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve(window.pdfjsLib);};script.onerror=function(){pdfJsLoadPromise=null;reject(new Error("PDF rendering library could not be loaded. Check your connection and try again."));};document.head.appendChild(script);});return pdfJsLoadPromise;}
   async function previewFile(item,button){
-    closePreview();if(button){button.disabled=true;button.textContent="Loading…";}status.textContent="Preparing the selected PDF preview…";
-    try{var response=await publicCall("public_pdf_preview",{file_id:item.id,folder_id:item.folder_id});var blob=await response.blob();previewUrl=URL.createObjectURL(blob);
-      var host=document.createElement("section");host.className="search-inline-preview";host.innerHTML='<div class="search-inline-preview-head"><strong></strong><button type="button" data-close-search-preview>Close preview</button></div><iframe title="Study document preview"></iframe>';
-      host.querySelector("strong").textContent=item.name;host.querySelector("iframe").src=previewUrl;button.closest(".search-result").appendChild(host);activePreview=host;host.querySelector("[data-close-search-preview]").addEventListener("click",closePreview);host.scrollIntoView({behavior:"smooth",block:"nearest"});status.textContent="PDF preview ready.";
-    }catch(e){status.textContent=e.message;}finally{if(button){button.disabled=false;button.textContent="Preview";}}
+    closePreview();if(button){button.disabled=true;button.textContent="Loading…";}status.textContent="Preparing the first five pages of the selected PDF…";
+    try{
+      await ensurePdfJs();
+      var response=await publicCall("public_pdf_preview",{file_id:item.id,folder_id:item.folder_id});
+      var data=await response.arrayBuffer(),pdf=await window.pdfjsLib.getDocument({data:data}).promise,pageCount=Math.min(5,pdf.numPages);
+      var host=document.createElement("section");host.className="search-inline-preview";
+      host.innerHTML='<div class="search-inline-preview-head"><div><strong></strong><span>First five pages</span></div><button type="button" data-close-search-preview>Close preview</button></div><p class="search-inline-preview-status" role="status">Preparing pages…</p><div class="search-inline-preview-pages"></div>';
+      host.querySelector("strong").textContent=item.name;
+      var result=button.closest(".search-result");result.appendChild(host);activePreview=host;
+      host.querySelector("[data-close-search-preview]").addEventListener("click",closePreview);
+      var pageBox=host.querySelector(".search-inline-preview-pages"),pageStatus=host.querySelector(".search-inline-preview-status");
+      for(var pageNumber=1;pageNumber<=pageCount;pageNumber++){
+        pageStatus.textContent="Rendering page "+pageNumber+" of "+pageCount+"…";
+        var page=await pdf.getPage(pageNumber),base=page.getViewport({scale:1}),maxWidth=Math.max(240,Math.min(1000,pageBox.clientWidth||result.clientWidth-24)),scale=Math.min(1.6,maxWidth/base.width),viewport=page.getViewport({scale:scale}),outputScale=Math.min(window.devicePixelRatio||1,2);
+        var sheet=document.createElement("section");sheet.className="search-inline-preview-page";
+        var label=document.createElement("p");label.className="search-inline-preview-page-label";label.textContent="Page "+pageNumber+" of "+pageCount;
+        var canvas=document.createElement("canvas");canvas.className="search-inline-preview-canvas";canvas.setAttribute("aria-label","Page "+pageNumber+" of "+pageCount);
+        canvas.width=Math.floor(viewport.width*outputScale);canvas.height=Math.floor(viewport.height*outputScale);canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
+        sheet.append(label,canvas);pageBox.appendChild(sheet);
+        var context=canvas.getContext("2d",{alpha:false});context.setTransform(outputScale,0,0,outputScale,0,0);await page.render({canvasContext:context,viewport:viewport}).promise;
+      }
+      pageStatus.textContent="All "+pageCount+" preview pages are ready. Sign in to download the full document.";
+      host.scrollIntoView({behavior:"smooth",block:"nearest"});status.textContent="PDF preview ready.";pdf.destroy();
+    }catch(e){status.textContent=e.message;if(activePreview){var p=activePreview.querySelector(".search-inline-preview-status");if(p)p.textContent="Could not render this PDF: "+e.message;}}
+    finally{if(button){button.disabled=false;button.textContent="Preview";}}
   }
   function getSession(){return db&&db.auth?db.auth.getSession().then(function(r){return r.data&&r.data.session||null;}).catch(function(){return null;}):Promise.resolve(null);}
   function accountForDownload(item){var u=new URL("/account.html",location.origin);u.searchParams.set("next","download");u.searchParams.set("download_file",item.id);u.searchParams.set("download_folder",item.folder_id);u.searchParams.set("download_name",item.name);u.searchParams.set("download_size",String(item.size||0));location.href=u.pathname+u.search;}
