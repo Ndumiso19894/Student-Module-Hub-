@@ -1,0 +1,87 @@
+/* Scholentra unified interior design system. Homepage is intentionally excluded. */
+:root{color-scheme:light;--navy:#10243d;--navy-2:#193653;--navy-3:#294b6b;--ink:#1d2b3d;--muted:#66768a;--muted-light:#8a98a9;--paper:#f4f7fa;--line:#dfe6ed;--accent:#315f85;--accent-soft:#eaf1f6;--green:#397354;--red:#a64b4b;--shadow:0 12px 34px rgba(16,36,61,.07);--radius:16px;--serif:'Source Serif 4',Georgia,serif;--sans:'DM Sans',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+html{scroll-padding-top:84px}body:not(.home-page){background:var(--paper)!important;color:var(--ink)!important;font-family:var(--sans)!important;line-height:1.65}
+body:not(.home-page) ::selection{background:#d6e4ef;color:var(--navy)}
+body:not(.home-page) :focus-visible{outline:3px solid #6f91ad!important;outline-offset:3px}
+body:not(.home-page) .site-header{position:sticky!important;top:0;background:rgba(16,36,61,.98)!important;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.1)!important;box-shadow:0 5px 22px rgba(16,36,61,.12)!important;backdrop-filter:blur(16px)}
+body:not(.home-page) .site-header .nav-wrap{min-height:68px!important;height:68px!important}
+body:not(.home-page) .site-header .brand,body:not(.home-page) .site-header .brand>span:not(.brand-mark){color:#fff!important}
+body:not(.home-page) .site-header .brand-mark{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.24)!important;color:#fff!important;border-radius:12px!important}
+body:not(.home-page) .site-header .menu-toggle{border-color:rgba(255,255,255,.24)!important;background:transparent!important}
+body:not(.home-page) .site-header .menu-toggle span{background:#fff!important}
+body:not(.home-page) .site-header .nav-links{background:#10243d!important;border-color:rgba(255,255,255,.12)!important}
+body:not(.home-page) .site-header .nav-links a{color:#d9e3ed!important;border-color:rgba(255,255,255,.1)!important}
+body:not(.home-page) .site-header .nav-links a:hover,body:not(.home-page) .site-header .nav-links a[aria-current=page]{color:#fff!important}
+body:not(.home-page) .site-header .nav-links a[aria-current=page]:after{background:#a9c1d4!important}
+body:not(.home-page) .site-header .nav-cta,body:not(.home-page) .button,body:not(.home-page) .tool-primary,body:not(.home-page) .guide-slide-cta{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important;box-shadow:none!important;border-radius:10px!important}
+body:not(.home-page) .site-header .nav-cta{background:#fff!important;color:var(--navy)!important;border-color:#fff!important}
+body:not(.home-page) .button:hover,body:not(.home-page) .tool-primary:hover{background:var(--navy-2)!important;border-color:var(--navy-2)!important;transform:translateY(-1px)}
+body:not(.home-page) .button.secondary,body:not(.home-page) .tool-secondary,body:not(.home-page) .outline-button{background:#fff!important;color:var(--navy)!important;border:1px solid #cbd6e0!important;box-shadow:none!important;border-radius:10px!important}
+body:not(.home-page) .button:disabled,body:not(.home-page) button:disabled{opacity:.55}
+body:not(.home-page) main{color:var(--ink)}
+body:not(.home-page) main h1,body:not(.home-page) main h2,body:not(.home-page) main h3{color:var(--navy)!important;letter-spacing:-.02em}
+body:not(.home-page) main h1{font:600 clamp(2.1rem,5vw,3.55rem)/1.08 var(--serif)!important;margin:10px 0 15px}
+body:not(.home-page) main h2{font:600 clamp(1.35rem,3vw,2rem)/1.2 var(--serif)!important}
+body:not(.home-page) main p{color:var(--muted)}
+body:not(.home-page) .kicker,body:not(.home-page) .eyebrow,body:not(.home-page) .section-label{color:#587895!important;font-size:.7rem;font-weight:800;letter-spacing:.14em}
+body:not(.home-page) .portal,body:not(.home-page) .tool-shell,body:not(.home-page) .study-shell{background:var(--paper)!important}
+body:not(.home-page) .portal{padding:42px 0 76px}
+body:not(.home-page) .portal-head{max-width:850px;margin-bottom:30px}
+body:not(.home-page) .portal-head h1{color:var(--navy)!important}
+body:not(.home-page) .portal-grid,body:not(.home-page) .quick-grid{gap:16px}
+body:not(.home-page) .portal-card,body:not(.home-page) .service-card,body:not(.home-page) .portal-form,body:not(.home-page) .planner-panel,body:not(.home-page) .planner-list-section,body:not(.home-page) .feature-card,body:not(.home-page) .guide-topic,body:not(.home-page) .guide-manuscript,body:not(.home-page) .guide-toc{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 6px 22px rgba(16,36,61,.035)!important}
+body:not(.home-page) .portal-card,body:not(.home-page) .service-card,body:not(.home-page) .feature-card{padding:22px}
+body:not(.home-page) .portal-card h3,body:not(.home-page) .feature-card h3,body:not(.home-page) .guide-topic-title strong{color:var(--navy)!important}
+body:not(.home-page) .portal-card strong,body:not(.home-page) .portal-card>a,body:not(.home-page) .portal-card-arrow,body:not(.home-page) .catalogue-card summary,body:not(.home-page) .guide-official-link,body:not(.home-page) .text-action{color:var(--accent)!important}
+body:not(.home-page) .portal-note,body:not(.home-page) .guide-number,body:not(.home-page) .book-callout,body:not(.home-page) .book-example{background:var(--accent-soft)!important;border-color:#a9bdcd!important;color:#415a70!important}
+body:not(.home-page) input,body:not(.home-page) select,body:not(.home-page) textarea{border:1px solid #cbd6e0!important;border-radius:10px!important;background:#fff!important;color:var(--ink)!important;max-width:100%}
+body:not(.home-page) input:focus,body:not(.home-page) select:focus,body:not(.home-page) textarea:focus{border-color:#6f91ad!important;box-shadow:0 0 0 3px rgba(111,145,173,.14)!important;outline:0!important}
+body:not(.home-page) .study-shell{padding:38px 0 76px!important}
+body:not(.home-page) .study-container{width:min(1120px,calc(100% - 40px))!important}
+body:not(.home-page) .study-heading h1{font:600 clamp(2rem,4vw,3rem)/1.08 var(--serif)!important}
+body:not(.home-page) .study-search,body:not(.home-page) .study-module-card,body:not(.home-page) .study-file-card,body:not(.home-page) .document-preview{border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:0 6px 20px rgba(16,36,61,.035)!important}
+body:not(.home-page) .study-module-card h2,body:not(.home-page) .study-file-main strong{color:var(--navy)!important}
+body:not(.home-page) .study-card-label,body:not(.home-page) .study-card-hint,body:not(.home-page) .study-module-link:hover{color:var(--accent)!important}
+body:not(.home-page) .study-card-icon,body:not(.home-page) .study-file-icon{background:var(--accent-soft)!important;color:var(--navy-2)!important}
+body:not(.home-page) .study-favourite[aria-pressed=true]{color:#365f7d!important}
+body:not(.home-page) .study-folder-button{border:1px solid var(--line)!important;border-radius:12px!important;background:#fff!important;color:var(--navy)!important}
+body:not(.home-page) .study-folder-button:hover{border-color:#8fa9bd!important;background:#f8fbfd!important}
+body:not(.home-page) .download-progress span{background:#557d9d!important}
+body:not(.home-page) .tool-container{max-width:1050px}
+body:not(.home-page) .tool-shell{padding:36px 0 72px}
+body:not(.home-page) .tool-title{font:600 clamp(2.1rem,5vw,3.3rem)/1.08 var(--serif)!important;color:var(--navy)!important}
+body:not(.home-page) .tool-lead{max-width:760px;color:var(--muted)!important}
+body:not(.home-page) .planner-panel,body:not(.home-page) .planner-list-section{padding:22px!important;margin:20px 0!important}
+body:not(.home-page) .planner-panel h2,body:not(.home-page) .planner-list-heading h2{margin-bottom:12px}
+body:not(.home-page) .guide-book{background:var(--paper)!important}
+body:not(.home-page) .guide-book-heading{border-color:var(--line)!important}
+body:not(.home-page) .guide-book-heading h1,body:not(.home-page) .guide-manuscript h2,body:not(.home-page) .guide-manuscript h3{color:var(--navy)!important}
+body:not(.home-page) .guide-toc{top:88px!important}
+body:not(.home-page) .guide-toc strong,body:not(.home-page) .chapter-label{color:#587895!important}
+body:not(.home-page) .guide-toc a:hover{background:var(--accent-soft)!important;color:var(--navy)!important}
+body:not(.home-page) .guide-manuscript{padding:clamp(22px,4vw,54px)!important}
+body:not(.home-page) .site-footer{background:#0b1c30!important;color:#dbe4ed!important;padding:38px 0 20px!important}
+body:not(.home-page) .site-footer a,body:not(.home-page) .footer-col a,body:not(.home-page) .footer-bottom{color:#c3d0dc!important}
+body:not(.home-page) .footer-col h3{color:#fff!important}
+body:not(.home-page) .independence-notice{background:#edf3f7!important;border:1px solid #d6e1e9!important;border-radius:12px!important;padding:12px 15px!important;color:#526579!important}
+body:not(.home-page) .independence-footer{color:#aebdca!important}
+body:not(.home-page) .global-search-launch{background:#10243d!important;color:#fff!important;border:1px solid #294b6b!important;border-radius:999px!important}
+body:not(.home-page) .search-dialog{border-radius:18px!important}
+@media(max-width:780px){
+ body:not(.home-page) .site-header .nav-wrap{height:62px!important;min-height:62px!important}
+ body:not(.home-page) .site-header .nav-links{top:calc(100% + 1px)!important;left:0!important;right:auto!important;width:min(310px,calc(100vw - 24px))!important;padding:9px 16px!important;box-shadow:0 18px 34px rgba(7,20,34,.22)!important}
+ body:not(.home-page) .portal{padding:28px 0 54px}
+ body:not(.home-page) .study-container{width:calc(100% - 28px)!important}
+ body:not(.home-page) .guide-book-layout{grid-template-columns:1fr!important;gap:18px!important}
+ body:not(.home-page) .guide-toc{position:relative!important;top:auto!important}
+ body:not(.home-page) .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px}
+}
+@media(max-width:560px){
+ body:not(.home-page) .study-shell{padding:27px 0 52px!important}
+ body:not(.home-page) .study-heading{align-items:flex-start!important}
+ body:not(.home-page) .portal-grid{grid-template-columns:1fr!important}
+ body:not(.home-page) .planner-panel,body:not(.home-page) .planner-list-section{padding:17px!important}
+ body:not(.home-page) .footer-grid{grid-template-columns:1fr 1fr!important}
+ body:not(.home-page) .footer-bottom{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){body:not(.home-page) *,body:not(.home-page) *:before,body:not(.home-page) *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
