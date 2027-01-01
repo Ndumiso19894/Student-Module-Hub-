@@ -5,7 +5,7 @@
   }
 })();
 document.addEventListener("DOMContentLoaded",function(){
-  if(!document.querySelector('script[src*="global-search.js"]')){var searchScript=document.createElement("script");searchScript.src="/assets/global-search.js?v=3";searchScript.async=true;document.head.appendChild(searchScript);}
+  if(!document.querySelector('script[src*="global-search.js"]')){var searchScript=document.createElement("script");searchScript.src="/assets/global-search.js?v=4";searchScript.async=true;document.head.appendChild(searchScript);}
   var mf=document.createElement("link");mf.rel="manifest";mf.href="manifest.webmanifest";document.head.appendChild(mf);
   if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(error){console.warn("Scholentra offline support could not start.",error);});}
   var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
