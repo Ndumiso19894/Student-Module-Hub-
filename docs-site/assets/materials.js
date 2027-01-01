@@ -72,7 +72,7 @@ let pdfJsLoadPromise=null;
    const page=await pdf.getPage(pageNumber),base=page.getViewport({scale:1}),maxWidth=Math.max(240,Math.min(1000,pages.clientWidth||panel.clientWidth-36)),scale=Math.min(1.6,maxWidth/base.width),viewport=page.getViewport({scale}),outputScale=Math.min(window.devicePixelRatio||1,2);
    const sheet=document.createElement("section");sheet.className="pdf-preview-page";
    const label=document.createElement("p");label.className="pdf-preview-page-label";label.textContent="Page "+pageNumber+" of "+pageCount;
-   const canvas=document.createElement("canvas");canvas.className="pdf-preview-canvas";canvas.setAttribute("aria-label","Page "+pageNumber+" of "+pageCount);
+   const canvas=document.createElement("canvas");canvas.className="pdf-preview-canvas";canvas.setAttribute("aria-label","Page "+pageNumber+" of "+pageCount);canvas.dataset.pdfPage=String(pageNumber);canvas.dataset.pdfTotal=String(pageCount);
    canvas.width=Math.floor(viewport.width*outputScale);canvas.height=Math.floor(viewport.height*outputScale);canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
    sheet.append(label,canvas);pages.appendChild(sheet);
    const context=canvas.getContext("2d",{alpha:false});context.setTransform(outputScale,0,0,outputScale,0,0);await page.render({canvasContext:context,viewport}).promise;
