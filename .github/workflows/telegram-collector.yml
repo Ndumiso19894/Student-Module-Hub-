@@ -296,37 +296,56 @@ jobs:
       - name: Test MEGA-first storage routing (dry run)
         run: python -m unittest discover -s telegram_collector -p 'test_*.py' -v
 
-      - name: Run legacy direct collector operation
+      - name: Enqueue requested operation for the managed worker
         if: ${{ (inputs.mode || 'queue') != 'queue' }}
         env:
-          # Private credentials/session/state stay on the primary gdrive remote.
-          DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
-          # Google Drive remains configured for separate assets such as thumbnails.
-          # The document router accepts MEGA4, then MEGA5, MEGA6 and MEGA7; no Drive fallback.
-          IMPORTS_REMOTE: "gdrive:student-module-hub"
-          DOWNLOAD_CONCURRENCY: "3"
-          UPLOAD_CONCURRENCY: "2"
-          DOCUMENT_BATCH_SIZE: "3"
-          # Checkpoint after 5h30, leaving 30 minutes before the 6-hour runner limit.
-          COLLECTOR_MAX_RUN_MINUTES: "330"
-          RCLONE_COMMAND_TIMEOUT_SECONDS: "180"
-          MULTI_DRIVE_STORAGE_ENABLED: "true"
-          DRIVE_STORAGE_RESERVE_BYTES: "1073741824"
-          MODULE_CSV_FILE_ID: "1MvLPDZRQ4KWWtQOsHdeIRus-IzTdDUSm"
-          MAX_FILE_SIZE_MB: "500"
-          COLLECTOR_MODE: ${{ inputs.mode || 'download' }}
-          COLLECTOR_GROUP_ID: ${{ inputs.group_id || '' }}
-          COLLECTOR_BOT_CHAT_TEXT: ${{ inputs.bot_chat_text || '' }}
-          COLLECTOR_BOT_CHAT_MESSAGE_ID: ${{ inputs.bot_chat_message_id || '0' }}
-          COLLECTOR_BOT_CHAT_BUTTON_ROW: ${{ inputs.bot_chat_button_row || '-1' }}
-          COLLECTOR_BOT_CHAT_BUTTON_COL: ${{ inputs.bot_chat_button_col || '-1' }}
-          COLLECTOR_SCOPE: ${{ inputs.scope || 'all' }}
           SUPABASE_URL: "https://kcejjvrbuuynwxobafzg.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python telegram_collector/collector.py
+          RUN_MODE: ${{ inputs.mode || 'scheduled_download' }}
+          RUN_SCOPE: ${{ inputs.scope || 'all' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GROUP_ID: ${{ inputs.group_id || '' }}
+          BOT_CHAT_TEXT: ${{ inputs.bot_chat_text || '' }}
+          BOT_CHAT_MESSAGE_ID: ${{ inputs.bot_chat_message_id || '0' }}
+          BOT_CHAT_BUTTON_ROW: ${{ inputs.bot_chat_button_row || '-1' }}
+          BOT_CHAT_BUTTON_COL: ${{ inputs.bot_chat_button_col || '-1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing; the requested operation cannot be queued."
+            exit 1
+          fi
+          python - <<'PY' > "$RUNNER_TEMP/telegram-worker-job.json"
+          import json, os
+          mode = os.environ["RUN_MODE"]
+          payload = {
+              "scope": os.environ.get("RUN_SCOPE") or "all",
+              "module_batch_size": 2 if mode == "auto_pipeline" else 1,
+              "group_id": os.environ.get("GROUP_ID", ""),
+              "bot_chat_text": os.environ.get("BOT_CHAT_TEXT", ""),
+              "bot_chat_message_id": os.environ.get("BOT_CHAT_MESSAGE_ID", "0"),
+              "bot_chat_button_row": int(os.environ.get("BOT_CHAT_BUTTON_ROW", "-1")),
+              "bot_chat_button_col": int(os.environ.get("BOT_CHAT_BUTTON_COL", "-1")),
+          }
+          print(json.dumps({
+              "job_type": mode,
+              "status": "queued",
+              "priority": 100,
+              "payload": payload,
+              "idempotency_key": f"workflow-dispatch:{os.environ['RUN_ID']}:{os.environ['RUN_ATTEMPT']}",
+          }))
+          PY
+          curl --fail --silent --show-error -X POST "$SUPABASE_URL/rest/v1/telegram_worker_jobs?on_conflict=idempotency_key" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=ignore-duplicates,return=minimal" \
+            --data-binary @"$RUNNER_TEMP/telegram-worker-job.json"
+          echo "Requested operation $RUN_MODE was queued for the managed worker."
 
       - name: Consume durable Supabase Telegram job queue
-        if: ${{ (inputs.mode || 'queue') == 'queue' }}
         env:
           DRIVE_ROOT_REMOTE: "gdrive:student-module-hub"
           IMPORTS_REMOTE: "gdrive:student-module-hub"
