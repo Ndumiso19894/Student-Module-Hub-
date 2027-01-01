@@ -3,7 +3,7 @@
   var deferredPrompt=null;
   var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
   var isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-  function showInstructions(){
+  function showInstructions(platform){
     var existing=document.getElementById("scholentra-install-help");
     if(existing){existing.hidden=false;return;}
     var shell=document.createElement("div");
@@ -14,7 +14,7 @@
     shell.innerHTML='<div class="scholentra-install-backdrop" data-install-close></div><section class="scholentra-install-panel"><button type="button" class="scholentra-install-close" data-install-close aria-label="Close">×</button><span class="kicker">INSTALL SCHOLENTRA</span><h2 id="scholentra-install-title">Add Scholentra to your home screen</h2><p class="scholentra-install-device"></p><ol class="scholentra-install-steps"></ol><p class="scholentra-install-note">After adding it, open Scholentra from the new home-screen icon.</p></section>';
     document.body.appendChild(shell);
     var device=shell.querySelector(".scholentra-install-device"),steps=shell.querySelector(".scholentra-install-steps");
-    if(isIOS){
+    if(platform==="iphone"||(!platform&&isIOS)){
       device.textContent="On your iPhone or iPad:";
       steps.innerHTML="<li>Open this page in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>";
     }else{
@@ -28,13 +28,15 @@
   document.addEventListener("click",async function(e){
     var button=e.target.closest("[data-install-scholentra]");
     if(!button)return;
+    var platform=button.getAttribute("data-install-scholentra");
     if(isStandalone){button.textContent="Already installed";button.disabled=true;return;}
+    if(platform==="iphone"||platform==="huawei"){showInstructions(platform);return;}
     if(deferredPrompt){
       deferredPrompt.prompt();
       await deferredPrompt.userChoice;
       deferredPrompt=null;
       return;
     }
-    showInstructions();
+    showInstructions(platform);
   });
 })();
