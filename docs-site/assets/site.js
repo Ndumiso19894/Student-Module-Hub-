@@ -96,6 +96,9 @@ document.addEventListener("DOMContentLoaded",function(){
     });
     authControl.querySelector(".profile-signout").addEventListener("click",async function(){
       var button=this;button.disabled=true;button.textContent="Signing out…";
+      var studentId=localStorage.getItem("scholentra-last-student-id")||"",adminId=localStorage.getItem("scholentra-last-admin-id")||"";
+      if(window.ScholentraStudyCache){if(studentId)await window.ScholentraStudyCache.remove("student-dashboard:"+studentId);if(adminId)await window.ScholentraStudyCache.remove("admin-overview:"+adminId);}
+      localStorage.removeItem("scholentra-last-student-id");localStorage.removeItem("scholentra-last-admin-id");
       var result=await db.auth.signOut();
       if(result.error){button.disabled=false;button.textContent="Sign out";return;}
       location.assign("index.html");
