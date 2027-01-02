@@ -483,3 +483,41 @@ input,select,textarea{border-color:#e8d9ad!important}
 .search-inline-preview-page{display:grid;justify-items:center;gap:7px;width:100%;}
 .search-inline-preview-page-label{margin:0;color:#64748b;font-size:.72rem;font-weight:700;}
 .search-inline-preview-canvas{display:block;max-width:100%;height:auto!important;background:#fff;box-shadow:0 2px 12px rgba(20,35,61,.12);}
+
+
+/* Search results: make the parent module easy to open and request missing items. */
+.search-result-module-link{color:#315d80;font-weight:750;text-decoration:underline;text-decoration-color:#b9c9d7;text-underline-offset:3px}
+.search-result-module-link:hover{color:#173b5b;text-decoration-color:currentColor}
+.search-empty{padding:22px;border:1px solid #dfe6ed;border-radius:12px;background:#fff;color:#536174}
+.search-empty strong{display:block;color:#203653;font-size:1rem}
+.search-empty p{margin:8px 0 12px}
+.search-request-cta{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 15px;border-radius:8px;background:#203653;color:#fff;font-weight:700;font-size:.86rem}
+.search-request-cta:hover{background:#304d70}
+.search-empty .search-empty-hint{margin:12px 0 0;color:#7c8795;font-size:.8rem}
+/* Study planner category shortcuts */
+.planner-material-categories,.planner-material-documents{display:grid;gap:8px;margin-top:12px}
+.planner-material-label{color:#6e7d8f;font-size:.76rem;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.planner-material-category{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid #e1e7ee;border-radius:9px;background:#fff;color:#24415f;font-weight:700;font-size:.87rem}
+.planner-material-category span:last-child{color:#5b7895;font-size:.77rem;white-space:nowrap}
+.planner-material-category:hover{border-color:#9bb2c8;background:#f7fafc}
+.planner-material-documents ul{margin:2px 0 0;padding-left:20px}
+.planner-material-documents li{margin:6px 0}
+.planner-view-all{display:inline-block;margin-top:13px;color:#315d80;font-weight:750;font-size:.84rem}
+/* Homepage floating contact shortcut */
+.scholentra-floating-contact{position:fixed;right:18px;bottom:18px;z-index:80;display:grid;justify-items:end;gap:10px}
+.scholentra-contact-trigger{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 17px;border:1px solid #29435e;border-radius:999px;background:#173653;color:#fff;font-size:.88rem;font-weight:750;box-shadow:0 8px 24px rgba(13,27,49,.22);cursor:pointer}
+.scholentra-contact-trigger>span:first-child{font-size:1.08rem}
+.scholentra-contact-trigger:hover{background:#244c70}
+.scholentra-contact-panel{width:min(320px,calc(100vw - 32px));padding:15px;border:1px solid #dce4ec;border-radius:15px;background:#fff;color:#26374a;box-shadow:0 14px 42px rgba(13,27,49,.2)}
+.scholentra-contact-panel[hidden]{display:none}
+.scholentra-contact-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.scholentra-contact-panel-head strong{color:#1c3048;font-size:1rem}
+.scholentra-contact-panel-head button{width:30px;height:30px;border:0;border-radius:50%;background:#f0f3f6;color:#526174;font-size:1.2rem;cursor:pointer}
+.scholentra-contact-panel>p{margin:4px 0 10px;color:#748194;font-size:.8rem}
+.scholentra-contact-panel>a{display:flex;align-items:center;gap:10px;padding:10px 3px;border-top:1px solid #edf0f3;color:#26374a}
+.scholentra-contact-panel>a>span:nth-child(2){display:grid;flex:1;gap:1px;min-width:0}
+.scholentra-contact-panel>a strong{font-size:.86rem}
+.scholentra-contact-panel>a small{color:#7b8796;font-size:.73rem;overflow-wrap:anywhere}
+.scholentra-contact-panel>a>b{color:#71849a;font-size:.9rem}
+.scholentra-contact-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#eef3f7;color:#294b68;font-weight:800}
+@media(max-width:560px){.scholentra-floating-contact{right:12px;bottom:12px}.scholentra-contact-trigger{min-height:45px;padding:0 14px}.scholentra-contact-panel{width:min(310px,calc(100vw - 24px))}}
