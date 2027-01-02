@@ -42,6 +42,19 @@ document.addEventListener("DOMContentLoaded",async function(){
  function renderRecent(){let items=[];try{items=JSON.parse(localStorage.getItem("scholentra-recent-modules")||"[]")}catch(_){}if(!Array.isArray(items)||!items.length)return;const section=document.getElementById("recently-viewed"),list=document.getElementById("home-recent-list");if(!section||!list)return;list.innerHTML=items.slice(0,6).map(x=>'<a class="home-recent-item" href="materials.html?folder='+encodeURIComponent(x.id)+'&name='+encodeURIComponent(x.name)+'"><strong>'+esc(x.name)+'</strong><span>Open →</span></a>').join("");section.hidden=false}
  var homeSearch=document.querySelector(".home-search");
  if(homeSearch)homeSearch.addEventListener("submit",function(event){event.preventDefault();var query=document.getElementById("home-module-search").value.trim();if(!query)return;if(window.ScholentraGlobalSearch)window.ScholentraGlobalSearch.openWithQuery(query);});
+  const announcementRoot=document.querySelector("[data-scholentra-announcements]");
+  const announcementSection=document.getElementById("scholentra-announcements");
+  if(announcementRoot&&db?.from){
+    try{
+      const now=new Date().toISOString();
+      const result=await db.from("site_announcements").select("id,title,body,severity,starts_at,ends_at").eq("published",true).lte("starts_at",now).or("ends_at.is.null,ends_at.gt."+now).order("starts_at",{ascending:false}).limit(8);
+      if(!result.error&&(result.data||[]).length){
+        const type={info:"Information",important:"Important notice",maintenance:"Maintenance"};
+        announcementRoot.innerHTML=result.data.map(x=>'<article class="scholentra-announcement scholentra-announcement-'+esc(x.severity)+'"><div><span class="scholentra-announcement-type">'+esc(type[x.severity]||"Announcement")+'</span><h3>'+esc(x.title)+'</h3><p>'+esc(x.body).replace(/\n/g,"<br>")+'</p></div><time datetime="'+esc(x.starts_at)+'">'+new Date(x.starts_at).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+'</time></article>').join("");
+        announcementSection.hidden=false;
+      }
+    }catch(_){}
+  }
  initGuideCarousel();
  renderRecent();
  if(!grid)return;
