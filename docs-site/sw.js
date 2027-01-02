@@ -1,4 +1,4 @@
-const CACHE="scholentra-static-v72";
+const CACHE="scholentra-static-v73";
 const CORE=[
  "./","./index.html","./guide.html","./student-services.html","./unisa-how-to.html",
  "./student-assistant.html","./dashboard.html","./admin.html","./assets/site.css?v=7","./assets/interior-redesign.css?v=1","./assets/study-library.css?v=18","./assets/study-cache.js?v=1","./assets/materials.js?v=34","./assets/modules.js?v=22","./assets/site-redesign.css?v=22","./assets/visual-refresh.css?v=3",
