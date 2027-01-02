@@ -5,13 +5,23 @@
   }
 })();
 document.addEventListener("DOMContentLoaded",function(){
-  if(!document.querySelector('script[src*="global-search.js"]')){var searchScript=document.createElement("script");searchScript.src="/assets/global-search.js?v=8";searchScript.async=true;document.head.appendChild(searchScript);}
+  if(!document.querySelector('script[src*="global-search.js"]')){var searchScript=document.createElement("script");searchScript.src="/assets/global-search.js?v=9";searchScript.async=true;document.head.appendChild(searchScript);}
   var mf=document.createElement("link");mf.rel="manifest";mf.href="manifest.webmanifest";document.head.appendChild(mf);
   var pwaScript=document.createElement("script");pwaScript.src="/assets/pwa-install.js?v=2";pwaScript.defer=true;document.head.appendChild(pwaScript);
   if(!document.getElementById("scholentra-pwa-install-style")){var pwaStyle=document.createElement("style");pwaStyle.id="scholentra-pwa-install-style";pwaStyle.textContent="\n/* Scholentra install guidance */\n.sch o l en tra-install-panel{}\n#scholentra-install-help{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px}\n.sch o l en tra-install-panel{}\n.sch o l en tra-install-backdrop{}\n.sch o l en tra-install-close{}\n#scholentra-install-help .scholentra-install-backdrop{position:absolute;inset:0;background:rgba(7,18,33,.68);backdrop-filter:blur(4px)}\n#scholentra-install-help .scholentra-install-panel{position:relative;width:min(460px,100%);padding:30px;border-radius:20px;background:#fff;color:#202c3c;box-shadow:0 24px 80px rgba(0,0,0,.25)}\n#scholentra-install-help h2{margin:10px 36px 12px 0;color:#14263d;font:600 1.8rem/1.15 var(--serif,Georgia,serif)}\n#scholentra-install-help p{color:#657184}\n#scholentra-install-help ol{padding-left:22px;line-height:1.8}\n#scholentra-install-help li{padding:3px 0}\n#scholentra-install-help .scholentra-install-close{position:absolute;right:16px;top:12px;border:0;background:transparent;font-size:28px;cursor:pointer}\n#scholentra-install-help .scholentra-install-note{margin:18px 0 0;padding-top:14px;border-top:1px solid #e8ebef;font-size:.88rem}\n";document.head.appendChild(pwaStyle);}
   if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(error){console.warn("Scholentra offline support could not start.",error);});}
   var page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
   var home=page===""||page==="index.html";
+  if(home&&!document.getElementById("scholentra-floating-contact")){
+    var contact=document.createElement("div");contact.id="scholentra-floating-contact";contact.className="scholentra-floating-contact";
+    contact.innerHTML='<section class="scholentra-contact-panel" id="scholentra-contact-panel" hidden aria-label="Contact Scholentra"><div class="scholentra-contact-panel-head"><strong>Contact Scholentra</strong><button type="button" data-contact-close aria-label="Close contact options">×</button></div><p>Choose how you would like to get in touch.</p><a href="https://wa.me/27738222664" target="_blank" rel="noopener noreferrer"><span class="scholentra-contact-icon">W</span><span><strong>WhatsApp</strong><small>Chat with student support</small></span><b aria-hidden="true">↗</b></a><a href="mailto:info@scholentra.co.za"><span class="scholentra-contact-icon">✉</span><span><strong>Email</strong><small>info@scholentra.co.za</small></span><b aria-hidden="true">↗</b></a><a href="https://t.me/ndumisomsani" target="_blank" rel="noopener noreferrer"><span class="scholentra-contact-icon">➤</span><span><strong>Telegram</strong><small>Message Scholentra support</small></span><b aria-hidden="true">↗</b></a></section><button class="scholentra-contact-trigger" type="button" aria-expanded="false" aria-controls="scholentra-contact-panel"><span aria-hidden="true">✉</span><span>Contact</span></button>';
+    document.body.appendChild(contact);
+    var trigger=contact.querySelector(".scholentra-contact-trigger"),panel=contact.querySelector(".scholentra-contact-panel");
+    trigger.addEventListener("click",function(){var opening=panel.hidden;panel.hidden=!opening;trigger.setAttribute("aria-expanded",opening?"true":"false");});
+    contact.querySelector("[data-contact-close]").addEventListener("click",function(){panel.hidden=true;trigger.setAttribute("aria-expanded","false");trigger.focus();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden){panel.hidden=true;trigger.setAttribute("aria-expanded","false");}});
+    document.addEventListener("click",function(e){if(!contact.contains(e.target)&&!panel.hidden){panel.hidden=true;trigger.setAttribute("aria-expanded","false");}});
+  }
   // Apply the shared interior design to every page except the intentionally preserved homepage.
   if(!home&&!document.querySelector('link[data-interior-redesign]')){
     var interiorStyle=document.createElement("link");
